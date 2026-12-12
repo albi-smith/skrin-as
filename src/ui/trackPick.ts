@@ -24,7 +24,7 @@ export interface PickLang {
 
 /** A sound language, with the track of it that would be played, in words and drawn. */
 export interface PickAudio extends PickLang {
-  /** `Atmos 5.1, Dolby Digital Plus`; empty when the file says neither. */
+  /** `Dolby Digital Plus, Atmos 5.1`; empty when the file says neither. */
   detail: string;
   /** Where its speakers stand, when the file says. */
   speakers: Speaker[] | null;
@@ -80,6 +80,9 @@ export function audioOfLanguage(
   return track && sameLanguage(track.lang, code) ? { track, index: track.id - 1 } : null;
 }
 
+/** `5.1, Dolby Digital Plus` the other way round: the format, then the channels. */
+export const formatFirst = (detail: string) => detail.split(', ').reverse().join(', ');
+
 function pickAudio(details: MediaDetails, lang: PickLang, defaults: LanguageDefaults): PickAudio {
   const found = audioOfLanguage(details, lang.code, defaults);
   if (!found) return { ...lang, detail: '', speakers: null, above: false };
@@ -88,7 +91,7 @@ function pickAudio(details: MediaDetails, lang: PickLang, defaults: LanguageDefa
   return {
     ...lang,
     name: words.name.startsWith(lang.name) ? words.name : lang.name,
-    detail: words.detail,
+    detail: formatFirst(words.detail),
     speakers: speakersOf(file.layout),
     above: /Atmos|DTS:X/.test(file.profile ?? ''),
   };

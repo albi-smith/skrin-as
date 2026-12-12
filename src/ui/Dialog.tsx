@@ -30,6 +30,8 @@ interface Props {
   foot?: ReactNode;
   /** Where the ring lands. */
   current?: string;
+  /** A round close button in the corner, for a window with nothing at its foot. */
+  closeButton?: boolean;
   /** `narrow` a menu, `medium` lists side by side or sentences, `wide` pictures and files. */
   size?: 'narrow' | 'medium' | 'wide';
   className?: string;
@@ -47,6 +49,7 @@ export default function Dialog({
   note,
   foot,
   current,
+  closeButton,
   size = 'narrow',
   className = '',
   onBack,
@@ -85,6 +88,11 @@ export default function Dialog({
           <header className="dialog-head">
             <h2>{title}</h2>
             {note && <p>{note}</p>}
+            {closeButton && (
+              <FocusButton className="dialog-close" label="Close" onSelect={onClose}>
+                <Icon name="close" />
+              </FocusButton>
+            )}
           </header>
           <div className="dialog-body">{children}</div>
           {foot && <footer className="dialog-foot">{foot}</footer>}

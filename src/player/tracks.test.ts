@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalLang, languageName, sameLanguage } from './language';
 import type { Track } from './engine';
 import {
+  trackInWords,
   describeTrack,
   describeTracks,
   findTrackByLang,
@@ -179,5 +180,30 @@ describe('second subtitles', () => {
     expect(secondTrackFor(subs, 'no', 1)?.id).toBe(3);
     expect(secondTrackFor(subs, 'en', 1)).toBeNull();
     expect(secondTrackFor(subs, null, 1)).toBeNull();
+  });
+});
+
+describe('a track title that only signs its format', () => {
+  const named = (title: string) =>
+    trackInWords({
+      id: 1,
+      type: 'audio',
+      lang: 'eng',
+      title,
+      codec: 'dts',
+      selected: false,
+      forced: false,
+      external: false,
+      default: false,
+    }).name;
+
+  it('is left out, with the channel count run into the format or not', () => {
+    expect(named('XYZ DTS-HD Master')).toBe('English');
+    expect(named('XYZ DDP5.1')).toBe('English');
+  });
+
+  it('is kept where it says something: a dub tag, a commentary', () => {
+    expect(named('VFF DTS-HD')).toBe('English, VFF DTS-HD');
+    expect(named('Commentary DTS 2.0')).toBe('English, Commentary DTS 2.0');
   });
 });

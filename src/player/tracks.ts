@@ -75,8 +75,26 @@ function informativeTitle(track: Track): string | null {
     .toLowerCase()
     .split(/[^a-z0-9æøåäöüéèáàíóúñç]+/)
     .filter((w) => w.length > 0);
-  const extra = words.filter((w) => !REDUNDANT.has(w) && !language.split(' ').includes(w));
-  return extra.length > 0 ? title : null;
+  const extra = words.filter(
+    (w) => !REDUNDANT.has(w) && !FORMAT_WITH_COUNT.test(w) && !language.split(' ').includes(w)
+  );
+  return extra.length > 0 && !onlyAGroupTag(title, extra) ? title : null;
+}
+
+/** `ddp5`, `dts6`: a format with its channel count run into it. */
+const FORMAT_WITH_COUNT = /^(dd|ddp|dts|aac|ac3|eac3|flac|truehd|opus|lpcm)\d?$/;
+
+/** A French title's own tags for which dub it is: they say something. */
+const DUB_TAGS = new Set(['vff', 'vfq', 'vfi', 'vf2', 'vf', 'vo']);
+
+/**
+ * `ABC DTS-HD Master`: whoever made the file signing its format. One short
+ * word in capitals beside a format's name says nothing about the track.
+ */
+function onlyAGroupTag(title: string, extra: string[]): boolean {
+  if (extra.length !== 1 || DUB_TAGS.has(extra[0]) || extra[0].length > 6) return false;
+  if (!/\b(dts|ddp?\d?|dolby|truehd|aac|e?ac3|flac|lpcm)/i.test(title)) return false;
+  return title.split(/[^A-Za-z0-9]+/).includes(extra[0].toUpperCase());
 }
 
 /**

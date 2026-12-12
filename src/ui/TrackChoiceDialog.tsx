@@ -78,13 +78,14 @@ export default function TrackChoiceDialog({ show, titleId, seasons, pick, onChoo
       title="Audio & subtitles"
       note={
         <>
-          For {show ? 'the whole show' : 'this film'}.
+          For {show ? 'the whole show' : 'this film'}; a choice applies at once.
           {pick.chosen ? '' : ' Until you choose, Skrin uses your settings.'}
         </>
       }
       size="wide"
       className="sound-window"
       current={start}
+      closeButton
       onClose={onClose}
     >
       <Columns start={start}>

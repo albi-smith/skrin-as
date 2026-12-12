@@ -29,6 +29,8 @@ async function open(page: Page): Promise<void> {
 
 /** The button beside Play that says, and changes, what the film opens with. */
 const tracksButton = (page: Page) => page.locator('.detail-actions button', { hasText: 'subtitles' });
+/** Its second line: what the file opens with. */
+const chosenNow = (page: Page) => tracksButton(page).locator('.disc-note');
 
 async function titlePage(page: Page, name: string): Promise<void> {
   for (let i = 0; i < 6 && !(await focused(page))?.startsWith(name); i++) await press(page, 'ArrowDown');
@@ -44,11 +46,11 @@ async function until(page: Page, key: string, text: string, max = 8): Promise<vo
 test('by keyboard: subtitles chosen before Play, the file opens with them, kept', async ({ page }) => {
   await open(page);
   await titlePage(page, 'Example Film');
-  const button = tracksButton(page);
+  const button = chosenNow(page);
   // One sound language: nothing to say about it on the button. Settings show no
   // subtitles for English sound here.
   await expect(button).toHaveText('No subtitles');
-  await until(page, 'ArrowRight', 'No subtitles');
+  await until(page, 'ArrowRight', 'subtitles');
   await press(page, 'Enter');
   const dialog = page.getByRole('dialog', { name: 'Audio & subtitles' });
   await expect(dialog).toBeVisible();
@@ -77,7 +79,7 @@ test('by keyboard: subtitles chosen before Play, the file opens with them, kept'
   // Back closes it, the ring on its button.
   await press(page, 'Escape');
   await expect(dialog).toBeHidden();
-  await expect.poll(() => focused(page)).toBe('Norwegian subtitles');
+  await expect.poll(() => focused(page)).toContain('Norwegian subtitles');
 
   await until(page, 'ArrowLeft', 'Play');
   await press(page, 'Enter');
@@ -91,7 +93,7 @@ test('by mouse: Off again, kept, and a title never read offers nothing', async (
   await open(page);
   await titlePage(page, 'Example Film');
   await page.mouse.move(10, 10);
-  const button = tracksButton(page);
+  const button = chosenNow(page);
   await button.click();
   const dialog = page.getByRole('dialog', { name: 'Audio & subtitles' });
   await dialog.getByRole('button', { name: 'Swedish' }).click();
