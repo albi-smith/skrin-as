@@ -17,6 +17,8 @@ export interface Shown {
   raw: string | null;
   /** `main` is a term itself: its first letter is left alone. */
   term?: boolean;
+  /** A second line of the answer, where one value is two things (the cable). */
+  second?: string;
 }
 
 /** Names of the formats as they are written on a box; the engine's own id follows. */
@@ -73,6 +75,24 @@ const NAMES_IN: Record<string, Record<string, string>> = {
   'Reading the file': { Bitrate: 'Sound bitrate' },
 };
 
+/** mpv's sample formats, the decoder's: what one sample is stored as. */
+const SAMPLES: Record<string, string> = {
+  u8: '8-bit',
+  s16: '16-bit',
+  s32: '32-bit',
+  s64: '64-bit',
+  float: '32-bit float',
+  double: '64-bit float',
+};
+const samples = (format: string) => SAMPLES[format.replace(/p$/, '')];
+
+/** A number never parts from its unit at the end of a line. */
+export const tie = (text: string) =>
+  text.replace(
+    /(\d) (?=(?:s|ms|Hz|kHz|fps|nits|Mb\/s|kb\/s|MB|GB|%|× |channels?\b|frames?\b)(?!\w))|(\d) × (?=\d)/g,
+    (_, a: string | undefined, b: string | undefined) => (a ? `${a}\u00a0` : `${b}\u00a0×\u00a0`)
+  );
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The plain name with the engine's word after it. */
@@ -82,7 +102,7 @@ function named(map: Record<string, string>, value: string): Pick<Shown, 'main' |
   return { main: plain, raw: plain.toLowerCase() === value.toLowerCase() ? null : value };
 }
 
-function said(row: StatRow, group: string | undefined): Pick<Shown, 'main' | 'raw' | 'term'> {
+function said(row: StatRow, group: string | undefined): Pick<Shown, 'main' | 'raw' | 'term' | 'second'> {
   const v = row.value;
   switch (row.label) {
     case 'Video codec':
@@ -153,7 +173,28 @@ function said(row: StatRow, group: string | undefined): Pick<Shown, 'main' | 'ra
         ? { main: `${m[3]} nits brightest`, raw: `${m[2]} nits average · ${m[1]} nits darkest` }
         : { main: v, raw: null };
     }
-    case 'HDR pipeline':
+    case 'HDR pipeline': {
+      // "tone mapped to SDR (gamma2.2) · bt.2390": the curve and what it is made for.
+      const m = /^(tone mapped to SDR) \((.+)\) · (.+)$/.exec(v);
+      if (m) {
+        const curve = m[3] === 'bt.2390' ? 'BT.2390' : m[3];
+        const gamma = /^gamma(\d(?:\.\d)?)$/.exec(m[2]);
+        return { main: m[1], raw: `curve ${curve} · ${gamma ? `gamma ${gamma[1]}` : m[2]}` };
+      }
+      const rest = /^(.+?)( \(.+| · .+)$/.exec(v);
+      return rest ? { main: rest[1], raw: rest[2].replace(/^ ·? ?/, '') } : { main: v, raw: null };
+    }
+    case 'Cable': {
+      // "2560 × 1600 at 59.972 Hz · 10-bit RGB · SDR": the size and rate, then the rest.
+      const [size, ...rest] = v.split(' · ');
+      // Without the signal itself it is the desktop's mode, and no more is said.
+      const desktop = row.note?.includes('does not report the signal');
+      return {
+        main: size,
+        second: rest.join(' · ') || undefined,
+        raw: desktop ? 'the desktop’s mode' : 'the whole picture sent out',
+      };
+    }
     case 'Demuxer cache': {
       // "tone mapped to SDR (gamma2.2) · bt.2390", "8.8 s · reading 24 Mb/s"
       const m = /^(.+?)( \(.+| · .+)$/.exec(v);
@@ -161,9 +202,15 @@ function said(row: StatRow, group: string | undefined): Pick<Shown, 'main' | 'ra
     }
     case 'Source':
     case 'To device': {
-      // "7.1 · 48000 Hz · s32": the sample format is the engine's term.
+      // "7.1 · 48000 Hz · s32": the sample format is the engine's term. It is
+      // the decoder's own, not something the film's track has.
       const m = /^(.+) · (.+ Hz) · (\S+)$/.exec(v);
-      return group !== 'Source' && m ? { main: `${m[1]} · ${m[2]}`, raw: m[3] } : { main: v, raw: null };
+      if (group === 'Source' || !m) return { main: v, raw: null };
+      const stored = samples(m[3]);
+      // "32-bit float" says `float` already.
+      const named = stored?.endsWith(m[3]) ? stored : `${stored} ${m[3]}`;
+      const raw = stored ? `${row.label === 'Source' ? 'decoded as ' : ''}${named}` : m[3];
+      return { main: `${m[1]} · ${m[2]}`, raw };
     }
     default:
       return { main: v, raw: null, term: TERMS.has(row.label) || (row.label === 'Path' && group === 'Rendering') };
@@ -209,7 +256,7 @@ export interface Area {
  * person asks. A row no area names goes into the group's own (`rest`), so a
  * row added to stats.ts later is never lost.
  */
-const AREAS: Record<string, { heading: string; labels: string[] | 'rest' }[]> = {
+const AREAS: Record<string, { heading: string; labels: string[] | 'rest'; andRest?: boolean }[]> = {
   Source: [{ heading: 'The film', labels: 'rest' }],
   Display: [
     { heading: 'Motion', labels: ['Cadence', 'Frame drift', 'Frame timing', 'Refresh'] },
@@ -231,9 +278,11 @@ const AREAS: Record<string, { heading: string; labels: string[] | 'rest' }[]> = 
     { heading: 'How the colour is stored', labels: ['Matrix', 'Levels', 'Chroma siting'] },
   ],
   Audio: [
-    { heading: 'The track', labels: ['Sound track', 'Codec', 'Source', 'Bitrate'] },
-    { heading: 'To your speakers', labels: 'rest' },
+    // "In the film" heads its column as "Sent on as" heads the next one, so the
+    // two stand on one line however their rows wrap (rows are drawn in this order).
+    { heading: 'The track', labels: ['Source', 'Sound track', 'Codec', 'Bitrate'] },
     { heading: 'Subtitles', labels: ['Subtitles', 'Subtitle timing'] },
+    { heading: 'To your speakers', labels: ['To device', 'Speakers get', 'Path', 'Output', 'Delay', 'Levelling'], andRest: true },
   ],
 };
 
@@ -249,7 +298,10 @@ export function areasOf(groups: StatGroup[]): Area[] {
         rows:
           a.labels === 'rest'
             ? g.rows.filter((r) => !named.has(r.label))
-            : a.labels.flatMap((l) => g.rows.filter((r) => r.label === l)),
+            : [
+                ...a.labels.flatMap((l) => g.rows.filter((r) => r.label === l)),
+                ...(a.andRest ? g.rows.filter((r) => !named.has(r.label)) : []),
+              ],
       }))
       .filter((a) => a.rows.length > 0);
   });

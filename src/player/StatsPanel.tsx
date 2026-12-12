@@ -8,7 +8,7 @@
  * Where Media3 plays (Android) it is still the list down the side, group by
  * group, until Android work resumes.
  */
-import { memo, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import FocusButton from '../ui/FocusButton';
 import { FocusProvider } from '../ui/FocusGroup';
 import { ALL_ARROWS, useFocusGroup, useFocusLeaf } from '../ui/focusGroups';
@@ -31,7 +31,7 @@ import {
   type Column,
   type TabId,
 } from './statsView';
-import { areasOf, filmAndHere, shownRow, type Area } from './statsShown';
+import { areasOf, filmAndHere, shownRow, tie, type Area } from './statsShown';
 import { FilmFrame, Sun } from '../ui/FactMark';
 import '../ui/stats.css';
 
@@ -95,6 +95,7 @@ function WidePanel({
   const dvGroups = useDvLive(!compact && current.id === 'dv');
   const bodyRef = useRef<HTMLDivElement>(null);
   const more = useMoreToScroll(bodyRef, current.id);
+  useKeptHeight(bodyRef, compact ? null : current.id);
   const number = view.tabs.findIndex((t) => t.id === current.id) + 1;
 
   // LB / RB on a game controller: the tab before or after (gamepad.ts).
@@ -122,6 +123,21 @@ function WidePanel({
     passOver: dialog ? undefined : ALL_ARROWS,
   });
 
+  // How tall the panel is, for what stands above it (stats.css: Skip, Up next).
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    const player = panel?.closest<HTMLElement>('.player');
+    if (!panel || !player) return;
+    const say = () => player.style.setProperty('--stats-h', `${panel.offsetHeight}px`);
+    say();
+    const sizes = new ResizeObserver(say);
+    sizes.observe(panel);
+    return () => {
+      sizes.disconnect();
+      player.style.removeProperty('--stats-h');
+    };
+  }, [ref]);
+
   return (
     <FocusProvider value={focusKey}>
       <aside
@@ -134,8 +150,8 @@ function WidePanel({
         <div className="sw-head">
           <span className={`sw-state ${view.verdict.state}`} aria-hidden="true" />
           <span className="sw-verdict">
-            {view.verdict.text}
-            {view.verdict.detail && <span> {view.verdict.detail}</span>}
+            {tie(view.verdict.text)}
+            {view.verdict.detail && <span> {tie(view.verdict.detail)}</span>}
           </span>
           {!compact && (
             <TabRow
@@ -175,7 +191,7 @@ function WidePanel({
             </div>
             <div className="sw-foot">
               <div className="sw-why" aria-live="off">
-                {why?.text ? why.text : <span className="sw-why-hint">{hint(dialog, more.below, number)}</span>}
+                {why?.text ? tie(why.text) : <span className="sw-why-hint">{hint(dialog, more.below, number)}</span>}
               </div>
               <Key />
             </div>
@@ -184,6 +200,38 @@ function WidePanel({
       </aside>
     </FocusProvider>
   );
+}
+
+/**
+ * The body is as tall as its tab needs, and keeps the most it has needed while
+ * the tab is open: a value that wraps in one second and not in the next must
+ * not make the panel's top edge move.
+ */
+function useKeptHeight(body: RefObject<HTMLDivElement | null>, tab: string | null) {
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (!el || tab === null) return;
+    let kept = 0;
+    const keep = () => {
+      if (el.offsetHeight <= kept) return;
+      kept = el.offsetHeight;
+      el.style.setProperty('min-height', `${kept}px`);
+    };
+    const again = () => {
+      kept = 0;
+      el.style.removeProperty('min-height');
+      keep();
+    };
+    again();
+    const sizes = new ResizeObserver(keep);
+    sizes.observe(el);
+    window.addEventListener('resize', again);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener('resize', again);
+      el.style.removeProperty('min-height');
+    };
+  }, [body, tab]);
 }
 
 /**
@@ -424,20 +472,20 @@ const Check = memo(function Check({ row, note }: { row: StatRow; note: Note }) {
       <span className="sw-k">
         <CheckDrawing label={row.label} />
         {row.label}
+        <Sign state={state} />
       </span>
       <span className="sw-v">
-        <Sign state={state} />
-        <span>{row.word ?? row.value}</span>
+        <span>{tie(row.word ?? row.value)}</span>
       </span>
       {pair ? (
         <dl className="sw-io">
           <dt>Film</dt>
-          <dd>{pair.film}</dd>
+          <dd>{tie(pair.film)}</dd>
           <dt>You get</dt>
-          <dd>{pair.here}</dd>
+          <dd>{tie(pair.here)}</dd>
         </dl>
       ) : (
-        row.io && <span className="sw-io">{row.io}</span>
+        row.io && <span className="sw-io">{tie(row.io)}</span>
       )}
     </div>
   );
@@ -451,12 +499,22 @@ const Check = memo(function Check({ row, note }: { row: StatRow; note: Note }) {
  * speakers: a dashed dome over the bed says they are there.
  */
 const SPK: Record<string, [number, number]> = {
-  FL: [52, 16], FLC: [66, 12], C: [80, 11], FRC: [94, 12], FR: [108, 16],
-  LFE: [126, 10], LFE2: [34, 10],
+  FL: [46, 17], FLC: [63, 12], C: [80, 11], FRC: [97, 12], FR: [114, 17],
+  LFE: [139, 11], LFE2: [21, 11],
   WL: [26, 26], WR: [134, 26], SL: [20, 46], SR: [140, 46],
   BL: [42, 72], BC: [80, 76], BR: [118, 72],
   TFL: [60, 30], TFC: [80, 27], TFR: [100, 30], TSL: [50, 46], TSR: [110, 46],
   TC: [80, 46], TBL: [60, 62], TBC: [80, 65], TBR: [100, 62],
+};
+
+/** Each speaker's short name, as it stands in its place on the plan. */
+const SPK_NAME: Record<string, string> = {
+  FL: 'L', FLC: 'Lc', C: 'C', FRC: 'Rc', FR: 'R',
+  LFE: 'Sub', LFE2: 'Sub2',
+  WL: 'Lw', WR: 'Rw', SL: 'Ls', SR: 'Rs',
+  BL: 'Lb', BC: 'Cb', BR: 'Rb',
+  TFL: 'Ltf', TFC: 'Ctf', TFR: 'Rtf', TSL: 'Lts', TSR: 'Rts',
+  TC: 'Top', TBL: 'Ltb', TBC: 'Ctb', TBR: 'Rtb',
 };
 
 const Speakers = memo(function Speakers({
@@ -473,43 +531,57 @@ const Speakers = memo(function Speakers({
   // A mono track comes out of whatever speakers there are: its one channel lit.
   const gets = has.length === 1 && out.length > 0 ? has : out;
   const kept = has.filter((x) => gets.includes(x)).length;
-  const words = facts.untouched
-    ? 'the receiver places each sound'
-    : kept === has.length
-      ? `all ${has.length} ${has.length === 1 ? 'channel gets' : 'get'} sound`
-      : `${kept} of ${has.length} get sound`;
+  // What is counted: the speakers of the track's own layout that the layout
+  // Skrin sends on still has.
+  const count =
+    kept === has.length ? `All ${has.length}` : `${kept} of ${has.length}`;
+  const counted = has.length === 1 ? 'speaker gets' : 'speakers get';
+  const words = facts.untouched ? 'the receiver places each sound' : `${count} ${counted} sound`;
   const extra = extras.objects
     ? `${extras.objects} objects above`
     : extras.auroByName
       ? 'named Auro-3D: Sound objects reads the track itself'
       : null;
+  // The room as deep as its rearmost speaker, so the plan has no empty end.
+  const plan = Math.max(extras.objects ? 68 : 56, ...has.map((n) => (SPK[n]?.[1] ?? 46) + 9));
   const title = [`${facts.source ?? ''} → ${facts.untouched ? 'untouched' : (facts.out ?? '')}`, extra]
     .filter(Boolean)
     .join(' · ');
   return (
     <div className="sw-room" title={title}>
-      <svg viewBox="3 1 154 82" role="img" aria-label={`Speakers: ${[words, extra].filter(Boolean).join('; ')}`}>
-        <rect x="4" y="2" width="152" height="80" rx="9" className="sw-room-wall" />
-        {extras.objects && <ellipse cx="80" cy="46" rx="44" ry="24" className="sw-objects" />}
+      <svg viewBox={`3 1 154 ${plan + 2}`} role="img" aria-label={`Speakers: ${[words, extra].filter(Boolean).join('; ')}`}>
+        <rect
+          x="4"
+          y="2"
+          width="152"
+          height={plan}
+          rx="9"
+          className="sw-room-wall"
+        />
+        {extras.objects && <ellipse cx="80" cy="44" rx="40" ry="20" className="sw-objects" />}
         <circle cx="80" cy="46" r="3" className="sw-room-seat" />
         {has.map((name) => {
           const [x, y] = SPK[name] ?? [80, 46];
           const cls = `sw-spk ${facts.untouched ? 'untouched' : gets.includes(name) ? 'gets' : ''}`;
-          if (OVERHEAD.has(name)) {
-            return <circle key={name} cx={x} cy={y} r={name === 'TC' ? 5.5 : 4} className={`${cls} overhead`} />;
-          }
-          return name.startsWith('LFE') ? (
-            <rect key={name} x={x - 5} y={y - 4} width="10" height="8" rx="2" className={cls} />
-          ) : (
-            <rect key={name} x={x - 4} y={y - 6} width="8" height="12" rx="2" className={cls} />
+          const label = SPK_NAME[name] ?? name;
+          const wide = label.length > 2 ? 22 : 17;
+          return (
+            <g key={name} className={`${cls} ${OVERHEAD.has(name) ? 'overhead' : ''}`}>
+              <rect x={x - wide / 2} y={y - 7} width={wide} height="14" rx={OVERHEAD.has(name) ? 7 : 3} />
+              <text x={x} y={y}>
+                {label}
+              </text>
+            </g>
           );
         })}
       </svg>
       <span className="sw-room-note">
-        <b>{facts.untouched ? 'Untouched' : kept === has.length ? `All ${has.length}` : `${kept} of ${has.length}`}</b>{' '}
-        {facts.untouched ? 'the receiver places it' : 'get sound'}
+        <b>{facts.untouched ? 'Untouched' : count}</b>{' '}
+        {facts.untouched ? 'the receiver places it' : `${counted} sound`}
         {(extras.objects || extras.auroByName) && (
-          <span>{extras.objects ? `${extras.objects} objects in the track` : 'Auro-3D by name only'}</span>
+          <span className="sw-room-extra">
+            {extras.objects ? `Also ${extras.objects} objects` : 'Auro-3D by name only'}
+          </span>
         )}
       </span>
     </div>
@@ -558,7 +630,7 @@ function FactColumn({ heading, rows, note }: { heading: string; rows: StatRow[];
  * The plain word first, the engine's own term quieter after it.
  */
 const FactRow = memo(function FactRow({ row, group }: { row: StatRow; group?: string }) {
-  const { name, main, raw, term } = shownRow(row, group);
+  const { name, main, raw, term, second } = shownRow(row, group);
   return (
     <>
       <dt>{name}</dt>
@@ -566,8 +638,9 @@ const FactRow = memo(function FactRow({ row, group }: { row: StatRow; group?: st
         className={`${row.warn ? 'warn' : ''} ${term ? 'term' : ''}`.trim()}
         title={[row.value, row.note].filter(Boolean).join(' — ')}
       >
-        <b>{main}</b>
-        {raw && <span className="sw-raw"> {raw}</span>}
+        <b>{tie(main)}</b>
+        {second && <b className="sw-second">{tie(second)}</b>}
+        {raw && <span className="sw-raw"> {tie(raw)}</span>}
         {row.fill !== undefined && (
           <span className="sw-bar" aria-hidden="true">
             <i style={{ width: `${Math.round(Math.max(0, Math.min(1, row.fill)) * 100)}%` }} />

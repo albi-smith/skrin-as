@@ -367,7 +367,7 @@ export function useUpNext({
     if (activeKey) dismiss(activeKey);
   }, [activeKey, dismiss]);
   /**
-   * Up next's Keep watching. Refuse the offer for the rest of this file.
+   * Up next's Finish this episode. Refuse the offer for the rest of this file.
    * Dismissing by segment rather than by a flag also silences the small
    * credits prompt, which would otherwise take its place.
    */

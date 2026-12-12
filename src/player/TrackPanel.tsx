@@ -343,26 +343,24 @@ export default function TrackPanel({
                 label={`Sound ${DELAY_STEP_MS} ms earlier`}
                 onSelect={() => delay.onChange(-DELAY_STEP_MS)}
               >
-                −{DELAY_STEP_MS}
+                −{DELAY_STEP_MS}&nbsp;ms
               </FocusButton>
               <FocusButton
                 className="track-option"
                 label={`Sound ${DELAY_STEP_MS} ms later`}
                 onSelect={() => delay.onChange(DELAY_STEP_MS)}
               >
-                +{DELAY_STEP_MS}
+                +{DELAY_STEP_MS}&nbsp;ms
               </FocusButton>
               <FocusButton
                 className="track-option"
                 label="No sound delay"
                 onSelect={() => delay.onChange(0, true)}
               >
-                0
+                0&nbsp;ms
               </FocusButton>
             </FocusGroup>
-            <p className="track-note">
-              For this sound device: later if the sound comes before the lips, earlier if after.
-            </p>
+            <p className="track-note">For this device: + plays the sound later, − earlier.</p>
           </>
         )}
         {level && <LevelRows {...level} />}

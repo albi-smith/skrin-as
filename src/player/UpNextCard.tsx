@@ -55,7 +55,7 @@ export default function UpNextCard({
             </FocusButton>
           ) : (
             <FocusButton className="btn-secondary" onSelect={onKeepWatching}>
-              Keep watching
+              Finish this episode
             </FocusButton>
           )}
         </FocusGroup>

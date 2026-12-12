@@ -2488,7 +2488,7 @@ html {
   --preview-w: 12rem;
 }
 
-/* Where each chapter starts (PlayerControls.tsx): a small gap in the bar,
+/* Where each chapter starts (PlayerControls.tsx): a light mark across the bar,
    over the drawn track, inset as the slider is by the wrap's padding.
    Never takes the mouse. */
 .seek-chapter-marks {
@@ -2501,9 +2501,10 @@ html {
   position: absolute;
   top: 50%;
   left: var(--at);
-  width: 3px;
-  height: 0.3rem;
-  background: var(--page);
+  width: 2px;
+  height: 0.75rem;
+  border-radius: var(--corner-round);
+  background: var(--quiet);
   transform: translate(-50%, -50%);
 }
 
@@ -2628,6 +2629,33 @@ html {
 :is(.player-buttons, .mini-controls) .play-button.focused {
   background: var(--white);
   outline-offset: 3px;
+}
+
+/* In a window narrower than its screen the words at the right push the
+   transport off the middle: Episodes and Chapters keep their icon, and their
+   name for a screen reader, and the three groups stand closer. */
+@container player (max-width: 96rem) {
+  .player-buttons .labelled-button:not(.tracks-button) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .player-buttons,
+  .player-group-right {
+    gap: var(--gap-2);
+  }
+
+  .player-group-centre {
+    gap: var(--gap-3);
+  }
+
+  .player-buttons .labelled-button,
+  .player-buttons .volume-control {
+    padding-inline: 0.625rem;
+  }
 }
 
 /* A narrow window has no room for the words; the icon and its tooltip stay. */

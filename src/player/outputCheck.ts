@@ -603,7 +603,7 @@ export function brief(c: Check, f: OutputFacts): Check {
         io: c.value.startsWith('1:1') && f.source ? `${res(f.source)}, every pixel` : s,
       };
     case 'HDR': {
-      const dv = f.dolbyVision && f.dolbyVision > 0 ? `Dolby Vision ${f.dolbyVision}` : 'HDR';
+      const dv = f.dolbyVision && f.dolbyVision > 0 ? `Dolby Vision profile\u00a0${f.dolbyVision}` : 'HDR';
       const word = wordFor(c.value, [
         ['not known', 'Not known yet'],
         ['SDR film', 'SDR'],

@@ -566,7 +566,7 @@ test('Skip intro steps aside while Audio & subtitles is open, never over its row
   await expect(page.locator('.skip-button')).toHaveText('Skip intro');
 });
 
-test('the credits: Up next is offered, Keep watching declines it, the end counts down', async ({
+test('the credits: Up next is offered, Finish this episode declines it, the end counts down', async ({
   page,
 }) => {
   await play(page, 'series');
@@ -577,17 +577,17 @@ test('the credits: Up next is offered, Keep watching declines it, the end counts
   const card = page.locator('.up-next');
   await expect(card).toBeVisible();
   await expect(card).toContainText('Play next');
-  await expect(card).toContainText('Keep watching');
+  await expect(card).toContainText('Finish this episode');
   // The small credits prompt stays away while the card is up.
   await expect(page.locator('.skip-button')).toHaveCount(0);
 
-  // Keep watching, by remote: Up brings the ring, which goes up to the card.
+  // Finish this episode, by remote: Up brings the ring, which goes up to the card.
   await press(page, 'ArrowUp');
   await expect(osdFocused(page)).toBeAttached();
-  for (let i = 0; i < 4 && (await focused(page)) !== 'Keep watching'; i++) {
+  for (let i = 0; i < 4 && (await focused(page)) !== 'Finish this episode'; i++) {
     await press(page, (await focused(page))?.includes('Play next') ? 'ArrowRight' : 'ArrowUp');
   }
-  await expect.poll(() => focused(page)).toBe('Keep watching');
+  await expect.poll(() => focused(page)).toBe('Finish this episode');
   await press(page, 'Enter');
   await expect(card).toHaveCount(0);
   // Declined for the rest of this file: no credits prompt in its place.
@@ -644,7 +644,7 @@ test('Up next counting down: a pause holds it, going back takes it down, Cancel 
   // Going back takes the count down: the file is not over. Still in the
   // credits, so what is left is the offer they always make, counting nothing.
   await press(page, 'ArrowLeft');
-  await expect(card).toContainText('Keep watching');
+  await expect(card).toContainText('Finish this episode');
   await expect(card).not.toContainText('Play now');
   await expect.poll(async () => (await mpv(page)).position).toBeLessThan(1495);
   if ((await mpv(page)).paused) await press(page, ' ');

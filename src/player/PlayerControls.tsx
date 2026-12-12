@@ -347,6 +347,7 @@ function PlayerControls({
             <FocusButton
               focusKey={PLAYER_EPISODES_KEY}
               className={`labelled-button ${showEpisodes ? 'active' : ''}`}
+              title="Episodes"
               onSelect={onEpisodes}
             >
               <EpisodesIcon />
@@ -357,6 +358,7 @@ function PlayerControls({
             <FocusButton
               focusKey={PLAYER_CHAPTERS_KEY}
               className={`labelled-button ${showChapters ? 'active' : ''}`}
+              title="Chapters"
               onSelect={onChapters}
             >
               <ChaptersIcon />
@@ -365,7 +367,7 @@ function PlayerControls({
           )}
           <FocusButton
             focusKey={PLAYER_TRACKS_KEY}
-            className={`labelled-button ${showTracks ? 'active' : ''}`}
+            className={`labelled-button tracks-button ${showTracks ? 'active' : ''}`}
             onSelect={onTracks}
           >
             <SubtitlesIcon />

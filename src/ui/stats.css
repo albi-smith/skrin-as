@@ -34,8 +34,8 @@
   overflow: visible;
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
-  padding: 0.95em 1.2em 0.7em;
+  gap: 0.5em;
+  padding: 0.6em 1.2em 0.4em;
   border-radius: var(--corner-large);
   background: var(--shade-3);
   font-family: inherit;
@@ -49,8 +49,8 @@
 
 /* Above the controls while they show, so neither hides the other. */
 .player:not(.osd-hidden) .stats-panel.stats-wide {
-  bottom: calc(8.25rem + var(--safe-top));
-  max-height: calc(100vh - 8.75rem - 2 * var(--safe-top));
+  bottom: calc(7.375rem + var(--safe-top));
+  max-height: calc(100vh - 7.875rem - 2 * var(--safe-top));
 }
 
 /* ---- the sentence and the tabs ---- */
@@ -85,9 +85,8 @@
   line-height: 1.2;
 }
 
-/* What it means, under the sentence. */
+/* What it means: after the sentence where they fit on a line, else under it. */
 .sw-verdict span {
-  display: block;
   color: var(--text);
   font-size: 0.75em;
   font-weight: 400;
@@ -101,7 +100,7 @@
 }
 
 .sw-tabs button {
-  padding: 0.35em 0.7em;
+  padding: 0.35em 0.55em;
   border: 1px solid transparent;
   border-radius: var(--corner-round);
   background: none;
@@ -173,9 +172,12 @@
 
 .sw-check {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  column-gap: 0.7em;
   min-width: 0;
-  padding: 0.6em 0.8em 0.65em;
+  padding: 0.45em 0.7em 0.5em;
   border-radius: var(--corner-medium);
   background: var(--sw-card);
 }
@@ -193,7 +195,7 @@
   align-items: baseline;
   gap: 0.35em;
   min-width: 0;
-  margin: 0.15em 0 0.2em;
+  margin: 0;
   font-size: 1.4em;
   font-weight: 700;
   line-height: 1.2;
@@ -212,6 +214,21 @@
 
 .sw-check.warn .sw-v {
   color: var(--sw-warn);
+}
+
+.sw-k .sw-i {
+  margin-left: auto;
+}
+
+.stats-panel.stats-wide:not(.answers) .sw-k .sw-i {
+  margin-left: 0;
+}
+
+/* On Overview the answer has a line of its own; on the other tabs it follows
+   its name where there is room. */
+.stats-panel.stats-wide.answers .sw-k,
+.stats-panel.stats-wide.answers .sw-v {
+  flex-basis: 100%;
 }
 
 .sw-i {
@@ -236,6 +253,7 @@
 }
 
 .sw-io {
+  flex-basis: 100%;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   column-gap: 0.7em;
@@ -275,7 +293,7 @@ span.sw-io {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 4.6em;
+  max-height: 4.2em;
 }
 
 .sw-room-note {
@@ -289,6 +307,12 @@ span.sw-io {
   display: block;
 }
 
+/* Objects are no speakers: said apart from the count of them. */
+.sw-room-note .sw-room-extra {
+  margin-top: 0.2em;
+  color: var(--sw-dim);
+}
+
 .stats-panel.stats-wide:not(.answers) .sw-band {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
@@ -298,7 +322,7 @@ span.sw-io {
 }
 
 .stats-panel.stats-wide:not(.answers) .sw-check {
-  padding-block: 0.4em;
+  padding-block: 0.3em;
 }
 
 .stats-panel.stats-wide:not(.answers) .sw-k {
@@ -307,7 +331,6 @@ span.sw-io {
 }
 
 .stats-panel.stats-wide:not(.answers) .sw-v {
-  margin: 0;
   font-size: 1.1em;
 }
 
@@ -321,23 +344,35 @@ span.sw-io {
   stroke: var(--fill-3);
 }
 
-.sw-spk {
+.sw-spk rect {
   fill: none;
   stroke: var(--fill-3);
 }
 
-.sw-spk.gets {
+.sw-spk text {
+  fill: var(--sw-dim);
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.sw-spk.gets rect {
   fill: var(--sw-ok);
   stroke: var(--sw-ok);
 }
 
+.sw-spk.gets text {
+  fill: var(--page);
+}
+
 /* Sent untouched: the receiver places the sound, so outlines, not light. */
-.sw-spk.untouched {
+.sw-spk.untouched rect {
   stroke: var(--quiet);
   stroke-dasharray: 3 2;
 }
 
-.sw-spk.overhead:not(.gets) {
+.sw-spk.overhead:not(.gets) rect {
   stroke-dasharray: 2 1.5;
 }
 
@@ -566,12 +601,12 @@ span.sw-io {
 }
 
 /* ---- the open tab ---- */
-/* Every tab but All without scrolling at 1080p, with real data (measured in
-   the real app). One height for the panel, whatever the tab: Overview's is
-   shorter by what its band is taller. */
+/* As tall as the tab needs (StatsPanel.tsx keeps the most it has needed, so
+   nothing moves second by second), up to what was once its one height: every
+   tab but All without scrolling at 1080p, with real data. */
 .sw-body {
   flex: 0 1 auto;
-  height: 20.65em;
+  max-height: 20.65em;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -580,15 +615,48 @@ span.sw-io {
 }
 
 .answers .sw-body {
-  height: 15.9em;
+  max-height: 17em;
 }
 
 /* Tabs with few facts say them larger, in the same room. */
 .stats-panel.stats-wide .sw-body[data-tab='sound'],
 .stats-panel.stats-wide .sw-body[data-tab='dv'],
 .stats-panel.stats-wide .sw-body[data-tab='network'] {
-  height: 17.95em;
+  max-height: 17.95em;
   font-size: 1.15em;
+}
+
+/* The room is drawn to the height it is given. */
+.sw-body[data-tab='objects'] {
+  height: 20.65em;
+}
+
+/* A graph stands beside the rows, out of their flow: they give it its room. */
+.sw-body .sw-groups:has(> .stats-graphs) {
+  min-height: 13em;
+}
+
+/* Sound: the track with its subtitles under it, where the sound goes, and the
+   speakers. "In the film" and "Sent on as" head the first two, so they stand
+   on one line. */
+.sw-body[data-tab='sound'] .sw-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.05fr) minmax(0, 0.75fr);
+  align-items: start;
+  column-gap: 0.8em;
+}
+
+.sw-body[data-tab='sound'] .sw-groups > :first-child {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: subgrid;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+}
+
+.sw-body[data-tab='sound'] .sw-groups > :first-child > section:last-child {
+  grid-column: 2;
+  grid-row: 1 / -1;
 }
 
 /* Network is its graph: two thirds of the width, and twice as tall. */
@@ -606,10 +674,14 @@ span.sw-io {
   height: 10em;
 }
 
+.sw-body .sw-groups:has(> .stats-graphs):is([data-tab='network'] *) {
+  min-height: 15em;
+}
+
 /* Sound takes the widest: the track's name, the path. */
 .sw-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
   gap: 0.4em;
   align-items: start;
 }
@@ -709,6 +781,10 @@ span.sw-io {
   color: var(--sw-dim);
 }
 
+.sw-col dd b.sw-second {
+  display: block;
+}
+
 .sw-col dd.warn b {
   color: var(--sw-warn);
 }
@@ -734,13 +810,17 @@ span.sw-io {
   flex: 1 1 0;
 }
 
+.sw-body[data-tab='sound'] .sw-row dt {
+  flex-basis: 7.8em;
+}
+
 /* The speakers, large, on the Sound tab. */
 .sw-speakers .sw-room {
   padding: 0.6em;
 }
 
 .sw-speakers .sw-room svg {
-  max-height: 10em;
+  max-height: 8em;
 }
 
 .sw-speakers .sw-room-note {
@@ -784,7 +864,7 @@ dd.warn .sw-bar i {
   display: flex;
   align-items: flex-start;
   gap: 2em;
-  padding-top: 0.45em;
+  padding-top: 0.3em;
   border-top: 1px solid var(--fill-2);
 }
 
@@ -821,7 +901,7 @@ dd.warn .sw-bar i {
 
 /* Compact: the sentence and the answers only (`i` once more). */
 .stats-panel.stats-wide.compact {
-  padding-bottom: 0.95em;
+  padding-bottom: 0.6em;
 }
 
 /* The ring stays inside the panel only while it is a dialog (ui.css's rule
@@ -943,12 +1023,27 @@ dd.warn .sw-bar i {
 }
 
 /* Skip and Up next stand in the corner the panel fills. While it is open they
-   are in the top corner, on the top line where only the end time is: neither
-   under the panel nor over its tabs. */
+   stand over the film just above it (--stats-h: StatsPanel.tsx), and where the
+   window has no room there, in the top corner on the top line, where only the
+   end time is: never under the panel. */
+.player {
+  --stats-bottom: calc(1.25rem + var(--safe-top));
+}
+
+.player:not(.osd-hidden) {
+  --stats-bottom: calc(7.375rem + var(--safe-top));
+}
+
 .player:has(.stats-wide) > :is(.skip-button, .up-next) {
-  top: calc(0.625rem + var(--safe-top));
-  bottom: auto;
   z-index: 7;
+}
+
+.player:has(.stats-wide) > .skip-button {
+  bottom: min(var(--stats-bottom) + var(--stats-h, 0px) + 0.75rem, 100% - 4.25rem - var(--safe-top));
+}
+
+.player:has(.stats-wide) > .up-next {
+  bottom: min(var(--stats-bottom) + var(--stats-h, 0px) + 0.75rem, 100% - 14rem - var(--safe-top));
 }
 
 .player:has(.stats-wide):has(> :is(.skip-button, .up-next)) .player-ends {

@@ -70,8 +70,8 @@ describe('areasOf', () => {
       { heading: 'Render passes (last frame)', rows: [{ label: 'All passes', value: '1 ms' }], wideLabels: true },
     ];
     const areas = areasOf(groups);
-    expect(areas.map((a) => a.heading)).toEqual(['The track', 'To your speakers', 'Subtitles', 'Render passes (last frame)']);
-    expect(areas[1].rows.map((r) => r.label)).toEqual(['Something new', 'Delay']);
+    expect(areas.map((a) => a.heading)).toEqual(['The track', 'Subtitles', 'To your speakers', 'Render passes (last frame)']);
+    expect(areas[2].rows.map((r) => r.label)).toEqual(['Delay', 'Something new']);
     expect(areas.flatMap((a) => a.rows)).toHaveLength(5);
   });
 });
