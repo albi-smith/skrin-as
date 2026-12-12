@@ -13,8 +13,8 @@ import Icon from '../ui/Icon';
 import FocusGroup, { FocusProvider } from '../ui/FocusGroup';
 import { navFocus } from '../ui/focusStore';
 import type { Track } from './engine';
-import { describeTracks, isPictureSubtitle, secondChoices, trackLanguage } from './tracks';
-import { languageBadge, languageName } from './language';
+import { describeTracks, isPictureSubtitle, secondChoices, type TrackWords } from './tracks';
+import { languageName } from './language';
 import { describeOffer, type Offer } from './onlineSubtitles';
 import { DELAY_STEP_MS, delayLabel } from './audioDelay';
 import type { SoundDeviceRow } from './useSoundDevice';
@@ -45,17 +45,12 @@ export interface OnlineSubtitles {
 }
 
 /** A track's row: its language's short code, then the line describing it. */
-function TrackText({ track, line }: { track: Track; line: string | undefined }) {
-  const badge = languageBadge(trackLanguage(track));
+function TrackText({ words }: { words: TrackWords | undefined }) {
   return (
-    <>
-      {badge && (
-        <span className="track-lang" aria-hidden="true">
-          {badge}
-        </span>
-      )}
-      <span>{line}</span>
-    </>
+    <span className="track-words">
+      <span>{words?.name}</span>
+      {words?.detail && <span className="track-detail">{words.detail}</span>}
+    </span>
   );
 }
 
@@ -329,7 +324,7 @@ export default function TrackPanel({
             className={`track-option ${aid === track.id ? 'active' : ''}`}
             onSelect={() => onChoose('audio', track)}
           >
-            <TrackText track={track} line={audioLines.get(track.id)} />
+            <TrackText words={audioLines.get(track.id)} />
             {aid === track.id && <Icon name="check" />}
           </FocusButton>
         ))}
@@ -357,7 +352,7 @@ export default function TrackPanel({
                 label="No sound delay"
                 onSelect={() => delay.onChange(0, true)}
               >
-                0&nbsp;ms
+                Reset
               </FocusButton>
             </FocusGroup>
             <p className="track-note">For this device: + plays the sound later, − earlier.</p>
@@ -382,7 +377,7 @@ export default function TrackPanel({
             className={`track-option ${subVisible && sid === track.id ? 'active' : ''}`}
             onSelect={() => onChoose('sub', track)}
           >
-            <TrackText track={track} line={subLines.get(track.id)} />
+            <TrackText words={subLines.get(track.id)} />
             {subVisible && sid === track.id && <Icon name="check" />}
           </FocusButton>
         ))}
@@ -448,7 +443,7 @@ export default function TrackPanel({
                     className={`track-option track-second ${sid2 === track.id ? 'active' : ''}`}
                     onSelect={() => pickSecond(track)}
                   >
-                    <TrackText track={track} line={subLines.get(track.id)} />
+                    <TrackText words={subLines.get(track.id)} />
                   </FocusButton>
                 ))}
                 <p className="track-note">Text subtitles only.</p>

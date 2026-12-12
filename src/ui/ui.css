@@ -2611,8 +2611,8 @@ html {
 }
 
 :is(.player-buttons, .mini-controls) button.active {
-  color: var(--page);
-  background: var(--white);
+  color: var(--white);
+  background: var(--fill-2);
 }
 
 /* The D-pad ring, over video rather than over a page background — so it is a
@@ -4108,7 +4108,6 @@ kbd {
 
 /* Quiet text inside something that has turned white takes its colour. */
 :is(.folder-item, .leave-choice, .osk-key).focused :is(.muted, .copy-found-address),
-:is(.track-option, .episode-option).active :is(.muted, .track-note, .track-lang),
 .choice.chosen .muted {
   color: inherit;
 }

@@ -1,7 +1,7 @@
 /*
  * The shared base: the one named set every screen is drawn from.
  *
- * 8 text sizes, 20 colours, 4 corners, 8 gaps, one ring and one family of
+ * 8 text sizes, 21 colours, 4 corners, 8 gaps, one ring and one family of
  * buttons. A stylesheet uses these names and nothing else;
  * scripts/style-check.mjs (in `npm run verify`, js group) fails on a size,
  * colour, corner or gap written out anywhere but here. Before adding a name,
@@ -28,14 +28,14 @@
   --text-h1: 2.5rem;
   --text-huge: 3.25rem;
 
-  /* ---- colour: twenty ------------------------------------------------------- */
+  /* ---- colour: twenty-one ------------------------------------------------------- */
   /* Surfaces, darkest first. Black is for behind a picture only. */
   --black: #000;
   --page: #0a0a0c;
   --panel: #17171b;
   --raised: #2a2a31;
 
-  /* White is the main button, what is chosen and the ring. Text is a shade
+  /* White is the main button, a chosen button and the ring. Text is a shade
      off it; `quiet` is the one quieter tone, 9:1 on the page. There is no
      third: a line too faint to read is a line to leave out. */
   --white: #fff;
@@ -47,6 +47,8 @@
   --fill-2: rgba(255, 255, 255, 0.15);
   --fill-3: rgba(255, 255, 255, 0.25);
   --line: rgba(255, 255, 255, 0.18);
+  /* The chosen row of a list: quiet, the orange tick says it. */
+  --chosen: rgba(255, 255, 255, 0.11);
 
   /* Dark laid over a picture: a shadow, a label's plate, a whole panel. */
   --shade-1: rgba(0, 0, 0, 0.5);
@@ -54,7 +56,8 @@
   --shade-3: rgba(10, 10, 12, 0.93);
 
   /* Skrin's orange, from its icon: progress, what needs attention, the logo.
-     A choice is white, never orange. Text on it is the page's black: white
+     A chosen row of a list is quiet grey with an orange tick; a chosen tab
+     has an orange line; a chosen button among buttons is white. Text on it is the page's black: white
      on this orange is too faint to read. */
   --accent: #ff5a00;
   --accent-soft: rgba(255, 90, 0, 0.16);
@@ -145,7 +148,9 @@ body {
  *   main      one per screen: white, dark words
  *   ordinary  everything beside it
  *   quiet     no plate until it is touched: menus, tabs, links
- *   choice    one of several; the chosen one is a white plate
+ *   choice    one of several; the chosen one is a white plate. In a list
+ *             (player panels) a quiet grey row with an orange tick; a tab has
+ *             an orange line under it
  *   round     a mark alone, in a disc
  *
  * The lists hold the class names the screens had before there was a family.
@@ -242,11 +247,14 @@ button {
   background: var(--fill-2);
   color: var(--white);
 }
-/* The tabs of a window or a panel are choices. */
-:where(.track-tabs button).current,
-:where(.track-tabs button).current:is(:hover, .focused) {
-  background: var(--white);
-  color: var(--page);
+/* The tabs of a window or a panel: words, an orange line under the open one. */
+:where(.track-tabs button) {
+  border-width: 0 0 3px;
+  border-radius: 0;
+}
+:where(.track-tabs button).current {
+  border-bottom-color: var(--accent);
+  color: var(--white);
 }
 
 /* choice */
@@ -259,11 +267,14 @@ button {
   background: var(--fill-2);
 }
 .choice.chosen,
-.season-tabs button.active,
-:where(.track-option, .episode-option).active {
+.season-tabs button.active {
   border-color: var(--white);
   background: var(--white);
   color: var(--page);
+}
+:where(.track-option, .episode-option).active {
+  background: var(--chosen);
+  color: var(--white);
 }
 :where(.choice).chosen,
 :where(.season-tabs button).active {

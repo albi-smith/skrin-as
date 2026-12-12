@@ -112,7 +112,10 @@ export default function EpisodePanel({
                     {row.name ?? `Episode ${row.episode}`}
                   </span>
                   <span className="episode-option-meta">
-                    {isPlaying ? <span className="episode-option-playing">Playing</span> : null}
+                    {isPlaying ? <span className="episode-option-playing">
+                        <Icon name="check" />
+                        Playing
+                      </span> : null}
                     {lengthLabel(row.lengthMins)}
                   </span>
                 </span>

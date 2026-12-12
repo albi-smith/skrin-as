@@ -222,8 +222,50 @@ function subtitleKind(codec: string | undefined): string | null {
   return null;
 }
 
+/** A track as two lines of a list: what it is, and what it is made of. */
+export interface TrackWords {
+  name: string;
+  detail: string;
+}
+
 /**
- * Every track's line, where two that would read the same are told apart.
+ * "English, commentary with the director" over "Stereo, Dolby Digital": the
+ * language and what sets the track apart, then the channels and the format in
+ * words. Atmos goes with the channels, as it is said aloud.
+ */
+export function trackInWords(track: Track): TrackWords {
+  const language = languageName(trackLanguage(track));
+  const fileName = track.external ? externalName(track) : null;
+  const nameTitle =
+    fileName !== null && !!track.title && fileName.toLowerCase().endsWith(track.title.toLowerCase());
+  const title = nameTitle ? null : informativeTitle(track);
+  const said = isAudioDescription(track) ? 'audio description' : null;
+  const name =
+    [language, said, said && title && isAudioDescription({ ...track, visualImpaired: false }) ? null : title]
+      .filter(Boolean)
+      .join(', ') || (fileName ?? `Track ${track.id}`);
+  let detail: (string | null)[];
+  if (track.type === 'audio') {
+    let format = audioFormat(track);
+    let layout = channelLayout(track.channels);
+    if (format?.endsWith(' Atmos')) {
+      format = format.slice(0, -' Atmos'.length);
+      layout = layout ? `Atmos ${layout}` : 'Atmos';
+    }
+    detail = [layout, format];
+  } else {
+    detail = [
+      track.forced ? 'Forced' : null,
+      isHearingImpaired(track) ? 'SDH' : null,
+      track.external ? 'separate file' : null,
+      subtitleFormat(track),
+    ];
+  }
+  return { name, detail: detail.filter(Boolean).join(', ') };
+}
+
+/**
+ * Every track's two lines, where two that would read the same are told apart.
  *
  * Files often name several tracks alike — two "German", two "Italian" — and
  * a list of identical rows gives nothing to choose by. Those get what the file
@@ -231,25 +273,23 @@ function subtitleKind(codec: string | undefined): string | null {
  * and, when that is the same too, the track's number in the file. Rows that
  * are already different are left as they are.
  */
-export function describeTracks(tracks: Track[]): Map<number, string> {
-  const lines = new Map(tracks.map((t) => [t.id, describeTrack(t)] as const));
-  const alike = (id: number) =>
-    tracks.filter((t) => lines.get(t.id) === lines.get(id)).length > 1;
-
-  const withKind = new Map(lines);
-  for (const t of tracks) {
+export function describeTracks(tracks: Track[]): Map<number, TrackWords> {
+  const lines = new Map(tracks.map((t) => [t.id, trackInWords(t)] as const));
+  const key = (id: number) => `${lines.get(id)?.name}\n${lines.get(id)?.detail}`;
+  const alike = (id: number) => tracks.filter((t) => key(t.id) === key(id)).length > 1;
+  const more = (id: number, word: string) => {
+    const line = lines.get(id) as TrackWords;
+    lines.set(id, { ...line, detail: line.detail ? `${line.detail}, ${word}` : word });
+  };
+  const same = tracks.filter((t) => alike(t.id));
+  for (const t of same) {
     // The format word already says it, where there is one.
     const kind = t.type === 'sub' && !subtitleFormat(t) ? subtitleKind(t.codec) : null;
-    if (alike(t.id) && kind) withKind.set(t.id, `${lines.get(t.id)} · ${kind}`);
+    if (kind) more(t.id, kind);
   }
-  const result = new Map(withKind);
-  for (const t of tracks) {
-    const line = withKind.get(t.id);
-    if (tracks.filter((o) => withKind.get(o.id) === line).length > 1) {
-      result.set(t.id, `${line} · track ${t.id}`);
-    }
-  }
-  return result;
+  const stillAlike = tracks.filter((t) => alike(t.id));
+  for (const t of stillAlike) more(t.id, `track ${t.id}`);
+  return lines;
 }
 
 /**

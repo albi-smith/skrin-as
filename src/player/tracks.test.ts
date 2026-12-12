@@ -132,17 +132,26 @@ describe('describeTracks', () => {
       track({ id: 4, type: 'sub', lang: 'ita', codec: 'hdmv_pgs_subtitle' }),
       track({ id: 5, type: 'sub', lang: 'eng', codec: 'subrip' }),
     ]);
-    expect(lines.get(1)).toBe('German · PGS');
-    expect(lines.get(2)).toBe('German · SRT');
-    expect(lines.get(3)).toBe('Italian · PGS · track 3');
-    expect(lines.get(4)).toBe('Italian · PGS · track 4');
-    expect(lines.get(5)).toBe('English · SRT');
+    expect(lines.get(1)).toEqual({ name: 'German', detail: 'PGS' });
+    expect(lines.get(2)).toEqual({ name: 'German', detail: 'SRT' });
+    expect(lines.get(3)).toEqual({ name: 'Italian', detail: 'PGS, track 3' });
+    expect(lines.get(4)).toEqual({ name: 'Italian', detail: 'PGS, track 4' });
+    expect(lines.get(5)).toEqual({ name: 'English', detail: 'SRT' });
     // A format with no word of its own still says what kind it is.
     const odd = describeTracks([
       track({ id: 1, type: 'sub', lang: 'ger', codec: 'xsub' }),
       track({ id: 2, type: 'sub', lang: 'ger', codec: 'text' }),
     ]);
-    expect(odd.get(1)).toBe('German · picture subtitles');
+    expect(odd.get(1)).toEqual({ name: 'German', detail: 'picture subtitles' });
+  });
+
+  it('says channels and format in words, Atmos with the channels', () => {
+    const lines = describeTracks([
+      track({ id: 1, type: 'audio', lang: 'eng', codec: 'eac3', channels: 6, profile: 'Dolby Digital Plus + Dolby Atmos' }),
+      track({ id: 2, type: 'audio', lang: 'eng', codec: 'aac', channels: 2, visualImpaired: true }),
+    ]);
+    expect(lines.get(1)).toEqual({ name: 'English', detail: 'Atmos 5.1, Dolby Digital Plus' });
+    expect(lines.get(2)).toEqual({ name: 'English, audio description', detail: 'Stereo, AAC' });
   });
 });
 

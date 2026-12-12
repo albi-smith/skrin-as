@@ -1,8 +1,8 @@
 /*
  * What opens over the film at the player's right: Audio & subtitles
  * (TrackPanel.tsx), Episodes and Chapters, and the Up next card. One frame,
- * one row to choose from, the look of a window's rows (dialog.css): the
- * chosen one a white plate with a tick. The stats panel has stats.css.
+ * one row to choose from: the chosen one a quiet grey row with an orange
+ * tick at its left. The stats panel has stats.css.
  */
 
 /* As tall as the film leaves between the top line and the bar, up to a
@@ -44,14 +44,20 @@
   padding: 0 1rem 0.5rem;
 }
 
-.track-tabs button,
-.track-panel .track-close {
-  padding: 0.3125rem 0.875rem;
+.track-tabs button {
+  margin-inline: 0.625rem;
+  padding: 0.3125rem 0.125rem;
   white-space: nowrap;
 }
 
 .track-panel .track-close {
   margin-left: auto;
+  padding: 0.3125rem 0.875rem;
+  background: transparent;
+  white-space: nowrap;
+}
+.track-panel .track-close:is(:hover, .focused) {
+  background: var(--fill-2);
 }
 
 .track-close::first-letter {
@@ -87,19 +93,20 @@
 /* ---- a row ---- */
 .track-option,
 .episode-option {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--gap-4);
   width: 100%;
-  margin-bottom: 0.25rem;
-  padding: 0.5625rem 0.75rem;
+  margin-bottom: 0.125rem;
+  padding: 0.4375rem 0.75rem 0.4375rem 2.875rem;
   border: 1px solid transparent;
   border-radius: var(--corner-medium);
   background: transparent;
   color: var(--text);
-  font-size: var(--text-small);
+  font-size: var(--text-body);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
   text-align: left;
   /* Whole, on two lines if it must: a device's name says which it is at its end. */
   overflow-wrap: anywhere;
@@ -113,42 +120,39 @@
 
 .track-option.active,
 .episode-option.active {
-  border-color: var(--white);
-  background: var(--white);
-  color: var(--page);
+  background: var(--chosen);
+  color: var(--white);
 }
 
-/* Inset rather than offset: these sit in a scrolling column, and an outward
-   ring would be clipped at its side. */
 .track-option.focused,
 .episode-option.focused {
-  background: var(--fill-3);
   outline: var(--ring);
-  outline-offset: -1px;
+  outline-offset: 1px;
 }
 
-/* White on white: a dark line inside the ring keeps it apart from the plate. */
-.track-option.active.focused,
-.episode-option.active.focused {
-  background: var(--white);
-  box-shadow: inset 0 0 0 calc(var(--focus-ring) + 2px) var(--page);
+/* The tick, in the room every row keeps for it at its left. */
+.track-option > .icon {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  width: 1.375rem;
+  height: 1.375rem;
+  color: var(--accent);
+  transform: translateY(-50%);
 }
 
-.track-option .icon,
-.episode-option-text + .icon {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-left: auto;
+.track-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
-
-/* The language's short code (`EN`, `PT-BR`), part of the row, not a control. */
-.track-lang {
-  flex: none;
-  min-width: 2.5rem;
+.track-detail {
   color: var(--quiet);
-  font-size: var(--text-note);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 400;
+  font-size: var(--text-small);
+}
+.track-option.active .track-detail {
+  color: var(--text);
 }
 
 .track-empty,
@@ -180,22 +184,18 @@
   width: auto;
   min-width: 3.5rem;
   margin-bottom: 0;
-  border-color: var(--line);
-  background: var(--fill-1);
+  padding: 0.4375rem 0.75rem;
+  background: var(--chosen);
 }
 
 .track-delay .track-option:hover {
   background: var(--fill-2);
 }
 
-.track-delay .track-option.focused {
-  background: var(--fill-3);
-}
-
-.track-delay .track-option.active,
-.track-delay .track-option.active.focused {
-  border-color: var(--white);
-  background: var(--white);
+/* One of a few beside each other: the orange line, as a tab has. */
+.track-delay .track-option.active {
+  background: var(--fill-2);
+  box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 /* Levelling and subtitle timing: the name above, the steps below it sharing
@@ -219,7 +219,7 @@
 }
 
 .track-option.active .chapter-time {
-  color: inherit;
+  color: var(--text);
 }
 
 /* ---- episodes: the seasons along the top, wrapping where a show has many;
@@ -307,12 +307,19 @@
 }
 
 .episode-option.active .episode-option-meta {
-  color: inherit;
+  color: var(--text);
 }
 
 .episode-option-playing {
   margin-right: 0.5rem;
   font-weight: 700;
+}
+.episode-option-playing .icon {
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.25rem;
+  color: var(--accent);
+  vertical-align: text-bottom;
 }
 
 /* ---- up next ---- */

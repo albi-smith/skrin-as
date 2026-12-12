@@ -770,8 +770,6 @@ test('the track panel by remote: choose, find online, and Back to its button', a
   await openTrackTab(page, 'Subtitles');
   const target = panel.locator('.track-option', { hasText: 'Norwegian' }).first();
   await expect(target).toBeVisible();
-  // Its language's short code leads the row.
-  await expect(target.locator('.track-lang')).toHaveText('NO');
   for (let i = 0; i < 10 && !(await target.evaluate((el) => el.classList.contains('focused'))); i++) {
     await press(page, 'ArrowDown');
   }
@@ -1146,12 +1144,12 @@ test('subtitle lines and timing: formats, the separate file by language, earlier
   await openTrackTab(page, 'Subtitles');
   // Each line ends on its format (T28); the separate file says the language
   // its name tags, where mpv gave none (T29).
-  await expect(panel.locator('.track-option', { hasText: 'English · SDH · PGS' })).toBeVisible();
-  await expect(panel.locator('.track-option', { hasText: 'Norwegian · Forced · SRT' })).toBeVisible();
-  await expect(panel.locator('.track-option', { hasText: 'Danish · separate file · SRT' })).toBeVisible();
+  await expect(panel.locator('.track-option', { hasText: /English\s*SDH, PGS/ })).toBeVisible();
+  await expect(panel.locator('.track-option', { hasText: /Norwegian\s*Forced, SRT/ })).toBeVisible();
+  await expect(panel.locator('.track-option', { hasText: /Danish\s*separate file, SRT/ })).toBeVisible();
   // The English track is pictures: no box goes behind it, and the panel says so (T27).
   await expect(panel.locator('.track-note', { hasText: 'No box on picture subtitles' })).toHaveCount(0);
-  await pressInPanel(page, panel.locator('.track-option', { hasText: 'English · SDH · PGS' }));
+  await pressInPanel(page, panel.locator('.track-option', { hasText: /English\s*SDH, PGS/ }));
   await expect.poll(() => sets(page)).toContain('sid=1');
   await expect(panel.locator('.track-note', { hasText: 'No box on picture subtitles' })).toBeVisible();
 
@@ -1208,12 +1206,12 @@ test('fix subtitle timing automatically, by remote: said with how many agree, Un
   const panel = await openTrackPanel(page);
   await openTrackTab(page, 'Subtitles');
   // A subtitle inside the film: the panel says the check is for files.
-  await pressInPanel(page, panel.locator('.track-option', { hasText: 'English · SDH · PGS' }));
+  await pressInPanel(page, panel.locator('.track-option', { hasText: /English\s*SDH, PGS/ }));
   await expect(panel.locator('.track-note', { hasText: 'Automatic timing works on subtitle files' })).toBeVisible();
   await expect(panel.locator('.track-timing-fix')).toHaveCount(0);
 
   // The separate file: the button is there, and OK runs the check.
-  await pressInPanel(page, panel.locator('.track-option', { hasText: 'Danish · separate file · SRT' }));
+  await pressInPanel(page, panel.locator('.track-option', { hasText: /Danish\s*separate file, SRT/ }));
   const fix = panel.locator('.track-timing-fix');
   await pressInPanel(page, fix);
   await expect(panel.locator('.track-timing-line')).toHaveText(
@@ -1244,7 +1242,7 @@ test('fix subtitle timing: a 25 fps subtitle is slowed, Reset clears it; unsure 
   await play(page, 'series', (p) => p.evaluate(() => localStorage.setItem('kinemaMockSubTiming', 'drift')));
   let panel = await openTrackPanel(page);
   await openTrackTab(page, 'Subtitles');
-  await pressInPanel(page, panel.locator('.track-option', { hasText: 'Danish · separate file · SRT' }));
+  await pressInPanel(page, panel.locator('.track-option', { hasText: /Danish\s*separate file, SRT/ }));
   await pressInPanel(page, panel.locator('.track-timing-fix'));
   await expect(panel.locator('.track-timing-line')).toContainText(
     'Subtitles 1.2 s later, and slowed to match the film (made for 25 fps; the film is 23.976)'
