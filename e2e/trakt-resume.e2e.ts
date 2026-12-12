@@ -52,9 +52,9 @@ async function toRow(page: Page): Promise<void> {
 /**
  * Leave Settings and open Example Film's page from Home, past its card in
  * Continue watching (a Trakt resume point puts it there, as playback.rs
- * counts one); says whether that card was there.
+ * counts one); `resumes` is whether that card is expected.
  */
-async function openFilm(page: Page): Promise<boolean> {
+async function openFilm(page: Page, resumes: boolean): Promise<void> {
   await press(page, 'ArrowLeft', 2);
   // Up the list and past the search box to the top bar.
   for (let i = 0; i < 12 && !(await page.evaluate(() => !!document.querySelector('.top-nav .focused'))); i++) {
@@ -64,7 +64,8 @@ async function openFilm(page: Page): Promise<boolean> {
   await press(page, 'Enter');
   await expect.poll(() => focused(page)).toContain('Play');
   const resuming = page.locator('section.rail', { has: page.locator('.rail-heading', { hasText: 'Continue watching' }) });
-  const inContinue = (await resuming.getByText('Example Film').count()) > 0;
+  // Home reads its rails as it opens: the card can come after the ring is on Play.
+  await expect(resuming.getByText('Example Film').first()).toBeVisible({ visible: resumes });
   const onFilmCard = () =>
     page.evaluate(() => {
       const f = document.querySelector('.focused');
@@ -75,7 +76,6 @@ async function openFilm(page: Page): Promise<boolean> {
   expect(await onFilmCard()).toBe(true);
   await press(page, 'Enter');
   await expect(page.locator('.detail')).toBeVisible();
-  return inContinue;
 }
 
 test('Trakt connected: the film resumes at the share another device stopped at', async ({ page }) => {
@@ -85,7 +85,7 @@ test('Trakt connected: the film resumes at the share another device stopped at',
   await expect(row.locator('.choice')).toHaveText(['✓On', 'Off']);
   await expect(row.locator('.choice.chosen')).toHaveText('✓On');
 
-  expect(await openFilm(page)).toBe(true);
+  await openFilm(page, true);
   await expect(page.getByRole('button', { name: 'Resume at 40 %' })).toBeVisible();
   await page.getByRole('button', { name: 'More', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play from start' })).toBeVisible();
@@ -99,7 +99,7 @@ test('Trakt connected, resume switched Off: the film just plays', async ({ page 
   await press(page, 'Enter');
   await expect(rowOf(page).locator('.choice.chosen')).toHaveText('✓Off');
 
-  expect(await openFilm(page)).toBe(false);
+  await openFilm(page, false);
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Resume/ })).toHaveCount(0);
 });
