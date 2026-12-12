@@ -20,40 +20,40 @@
 .fixmatch {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   margin-top: 0.875rem;
   padding: 0.875rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.625rem;
-  background: rgba(255, 255, 255, 0.03);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  font-size: var(--text-small);
 }
 
 .fixmatch-head {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 
 .fixmatch-head h2 {
   margin: 0;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
 }
 
 /* ---- buttons ------------------------------------------------------------- */
 .fixmatch button {
   padding: 0.4375rem 0.8125rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 0.4375rem;
-  background: rgba(255, 255, 255, 0.07);
-  color: #f2f2f2;
-  font-size: max(var(--fs-floor), 0.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
+  background: var(--fill-1);
+  color: var(--text);
+  font-size: var(--text-note);
   cursor: pointer;
 }
 
 .fixmatch button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--fill-2);
 }
 
 .fixmatch button:disabled {
@@ -68,33 +68,33 @@
 
 .fixmatch button.primary {
   background: var(--accent);
-  color: var(--on-accent);
+  color: var(--page);
   border-color: var(--accent);
   font-weight: 600;
 }
 
 .fixmatch button.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
 /* ---- rows ---------------------------------------------------------------- */
 .fixmatch-row {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 0.5rem;
-  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--shade-1);
   overflow: hidden;
 }
 
 .fixmatch-row.open {
-  border-color: rgba(240, 136, 62, 0.45);
+  border-color: var(--warn);
 }
 
 .fixmatch-row.ignored {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   padding: 0.5rem 0.75rem;
   opacity: 0.65;
 }
@@ -110,12 +110,12 @@
 }
 
 .fixmatch-summary:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill-1);
 }
 
 .fixmatch-summary.focused {
-  background: rgba(255, 255, 255, 0.1);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-2);
+  outline: var(--ring);
   outline-offset: -2px;
 }
 
@@ -127,7 +127,7 @@
    the line that gets the queue emptied. */
 .fixmatch-advice {
   margin-top: 0.25rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -135,9 +135,9 @@
    useful once you know what it means, noise until then. */
 .fixmatch-reason {
   margin-top: 0.1875rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  font-size: var(--text-note);
   line-height: 1.4;
-  color: #f0883e;
+  color: var(--warn);
   opacity: 0.7;
   word-break: break-word;
 }
@@ -146,15 +146,15 @@
 .fixmatch-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: var(--gap-4);
   padding: 0.625rem 0.75rem 0.875rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
 }
 
 .fixmatch-files {
   margin: 0;
   padding-left: 1.125rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  font-size: var(--text-note);
   opacity: 0.6;
   line-height: 1.6;
 }
@@ -163,7 +163,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 /* Capped: on a wide window an uncapped field stretches the full width and
@@ -172,24 +172,24 @@
   flex: 1 1 15rem;
   max-width: 32.5rem;
   padding: 0.4375rem 0.625rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 0.375rem;
-  background: rgba(0, 0, 0, 0.4);
-  color: #f2f2f2;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
+  background: var(--shade-1);
+  color: var(--text);
+  font-size: var(--text-small);
 }
 
 .fixmatch-input:focus,
 .fixmatch-input.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 1px;
 }
 
 .fixmatch-error {
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  background: rgba(218, 54, 51, 0.9);
-  font-size: max(var(--fs-floor), 0.75rem);
+  border-radius: var(--corner-medium);
+  background: var(--bad);
+  font-size: var(--text-note);
   cursor: pointer;
 }
 
@@ -198,8 +198,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  gap: var(--gap-3);
+  font-size: var(--text-note);
   opacity: 0.75;
 }
 
@@ -207,23 +207,23 @@
    need to scale with the rest of this panel. */
 .fixmatch-source .provider-pill {
   padding: 0.1875rem 0.5rem;
-  border-radius: 0.375rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-small);
+  font-size: var(--text-note);
 }
 
 .fixmatch-results {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--gap-2);
 }
 
 .fixmatch-candidate {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--gap-4);
   padding: 0.375rem;
-  border-radius: 0.375rem;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--corner-small);
+  background: var(--fill-1);
 }
 
 .fixmatch-candidate img,
@@ -231,9 +231,9 @@
   width: 2.875rem;
   height: 4.3125rem;
   flex: 0 0 auto;
-  border-radius: 0.25rem;
+  border-radius: var(--corner-small);
   object-fit: cover;
-  font-size: max(var(--fs-floor), 0.5625rem);
+  font-size: var(--text-note);
 }
 
 .fixmatch-candidate-text {
@@ -247,7 +247,7 @@
 
 .fixmatch-candidate-overview {
   margin: 0.1875rem 0 0;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  font-size: var(--text-note);
   line-height: 1.45;
   opacity: 0.6;
   /* Two lines is enough to tell a remake from the original. */
@@ -262,7 +262,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   margin-top: 0.25rem;
 }
 
@@ -271,7 +271,7 @@
 .fixmatch-local {
   margin-top: 1rem;
   padding-top: 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
 }
 
 .fixmatch-local p {
@@ -301,7 +301,7 @@
 
 .wrong-title-note {
   margin: 0.5rem 0 0;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 /* Identify / Edit metadata and "Where do these go?" (FilesAndTitle.tsx,
@@ -311,7 +311,7 @@
 .place-picks {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   margin: var(--ring-room, 0.5rem) 0;
 }
 
@@ -320,7 +320,7 @@
 .place-pick {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+  gap: var(--gap-1) var(--gap-4);
   align-items: baseline;
   width: 100%;
   text-align: left;
@@ -362,7 +362,7 @@ div.place-row {
 
 .place-first {
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 .place-first-n {
@@ -381,12 +381,12 @@ div.place-row {
 }
 
 .fixmatch-link-as {
-  gap: 0.5rem;
+  gap: var(--gap-3);
   flex-wrap: nowrap;
 }
 
 .fixmatch-beside {
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   margin: var(--ring-room, 0.5rem) 0;
 }

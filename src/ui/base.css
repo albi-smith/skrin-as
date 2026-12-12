@@ -1,0 +1,330 @@
+/*
+ * The shared base: the one named set every screen is drawn from.
+ *
+ * 8 text sizes, 20 colours, 4 corners, 8 gaps, one ring and one family of
+ * buttons. A stylesheet uses these names and nothing else;
+ * scripts/style-check.mjs (in `npm run verify`, js group) fails on a size,
+ * colour, corner or gap written out anywhere but here. Before adding a name,
+ * use the nearest one: the set is small on purpose (docs/HISTORY.md, "The
+ * shared base").
+ *
+ * Imported by App.tsx before every other stylesheet. Sizes are in `rem`, so
+ * the root font size (ui.css, "Sizing") still moves everything at once.
+ */
+
+:root {
+  /* ---- text: eight sizes ----------------------------------------------------
+     At 1,920 x 1,080 the root is 16.7 pixels, which makes these 14.6, 16, 18,
+     21, 25, 31, 42 and 54. `note` is the smallest anything may be: tags,
+     marks, what stands under a name. `--fs-floor` is Android TV's own minimum
+     and 0 elsewhere. */
+  --fs-floor: 0px;
+  --text-note: max(var(--fs-floor), 0.875rem);
+  --text-small: max(var(--fs-floor), 0.96875rem);
+  --text-body: max(var(--fs-floor), 1.078rem);
+  --text-lead: 1.25rem;
+  --text-h3: 1.5rem;
+  --text-h2: 1.875rem;
+  --text-h1: 2.5rem;
+  --text-huge: 3.25rem;
+
+  /* ---- colour: twenty ------------------------------------------------------- */
+  /* Surfaces, darkest first. Black is for behind a picture only. */
+  --black: #000;
+  --page: #0a0a0c;
+  --panel: #17171b;
+  --raised: #2a2a31;
+
+  /* White is the main button, what is chosen and the ring. Text is a shade
+     off it; `quiet` is the one quieter tone, 9:1 on the page. There is no
+     third: a line too faint to read is a line to leave out. */
+  --white: #fff;
+  --text: #f5f5f7;
+  --quiet: rgba(245, 245, 247, 0.72);
+
+  /* White laid over a surface: a box at rest, hovered or current, pressed. */
+  --fill-1: rgba(255, 255, 255, 0.07);
+  --fill-2: rgba(255, 255, 255, 0.15);
+  --fill-3: rgba(255, 255, 255, 0.25);
+  --line: rgba(255, 255, 255, 0.18);
+
+  /* Dark laid over a picture: a shadow, a label's plate, a whole panel. */
+  --shade-1: rgba(0, 0, 0, 0.5);
+  --shade-2: rgba(0, 0, 0, 0.76);
+  --shade-3: rgba(10, 10, 12, 0.93);
+
+  /* Skrin's orange, from its icon: progress, what needs attention, the logo.
+     A choice is white, never orange. Text on it is the page's black: white
+     on this orange is too faint to read. */
+  --accent: #ff5a00;
+  --accent-soft: rgba(255, 90, 0, 0.16);
+  --good: #4cc38a;
+  --warn: #f5b63c;
+  /* Red as a plate under white text, and red as text on a dark surface. */
+  --bad: #c9322f;
+  --bad-text: #ff8a80;
+
+  /* ---- corners: four --------------------------------------------------------
+     A tag or a row inside a panel; a picture, a field or a box; a whole panel
+     or dialog; a button, a pill, a disc. */
+  --corner-small: 0.375rem;
+  --corner-medium: 0.625rem;
+  --corner-large: 1.125rem;
+  --corner-round: 999px;
+
+  /* ---- gaps: eight ---------------------------------------------------------- */
+  --gap-1: 0.25rem;
+  --gap-2: 0.375rem;
+  --gap-3: 0.5rem;
+  --gap-4: 0.75rem;
+  --gap-5: 1rem;
+  --gap-6: 1.5rem;
+  --gap-7: 2rem;
+  --gap-8: 2.5rem;
+
+  /* ---- the ring -------------------------------------------------------------- */
+  --focus-ring: 3px;
+  --ring: var(--focus-ring) solid var(--white);
+
+  /* What a ring takes outside its control: the outline, its 3px offset and
+     a focused button's growth. A row of controls keeps this much room above
+     and below, so the ring never covers the text next to it (owner,
+     2026-11-01: a setup page's caption, the Poster dialog's line). Checked
+     at every press by e2e/ring-room.e2e.ts. */
+  --ring-room: calc(var(--focus-ring) + 3px + 0.25rem);
+}
+
+/*
+ * From three metres. TV mode's root is already 1.39 times a desk's, so the
+ * text's own steps come down a little: body is 23 pixels on a 1080p TV where
+ * a desk has 18, the smallest 19. The same names, so no screen has a TV size
+ * of its own.
+ */
+:root[data-tv='on'] {
+  /* The smallest a text may be on a TV, in the page's own pixels (Android TV
+     draws a 1080p TV as 960 x 540, where this is 24 of the TV's). */
+  --fs-floor: 12px;
+  --text-note: max(var(--fs-floor), 0.8125rem);
+  --text-small: max(var(--fs-floor), 0.875rem);
+  --text-body: max(var(--fs-floor), 1rem);
+  --text-lead: 1.1875rem;
+  --text-h3: 1.4375rem;
+  --focus-ring: 4px;
+}
+
+/*
+ * High contrast (contrast.ts; a need, not a look): the quiet tone at full
+ * strength, edges that can be seen, panels that hide what is behind them and
+ * a thicker ring. Nothing moves or changes size, so the navigation map is
+ * the same either way.
+ */
+:root[data-contrast='high'] {
+  --quiet: var(--white);
+  --text: var(--white);
+  --line: rgba(255, 255, 255, 0.6);
+  --shade-2: var(--black);
+  --shade-3: var(--black);
+  --focus-ring: 5px;
+}
+:root[data-contrast='high'][data-tv='on'] {
+  --focus-ring: 6px;
+}
+
+body {
+  font-size: var(--text-body);
+  color: var(--text);
+}
+
+/*
+ * ---- the buttons --------------------------------------------------------------
+ *
+ * One family, five members. What a button looks like at rest, hovered,
+ * pressed, focused and disabled is here; a screen's own stylesheet says only
+ * where it stands and how much room it has.
+ *
+ *   main      one per screen: white, dark words
+ *   ordinary  everything beside it
+ *   quiet     no plate until it is touched: menus, tabs, links
+ *   choice    one of several; the chosen one is a white plate
+ *   round     a mark alone, in a disc
+ *
+ * The lists hold the class names the screens had before there was a family.
+ */
+
+button {
+  font-family: inherit;
+}
+
+/* Skrin's own focus engine gives the control holding the ring the DOM focus
+   too (focusStore.ts), for a screen reader and the web's keys. The ring is
+   Skrin's own (`.focused`); the browser's outline beside it would be a
+   second one. Zero specificity, so every `.focused` outline still
+   wins, so long as it comes after this: the family below is as light. */
+:where([data-nav-key]):focus {
+  outline: none;
+}
+
+:where(
+    .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
+    .settings-root-kind, .settings-remove, .resume-start-over, .track-panel-head button,
+    .top-nav button, .settings-nav button, .track-tabs button,
+    .choice, .season-tabs button, .watched-toggle, .episode-add
+  ) {
+  border: 1px solid transparent;
+  border-radius: var(--corner-round);
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+/* main */
+:where(.btn-primary, .resume-start-over) {
+  background: var(--white);
+  color: var(--page);
+  font-weight: 700;
+}
+
+/* The two that stand in a page's first row, and a dialog's answers. */
+:where(.btn-primary, .btn-secondary, .btn-danger, .leave-choice, .settings-nav button) {
+  font-size: var(--text-body);
+}
+
+/* ordinary */
+:where(
+    .btn-secondary, .back-button, .leave-choice, .season-watched, .settings-root-kind,
+    .settings-remove, .track-panel-head button
+  ) {
+  background: var(--fill-2);
+  color: var(--white);
+}
+:where(
+    .btn-secondary, .back-button, .leave-choice, .season-watched, .settings-root-kind,
+    .settings-remove, .track-panel-head button
+  ):is(:hover, .focused) {
+  background: var(--fill-3);
+}
+
+/* On a list, or watched: the same button, chosen. */
+:where(.btn-secondary):is(.watched-on, .on-list),
+:where(.btn-secondary):is(.watched-on, .on-list):is(:hover, .focused) {
+  background: var(--white);
+  color: var(--page);
+}
+
+/* Over a picture an ordinary button needs a darker plate to stand on. */
+:where(.back-button) {
+  border-color: var(--line);
+  background: var(--shade-2);
+}
+
+:where(.btn-danger) {
+  background: var(--bad);
+  color: var(--white);
+}
+:where(.settings-remove):is(:hover, .focused) {
+  background: var(--bad);
+}
+
+/* quiet */
+:where(.top-nav button, .settings-nav button, .track-tabs button) {
+  background: transparent;
+  color: var(--quiet);
+}
+:where(.top-nav button, .settings-nav button, .track-tabs button):is(:hover, .focused) {
+  background: var(--fill-1);
+  color: var(--white);
+}
+:where(.top-nav button, .settings-nav button).active,
+:where(.track-tabs button).current {
+  background: var(--fill-2);
+  color: var(--white);
+}
+
+/* choice */
+:where(.choice, .season-tabs button) {
+  border-color: var(--line);
+  background: var(--fill-1);
+  color: var(--text);
+}
+:where(.choice, .season-tabs button):hover {
+  background: var(--fill-2);
+}
+.choice.chosen,
+.season-tabs button.active,
+:where(.track-option, .episode-option).active {
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--page);
+}
+:where(.choice).chosen,
+:where(.season-tabs button).active {
+  font-weight: 700;
+}
+
+/* Words that may take two lines, and a menu's rows: a box, not a pill. */
+:where(.leave-choice, .device-choice .choice, .settings-nav button) {
+  border-radius: var(--corner-medium);
+}
+:where(.track-tabs button) {
+  border-radius: var(--corner-small);
+}
+
+/* round */
+:where(.watched-toggle, .episode-add) {
+  background: transparent;
+  color: var(--quiet);
+}
+:where(.watched-toggle, .episode-add):is(:hover, .focused) {
+  background: var(--fill-2);
+  color: var(--white);
+}
+
+/* Pressed: the same for all, so a click is always answered. */
+:where(
+    .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
+    .settings-root-kind, .settings-remove, .resume-start-over, .choice, .season-tabs button,
+    .watched-toggle, .episode-add
+  ):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* A button that can do nothing right now says so, and does not answer. */
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The ring: white, with the page showing between it and the control, so it is
+   seen on a white button too. */
+:where(
+    .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
+    .settings-root-kind, .settings-remove, .resume-start-over, .track-panel-head button,
+    .top-nav button, .settings-nav button, .choice, .season-tabs button, .watched-toggle,
+    .episode-add
+  ).focused {
+  outline: var(--ring);
+  outline-offset: 2px;
+}
+
+/* The zoom of what is highlighted, held to a few pixels on a wide button. */
+:where(.btn-primary, .btn-secondary):hover {
+  position: relative;
+  z-index: 1;
+  transform: scale(min(1.04, calc(1 + 0.5 / var(--w, 1))));
+}
+:where(.btn-primary, .btn-secondary, .leave-choice).focused {
+  position: relative;
+  z-index: 2;
+  outline-offset: 3px;
+  transform: scale(min(1.06, calc(1 + 0.75 / var(--w, 1))));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none !important;
+  }
+}

@@ -20,6 +20,7 @@ makes no stability promises.
 
 ### Changed
 
+- **Larger, calmer text everywhere, and one look for every button.** At a desk the text is about a fifth larger and nothing is smaller than 14 pixels; faint grey lines are brighter. Buttons, tabs and choices look and answer the same on every screen: what is chosen is white, and orange is kept for progress and for what needs attention.
 - **Copy facts in the details panel adds the readings behind it.** One line of plain data at the end of the copied text, from which Skrin rebuilds the panel exactly, so a problem you post can be turned into a test. Screen and sound-device names and ids are taken out as before, and file names and paths are never in it. Windows, Linux and Android.
 
 ### Fixed

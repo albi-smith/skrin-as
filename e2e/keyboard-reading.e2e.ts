@@ -155,7 +155,7 @@ test('Down with nothing further down reads on, and Up reads back', async ({ page
     lastRow.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight);
   expect(await rowShown()).toBe(false);
 
-  for (let i = 0; i < 6 && !(await rowShown()); i++) {
+  for (let i = 0; i < 12 && !(await rowShown()); i++) {
     await press(page, 'ArrowDown');
     await settled(page);
   }
@@ -168,7 +168,7 @@ test('Down with nothing further down reads on, and Up reads back', async ({ page
       const r = document.querySelector('.focused')?.getBoundingClientRect();
       return r ? r.top >= 0 && r.bottom <= window.innerHeight : false;
     });
-  for (let i = 0; i < 6 && !(await inView()); i++) {
+  for (let i = 0; i < 12 && !(await inView()); i++) {
     await press(page, 'ArrowUp');
     await settled(page);
   }

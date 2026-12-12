@@ -161,7 +161,7 @@ test('the posters by mouse: every one is reachable, hover marks it, a click pick
   const box = await dialog.boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(520);
   await lastTile.hover();
-  await expect(lastTile).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.1)');
+  await expect(lastTile).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.15)');
   await lastTile.click();
   await expect(dialog.locator('.poster-choice')).toHaveCount(0);
   await expect(dialog).toContainText('Poster chosen');

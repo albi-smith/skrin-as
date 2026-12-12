@@ -31,12 +31,6 @@
  */
 
 :root {
-  /* Skrin's colour, from its icon: the orange of the disc. Text and icons on
-     it are the app's black: white on this orange is too faint to read. */
-  --accent: #ff5a00;
-  --accent-rgb: 255, 90, 0;
-  --on-accent: #0a0a0c;
-  --fs-floor: 0px;
   --ui-scale: 1;
 
   /* Horizontal page gutter — the alignment spine for nav, hero, rails and
@@ -46,15 +40,6 @@
 
   /* Extra inset for TV overscan. Zero on a monitor, which shows every pixel. */
   --safe-top: 0rem;
-
-  --focus-ring: 3px;
-
-  /* What a ring takes outside its control: the outline, its 3px offset and
-     a focused button's growth. A row of controls keeps this much room above
-     and below, so the ring never covers the text next to it (owner,
-     2026-11-01: a setup page's caption, the Poster dialog's line). Checked
-     at every press by e2e/ring-room.e2e.ts. */
-  --ring-room: calc(var(--focus-ring) + 3px + 0.25rem);
 }
 
 /*
@@ -63,13 +48,9 @@
  * every edge, and content pinned near the frame is the first thing to vanish.
  */
 :root[data-tv='on'] {
-  /* The smallest a text may be on a TV (Android TV's own minimum). Small
-     font sizes are written max(var(--fs-floor), Nrem); off a TV it is 0. */
-  --fs-floor: 12px;
   --ui-scale: 1.45;
   --gutter: 3.6rem;
   --safe-top: 1.25rem;
-  --focus-ring: 4px;
 }
 
 html {
@@ -113,14 +94,6 @@ html {
   font-size: min(1.2083vw, 2.1481vh);
 }
 
-/* Skrin's own focus engine gives the control holding the ring the DOM focus
-   too (focusStore.ts), for a screen reader and the web's keys. The ring is
-   Skrin's own (`.focused`); the browser's outline beside it would be a
-   second one. Zero specificity, so every `.focused` outline still wins. */
-:where([data-nav-key]):focus {
-  outline: none;
-}
-
 /* `isolation`: the page that scrolls is a stacking context of its own. Without
    it every card's picture (positioned, for its badges) belonged to the
    window's paint order while scrolling inside this box, and WebKit (Linux)
@@ -134,8 +107,8 @@ html {
   isolation: isolate;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #0a0a0c;
-  color: #f5f5f7;
+  background: var(--page);
+  color: var(--text);
 }
 
 /*
@@ -161,14 +134,14 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.3);
+  background: var(--fill-3);
   background-clip: padding-box;
   border: 0.1875rem solid transparent;
-  border-radius: 999px;
+  border-radius: var(--corner-round);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(255 255 255 / 0.5);
+  background-color: var(--fill-3);
 }
 
 ::-webkit-scrollbar-button {
@@ -192,9 +165,6 @@ html {
 }
 
 /* ---- top nav ------------------------------------------------------------ */
-button {
-  font-family: inherit;
-}
 
 .top-nav {
   position: sticky;
@@ -202,20 +172,20 @@ button {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 1.125rem;
+  gap: var(--gap-5);
   padding: calc(0.875rem + var(--safe-top)) var(--gutter) 0.875rem;
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.96), rgba(10, 10, 12, 0));
+  background: linear-gradient(180deg, var(--shade-3), transparent);
   backdrop-filter: blur(8px);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 1.0625rem;
+  gap: var(--gap-3);
+  font-size: var(--text-lead);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #fff;
+  color: var(--white);
   margin-right: 0.625rem;
   /* Goes Home when clicked (Browse.tsx). */
   cursor: pointer;
@@ -226,31 +196,12 @@ button {
 .brand-icon {
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 0.375rem;
+  border-radius: var(--corner-small);
 }
 
 .top-nav button {
   padding: 0.375rem 0.875rem;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(245, 245, 247, 0.7);
-  font-size: max(var(--fs-floor), 0.8125rem);
   white-space: nowrap;
-  cursor: pointer;
-}
-
-.top-nav button:hover,
-.top-nav button.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.top-nav button.focused {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
 }
 
 /* The `?` carries the auto margin, so it and the count sit together at the far
@@ -262,8 +213,8 @@ button {
 
 .nav-count {
   margin-left: 0.75rem;
-  font-size: max(var(--fs-floor), 0.75rem);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /* Something waits in Settings: the review queue. */
@@ -275,10 +226,10 @@ button {
   height: 1.125rem;
   margin-left: 0.375rem;
   padding: 0 0.3125rem;
-  border-radius: 999px;
+  border-radius: var(--corner-round);
   background: var(--accent);
-  color: var(--on-accent);
-  font-size: max(var(--fs-floor), 0.625rem);
+  color: var(--page);
+  font-size: var(--text-note);
   font-weight: 800;
   vertical-align: 0.0625rem;
 }
@@ -289,7 +240,7 @@ button {
   width: 0.4375rem;
   height: 0.4375rem;
   margin-left: 0.375rem;
-  border-radius: 50%;
+  border-radius: var(--corner-round);
   background: var(--accent);
   vertical-align: 0.125rem;
 }
@@ -304,12 +255,12 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   margin: 0.25rem 0 1.25rem;
   padding: 0.875rem 1rem;
-  border: 1px solid rgba(var(--accent-rgb), 0.5);
-  border-radius: 0.75rem;
-  background: rgba(var(--accent-rgb), 0.08);
+  border: 1px solid var(--accent);
+  border-radius: var(--corner-medium);
+  background: var(--accent-soft);
 }
 
 .merge-offer,
@@ -339,22 +290,22 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   padding: 2rem var(--gutter);
-  background: #0a0a0c;
-  color: #f5f5f7;
+  background: var(--page);
+  color: var(--text);
   text-align: center;
 }
 
 .crash-screen h1 {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--text-h2);
 }
 
 .crash-screen p {
   max-width: 34rem;
   margin: 0 0 0.75rem;
-  color: rgba(245, 245, 247, 0.72);
+  color: var(--quiet);
   line-height: 1.5;
 }
 
@@ -362,11 +313,11 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 
 .crash-actions button:focus {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -374,26 +325,26 @@ button {
 .home-notices {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: var(--gap-4);
   margin: 0 var(--gutter) 1.75rem;
 }
 
 .home-notice {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   max-width: 60rem;
   padding: 0.875rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
 }
 
 /* The startup scan's line, amber as .browse-notice below is, for the same
    reason. */
 .home-notice-scan {
-  border-color: rgba(232, 168, 56, 0.5);
-  background: rgba(232, 168, 56, 0.14);
+  border-color: var(--warn);
+  background: var(--fill-1);
 }
 
 .home-notice-icon {
@@ -403,15 +354,15 @@ button {
   justify-content: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--corner-round);
+  background: var(--fill-2);
   font-weight: 800;
 }
 
 .home-notice-text {
   flex: 1;
   min-width: 0;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   line-height: 1.5;
 }
 
@@ -423,14 +374,14 @@ button {
 .home-notice-actions {
   flex: 0 0 auto;
   display: flex;
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 .browse-error {
   margin: 0 var(--gutter) 0.75rem;
   padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  background: rgba(218, 54, 51, 0.92);
+  border-radius: var(--corner-medium);
+  background: var(--bad);
   cursor: pointer;
 }
 
@@ -440,10 +391,10 @@ button {
 .browse-notice {
   margin: 0 var(--gutter) 0.75rem;
   padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(232, 168, 56, 0.5);
-  background: rgba(232, 168, 56, 0.14);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-radius: var(--corner-medium);
+  border: 1px solid var(--warn);
+  background: var(--fill-1);
+  font-size: var(--text-small);
   cursor: pointer;
 }
 
@@ -473,8 +424,7 @@ button {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(10, 10, 12, 0.95) 0%, rgba(10, 10, 12, 0.55) 45%, transparent 75%),
-    linear-gradient(0deg, #0a0a0c 2%, transparent 55%);
+    linear-gradient(90deg, var(--shade-3) 0%, var(--shade-1) 45%, transparent 75%), linear-gradient(0deg, var(--page) 2%, transparent 55%);
 }
 
 .hero-content {
@@ -485,11 +435,11 @@ button {
 
 .hero-title {
   margin: 0 0 0.625rem;
-  font-size: clamp(1.875rem, 4.4vw, 3.375rem);
+  font-size: var(--text-huge);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.05;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 20px var(--shade-1);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -517,18 +467,18 @@ button {
   object-position: left bottom;
   /* Logos are usually white on transparency, and the scrim behind the hero is
      not always dark enough on its own. */
-  filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.75));
+  filter: drop-shadow(0 2px 14px var(--shade-2));
 }
 
 .hero-meta {
-  font-size: max(var(--fs-floor), 0.8125rem);
-  opacity: 0.75;
+  font-size: var(--text-small);
+  color: var(--quiet);
   margin-bottom: 0.75rem;
 }
 
 .hero-overview {
   margin: 0 0 1.25rem;
-  font-size: max(var(--fs-floor), 0.875rem);
+  font-size: var(--text-body);
   line-height: 1.55;
   opacity: 0.88;
   display: -webkit-box;
@@ -540,37 +490,13 @@ button {
 
 .hero-actions {
   display: flex;
-  gap: 0.625rem;
+  gap: var(--gap-4);
 }
 
 /* ---- buttons ------------------------------------------------------------ */
 .btn-primary,
 .btn-secondary {
   padding: 0.625rem 1.5rem;
-  border: none;
-  border-radius: 0.375rem;
-  font-size: max(var(--fs-floor), 0.875rem);
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 120ms ease, background 120ms ease;
-}
-
-.btn-primary {
-  background: #fff;
-  color: #0a0a0c;
-}
-
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-  backdrop-filter: blur(4px);
-}
-
-.btn-primary:hover,
-.btn-secondary:hover {
-  position: relative;
-  z-index: 1;
-  transform: scale(min(1.04, calc(1 + 0.5 / var(--w, 1))));
 }
 
 /* Focus ring for D-pad navigation. Must be clearly visible from three metres
@@ -580,35 +506,6 @@ button {
    there a moment ago. */
 .btn-danger {
   padding: 0.5625rem 1.125rem;
-  border: none;
-  border-radius: 0.5rem;
-  background: rgba(218, 54, 51, 0.95);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.875rem);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-danger:hover {
-  background: rgb(218, 54, 51);
-}
-
-.btn-danger.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
-}
-
-/* The highlighted control grows, and always draws over its neighbours, or the
-   next one along paints across its ring. Buttons grow by a share of their size
-   up to a fixed amount (`--w`, their width in rem, from `noteWidth`): a share
-   alone is nearly thirty pixels a side on a button as wide as a version name. */
-.btn-primary.focused,
-.btn-secondary.focused {
-  position: relative;
-  z-index: 2;
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 3px;
-  transform: scale(min(1.06, calc(1 + 0.75 / var(--w, 1))));
 }
 
 /* ---- rails -------------------------------------------------------------- */
@@ -622,14 +519,14 @@ button {
 
 .rail-heading {
   margin: 0 0 0.625rem var(--gutter);
-  font-size: max(var(--fs-floor), 1rem);
+  font-size: var(--text-lead);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .rail-track {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   /* Vertical padding leaves room for the focus ring and the scale-up of the
      first and last card, which would otherwise be clipped by the gutter.
      `overflow-x: auto` clips vertically too, so the top needs the whole
@@ -672,8 +569,8 @@ button {
   width: calc(var(--gutter) + 0.5rem);
   min-width: 2.5rem;
   border: none;
-  color: #fff;
-  font-size: 2.25rem;
+  color: var(--white);
+  font-size: var(--text-h1);
   line-height: 1;
   cursor: pointer;
   opacity: 0;
@@ -682,12 +579,12 @@ button {
 
 .rail-edge-left {
   left: 0;
-  background: linear-gradient(to right, rgba(10, 10, 12, 0.85), rgba(10, 10, 12, 0));
+  background: linear-gradient(to right, var(--shade-3), transparent);
 }
 
 .rail-edge-right {
   right: 0;
-  background: linear-gradient(to left, rgba(10, 10, 12, 0.85), rgba(10, 10, 12, 0));
+  background: linear-gradient(to left, var(--shade-3), transparent);
 }
 
 .rail-scroller:hover .rail-edge {
@@ -725,12 +622,12 @@ button {
 .rail-count {
   margin-left: 0.5rem;
   padding: 0.0625rem 0.4375rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-round);
+  background: var(--fill-2);
+  font-size: var(--text-note);
   font-weight: 600;
   vertical-align: middle;
-  opacity: 0.75;
+  color: var(--quiet);
 }
 
 /* The tile at the end of a capped rail. Sized exactly like a card's artwork so
@@ -743,11 +640,11 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
-  color: #f5f5f7;
+  gap: var(--gap-3);
+  border: 1px dashed var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  color: var(--text);
   cursor: pointer;
   transition: transform 140ms ease, background 140ms ease;
 }
@@ -756,23 +653,23 @@ button {
 .see-all-card.focused {
   position: relative;
   z-index: 1;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-2);
   transform: scale(1.07);
 }
 
 .see-all-card.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
   border-style: solid;
 }
 
 .see-all-arrow {
-  font-size: 1.5rem;
+  font-size: var(--text-h3);
   opacity: 0.8;
 }
 
 .see-all-label {
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -795,14 +692,14 @@ button {
   position: relative;
   width: 9.5rem;
   height: 14.25rem;
-  border-radius: 0.5rem;
+  border-radius: var(--corner-medium);
   overflow: hidden;
-  background: #17171b;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  background: var(--panel);
+  box-shadow: 0 4px 14px var(--shade-1);
 }
 
 .card.focused .card-art {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -819,14 +716,14 @@ button {
   flex-direction: column;
   /* At the top: the foot is the badges' (episodes, watched, progress). */
   justify-content: flex-start;
-  gap: 0.25rem;
+  gap: var(--gap-1);
   width: 100%;
   height: 100%;
   padding: 0.85rem 0.7rem;
   overflow: hidden;
   background: var(--drawn);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
-  color: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--white);
   text-align: left;
 }
 
@@ -835,14 +732,14 @@ button {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
-  font-size: max(var(--fs-floor), 0.95rem);
+  font-size: var(--text-body);
   font-weight: 800;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
 .drawn-poster-year {
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -854,7 +751,7 @@ button {
 
 .drawn-poster.wide .drawn-poster-title {
   -webkit-line-clamp: 2;
-  font-size: max(var(--fs-floor), 0.85rem);
+  font-size: var(--text-body);
 }
 
 .drawn-poster.detail-poster {
@@ -864,7 +761,7 @@ button {
 }
 
 .drawn-poster.detail-poster .drawn-poster-title {
-  font-size: 1.35rem;
+  font-size: var(--text-h3);
 }
 
 /* A backdrop with only the title's colour to show: a quiet wash under the scrim. */
@@ -878,9 +775,9 @@ button {
   right: 0.375rem;
   bottom: 0.375rem;
   padding: 0.125rem 0.4375rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.75);
-  font-size: max(var(--fs-floor), 0.625rem);
+  border-radius: var(--corner-round);
+  background: var(--shade-2);
+  font-size: var(--text-note);
   font-weight: 600;
 }
 
@@ -894,12 +791,12 @@ button {
   justify-content: center;
   width: 1.375rem;
   height: 1.375rem;
-  border-radius: 50%;
-  background: #fff;
-  color: #0a0a0c;
-  font-size: max(var(--fs-floor), 0.75rem);
+  border-radius: var(--corner-round);
+  background: var(--white);
+  color: var(--page);
+  font-size: var(--text-note);
   font-weight: 800;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 1px 6px var(--shade-1);
 }
 
 /* Part-way through a film: the same bar Continue watching draws. */
@@ -909,7 +806,7 @@ button {
   right: 0;
   bottom: 0;
   height: 0.25rem;
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--fill-3);
 }
 
 .card-progress span {
@@ -920,7 +817,7 @@ button {
 
 .card-title {
   margin-top: 0.4375rem;
-  font-size: max(var(--fs-floor), 0.78125rem);
+  font-size: var(--text-note);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -928,15 +825,15 @@ button {
 }
 
 .card-meta {
-  font-size: max(var(--fs-floor), 0.6875rem);
-  opacity: 0.5;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /* Why a search result is here, when it is not its title. */
 .card-note {
   margin-top: 0.125rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
-  color: #f5c518;
+  font-size: var(--text-note);
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -965,14 +862,14 @@ button {
   position: relative;
   width: 16.75rem;
   height: 9.4375rem;
-  border-radius: 0.5rem;
+  border-radius: var(--corner-medium);
   overflow: hidden;
-  background: #17171b;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  background: var(--panel);
+  box-shadow: 0 4px 14px var(--shade-1);
 }
 
 .continue-body.focused .continue-art {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -993,11 +890,11 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.875rem;
-  color: #fff;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  font-size: var(--text-h2);
+  color: var(--white);
+  text-shadow: 0 2px 12px var(--shade-2);
   opacity: 0;
-  background: rgba(0, 0, 0, 0.28);
+  background: var(--shade-1);
   transition: opacity 140ms ease;
 }
 
@@ -1012,7 +909,7 @@ button {
   right: 0;
   bottom: 0;
   height: 0.25rem;
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--fill-3);
 }
 
 .continue-progress-fill {
@@ -1022,7 +919,7 @@ button {
 
 .continue-title {
   margin-top: 0.5rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1030,16 +927,16 @@ button {
 }
 
 .continue-meta {
-  font-size: max(var(--fs-floor), 0.71875rem);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .continue-remaining {
-  font-size: max(var(--fs-floor), 0.6875rem);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /*
@@ -1064,10 +961,10 @@ button {
   margin-top: 0.75rem;
   padding: 0.125rem 0.4375rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--corner-round);
   background: transparent;
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  color: var(--white);
+  font-size: var(--text-note);
   cursor: pointer;
   opacity: 0;
   transition: opacity 140ms ease, background 140ms ease;
@@ -1080,14 +977,14 @@ button {
 
 .continue-remove:hover {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--fill-2);
 }
 
 .continue-remove.focused {
-  color: var(--on-accent);
+  color: var(--page);
   opacity: 1;
-  background: rgba(var(--accent-rgb), 0.9);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--white);
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -1113,7 +1010,7 @@ button {
   left: 0;
   right: 0;
   height: 70vh;
-  background: linear-gradient(0deg, #0a0a0c 5%, rgba(10, 10, 12, 0.35) 60%, rgba(10, 10, 12, 0.7));
+  background: linear-gradient(0deg, var(--page) 5%, var(--shade-1) 60%, var(--shade-2));
 }
 
 .back-button {
@@ -1121,12 +1018,6 @@ button {
   z-index: 5;
   margin: calc(1rem + var(--safe-top)) 0 0 var(--gutter);
   padding: 0.4375rem 0.9375rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.8125rem);
-  cursor: pointer;
 }
 
 /* On a title's page Back stays under the top bar while the episodes scroll by
@@ -1144,16 +1035,6 @@ button {
   scroll-margin-top: calc(6.25rem + var(--safe-top));
 }
 
-.back-button:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.back-button.focused {
-  background: rgba(255, 255, 255, 0.16);
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
-}
-
 .detail-body {
   position: relative;
   padding: 1.625rem var(--gutter) 0;
@@ -1161,7 +1042,7 @@ button {
 
 .detail-head {
   display: flex;
-  gap: 1.625rem;
+  gap: var(--gap-6);
   margin-bottom: 2.125rem;
 }
 
@@ -1173,13 +1054,13 @@ button {
   flex-shrink: 0;
   width: 11.875rem;
   height: auto;
-  border-radius: 0.625rem;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  border-radius: var(--corner-medium);
+  box-shadow: 0 8px 28px var(--shade-1);
 }
 
 .detail-info h1 {
   margin: 0 0 0.625rem;
-  font-size: clamp(1.625rem, 3.4vw, 2.625rem);
+  font-size: var(--text-h1);
   font-weight: 800;
   letter-spacing: -0.03em;
 }
@@ -1187,8 +1068,8 @@ button {
 /* Dimmed by colour, not opacity: an opacity here would fade the score chips
    inside the line too, and they must stay solid to be read from a sofa. */
 .detail-meta {
-  font-size: max(var(--fs-floor), 0.8125rem);
-  color: rgba(255, 255, 255, 0.7);
+  font-size: var(--text-small);
+  color: var(--quiet);
   margin-bottom: 0.875rem;
 }
 
@@ -1200,7 +1081,7 @@ button {
 .media-badges {
   display: flex;
   flex-direction: column;
-  gap: 0.4375rem;
+  gap: var(--gap-3);
   margin: 1.25rem 0 0;
 }
 
@@ -1210,8 +1091,8 @@ button {
 
 .media-badges-note {
   margin: 0;
-  font-size: max(var(--fs-floor), 0.75rem);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /* A quiet line under Play (HeavyFileNotice.tsx): the same voice as the
@@ -1219,37 +1100,37 @@ button {
 .heavy-file-note {
   margin: 0.875rem 0 0;
   max-width: 38rem;
-  font-size: max(var(--fs-floor), 0.75rem);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 .media-badges-heading {
-  font-size: max(var(--fs-floor), 0.625rem);
+  font-size: var(--text-note);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  opacity: 0.55;
+  color: var(--quiet);
 }
 
 .badge-row {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--gap-4);
 }
 
 .badge-row-heading {
   flex: 0 0 3.75rem;
-  font-size: max(var(--fs-floor), 0.625rem);
+  font-size: var(--text-note);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  opacity: 0.5;
+  color: var(--quiet);
 }
 
 .badge-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1261,24 +1142,24 @@ button {
   justify-content: center;
   min-height: 2.125rem;
   padding: 0.25rem 0.625rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 0.375rem;
-  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
+  background: var(--shade-1);
   line-height: 1.2;
 }
 
 .media-badge-label {
-  font-size: max(var(--fs-floor), 0.5625rem);
+  font-size: var(--text-note);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  opacity: 0.6;
+  color: var(--quiet);
 }
 
 .media-badge-logos {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--gap-4);
   min-height: 1rem;
 }
 
@@ -1297,7 +1178,7 @@ button {
 }
 
 .media-badge-value {
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1307,8 +1188,8 @@ button {
   margin-right: 0.5rem;
   padding: 0 0.3125rem;
   border: 1px solid currentColor;
-  border-radius: 0.1875rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-small);
+  font-size: var(--text-note);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -1316,7 +1197,7 @@ button {
 .detail-score {
   margin-left: 0.875rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--white);
   white-space: nowrap;
 }
 
@@ -1328,20 +1209,20 @@ button {
   display: inline-block;
   margin-right: 0.375rem;
   padding: 0.0625rem 0.375rem;
-  border-radius: 0.25rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-small);
+  font-size: var(--text-note);
   font-weight: 800;
   line-height: 1.35;
 }
 
 .detail-score-source.imdb {
   background: #f5c518;
-  color: #000;
+  color: var(--page);
 }
 
 .detail-score-source.rt {
   background: #d92b0b;
-  color: #fff;
+  color: var(--white);
 }
 
 .detail-score-source.tmdb {
@@ -1352,21 +1233,21 @@ button {
 .detail-overview {
   max-width: 45rem;
   margin: 0 0 1.25rem;
-  font-size: max(var(--fs-floor), 0.875rem);
+  font-size: var(--text-body);
   line-height: 1.6;
   opacity: 0.9;
 }
 
 .detail-credit {
   margin: -0.75rem 0 1.25rem;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
 }
 
 /* "Directed by …", "Ended": under the overview, quieter than it. */
 .detail-crew {
   margin: -0.5rem 0 0.75rem;
-  font-size: max(var(--fs-floor), 0.875rem);
-  opacity: 0.75;
+  font-size: var(--text-body);
+  color: var(--quiet);
 }
 .detail-crew + .detail-crew {
   margin-top: -0.5rem;
@@ -1401,7 +1282,7 @@ button {
   flex-direction: column;
   align-items: flex-start;
   flex: 0 0 auto;
-  gap: 0.125rem;
+  gap: var(--gap-1);
   max-width: 16rem;
   text-align: left;
 }
@@ -1412,24 +1293,24 @@ button {
   max-width: 100%;
 }
 .extras-kind {
-  font-size: max(var(--fs-floor), 0.75rem);
-  opacity: 0.65;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /* The poster of the season on screen, above the season tabs. */
 .season-picture {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   margin-bottom: 0.75rem;
   font-weight: 700;
 }
 .season-poster {
   width: 3.5rem;
   aspect-ratio: 2 / 3;
-  border-radius: 0.25rem;
+  border-radius: var(--corner-small);
   object-fit: cover;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-1);
 }
 
 /* File details: the text is there to be copied. */
@@ -1438,19 +1319,19 @@ button {
 }
 .file-info-list {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--gap-1);
   margin: 0.75rem 0 0;
-  font-size: max(var(--fs-floor), 0.875rem);
+  font-size: var(--text-body);
   user-select: text;
   -webkit-user-select: text;
 }
 .file-info-row {
   display: grid;
   grid-template-columns: 6.5rem 1fr;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 .file-info-row dt {
-  opacity: 0.6;
+  color: var(--quiet);
 }
 .file-info-row dd {
   margin: 0;
@@ -1459,8 +1340,8 @@ button {
 
 .detail-error {
   padding: 0.625rem 0.875rem;
-  border-radius: 0.5rem;
-  background: rgba(218, 54, 51, 0.9);
+  border-radius: var(--corner-medium);
+  background: var(--bad);
   margin-bottom: 1rem;
 }
 
@@ -1470,30 +1351,12 @@ button {
   /* A long show's seasons wrap onto a second line rather than run off the
      page, where a mouse could not reach them (GitHub #12). */
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   margin-bottom: 1rem;
 }
 
 .season-tabs button {
   padding: 0.4375rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(245, 245, 247, 0.75);
-  font-size: max(var(--fs-floor), 0.8125rem);
-  cursor: pointer;
-}
-
-.season-tabs button.active {
-  background: #fff;
-  border-color: #fff;
-  color: #0a0a0c;
-  font-weight: 700;
-}
-
-.season-tabs button.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
 }
 
 /* ---- cast ----------------------------------------------------------------
@@ -1508,7 +1371,7 @@ button {
 
 .cast-heading {
   margin: 0 0 0.875rem;
-  font-size: max(var(--fs-floor), 1rem);
+  font-size: var(--text-lead);
   font-weight: 700;
   letter-spacing: -0.01em;
   opacity: 0.85;
@@ -1516,7 +1379,7 @@ button {
 
 .cast-track {
   display: flex;
-  gap: 1rem;
+  gap: var(--gap-5);
   overflow-x: auto;
   padding-bottom: 0.5rem;
   scrollbar-width: none;
@@ -1543,7 +1406,7 @@ button {
 button.cast-member {
   padding: 0.25rem 0;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--corner-medium);
   background: none;
   color: inherit;
   font: inherit;
@@ -1557,7 +1420,7 @@ button.cast-member {
 
 /* The ring round the face. */
 .cast-member.focused .cast-photo {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 3px;
   overflow: hidden;
 }
@@ -1574,7 +1437,7 @@ button.cast-member {
 .poster-choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-  gap: 0.75rem;
+  gap: var(--gap-4);
   overflow-y: auto;
   min-height: 0;
   padding: var(--ring-room);
@@ -1583,37 +1446,37 @@ button.cast-member {
 .poster-choice {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   padding: 0.25rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--corner-medium);
   background: none;
   color: inherit;
   font: inherit;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   cursor: pointer;
 }
 .poster-choice:hover,
 .poster-choice.focused {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--fill-2);
 }
 /* The ring; the grid's padding is its room. */
 .poster-choice.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 3px;
 }
 .poster-choice-art {
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 0.375rem;
-  background: #17171b;
+  border-radius: var(--corner-small);
+  background: var(--panel);
 }
 
 /* An actor's page: picture, name and biography above their titles. */
 .person-head {
   display: flex;
-  gap: 1.5rem;
+  gap: var(--gap-6);
   align-items: flex-start;
   margin-bottom: 1.5rem;
 }
@@ -1621,9 +1484,9 @@ button.cast-member {
   flex: 0 0 8rem;
   width: 8rem;
   height: 8rem;
-  border-radius: 50%;
+  border-radius: var(--corner-round);
   overflow: hidden;
-  background: #17171b;
+  background: var(--panel);
 }
 .person-photo img {
   width: 100%;
@@ -1632,7 +1495,7 @@ button.cast-member {
   object-position: top;
 }
 .person-photo .cast-photo-empty {
-  font-size: 2.5rem;
+  font-size: var(--text-h1);
 }
 .person-info h1 {
   margin: 0 0 0.5rem;
@@ -1640,7 +1503,7 @@ button.cast-member {
 .person-bio {
   max-width: 48rem;
   margin: 0 0 1rem;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
   line-height: 1.5;
   opacity: 0.85;
   display: -webkit-box;
@@ -1653,9 +1516,9 @@ button.cast-member {
   width: 5.5rem;
   height: 5.5rem;
   margin-bottom: 0.5rem;
-  border-radius: 50%;
+  border-radius: var(--corner-round);
   overflow: hidden;
-  background: #17171b;
+  background: var(--panel);
 }
 
 .cast-photo img {
@@ -1672,22 +1535,22 @@ button.cast-member {
   align-items: center;
   justify-content: center;
   height: 100%;
-  font-size: 1.5rem;
+  font-size: var(--text-h3);
   font-weight: 700;
   opacity: 0.35;
 }
 
 .cast-name {
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   font-weight: 600;
   line-height: 1.25;
 }
 
 .cast-role {
   margin-top: 0.125rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  font-size: var(--text-note);
   line-height: 1.25;
-  opacity: 0.55;
+  color: var(--quiet);
 }
 
 .episode-list {
@@ -1701,8 +1564,8 @@ button.cast-member {
 .episode-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  gap: var(--gap-3);
+  border-bottom: 1px solid var(--line);
 }
 
 .episode-main {
@@ -1710,20 +1573,20 @@ button.cast-member {
   flex: 1;
   min-width: 0;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   padding: 0.75rem;
-  border-radius: 0.625rem;
+  border-radius: var(--corner-medium);
   cursor: pointer;
   transition: background 120ms ease;
 }
 
 .episode-main:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-1);
 }
 
 .episode-main.focused {
-  background: rgba(255, 255, 255, 0.12);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-2);
+  outline: var(--ring);
 }
 
 /* Episodes the provider knows about but we do not hold. Shown, not hidden —
@@ -1758,19 +1621,11 @@ button.cast-member {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 0.4375rem;
+  gap: var(--gap-3);
   min-width: 2.25rem;
   height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.4);
-  font-size: max(var(--fs-floor), 0.75rem);
-  font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
 }
 
 .watched-tick {
@@ -1780,8 +1635,8 @@ button.cast-member {
   width: 1.25rem;
   height: 1.25rem;
   border: 1.5px solid currentColor;
-  border-radius: 50%;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-round);
+  font-size: var(--text-note);
 }
 
 .watched-text {
@@ -1789,32 +1644,26 @@ button.cast-member {
 }
 
 .watched-toggle.on {
-  color: #fff;
+  color: var(--white);
 }
 
 .watched-toggle.on .watched-tick {
-  border-color: #fff;
-  background: #fff;
-  color: #0a0a0c;
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--page);
 }
 
 .episode-row.row-active .watched-toggle,
 .episode-row:hover .watched-toggle {
   padding: 0 0.75rem 0 0.5rem;
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  border-color: var(--line);
+  background: var(--fill-1);
+  color: var(--white);
 }
 
 .episode-row.row-active .watched-text,
 .episode-row:hover .watched-text {
   display: inline;
-}
-
-.watched-toggle.focused {
-  background: rgba(255, 255, 255, 0.16);
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
 }
 
 /* One episode into a playlist: a "+" as quiet as the tick beside it. */
@@ -1826,29 +1675,14 @@ button.cast-member {
   width: 2.25rem;
   height: 2.25rem;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.4);
-  font: inherit;
-  font-size: 1.125rem;
-  font-weight: 600;
   line-height: 1;
-  cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
 }
 
 .episode-row.row-active .episode-add,
 .episode-row:hover .episode-add {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-}
-
-.episode-add.focused {
-  background: rgba(255, 255, 255, 0.16);
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
+  border-color: var(--line);
+  background: var(--fill-1);
+  color: var(--white);
 }
 
 /* Season tabs and the whole-season watched button share one line. */
@@ -1856,7 +1690,7 @@ button.cast-member {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   margin-bottom: 1rem;
 }
 
@@ -1867,21 +1701,6 @@ button.cast-member {
 .season-watched {
   margin-left: auto;
   padding: 0.4375rem 0.875rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(245, 245, 247, 0.85);
-  font-size: max(var(--fs-floor), 0.8125rem);
-  cursor: pointer;
-}
-
-.season-watched:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.season-watched.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
 }
 
 /* Subtitles for the whole season (useSeasonSubtitles.ts): beside "Mark season
@@ -1893,17 +1712,9 @@ button.cast-member {
 .season-subs-note {
   margin: 0.5rem 0 0;
   max-width: 48rem;
-  color: rgba(245, 245, 247, 0.75);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  color: var(--quiet);
+  font-size: var(--text-small);
   line-height: 1.45;
-}
-
-/* The movie equivalent, which is an ordinary action button rather than a pill:
-   it sits beside Play and Trailer, so it has to match them. */
-.btn-secondary.watched-on,
-.btn-secondary.on-list {
-  background: rgba(255, 255, 255, 0.9);
-  color: #0a0a0c;
 }
 
 .episode-still {
@@ -1911,9 +1722,9 @@ button.cast-member {
   flex: 0 0 9.375rem;
   width: 9.375rem;
   height: 5.3125rem;
-  border-radius: 0.375rem;
+  border-radius: var(--corner-small);
   overflow: hidden;
-  background: #17171b;
+  background: var(--panel);
 }
 
 .episode-still img {
@@ -1932,9 +1743,9 @@ button.cast-member {
   left: 0.375rem;
   top: 0.3125rem;
   padding: 0.0625rem 0.4375rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-round);
+  background: var(--shade-2);
+  font-size: var(--text-note);
   font-weight: 700;
 }
 
@@ -1948,10 +1759,10 @@ button.cast-member {
   height: 1.125rem;
   display: grid;
   place-items: center;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0a0a0c;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-round);
+  background: var(--white);
+  color: var(--page);
+  font-size: var(--text-note);
   font-weight: 800;
 }
 
@@ -1962,7 +1773,7 @@ button.cast-member {
   right: 0;
   bottom: 0;
   height: 0.1875rem;
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--fill-3);
 }
 
 .episode-progress-fill {
@@ -1982,10 +1793,10 @@ button.cast-member {
 .episode-difference {
   flex: none;
   padding: 0 0.3125rem;
-  border: 1px solid rgba(242, 201, 106, 0.7);
-  border-radius: 0.25rem;
-  color: #f2c96a;
-  font-size: max(var(--fs-floor), 0.625rem);
+  border: 1px solid var(--warn);
+  border-radius: var(--corner-small);
+  color: var(--warn);
+  font-size: var(--text-note);
   font-style: normal;
   font-weight: 700;
   line-height: 1.5;
@@ -1995,17 +1806,17 @@ button.cast-member {
 .episode-name {
   display: flex;
   align-items: center;
-  gap: 0.5625rem;
-  font-size: max(var(--fs-floor), 0.875rem);
+  gap: var(--gap-3);
+  font-size: var(--text-body);
   font-weight: 600;
   margin-bottom: 0.1875rem;
 }
 
 .episode-missing-tag {
   padding: 0.0625rem 0.4375rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: max(var(--fs-floor), 0.625rem);
+  border-radius: var(--corner-round);
+  background: var(--fill-2);
+  font-size: var(--text-note);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2013,9 +1824,9 @@ button.cast-member {
 
 .episode-overview {
   margin: 0;
-  font-size: max(var(--fs-floor), 0.78125rem);
+  font-size: var(--text-note);
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--quiet);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -2024,8 +1835,8 @@ button.cast-member {
 }
 
 .episode-runtime {
-  font-size: max(var(--fs-floor), 0.75rem);
-  opacity: 0.5;
+  font-size: var(--text-note);
+  color: var(--quiet);
   white-space: nowrap;
 }
 
@@ -2040,7 +1851,7 @@ button.cast-member {
 .grid-head {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   margin-bottom: 1.25rem;
 }
 
@@ -2076,7 +1887,7 @@ button.cast-member {
 
 .grid-heading {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: var(--text-h3);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -2099,12 +1910,12 @@ button.cast-member {
   width: 100%;
   max-width: 35rem;
   padding: 0.8125rem 1.125rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 0.625rem;
-  background: rgba(28, 28, 32, 0.92);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--panel);
   backdrop-filter: blur(8px);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  color: var(--white);
+  font-size: var(--text-body);
   pointer-events: auto;
 }
 
@@ -2113,50 +1924,50 @@ button.cast-member {
 }
 
 :root[data-contrast='high'] .search-input {
-  background: #000;
-  border-color: #f5f5f7;
+  background: var(--black);
+  border-color: var(--white);
   backdrop-filter: none;
 }
 
 .search-input:focus,
 .search-input.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 1px;
 }
 
 .search-hint {
   margin: 0.625rem 0 1.25rem;
-  font-size: max(var(--fs-floor), 0.78125rem);
+  font-size: var(--text-note);
 }
 
 /* ---- on-screen keyboard (OnScreenKeyboard) ------------------------------ */
 .osk {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   margin-top: 0.875rem;
 }
 
 .osk-letters {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--gap-2);
 }
 
 .osk-row {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--gap-2);
 }
 
 .osk-key {
   min-width: 2.375rem;
   height: 2.375rem;
   padding: 0 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.4375rem;
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
+  background: var(--fill-1);
+  color: var(--white);
+  font-size: var(--text-body);
   font-weight: 600;
   text-transform: uppercase;
   cursor: pointer;
@@ -2164,25 +1975,25 @@ button.cast-member {
 
 .osk-key.osk-wide {
   min-width: 6rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   text-transform: none;
 }
 
 .osk-key:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--fill-2);
 }
 
 .osk-key.focused {
-  background: #fff;
-  color: #0a0a0c;
-  outline: var(--focus-ring) solid #fff;
+  background: var(--white);
+  color: var(--page);
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
 .search-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 1.25rem 0.75rem;
+  gap: var(--gap-6) var(--gap-4);
   margin-top: 1.5rem;
 }
 
@@ -2209,31 +2020,30 @@ button.cast-member {
   width: 2rem;
   padding: 0;
   border: none;
-  border-radius: 0.375rem;
+  border-radius: var(--corner-small);
   background: none;
-  color: #f5f5f7;
-  opacity: 0.65;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  color: var(--quiet);
+  font-size: var(--text-small);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
 }
 
 .letter-rail-letter.here {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.14);
+  color: var(--white);
+  background: var(--fill-2);
 }
 
 .letter-rail-letter:hover {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.22);
+  color: var(--white);
+  background: var(--fill-3);
 }
 
 .letter-rail-letter.focused {
   opacity: 1;
-  background: #fff;
-  color: #0a0a0c;
-  outline: var(--focus-ring) solid #fff;
+  background: var(--white);
+  color: var(--page);
+  outline: var(--ring);
 }
 
 /* A big grid's rows left out between two drawn parts (CardGrid.tsx). */
@@ -2247,12 +2057,12 @@ button.cast-member {
 }
 
 .empty-state h1 {
-  font-size: 1.5rem;
+  font-size: var(--text-h3);
   margin-bottom: 0.5rem;
 }
 
 .muted {
-  opacity: 0.55;
+  color: var(--quiet);
 }
 
 /* ---- first run -----------------------------------------------------------
@@ -2268,16 +2078,16 @@ button.cast-member {
 
 .first-run h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.75rem;
+  font-size: var(--text-h2);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .first-run-lede {
   margin: 0 0 2.5rem;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
   line-height: 1.55;
-  opacity: 0.7;
+  color: var(--quiet);
 }
 
 .first-run-step {
@@ -2287,15 +2097,15 @@ button.cast-member {
 .first-run-step h2 {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--gap-4);
   margin: 0 0 0.5rem;
-  font-size: 1.0625rem;
+  font-size: var(--text-lead);
   font-weight: 700;
 }
 
 .first-run-step p {
   margin: 0 0 0.875rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   line-height: 1.55;
   max-width: 38rem;
 }
@@ -2303,16 +2113,16 @@ button.cast-member {
 /* The step number. A circle rather than "1." so the eye can count the steps
    without reading them, which is the whole job of numbering them at all. */
 .first-run-num {
-  color: var(--on-accent);
+  color: var(--page);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
   width: 1.625rem;
   height: 1.625rem;
-  border-radius: 999px;
-  background: rgba(var(--accent-rgb), 0.9);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-radius: var(--corner-round);
+  background: var(--accent);
+  font-size: var(--text-small);
   font-weight: 800;
 }
 
@@ -2328,7 +2138,7 @@ button.cast-member {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: max(var(--fs-floor), 0.875rem);
+  font-size: var(--text-body);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   opacity: 0.75;
@@ -2341,19 +2151,19 @@ button.cast-member {
 }
 
 .first-run-keep .btn-link.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 3px;
 }
 
 .first-run-optional {
   padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-round);
+  background: var(--fill-2);
+  font-size: var(--text-note);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  opacity: 0.75;
+  color: var(--quiet);
 }
 
 .first-run-roots {
@@ -2367,9 +2177,9 @@ button.cast-member {
 .setup-progress {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem 1.5rem;
+  gap: var(--gap-2) var(--gap-6);
   margin-bottom: 0.75rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 .setup-nav {
@@ -2378,7 +2188,7 @@ button.cast-member {
 }
 
 .setup-later {
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 .first-run-roots .settings-remove {
@@ -2388,10 +2198,10 @@ button.cast-member {
 .first-run-roots li {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   padding: 0.5rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-small);
 }
 
 .center {
@@ -2412,7 +2222,7 @@ button.cast-member {
 .settings-layout {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);
-  gap: 2.5rem;
+  gap: var(--gap-8);
   align-items: start;
 }
 
@@ -2421,7 +2231,7 @@ button.cast-member {
   top: calc(4.5rem + var(--safe-top));
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--gap-1);
   /* Sticky, so scrolling the page never moves it: in a window lower than the
    * list it scrolls itself instead (A10-07). The padding keeps the focus ring
    * of the first and last entry from being clipped. */
@@ -2443,36 +2253,14 @@ button.cast-member {
   align-items: center;
   justify-content: space-between;
   padding: 0.625rem 0.875rem;
-  border: none;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: rgba(245, 245, 247, 0.72);
-  font-size: max(var(--fs-floor), 0.875rem);
   text-align: left;
-  cursor: pointer;
 }
 
 .settings-version {
   margin: auto 0 0;
-  padding-top: 0.75rem;
-  padding: 0 0.875rem;
-  color: rgba(245, 245, 247, 0.45);
-  font-size: max(var(--fs-floor), 0.75rem);
-}
-
-.settings-nav button:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.settings-nav button.active {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-weight: 700;
-}
-
-.settings-nav button.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
+  padding: var(--ring-room) 0.875rem 0;
+  color: var(--quiet);
+  font-size: var(--text-note);
 }
 
 /* Settings' search box, above the sections, and its matches beside them. */
@@ -2483,7 +2271,7 @@ button.cast-member {
 .settings-search-results {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2493,25 +2281,25 @@ button.cast-member {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 1rem;
+  gap: var(--gap-5);
   width: 100%;
   max-width: 40rem;
   padding: 0.75rem 1rem;
   border: none;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  color: var(--white);
+  font-size: var(--text-body);
   text-align: left;
   cursor: pointer;
 }
 
 .settings-search-result:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-2);
 }
 
 .settings-search-result.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -2527,7 +2315,7 @@ button.cast-member {
 
   .settings-layout {
     grid-template-columns: 1fr;
-    gap: 1.25rem;
+    gap: var(--gap-6);
   }
 
   .settings-nav {
@@ -2540,7 +2328,7 @@ button.cast-member {
 
 .settings-title {
   margin: 0 0 1.25rem;
-  font-size: 1.75rem;
+  font-size: var(--text-h2);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -2548,7 +2336,7 @@ button.cast-member {
 .settings-section {
   margin-bottom: 2.25rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--line);
 }
 
 .settings-section:last-of-type {
@@ -2557,7 +2345,7 @@ button.cast-member {
 
 .settings-section h2 {
   margin: 0 0 0.5rem;
-  font-size: 1.1875rem;
+  font-size: var(--text-lead);
   font-weight: 700;
 }
 
@@ -2567,11 +2355,11 @@ button.cast-member {
    stutter. The top margin is what separates the groups. */
 .settings-section h3 {
   margin: 2.25rem 0 0.75rem;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.6);
+  color: var(--quiet);
 }
 
 /* Settings → Keep track of what I watch: each service under its own mark (AccountSection.tsx),
@@ -2579,7 +2367,7 @@ button.cast-member {
 .account-heading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 /* SIMKL's one-colour mark is black; SIMKL publishes it to be recoloured to
@@ -2606,7 +2394,7 @@ button.cast-member {
 
 .settings-section p {
   margin: 0 0 0.75rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   line-height: 1.55;
   max-width: 44rem;
 }
@@ -2624,9 +2412,9 @@ button.cast-member {
  */
 .settings-section .settings-intro {
   margin: 0 0 1.25rem;
-  font-size: max(var(--fs-floor), 0.90625rem);
+  font-size: var(--text-body);
   line-height: 1.55;
-  color: rgba(245, 245, 247, 0.86);
+  color: var(--text);
 }
 
 /* Settings → Privacy (WhatLeavesSection.tsx): one block per service. */
@@ -2639,36 +2427,36 @@ button.cast-member {
 
 .what-leaves-list li {
   padding: 1rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
 }
 
 .what-leaves-head {
   display: flex;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   flex-wrap: wrap;
 }
 
 .what-leaves-state {
-  font-size: max(var(--fs-floor), 0.75rem);
-  color: rgba(245, 245, 247, 0.6);
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 .what-leaves-state.on {
-  color: #7fd18b;
+  color: var(--good);
 }
 
 .what-leaves-list dl {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--gap-1) var(--gap-5);
   margin: 0.5rem 0;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   line-height: 1.5;
 }
 
 .what-leaves-list dt {
-  color: rgba(245, 245, 247, 0.6);
+  color: var(--quiet);
 }
 
 .what-leaves-list dd {
@@ -2676,15 +2464,15 @@ button.cast-member {
 }
 
 .settings-section p.what-leaves-hosts {
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   word-break: break-word;
 }
 
 .settings-section .choice-note {
   margin: 0.25rem 0 0;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   line-height: 1.5;
-  color: rgba(245, 245, 247, 0.72);
+  color: var(--quiet);
 }
 
 /* A section that opens straight on a setting, with no intro between. */
@@ -2700,9 +2488,9 @@ button.cast-member {
 .settings-section .choice-hint,
 .settings-section .settings-hint {
   margin: 0.3125rem 0 0.75rem;
-  font-size: max(var(--fs-floor), 0.78125rem);
+  font-size: var(--text-note);
   line-height: 1.5;
-  color: rgba(245, 245, 247, 0.58);
+  color: var(--quiet);
 }
 
 /* The Skiptro fields, only shown once Skiptro is set up: set in a little so
@@ -2710,7 +2498,7 @@ button.cast-member {
 .settings-subgroup {
   margin: 0.75rem 0 0.5rem;
   padding-left: 1rem;
-  border-left: 2px solid rgba(255, 255, 255, 0.12);
+  border-left: 2px solid var(--line);
 }
 
 /* Detect now's folders, one line each with what is waiting and how it went. */
@@ -2718,7 +2506,7 @@ button.cast-member {
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 .detect-folders li {
@@ -2732,7 +2520,7 @@ button.cast-member {
 
 .detect-failed {
   display: block;
-  color: #e8a838;
+  color: var(--warn);
 }
 
 /* ---- a setting with its choices on screen (ChoiceRow) ------------------- */
@@ -2742,48 +2530,26 @@ button.cast-member {
 
 .choice-label {
   margin-bottom: 0.25rem;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
 .choice-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   padding-block: var(--ring-room);
 }
 
 .choice-options .choice {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   padding: 0.5rem 0.875rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #e8e8e8;
-  font-size: max(var(--fs-floor), 0.8125rem);
-  cursor: pointer;
-}
-
-.choice-options .choice:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.choice-options .choice.chosen {
-  border-color: #fff;
-  background: #fff;
-  color: #111;
-  font-weight: 700;
-}
-
-.choice-options .choice.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 3px;
 }
 
 .choice-tick {
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
 }
 
 /* The devices "only these" means (DeviceChoice): one per line, each its own
@@ -2792,37 +2558,16 @@ button.cast-member {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   margin: 0.75rem 0 0 1rem;
 }
 
 .device-choice .choice {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   padding: 0.5rem 0.875rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.06);
-  color: #e8e8e8;
-  font-size: max(var(--fs-floor), 0.8125rem);
   text-align: left;
-  cursor: pointer;
-}
-
-.device-choice .choice:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.device-choice .choice.chosen {
-  border-color: #fff;
-  background: #fff;
-  color: #111;
-}
-
-.device-choice .choice.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 3px;
 }
 
 .device-choice-name {
@@ -2834,20 +2579,19 @@ button.cast-member {
   opacity: 0.75;
 }
 
-
 .settings-row,
 .settings-toggle-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--gap-4);
   margin-bottom: 0.75rem;
 }
 
 .settings-toggle-row span {
   flex: 1;
   min-width: 16rem;
-  font-size: max(var(--fs-floor), 0.78125rem);
+  font-size: var(--text-note);
   line-height: 1.5;
 }
 
@@ -2860,10 +2604,10 @@ button.cast-member {
 .settings-roots li {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   padding: 0.5rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-small);
 }
 
 /* A library folder the last scan could not reach: It moved… beside Remove.
@@ -2872,27 +2616,23 @@ button.cast-member {
 .root-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 
 .root-missing {
-  color: #f5b041;
+  color: var(--warn);
   font-weight: 600;
 }
 
 .root-kind {
   flex: 0 0 auto;
   padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-round);
+  background: var(--fill-2);
+  font-size: var(--text-note);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-
-.root-kind.tv {
-  background: rgba(var(--accent-rgb), 0.35);
 }
 
 .root-path {
@@ -2917,38 +2657,12 @@ button.cast-member {
 .settings-remove,
 .settings-root-kind {
   padding: 0.3125rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(245, 245, 247, 0.8);
-  font-size: max(var(--fs-floor), 0.75rem);
-  cursor: pointer;
-}
-
-.settings-remove:hover,
-.settings-remove.focused {
-  background: rgba(218, 54, 51, 0.9);
-  border-color: transparent;
-  color: #fff;
-}
-
-.settings-root-kind:hover,
-.settings-root-kind.focused {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #fff;
-}
-
-.settings-remove.focused,
-.settings-root-kind.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
 }
 
 .settings-field {
   display: block;
   margin-bottom: 0.875rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 .settings-field > span {
@@ -2960,16 +2674,16 @@ button.cast-member {
   width: 100%;
   max-width: 30rem;
   padding: 0.5625rem 0.875rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.875rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  color: var(--white);
+  font-size: var(--text-body);
 }
 
 .settings-input:focus,
 .settings-input.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 1px;
 }
 
@@ -3004,21 +2718,21 @@ button.cast-member {
 .import-unmatched {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
-  font-size: max(var(--fs-floor), 0.875rem);
-  opacity: 0.8;
+  font-size: var(--text-body);
+  color: var(--quiet);
 }
 
 .settings-ok,
 .settings-warn {
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 .settings-ok {
-  color: #6cc47f;
+  color: var(--good);
 }
 
 .settings-warn {
-  color: #e8a838;
+  color: var(--warn);
 }
 
 /* winget's own last lines under a failed ffmpeg install (FfmpegInstall.tsx):
@@ -3026,10 +2740,10 @@ button.cast-member {
 .ffmpeg-install-tail {
   margin: 0.25rem 0 0.75rem;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--corner-small);
+  background: var(--fill-1);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -3041,7 +2755,7 @@ button.cast-member {
  */
 .simkl-code {
   display: flex;
-  gap: 1.5rem;
+  gap: var(--gap-6);
   align-items: flex-start;
   margin: 0.75rem 0;
 }
@@ -3050,13 +2764,13 @@ button.cast-member {
   width: 10rem;
   height: 10rem;
   flex: none;
-  background: #fff;
-  border-radius: 0.5rem;
+  background: var(--white);
+  border-radius: var(--corner-medium);
   image-rendering: pixelated;
 }
 
 .simkl-user-code {
-  font-size: 2rem;
+  font-size: var(--text-h2);
   font-weight: 700;
   letter-spacing: 0.12em;
   margin: 0.25rem 0 0.5rem;
@@ -3067,19 +2781,18 @@ button.cast-member {
 .settings-error {
   margin-bottom: 1rem;
   padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-radius: var(--corner-medium);
+  font-size: var(--text-small);
   cursor: pointer;
 }
 
 .settings-note {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--fill-2);
 }
 
 .settings-error {
-  background: rgba(218, 54, 51, 0.92);
+  background: var(--bad);
 }
-
 
 /* Settings → Your equipment. A plain list: it is read, not operated. */
 .equipment-item {
@@ -3090,19 +2803,19 @@ button.cast-member {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  font-size: max(var(--fs-floor), 0.875rem);
+  gap: var(--gap-1) var(--gap-4);
+  font-size: var(--text-body);
 }
 
 .equipment-head .muted {
-  font-size: max(var(--fs-floor), 0.78125rem);
+  font-size: var(--text-note);
 }
 
 .equipment-new {
   padding: 0 0.4rem;
-  border-radius: 999px;
-  background: rgba(90, 150, 240, 0.25);
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-round);
+  background: var(--fill-2);
+  font-size: var(--text-note);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -3113,7 +2826,7 @@ button.cast-member {
   margin: 0.35rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: max(var(--fs-floor), 0.78125rem);
+  font-size: var(--text-note);
   line-height: 1.5;
 }
 
@@ -3125,31 +2838,31 @@ button.cast-member {
 .equipment-formats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: var(--gap-2);
 }
 
 .equipment-format {
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  opacity: 0.6;
+  border-radius: var(--corner-round);
+  border: 1px solid var(--line);
+  color: var(--quiet);
 }
 
 .equipment-format-yes {
-  border-color: rgba(70, 190, 110, 0.7);
-  background: rgba(70, 190, 110, 0.14);
+  border-color: var(--good);
+  background: var(--fill-1);
   opacity: 1;
 }
 
 .equipment-format-busy,
 .equipment-format-not_allowed {
-  border-color: rgba(230, 170, 60, 0.7);
+  border-color: var(--warn);
   opacity: 1;
 }
 
 .equipment-problem {
-  color: rgb(240, 140, 130);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  color: var(--bad-text);
+  font-size: var(--text-small);
 }
 
 /* The developer tools render the old Library harness, which paints its own
@@ -3158,8 +2871,8 @@ button.cast-member {
   position: relative;
   min-height: 34rem;
   margin-top: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
   overflow: hidden;
 }
 
@@ -3198,7 +2911,7 @@ button.cast-member {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #000;
+  background: var(--black);
   pointer-events: none;
 }
 
@@ -3307,9 +3020,9 @@ button.cast-member {
 .player-top {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   padding: calc(0.875rem + var(--safe-top)) 1.5rem 2.5rem;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent);
+  background: linear-gradient(180deg, var(--shade-2), transparent);
 }
 
 .player-top .back-button {
@@ -3322,9 +3035,9 @@ button.cast-member {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
   font-weight: 700;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 6px var(--shade-3);
 }
 
 .player-episode {
@@ -3334,10 +3047,10 @@ button.cast-member {
 
 .player-ends {
   flex: 0 0 auto;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 6px var(--shade-3);
 }
 
 /* Error, sound notice and the resume toast, stacked under the top bar —
@@ -3351,7 +3064,7 @@ button.cast-member {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   width: max-content;
   max-width: calc(100% - 3rem);
   pointer-events: none;
@@ -3363,8 +3076,8 @@ button.cast-member {
 
 .player-error {
   padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  background: rgba(218, 54, 51, 0.92);
+  border-radius: var(--corner-medium);
+  background: var(--bad);
 }
 
 /* Something about the sound the viewer should know — not an error: the film
@@ -3372,18 +3085,18 @@ button.cast-member {
 .player-notice {
   max-width: 40rem;
   padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  background: rgba(20, 20, 24, 0.9);
-  border: 1px solid rgba(230, 170, 60, 0.7);
+  border-radius: var(--corner-medium);
+  background: var(--shade-3);
+  border: 1px solid var(--warn);
   line-height: 1.45;
 }
 
 /* Playback speed beside the time, while it is not 1× (speed.ts). */
 .player-speed {
   padding: 0.0625rem 0.4375rem;
-  border-radius: 0.3125rem;
-  border: 1px solid rgba(245, 245, 247, 0.5);
-  font-size: 0.875rem;
+  border-radius: var(--corner-small);
+  border: 1px solid var(--quiet);
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3391,26 +3104,26 @@ button.cast-member {
    short line, quieter than a notice, gone after a moment. */
 .player-keyline {
   padding: 0.375rem 0.875rem;
-  border-radius: 0.5rem;
-  background: rgba(20, 20, 24, 0.85);
-  font-size: 0.9375rem;
+  border-radius: var(--corner-medium);
+  background: var(--shade-3);
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
 .player-controls {
   padding: 3.125rem 1.5rem calc(1.25rem + var(--safe-top));
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.86), transparent);
+  background: linear-gradient(0deg, var(--shade-3), transparent);
 }
 
 .player-seek-row {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: var(--gap-5);
 }
 
 .player-time {
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   font-variant-numeric: tabular-nums;
   min-width: 3.5rem;
   text-align: center;
@@ -3432,13 +3145,8 @@ button.cast-member {
    lighter, the rest faint. --played and --loaded come from PlayerControls. */
 .player-seek::-webkit-slider-runnable-track {
   height: 0.3rem;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--accent) 0 var(--played, 0%),
-    rgba(255, 255, 255, 0.5) var(--played, 0%) var(--loaded, 0%),
-    rgba(255, 255, 255, 0.2) var(--loaded, 0%) 100%
-  );
+  border-radius: var(--corner-round);
+  background: linear-gradient(to right, var(--accent) 0 var(--played, 0%), var(--fill-3) var(--played, 0%) var(--loaded, 0%), var(--fill-3) var(--loaded, 0%) 100%);
 }
 
 .player-seek::-webkit-slider-thumb {
@@ -3446,7 +3154,7 @@ button.cast-member {
   height: 0.95rem;
   margin-top: -0.325rem;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--corner-round);
   background: var(--accent);
   -webkit-appearance: none;
   appearance: none;
@@ -3459,7 +3167,7 @@ button.cast-member {
   display: flex;
   align-items: center;
   padding: 0.375rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--corner-round);
 }
 
 /* The picture of where the bar points (SeekPreviewPicture.tsx), above the bar at
@@ -3479,7 +3187,7 @@ button.cast-member {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--gap-1);
   pointer-events: none;
 }
 
@@ -3488,14 +3196,14 @@ button.cast-member {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: contain;
-  border-radius: 0.375rem;
-  background: #000;
-  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.6);
-  outline: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: var(--corner-small);
+  background: var(--black);
+  box-shadow: 0 0.25rem 1rem var(--shade-1);
+  outline: 2px solid var(--quiet);
 }
 
 .seek-preview-empty {
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--shade-1);
 }
 
 .seek-preview-chapter {
@@ -3503,11 +3211,11 @@ button.cast-member {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: max(var(--fs-floor), 0.875rem);
+  font-size: var(--text-body);
   font-weight: 600;
   padding: 0.125rem 0.625rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.7);
+  border-radius: var(--corner-round);
+  background: var(--shade-2);
 }
 
 /* Words only (no pictures made here): the chapter's name and the time. */
@@ -3530,22 +3238,22 @@ button.cast-member {
   left: var(--at);
   width: 2px;
   height: 0.6rem;
-  border-radius: 1px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  border-radius: var(--corner-small);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--shade-1);
   transform: translate(-50%, -50%);
 }
 
 .seek-preview-time {
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.7);
+  border-radius: var(--corner-round);
+  background: var(--shade-2);
 }
 
 .player-seek-wrap.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -3555,18 +3263,18 @@ button.cast-member {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   margin-top: 0.625rem;
 }
 
 .player-group {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 .player-group-centre {
-  gap: 0.875rem;
+  gap: var(--gap-5);
 }
 
 .player-group-right {
@@ -3586,10 +3294,10 @@ button.cast-member {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--white);
   cursor: pointer;
 }
 
@@ -3597,15 +3305,15 @@ button.cast-member {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border-radius: 50%;
+  border-radius: var(--corner-round);
 }
 
 /* The one control everything else frames. */
 :is(.player-buttons, .mini-controls) .play-button {
   width: 3.5rem;
   height: 3.5rem;
-  background: rgba(255, 255, 255, 0.92);
-  color: #111;
+  background: var(--white);
+  color: var(--page);
   filter: none;
 }
 
@@ -3615,7 +3323,7 @@ button.cast-member {
 }
 
 .help-glyph {
-  font-size: 1.125rem;
+  font-size: var(--text-lead);
   font-weight: 700;
 }
 
@@ -3623,24 +3331,24 @@ button.cast-member {
 .volume-control {
   height: 2.75rem;
   padding: 0 0.875rem;
-  border-radius: 999px;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-radius: var(--corner-round);
+  font-size: var(--text-small);
   font-weight: 600;
   white-space: nowrap;
 }
 
 :is(.player-buttons, .mini-controls) button:hover,
 .volume-control:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--fill-2);
 }
 
 :is(.player-buttons, .mini-controls) .play-button:hover {
-  background: #fff;
+  background: var(--white);
 }
 
 :is(.player-buttons, .mini-controls) button.active {
-  color: var(--on-accent);
-  background: rgba(var(--accent-rgb), 0.85);
+  color: var(--page);
+  background: var(--white);
 }
 
 /* The D-pad ring, over video rather than over a page background — so it is a
@@ -3649,13 +3357,13 @@ button.cast-member {
    already covers Back. */
 :is(.player-buttons, .mini-controls) button.focused,
 .volume-control.focused {
-  background: rgba(255, 255, 255, 0.24);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-3);
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
 :is(.player-buttons, .mini-controls) .play-button.focused {
-  background: #fff;
+  background: var(--white);
   outline-offset: 3px;
 }
 
@@ -3666,7 +3374,7 @@ button.cast-member {
   }
 
   .player-group-centre {
-    gap: 0.375rem;
+    gap: var(--gap-2);
   }
 }
 
@@ -3696,11 +3404,11 @@ button.cast-member {
   display: none;
   flex-direction: column;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   padding: 0.625rem 0.5rem;
-  border-radius: 0.625rem;
-  background: rgba(20, 20, 24, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--corner-medium);
+  background: var(--shade-3);
+  border: 1px solid var(--line);
   /* Over Skip intro (z-index 5), which sits where the bar reaches up to. */
   z-index: 6;
 }
@@ -3733,8 +3441,8 @@ button.cast-member {
   position: relative;
   width: 0.375rem;
   height: 6rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--corner-round);
+  background: var(--fill-3);
   overflow: hidden;
 }
 
@@ -3743,12 +3451,12 @@ button.cast-member {
   bottom: 0;
   left: 0;
   right: 0;
-  background: #fff;
+  background: var(--white);
 }
 
 /* Above the film's own level: the boost, in a warning colour. */
 .volume-boost {
-  background: #f5a524;
+  background: var(--warn);
 }
 
 /* The film's own level, 100%, across the track where the boost begins. */
@@ -3758,22 +3466,22 @@ button.cast-member {
   right: -0.125rem;
   height: 2px;
   margin-bottom: -1px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--white);
   mix-blend-mode: difference;
 }
 
 .volume-control.boosted .volume-value {
-  color: #f5a524;
+  color: var(--warn);
 }
 
 .volume-pop-hint {
-  font-size: max(var(--fs-floor), 0.625rem);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 .volume-pop-note {
   width: 7.5rem;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   font-weight: 500;
   line-height: 1.35;
   text-align: center;
@@ -3790,10 +3498,10 @@ button.cast-member {
   z-index: 10000;
   width: min(62rem, calc(100vw - 2rem));
   padding: 0.5rem 1.125rem;
-  border-radius: 0.5rem;
-  background: rgba(0, 0, 0, 0.88);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.875rem);
+  border-radius: var(--corner-medium);
+  background: var(--shade-3);
+  color: var(--white);
+  font-size: var(--text-body);
   line-height: 1.4;
   pointer-events: none;
 }
@@ -3801,11 +3509,11 @@ button.cast-member {
 .resume-toast {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: var(--gap-5);
   padding: 0.375rem 0.375rem 0.375rem 1.125rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.8);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-radius: var(--corner-round);
+  background: var(--shade-2);
+  font-size: var(--text-small);
   white-space: nowrap;
   /* Long enough to read, notice the offer and reach for OK. */
   animation: toast-fade 7s ease forwards;
@@ -3814,27 +3522,15 @@ button.cast-member {
 .resume-start-over {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   padding: 0.375rem 0.5rem 0.375rem 0.875rem;
-  border: none;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #111;
-  font-weight: 700;
-  font-size: max(var(--fs-floor), 0.8125rem);
-  cursor: pointer;
-}
-
-.resume-start-over.focused {
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 2px;
 }
 
 .resume-key {
   padding: 0.0625rem 0.375rem;
-  border-radius: 0.3125rem;
-  background: rgba(0, 0, 0, 0.14);
-  font-size: max(var(--fs-floor), 0.6875rem);
+  border-radius: var(--corner-small);
+  background: var(--shade-1);
+  font-size: var(--text-note);
 }
 
 @keyframes toast-fade {
@@ -3851,14 +3547,14 @@ button.cast-member {
   position: absolute;
   right: 1.5rem;
   bottom: calc(8.25rem + var(--safe-top));
-  width: 20rem;
+  width: min(24rem, calc(100vw - 3.5rem));
   height: 54vh;
   display: flex;
   flex-direction: column;
   padding: 0.875rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 0.75rem;
-  background: rgba(12, 12, 14, 0.93);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--shade-3);
 }
 
 .track-body {
@@ -3872,49 +3568,28 @@ button.cast-member {
 .track-tabs {
   display: flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: var(--gap-1);
   flex: none;
   margin-bottom: 0.625rem;
   padding: 0.15rem;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  font-size: var(--text-small);
 }
 
 .track-tabs button {
   padding: 0.25rem 0.6rem;
-  border: 0;
-  border-radius: 0.4rem;
-  background: none;
-  color: rgba(255, 255, 255, 0.62);
-  font: inherit;
   white-space: nowrap;
-  cursor: pointer;
-}
-
-.track-tabs button.current {
-  background: rgba(255, 255, 255, 0.13);
-  color: #fff;
-}
-
-.track-tabs button:hover {
-  color: #fff;
 }
 
 .track-tabs .track-close {
   margin-left: auto;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  font-size: 0.85em;
-}
-
-.track-tabs button.focused {
-  color: #fff;
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 1px;
+  border: 1px solid var(--line);
+  font-size: var(--text-note);
 }
 
 .track-tabs .sw-pad {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--quiet);
 }
 
 /* The episodes list in the player (EpisodePanel.tsx): the seasons along the
@@ -3926,38 +3601,46 @@ button.cast-member {
 
 .episode-seasons-label {
   padding: 0 0.4rem;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--quiet);
 }
 
 .episode-option {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--gap-4);
   width: 100%;
   margin-bottom: 0.3125rem;
   padding: 0.375rem;
   border: 1px solid transparent;
-  border-radius: 0.4375rem;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.75rem);
+  border-radius: var(--corner-small);
+  background: var(--fill-1);
+  color: var(--white);
+  font-size: var(--text-note);
   text-align: left;
   cursor: pointer;
 }
 
 .episode-option:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--fill-2);
 }
 
 .episode-option.active {
-  background: rgba(var(--accent-rgb), 0.28);
-  border-color: var(--accent);
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--page);
+  font-weight: 600;
 }
 
 .episode-option.focused {
-  background: rgba(255, 255, 255, 0.2);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-3);
+  outline: var(--ring);
   outline-offset: -1px;
+}
+
+/* White on white: a dark line inside the ring keeps it apart from the plate. */
+.episode-option.active.focused {
+  background: var(--white);
+  box-shadow: inset 0 0 0 calc(var(--focus-ring) + 2px) var(--page);
 }
 
 .episode-option-still {
@@ -3965,9 +3648,9 @@ button.cast-member {
   flex: 0 0 5.5rem;
   width: 5.5rem;
   height: 3.1rem;
-  border-radius: 0.3rem;
+  border-radius: var(--corner-small);
   overflow: hidden;
-  background: #17171b;
+  background: var(--panel);
 }
 
 .episode-option-still img {
@@ -3984,14 +3667,14 @@ button.cast-member {
   position: absolute;
   right: 0.25rem;
   bottom: 0.2rem;
-  font-size: 0.8em;
+  font-size: var(--text-note);
   font-weight: 700;
 }
 
 .episode-option-text {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--gap-1);
   min-width: 0;
 }
 
@@ -4013,7 +3696,7 @@ button.cast-member {
 
 .episode-option-meta {
   opacity: 0.7;
-  font-size: 0.9em;
+  font-size: var(--text-note);
 }
 
 .episode-option-playing {
@@ -4027,11 +3710,11 @@ button.cast-member {
   align-items: center;
   justify-content: space-between;
   margin: 0.625rem 0 0.4375rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
+  font-size: var(--text-note);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  opacity: 0.75;
+  color: var(--quiet);
 }
 
 .track-panel-head:first-child {
@@ -4040,19 +3723,13 @@ button.cast-member {
 
 .track-panel-head button {
   padding: 0.1875rem 0.5625rem;
-  border: none;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.625rem);
-  cursor: pointer;
 }
 
 .track-panel-head button.focused,
 .stats-head button.focused,
 .stats-copy button.focused {
-  background: rgba(255, 255, 255, 0.28);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-3);
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -4062,10 +3739,10 @@ button.cast-member {
   margin-bottom: 0.3125rem;
   padding: 0.5rem 0.6875rem;
   border: 1px solid transparent;
-  border-radius: 0.4375rem;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.75rem);
+  border-radius: var(--corner-small);
+  background: var(--fill-1);
+  color: var(--white);
+  font-size: var(--text-note);
   text-align: left;
   cursor: pointer;
   overflow: hidden;
@@ -4079,9 +3756,9 @@ button.cast-member {
   min-width: 1.75rem;
   margin-right: 0.5rem;
   padding: 0.0625rem 0.3125rem;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 0.25rem;
-  font-size: max(var(--fs-floor), 0.625rem);
+  border: 1px solid var(--quiet);
+  border-radius: var(--corner-small);
+  font-size: var(--text-note);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: center;
@@ -4089,33 +3766,40 @@ button.cast-member {
 }
 
 .track-option:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--fill-2);
 }
 
 .track-option.active {
-  background: rgba(var(--accent-rgb), 0.28);
-  border-color: var(--accent);
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--page);
   font-weight: 600;
 }
 
 /* Inset rather than offset: these sit in a narrow scrolling column, and an
    outward ring on the selected row would be clipped by the panel edge. */
 .track-option.focused {
-  background: rgba(255, 255, 255, 0.2);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-3);
+  outline: var(--ring);
   outline-offset: -1px;
 }
 
+/* White on white: a dark line inside the ring keeps it apart from the plate. */
+.track-option.active.focused {
+  background: var(--white);
+  box-shadow: inset 0 0 0 calc(var(--focus-ring) + 2px) var(--page);
+}
+
 .track-empty {
-  font-size: max(var(--fs-floor), 0.6875rem);
-  opacity: 0.5;
+  font-size: var(--text-note);
+  color: var(--quiet);
   padding: 0.1875rem 0;
 }
 
 .track-note {
   margin: 0.625rem 0 0;
-  font-size: max(var(--fs-floor), 0.65625rem);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /* ---- up next ------------------------------------------------------------- */
@@ -4125,23 +3809,23 @@ button.cast-member {
   bottom: calc(8.25rem + var(--safe-top));
   width: 23.75rem;
   padding: 1.25rem 1.375rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 0.875rem;
-  background: rgba(12, 12, 14, 0.94);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-large);
+  background: var(--shade-3);
+  box-shadow: 0 10px 40px var(--shade-1);
 }
 
 .up-next-label {
-  font-size: max(var(--fs-floor), 0.6875rem);
+  font-size: var(--text-note);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  opacity: 0.6;
+  color: var(--quiet);
   margin-bottom: 0.375rem;
 }
 
 .up-next-title {
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
   font-weight: 600;
   margin-bottom: 1rem;
   line-height: 1.35;
@@ -4149,12 +3833,12 @@ button.cast-member {
 
 .up-next-actions {
   display: flex;
-  gap: 0.5625rem;
+  gap: var(--gap-3);
 }
 
 .up-next-actions button {
   padding: 0.5625rem 1rem;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 /* ---- stats for nerds ------------------------------------------------------
@@ -4171,18 +3855,18 @@ button.cast-member {
   top: calc(4.5rem + var(--safe-top));
   bottom: calc(8.25rem + var(--safe-top));
   z-index: 6;
-  width: 27rem;
+  width: 32rem;
   max-width: calc(100vw - 3rem);
   overflow-y: auto;
   padding: 0.875rem 1rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 0.75rem;
-  background: rgba(10, 10, 12, 0.94);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--shade-3);
+  box-shadow: 0 10px 40px var(--shade-1);
+  font-size: var(--text-note);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   line-height: 1.45;
-  color: #f5f5f7;
+  color: var(--text);
 }
 
 .stats-head {
@@ -4197,10 +3881,10 @@ button.cast-member {
 .stats-head button,
 .stats-copy button {
   padding: 0.125rem 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
   background: transparent;
-  color: #fff;
+  color: var(--white);
   font: inherit;
   cursor: pointer;
 }
@@ -4210,40 +3894,40 @@ button.cast-member {
 }
 
 .stats-empty {
-  opacity: 0.5;
+  color: var(--quiet);
 }
 
 .stats-group {
   margin-top: 0.75rem;
   /* Room for the ring a remote puts round a group (StatsPanel.tsx). */
   padding: 0.25rem 0.375rem;
-  border-radius: 0.375rem;
+  border-radius: var(--corner-small);
 }
 
 .stats-group.focused {
-  background: rgba(255, 255, 255, 0.08);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-1);
+  outline: var(--ring);
   outline-offset: -1px;
 }
 
 .stats-group h3 {
   margin: 0 0 0.25rem;
-  font-size: max(var(--fs-floor), 10px);
+  font-size: var(--text-note);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  opacity: 0.6;
+  color: var(--quiet);
 }
 
 .stats-row {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   padding: 0.0625rem 0;
 }
 
 .stats-label {
   flex: 0 0 9rem;
-  opacity: 0.6;
+  color: var(--quiet);
 }
 
 .stats-value {
@@ -4257,25 +3941,25 @@ button.cast-member {
 .stats-note {
   display: block;
   font-style: normal;
-  font-size: max(var(--fs-floor), 11px);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /* Something in this row is costing quality. Amber rather than red: none of it
    is broken, and the panel should not cry wolf about a downmix you chose. */
 .stats-row.warn .stats-value {
-  color: #ffc75a;
+  color: var(--warn);
 }
 
 .stats-row.warn .stats-note {
-  opacity: 0.6;
+  color: var(--quiet);
 }
 
 /* Why Skrin chose this (Expert drawer): folded until the group is focused or
    pointed at, so the panel stays the size it was. */
 .stats-why {
   display: none;
-  font-size: max(var(--fs-floor), 11px);
+  font-size: var(--text-note);
   opacity: 0.8;
   padding: 0 0 0.25rem 9.75rem;
 }
@@ -4294,12 +3978,12 @@ button.cast-member {
    is in em of it. Colour means state only: green as made, amber something a person
    could change; grey is context. Nothing moves or blinks on its own. */
 .stats-panel.stats-wide {
-  --sw-ok: #4cc38a;
-  --sw-warn: #f2b440;
-  --sw-bad: #f0605a;
-  --sw-dim: rgba(245, 245, 247, 0.62);
-  --sw-faint: rgba(245, 245, 247, 0.4);
-  --sw-card: rgba(255, 255, 255, 0.045);
+  --sw-ok: var(--good);
+  --sw-warn: var(--warn);
+  --sw-bad: var(--bad-text);
+  --sw-dim: var(--quiet);
+  --sw-faint: var(--quiet);
+  --sw-card: var(--fill-1);
   top: auto;
   left: calc(1.5rem + var(--safe-top));
   right: calc(1.5rem + var(--safe-top));
@@ -4310,7 +3994,7 @@ button.cast-member {
   display: grid;
   gap: 0.7em;
   padding: 0.9em 1.1em 0.6em;
-  background: rgba(12, 12, 14, 0.88);
+  background: var(--shade-3);
   font-family: inherit;
   font-size: max(var(--fs-floor), 0.75rem, min(1.02vw, 1.85vh));
   line-height: 1.4;
@@ -4334,7 +4018,7 @@ button.cast-member {
   flex: none;
   width: 0.62em;
   height: 0.62em;
-  border-radius: 50%;
+  border-radius: var(--corner-round);
   background: var(--sw-ok);
 }
 
@@ -4367,7 +4051,7 @@ button.cast-member {
   margin-left: auto;
   padding: 0.15em;
   border-radius: 0.5em;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-1);
 }
 
 .sw-tabs button {
@@ -4383,18 +4067,18 @@ button.cast-member {
 }
 
 .sw-tabs button.current {
-  background: rgba(255, 255, 255, 0.13);
-  color: #fff;
+  background: var(--fill-2);
+  color: var(--white);
 }
 
 .sw-tabs button:hover {
-  color: #fff;
+  color: var(--white);
 }
 
 .sw-tabs .sw-copy,
 .sw-tabs .sw-close {
   margin-left: 0.35em;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--line);
 }
 
 .sw-num {
@@ -4510,17 +4194,17 @@ button.cast-member {
 
 .sw-room-wall {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.14);
+  stroke: var(--fill-2);
 }
 
 .sw-room-seat {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.35);
+  stroke: var(--fill-3);
 }
 
 .sw-spk {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.28);
+  stroke: var(--fill-3);
 }
 
 .sw-spk.gets {
@@ -4530,7 +4214,7 @@ button.cast-member {
 
 /* Sent untouched: the receiver places the sound, so outlines, not light. */
 .sw-spk.untouched {
-  stroke: rgba(255, 255, 255, 0.75);
+  stroke: var(--quiet);
   stroke-dasharray: 3 2;
 }
 
@@ -4540,14 +4224,14 @@ button.cast-member {
 
 /* Atmos / DTS:X: objects, not speakers, so a dome over the bed and no more. */
 .sw-objects {
-  fill: rgba(255, 255, 255, 0.03);
-  stroke: rgba(255, 255, 255, 0.3);
+  fill: var(--fill-1);
+  stroke: var(--fill-3);
   stroke-dasharray: 3 3;
 }
 
 .sw-room-note {
   fill: var(--sw-dim);
-  font-size: 10px;
+  font-size: var(--text-note);
 }
 
 /* Sound objects (SoundObjects.tsx): the room in perspective and what it says;
@@ -4608,29 +4292,29 @@ button.cast-member {
 }
 
 .sw-objects-screen {
-  stroke: rgba(255, 255, 255, 0.55);
+  stroke: var(--quiet);
   stroke-width: 1.5;
 }
 
 .sw-objects-screen-3d {
-  fill: rgba(255, 255, 255, 0.08);
-  stroke: rgba(255, 255, 255, 0.55);
+  fill: var(--fill-1);
+  stroke: var(--quiet);
   stroke-width: 0.6;
 }
 
 .sw-room-floor {
-  stroke: rgba(255, 255, 255, 0.32);
+  stroke: var(--fill-3);
   stroke-width: 0.5;
 }
 
 .sw-room-ceiling {
-  stroke: rgba(255, 255, 255, 0.16);
+  stroke: var(--fill-2);
   stroke-width: 0.4;
   stroke-dasharray: 2 1.5;
 }
 
 .sw-room-grid {
-  stroke: rgba(255, 255, 255, 0.07);
+  stroke: var(--fill-1);
   stroke-width: 0.35;
 }
 
@@ -4639,24 +4323,24 @@ button.cast-member {
 }
 
 .sw-object-shadow {
-  fill: rgba(255, 255, 255, 0.16);
+  fill: var(--fill-2);
 }
 
 .sw-object-drop {
-  stroke: rgba(255, 255, 255, 0.22);
+  stroke: var(--fill-3);
   stroke-width: 0.35;
 }
 
 .sw-object-dot {
   fill: var(--sw-ok);
   fill-opacity: 0.85;
-  stroke: rgba(0, 0, 0, 0.4);
+  stroke: var(--page);
   stroke-width: 0.4;
 }
 
 /* Above ear height: lighter, so a high object stands apart from a low one. */
 .sw-object-dot.high {
-  fill: #9ff0c8;
+  fill: var(--good);
 }
 
 /* Not moved for a few seconds: a ring, so a mix parked at the speakers is
@@ -4669,7 +4353,7 @@ button.cast-member {
 }
 
 .sw-object-dot.high.still {
-  stroke: #9ff0c8;
+  stroke: var(--good);
 }
 
 /* The path of the last second, fading towards its oldest end (opacity per
@@ -4699,7 +4383,7 @@ button.cast-member {
 /* A 7.1.4 room's speakers, for scale only: faint, under the objects. */
 .sw-speaker-ref {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.28);
+  stroke: var(--fill-3);
   stroke-width: 0.35;
 }
 
@@ -4724,7 +4408,7 @@ button.cast-member {
 .sw-objects-size {
   margin-top: 0.2em;
   padding: 0.2em 0.65em;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--line);
   border-radius: 0.4em;
   background: none;
   color: var(--sw-dim);
@@ -4734,7 +4418,7 @@ button.cast-member {
 }
 
 .sw-objects-size:hover {
-  color: #fff;
+  color: var(--white);
 }
 
 @container player (max-width: 65.625rem) {
@@ -4747,18 +4431,18 @@ button.cast-member {
    fades, as the top bar's lower edge does, and the line under it says so
    (StatsPanel.tsx; owner's finding, round 17 F). */
 .sw-body.more-below {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.8em), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.8em), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.8em), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 1.8em), transparent);
 }
 
 .sw-body.more-above {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.8em);
-  mask-image: linear-gradient(to bottom, transparent, #000 1.8em);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 1.8em);
+  mask-image: linear-gradient(to bottom, transparent, black 1.8em);
 }
 
 .sw-body.more-above.more-below {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.8em, #000 calc(100% - 1.8em), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 1.8em, #000 calc(100% - 1.8em), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 1.8em, black calc(100% - 1.8em), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 1.8em, black calc(100% - 1.8em), transparent);
 }
 
 /* Its thin bar stays in TV mode too: it says there is more, and TV mode is
@@ -4849,9 +4533,9 @@ button.cast-member {
 }
 
 .sw-col.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: -1px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--fill-1);
 }
 
 .sw-col h3 {
@@ -4916,9 +4600,9 @@ button.cast-member {
 }
 
 .sw-row.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: -1px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--fill-1);
 }
 
 .sw-col dd.warn {
@@ -4933,7 +4617,7 @@ button.cast-member {
   margin: 0 0.4em 0 0.5em;
   vertical-align: middle;
   border-radius: 0.2em;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-2);
   overflow: hidden;
 }
 
@@ -4991,7 +4675,7 @@ dd.warn .sw-bar i {
 /* The ring stays inside the panel only while it is a dialog (ui.css's rule
    for the player hides rings outside OSD focus). */
 .player:not(.osd-focused) .stats-wide.dialog .focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
 }
 
 /* The graphs (StatsGraphs.tsx): a fixed-height plot, a legend under it. Plain
@@ -5013,8 +4697,8 @@ dd.warn .sw-bar i {
 .stats-graph-top,
 .stats-graph-note,
 .stats-graph-empty {
-  font-size: max(var(--fs-floor), 11px);
-  opacity: 0.6;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 .stats-graph-plot {
@@ -5022,8 +4706,8 @@ dd.warn .sw-bar i {
   width: 100%;
   height: 4rem;
   margin: 0.125rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--line);
+  background: var(--fill-1);
 }
 
 .stats-graph-plot path {
@@ -5040,8 +4724,8 @@ dd.warn .sw-bar i {
 .stats-graph-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.125rem 0.75rem;
-  font-size: max(var(--fs-floor), 11px);
+  gap: var(--gap-1) var(--gap-4);
+  font-size: var(--text-note);
 }
 
 .stats-graph-legend i {
@@ -5055,20 +4739,20 @@ dd.warn .sw-bar i {
 
 .line-video { color: #6cb6ff; stroke: #6cb6ff; }
 .line-total { color: #9aa0a6; stroke: #9aa0a6; }
-.line-peak { color: #ffc75a; stroke: #ffc75a; }
+.line-peak { color: var(--warn); stroke: var(--warn); }
 .line-average { color: #e0915a; stroke: #e0915a; }
 .line-dv { color: #c58cff; stroke: #c58cff; }
 .line-hdr10plus { color: #5ad1b5; stroke: #5ad1b5; }
 .line-sync { color: #6cb6ff; stroke: #6cb6ff; }
-.stats-graph-zero { stroke: rgba(255, 255, 255, 0.25); }
+.stats-graph-zero { stroke: var(--quiet); }
 .stats-graph-plot .stats-graph-mark { stroke-width: 2; }
-.mark-dropped { color: #ff6b6b; stroke: #ff6b6b; }
-.mark-late { color: #ffc75a; stroke: #ffc75a; }
+.mark-dropped { color: var(--bad-text); stroke: var(--bad-text); }
+.mark-late { color: var(--warn); stroke: var(--warn); }
 .mark-change { color: #9aa4b2; stroke: #9aa4b2; stroke-dasharray: 3 3; }
 .line-ref,
 .stats-graph-ref {
-  color: #f5f5f7;
-  stroke: #f5f5f7;
+  color: var(--text);
+  stroke: var(--text);
 }
 
 .stats-graph-legend span {
@@ -5094,24 +4778,24 @@ dd.warn .sw-bar i {
   bottom: calc(8.25rem + var(--safe-top));
   z-index: 5;
   padding: 0.6875rem 1.375rem;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 0.375rem;
-  background: rgba(12, 12, 14, 0.88);
-  color: #fff;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  border: 1px solid var(--quiet);
+  border-radius: var(--corner-small);
+  background: var(--shade-3);
+  color: var(--white);
+  font-size: var(--text-body);
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 6px 24px var(--shade-1);
   animation: skip-fade-in 180ms ease-out;
 }
 
 .skip-button:hover,
 .skip-button.focused,
 .skip-button:focus-visible {
-  background: #fff;
-  border-color: #fff;
-  color: #0b0b0d;
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--page);
   outline: none;
 }
 
@@ -5126,7 +4810,7 @@ dd.warn .sw-bar i {
 
 .skip-button.compact::before {
   content: '»';
-  font-size: 1.125rem;
+  font-size: var(--text-lead);
   line-height: 1;
 }
 
@@ -5146,7 +4830,7 @@ dd.warn .sw-bar i {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--gap-4);
 }
 
 /* Renaming a title kept without a match, in place of the buttons. */
@@ -5154,11 +4838,11 @@ dd.warn .sw-bar i {
   flex: 1 1 16rem;
   max-width: 28rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.375rem;
-  background: rgba(0, 0, 0, 0.5);
-  color: #f2f2f2;
-  font-size: max(var(--fs-floor), 1rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
+  background: var(--shade-1);
+  color: var(--text);
+  font-size: var(--text-lead);
 }
 
 .detail-rename-input.detail-rename-year {
@@ -5167,7 +4851,7 @@ dd.warn .sw-bar i {
 
 .detail-rename-input:focus,
 .detail-rename-input.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 1px;
 }
 
@@ -5184,13 +4868,13 @@ dd.warn .sw-bar i {
    artwork, which matters far more at three metres than at fifty centimetres. */
 :root[data-tv='on'] .card.focused .card-art,
 :root[data-tv='on'] .continue-body.focused .continue-art {
-  box-shadow: 0 0 0 0.5rem rgba(0, 0, 0, 0.55), 0 8px 30px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 0.5rem var(--shade-1), 0 8px 30px var(--shade-2);
 }
 
 /* Episode rows are the one list long enough to scroll, and the row background
    alone is a weak focus signal once the rows are this tall. */
 :root[data-tv='on'] .episode-main.focused {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--fill-2);
 }
 
 /* Overview text is the first thing to become unreadable from the sofa, and the
@@ -5216,12 +4900,12 @@ kbd {
   display: inline-block;
   min-width: 1.5rem;
   padding: 0.1875rem 0.4375rem;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--line);
   border-bottom-width: 2px;
-  border-radius: 0.3125rem;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--corner-small);
+  background: var(--fill-2);
   font-family: inherit;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
@@ -5236,7 +4920,7 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--shade-2);
 }
 
 .shortcuts {
@@ -5245,10 +4929,10 @@ kbd {
   max-height: 100%;
   overflow-y: auto;
   padding: 1.75rem 2rem 2rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.875rem;
-  background: #14141a;
-  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-large);
+  background: var(--panel);
+  box-shadow: 0 1.5rem 4rem var(--shade-1);
 }
 
 /* A YouTube trailer in Skrin (TrailerOverlay.tsx): the frame at 16:9 as
@@ -5256,27 +4940,27 @@ kbd {
 .trailer-backdrop {
   z-index: 61;
   padding: 1.5rem;
-  background: rgba(0, 0, 0, 0.92);
+  background: var(--shade-3);
 }
 
 .trailer {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: var(--gap-5);
   width: min(100%, calc((100vh - 7rem) * 16 / 9));
 }
 
 .trailer-screen {
   aspect-ratio: 16 / 9;
-  border-radius: 0.5rem;
+  border-radius: var(--corner-medium);
   outline: 2px solid transparent;
   outline-offset: 3px;
   overflow: hidden;
-  background: #000;
+  background: var(--black);
 }
 
 .trailer-screen.focused {
-  outline-color: #fff;
+  outline-color: var(--white);
 }
 
 .trailer-screen iframe {
@@ -5289,7 +4973,7 @@ kbd {
 .trailer-bar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 
 .trailer-keys {
@@ -5302,11 +4986,11 @@ kbd {
    remote and the mouse still reach Close. The window itself never changes. */
 .trailer-backdrop.filled {
   padding: 0.5rem 0;
-  background: #000;
+  background: var(--black);
 }
 
 .trailer.filled {
-  gap: 0.5rem;
+  gap: var(--gap-3);
   width: min(100%, calc((100vh - 4.5rem) * 16 / 9));
 }
 
@@ -5322,7 +5006,7 @@ kbd {
 .link-card-body {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: var(--gap-6);
   margin: 1.25rem 0 1.5rem;
 }
 
@@ -5334,7 +5018,7 @@ kbd {
 
 .shortcuts h2 {
   margin: 0 0 1.25rem;
-  font-size: 1.375rem;
+  font-size: var(--text-h3);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -5345,7 +5029,7 @@ kbd {
 
 .shortcuts-group h3 {
   margin: 0 0 0.625rem;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
   font-weight: 700;
 }
 
@@ -5355,14 +5039,14 @@ kbd {
 
 .shortcuts-group p {
   margin: 0.625rem 0 0;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   line-height: 1.5;
 }
 
 .shortcuts-row {
   display: flex;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   padding: 0.3125rem 0;
 }
 
@@ -5373,20 +5057,20 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--gap-1);
 }
 
 .shortcuts-row dd {
   margin: 0;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
   line-height: 1.45;
   opacity: 0.85;
 }
 
 .shortcuts-plus {
   margin: 0 0.1875rem;
-  font-size: max(var(--fs-floor), 0.6875rem);
-  opacity: 0.5;
+  font-size: var(--text-note);
+  color: var(--quiet);
 }
 
 /* ---- leaving Skrin (TV mode) ---------------------------------------------- */
@@ -5400,23 +5084,23 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--shade-2);
 }
 
 .leave {
   width: 100%;
   max-width: 24rem;
   padding: 1.75rem 2rem 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.875rem;
-  background: #14141a;
-  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-large);
+  background: var(--panel);
+  box-shadow: 0 1.5rem 4rem var(--shade-1);
   text-align: center;
 }
 
 .leave h2 {
   margin: 0 0 1.25rem;
-  font-size: 1.375rem;
+  font-size: var(--text-h3);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -5426,33 +5110,11 @@ kbd {
 .leave-choices {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 
 .leave-choice {
   padding: 0.875rem 1.25rem;
-  border: none;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: max(var(--fs-floor), 1rem);
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 120ms ease, background 120ms ease;
-}
-
-.leave-choice:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.leave-choice.focused {
-  background: #fff;
-  color: #0a0a0c;
-  outline: var(--focus-ring) solid #fff;
-  outline-offset: 3px;
-  position: relative;
-  z-index: 2;
-  transform: scale(min(1.04, calc(1 + 0.75 / var(--w, 1))));
 }
 
 /* Copy a library (CopyDialog): the leave dialog, wider for lists and the code. */
@@ -5473,33 +5135,33 @@ kbd {
 .copy-dialog .copy-code {
   margin: 0.25rem 0 1rem;
   text-align: center;
-  font-size: 3.5rem;
+  font-size: var(--text-huge);
   font-weight: 800;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
 
 .copy-muted {
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 0.9rem;
+  color: var(--quiet);
+  font-size: var(--text-body);
 }
 
 .copy-warn {
-  color: #ffb86b;
+  color: var(--warn);
 }
 
 .copy-list {
   margin: 0 0 0.75rem;
   padding-left: 1.25rem;
-  font-size: 0.9rem;
+  font-size: var(--text-body);
   overflow-wrap: anywhere;
 }
 
 .copy-found-address {
   display: block;
   font-weight: 400;
-  font-size: 0.85em;
-  opacity: 0.7;
+  font-size: var(--text-small);
+  color: var(--quiet);
 }
 
 .copy-address {
@@ -5510,7 +5172,7 @@ kbd {
 .leave-cancel {
   margin-top: 0.5rem;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--line);
 }
 
 /* The Version list (VersionDialog), in the leave dialog's frame: long words
@@ -5555,8 +5217,8 @@ kbd {
   width: 9rem;
   aspect-ratio: 2 / 3;
   overflow: hidden;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
 }
 
 .something-poster img {
@@ -5567,40 +5229,40 @@ kbd {
 
 .something-name {
   margin-top: 0.875rem;
-  font-size: 1.125rem;
+  font-size: var(--text-lead);
   font-weight: 800;
 }
 
 .something-why {
   margin: 0.375rem 0 0;
-  font-size: max(var(--fs-floor), 0.9375rem);
+  font-size: var(--text-body);
 }
 
 .leave-busy {
   margin: 1rem 0;
-  font-size: max(var(--fs-floor), 1rem);
+  font-size: var(--text-lead);
 }
 
 .leave-error {
   margin: 1rem 0 0;
-  color: #ff8a80;
-  font-size: max(var(--fs-floor), 0.875rem);
+  color: var(--bad-text);
+  font-size: var(--text-body);
 }
 
 /* Room below for the ring of a button right under the line (--ring-room). */
 /* Audio & subtitles before Play (TrackChoiceDialog.tsx): a heading per half. */
 .track-choice-head {
   margin: 0.9rem 0 0.35rem;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  opacity: 0.7;
+  color: var(--quiet);
 }
 
 .leave .muted {
   margin: 1.25rem 0 var(--ring-room);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 /* ---- Skrin's own folder browser (FolderBrowser.tsx) ------------------------ */
@@ -5614,22 +5276,22 @@ kbd {
   max-height: 100%;
   overflow-y: auto;
   padding: 1.5rem 1.75rem 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.875rem;
-  background: #14141a;
-  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-large);
+  background: var(--panel);
+  box-shadow: 0 1.5rem 4rem var(--shade-1);
 }
 
 .folder-browser h2 {
   margin: 0 0 0.25rem;
-  font-size: 1.375rem;
+  font-size: var(--text-h3);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .folder-where {
   margin: 0 0 1rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--quiet);
   overflow-wrap: anywhere;
 }
 
@@ -5637,7 +5299,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   margin-bottom: 1rem;
 }
 
@@ -5646,7 +5308,7 @@ kbd {
 .folder-list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   margin: 0;
   padding: 0.375rem;
   list-style: none;
@@ -5656,35 +5318,31 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 1rem;
+  gap: var(--gap-5);
   width: 100%;
   padding: 0.75rem 1rem;
   border: none;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-size: max(var(--fs-floor), 1rem);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  color: var(--white);
+  font-size: var(--text-lead);
   text-align: left;
   cursor: pointer;
   transition: transform 120ms ease, background 120ms ease;
 }
 
 .folder-item:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--fill-2);
 }
 
 .folder-item.focused {
-  background: #fff;
-  color: #0a0a0c;
-  outline: var(--focus-ring) solid #fff;
+  background: var(--white);
+  color: var(--page);
+  outline: var(--ring);
   outline-offset: 3px;
   position: relative;
   z-index: 2;
   transform: scale(min(1.02, calc(1 + 0.75 / var(--w, 1))));
-}
-
-.folder-item.focused .muted {
-  color: rgba(10, 10, 12, 0.65);
 }
 
 .folder-name {
@@ -5703,7 +5361,7 @@ kbd {
 /* The password and its Show button, side by side. */
 .folder-password {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   align-items: center;
   max-width: 30rem;
 }
@@ -5721,7 +5379,7 @@ kbd {
 
 .folder-hint {
   margin: 1rem 0 0;
-  font-size: max(var(--fs-floor), 0.8125rem);
+  font-size: var(--text-small);
 }
 
 /* ---- the light look ---------------------------------------------------------
@@ -5746,7 +5404,7 @@ kbd {
 /* No blur behind the bar in Light, so the gradient stays solid behind the words
    and fades only at the bottom edge (A10-03). */
 :root[data-look='light'] .top-nav {
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.96) 0%, rgba(10, 10, 12, 0.92) 70%, rgba(10, 10, 12, 0));
+  background: linear-gradient(180deg, var(--shade-3) 0%, var(--shade-3) 70%, transparent);
 }
 
 :root[data-look='light'] .hero-logo {
@@ -5779,7 +5437,7 @@ kbd {
   height: 1.5rem;
   background: var(--accent);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 1px 3px var(--shade-1));
 }
 
 /* The card menu's way in for a pointer (cardMenuStore.ts): shown on hover. */
@@ -5792,10 +5450,10 @@ kbd {
   justify-content: center;
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.7);
-  color: #fff;
-  font-size: 1.125rem;
+  border-radius: var(--corner-round);
+  background: var(--shade-2);
+  color: var(--white);
+  font-size: var(--text-lead);
   line-height: 1;
   cursor: pointer;
   opacity: 0;
@@ -5807,7 +5465,7 @@ kbd {
 }
 
 .card-more:hover {
-  background: rgba(0, 0, 0, 0.9);
+  background: var(--shade-3);
 }
 
 .card-menu-note {
@@ -5818,10 +5476,10 @@ kbd {
   transform: translateX(-50%);
   margin: 0;
   padding: 0.75rem 1.25rem;
-  border-radius: 0.5rem;
-  background: #14141a;
-  color: #fff;
-  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.6);
+  border-radius: var(--corner-medium);
+  background: var(--panel);
+  color: var(--white);
+  box-shadow: 0 0.5rem 2rem var(--shade-1);
 }
 
 /* Shadows under pictures and panels: a blurred shadow is repainted with the
@@ -5843,13 +5501,13 @@ kbd {
 :root[data-look='light'] .shortcuts,
 :root[data-look='light'] .leave,
 :root[data-look='light'] .folder-browser {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 /* TV mode's dark halo round the focus ring keeps its ring, loses its blur. */
 :root[data-look='light'][data-tv='on'] .card.focused .card-art,
 :root[data-look='light'][data-tv='on'] .continue-body.focused .continue-art {
-  box-shadow: 0 0 0 0.5rem rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 0.5rem var(--shade-1);
 }
 
 /* ---- The Library page and a Videos folder (VideosPages.tsx) ---------------
@@ -5859,7 +5517,7 @@ kbd {
 .videos-tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
+  gap: var(--gap-6);
   margin: 1rem 0 1.5rem;
 }
 
@@ -5868,7 +5526,7 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.375rem;
+  gap: var(--gap-2);
   padding: 0;
   border: none;
   background: none;
@@ -5885,19 +5543,19 @@ kbd {
   width: 16.75rem;
   height: 9.4375rem;
   padding: 1rem;
-  border-radius: 0.5rem;
-  background: linear-gradient(135deg, #2a2a33, #17171b);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  border-radius: var(--corner-medium);
+  background: linear-gradient(135deg, var(--raised), var(--panel));
+  box-shadow: 0 4px 14px var(--shade-1);
 }
 
 .library-tile.focused,
 .video-tile.focused .video-tile-art {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
 .library-tile-name {
-  font-size: 1.25rem;
+  font-size: var(--text-lead);
   font-weight: 700;
 }
 
@@ -5906,7 +5564,7 @@ kbd {
 .library-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   margin: 0.75rem 0 0;
 }
 
@@ -5923,8 +5581,8 @@ kbd {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-  gap: 2px;
-  background: #000;
+  gap: var(--gap-1);
+  background: var(--black);
 }
 
 .library-tile-pics > * {
@@ -5948,28 +5606,28 @@ kbd {
 }
 
 .library-tile-pic-plain {
-  background: linear-gradient(135deg, #2a2a33, #17171b);
+  background: linear-gradient(135deg, var(--raised), var(--panel));
 }
 
 .library-tile-pictured::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0) 60%);
+  background: linear-gradient(to top, var(--shade-2), transparent 60%);
 }
 
 .library-tile-pictured .library-tile-name,
 .library-tile-pictured .library-tile-meta {
   position: relative;
   z-index: 1;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  color: var(--white);
+  text-shadow: 0 1px 3px var(--shade-2);
 }
 
 .library-tile-meta,
 .video-tile-date {
-  font-size: max(var(--fs-floor), 0.8125rem);
-  opacity: 0.7;
+  font-size: var(--text-small);
+  color: var(--quiet);
 }
 
 .library-empty {
@@ -5988,9 +5646,9 @@ kbd {
 
 .folders-heading {
   margin: 0 0 0.5rem;
-  font-size: max(var(--fs-floor), 1rem);
+  font-size: var(--text-lead);
   font-weight: 700;
-  opacity: 0.75;
+  color: var(--quiet);
 }
 
 .folders-add {
@@ -6005,12 +5663,12 @@ kbd {
 .videos-group-head {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
 }
 
 .videos-group-head h3 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--text-lead);
 }
 
 .video-tile {
@@ -6024,8 +5682,8 @@ kbd {
   bottom: 0;
   margin: 1.5rem calc(-1 * var(--gutter)) -3.75rem;
   padding: 0.75rem var(--gutter) 1rem;
-  background: rgba(10, 10, 12, 0.94);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--shade-3);
+  border-top: 1px solid var(--line);
 }
 
 .video-facts-name {
@@ -6041,10 +5699,10 @@ kbd {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 0.5rem;
+  border-radius: var(--corner-medium);
   overflow: hidden;
-  background: #17171b;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  background: var(--panel);
+  box-shadow: 0 4px 14px var(--shade-1);
 }
 
 .video-tile-art img {
@@ -6060,7 +5718,7 @@ kbd {
   justify-content: center;
   width: 100%;
   height: 100%;
-  font-size: 2rem;
+  font-size: var(--text-h2);
   opacity: 0.35;
 }
 
@@ -6069,9 +5727,9 @@ kbd {
   top: 0.5rem;
   right: 0.5rem;
   padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.65);
-  font-size: max(var(--fs-floor), 0.8125rem);
+  border-radius: var(--corner-round);
+  background: var(--shade-2);
+  font-size: var(--text-small);
 }
 
 .video-tile-name {
@@ -6083,7 +5741,7 @@ kbd {
 }
 
 .root-kind.videos {
-  background: rgba(70, 130, 220, 0.35);
+  background: var(--fill-2);
 }
 
 .settings-videos-name {
@@ -6092,14 +5750,14 @@ kbd {
 
 .search-videos-heading {
   margin: 2rem 0 0;
-  font-size: 1.125rem;
+  font-size: var(--text-lead);
 }
 
 /* ---- Playlists (PlaylistsPages.tsx, PlaylistPicker.tsx) ------------------ */
 
 .detail-note {
   margin-bottom: 1rem;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--text);
 }
 
 .playlist-tile {
@@ -6110,15 +5768,15 @@ kbd {
   flex: 1 1 14rem;
   max-width: 24rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.375rem;
-  background: rgba(0, 0, 0, 0.5);
-  color: #f2f2f2;
-  font-size: max(var(--fs-floor), 1rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
+  background: var(--shade-1);
+  color: var(--text);
+  font-size: var(--text-lead);
 }
 
 .playlist-name-input.focused {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -6141,35 +5799,35 @@ kbd {
 .playlist-items {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   margin-bottom: 2rem;
 }
 
 .playlist-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 
 .playlist-row-play {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 1rem;
+  gap: var(--gap-5);
   min-width: 0;
   max-width: 44rem;
   padding: 0.375rem;
   border: none;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 .playlist-row-play.focused {
-  background: rgba(255, 255, 255, 0.14);
-  outline: var(--focus-ring) solid #fff;
+  background: var(--fill-2);
+  outline: var(--ring);
   outline-offset: 2px;
 }
 
@@ -6182,9 +5840,9 @@ kbd {
   flex: none;
   width: 8rem;
   aspect-ratio: 16 / 9;
-  border-radius: 0.375rem;
+  border-radius: var(--corner-small);
   overflow: hidden;
-  background: #17171b;
+  background: var(--panel);
 }
 
 .playlist-row-art img {
@@ -6196,7 +5854,7 @@ kbd {
 .playlist-row-text {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--gap-1);
   min-width: 0;
 }
 
@@ -6208,7 +5866,7 @@ kbd {
 }
 
 .playlist-row-note {
-  font-size: max(var(--fs-floor), 0.875rem);
+  font-size: var(--text-body);
 }
 
 /* Sound delay in the player's panel: the amount, then a step each way and
@@ -6216,13 +5874,13 @@ kbd {
 .track-delay {
   display: flex;
   align-items: center;
-  gap: 0.3125rem;
+  gap: var(--gap-2);
   margin-bottom: 0.3125rem;
 }
 
 .track-delay-label {
   flex: 1;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
 }
 
 .track-delay .track-option {
@@ -6258,13 +5916,13 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3125rem;
+  gap: var(--gap-2);
   margin-bottom: 0.3125rem;
 }
 
 .track-device-label {
   flex: 1 0 100%;
-  font-size: max(var(--fs-floor), 0.75rem);
+  font-size: var(--text-note);
 }
 
 .track-device .track-option {
@@ -6295,74 +5953,32 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- a floor for small text on a TV (A10-02) ---------------------------------
- *
- * TV mode scales the 1080p layout to the screen, so on a 960 x 540 page the
- * smallest labels came out at 6-9px, under Android TV's own 12 minimum. These
- * are the smallest classes, badges first; each keeps its size where that is
- * already 12px or more. */
-:root[data-tv='on'] :is(.media-badge-label, .media-badges-heading, .badge-row-heading) {
-  font-size: max(12px, 0.5625rem);
-}
-:root[data-tv='on'] :is(.card-meta, .episode-number, .continue-meta, .media-badges-note, .heavy-file-note) {
-  font-size: max(12px, 0.6875rem);
-}
-/* Text that sets no size of its own inherits the page's 1rem, which is 11.6px
-   at 960 x 540. */
-:root[data-tv='on'] body {
-  font-size: max(12px, 1rem);
-}
-:root[data-tv='on'] :is(.card-title, .top-nav button) {
-  font-size: max(12px, 0.8125rem);
-}
-
 /*
- * High contrast (contrast.ts; a need, not a look). Every quiet line of text
- * at full strength, the player's panels solid, a thicker ring. Nothing moves
- * or changes size, so the navigation map is the same either way. States that
- * are dimmed on purpose (a missing episode, a watched still) stay dimmed:
- * they say something by being dim.
+ * High contrast (contrast.ts): the tones themselves change in base.css. What
+ * is left here is text dimmed against a plate that may be white, so dimmed by
+ * opacity. States that are dimmed on purpose (a missing episode, a watched
+ * still) stay dimmed: they say something by being dim.
  */
-:root[data-contrast='high'] {
-  --focus-ring: 5px;
-}
-:root[data-contrast='high'][data-tv='on'] {
-  --focus-ring: 6px;
-}
 :root[data-contrast='high'] :is(
-    .nav-count, .hero-meta, .rail-count, .card-meta, .continue-meta, .continue-remaining,
-    .media-badges-note, .heavy-file-note, .media-badges-heading, .badge-row-heading,
-    .media-badge-label, .cast-role, .episode-row.watched .episode-name, .episode-overview,
-    .episode-runtime, .muted, .first-run-lede, .first-run-optional, .device-choice-detail,
-    .equipment-format, .volume-control.receiver .volume-value, .volume-pop-hint,
-    .track-panel-head, .track-empty, .track-note, .up-next-label, .stats-empty,
-    .stats-group h3, .stats-label, .stats-note, .stats-row.warn .stats-note, .stats-why,
-    .stats-group.wide-labels .stats-label, .shortcuts-plus, .library-tile-meta,
-    .video-tile-date, .folders-heading, .chapter-time, .stats-graph-top, .stats-graph-note,
-    .stats-graph-empty, .stats-graph-head
+    .episode-row.watched .episode-name, .device-choice-detail,
+    .volume-control.receiver .volume-value, .chapter-time, .stats-why, .stats-graph-head,
+    .stats-group.wide-labels .stats-label, .episode-option-number, .episode-option-meta,
+    .first-run-keep .btn-link, .profile-pick-name
   ) {
   opacity: 1;
 }
 :root[data-contrast='high'] :is(
-    .top-nav button, .crash-screen p, .detail-meta, .season-tabs button, .settings-nav button,
-    .settings-section h3, .what-leaves-state, .what-leaves-list dt,
-    .settings-section .choice-note, .settings-section .choice-hint,
-    .settings-section .settings-hint, .folder-where, .watched-toggle, .episode-add
-  ) {
-  color: #f5f5f7;
-}
-:root[data-contrast='high'] .season-tabs button.active {
-  color: #0a0a0c;
-}
-:root[data-contrast='high'] .folder-item.focused .muted {
-  color: #0a0a0c;
-}
-:root[data-contrast='high'] :is(
     .track-panel, .stats-panel, .up-next, .player-notice, .player-keyline
   ) {
-  background: #000;
-  border-color: #f5f5f7;
+  border-color: var(--white);
   backdrop-filter: none;
+}
+
+/* Quiet text inside something that has turned white takes its colour. */
+:is(.folder-item, .leave-choice, .osk-key).focused :is(.muted, .copy-found-address),
+:is(.track-option, .episode-option).active :is(.muted, .track-note, .track-lang),
+.choice.chosen .muted {
+  color: inherit;
 }
 
 /* ---- the pointer was the last input (GitHub #15) -----------------------------
@@ -6392,7 +6008,7 @@ kbd {
   transform: none;
 }
 :root[data-input='key'] .see-all-card:hover:not(.focused) {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-1);
 }
 
 /* The light look has no zoom to say what the pointer is over: a thin outline,
@@ -6401,13 +6017,13 @@ kbd {
 :root[data-look='light'] .card:hover .card-art,
 :root[data-look='light'] .continue-body:hover .continue-art,
 :root[data-look='light'] .see-all-card:hover {
-  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline: 2px solid var(--quiet);
   outline-offset: 2px;
 }
 :root[data-look='light'] .card.focused:hover .card-art,
 :root[data-look='light'] .continue-body.focused:hover .continue-art,
 :root[data-look='light'] .see-all-card.focused:hover {
-  outline: var(--focus-ring) solid #fff;
+  outline: var(--ring);
 }
 /* Keys last: no pointer mark beside the ring (as the zoom above). */
 :root[data-look='light'][data-input='key'] .card:not(.focused):hover .card-art,
@@ -6464,9 +6080,9 @@ kbd {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   padding: 1.5rem 0.75rem 0.625rem;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.8), transparent);
+  background: linear-gradient(0deg, var(--shade-2), transparent);
   transition:
     opacity 260ms ease,
     visibility 0s linear 0s;
@@ -6493,14 +6109,14 @@ kbd {
 .home-layout {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   margin: 0.75rem 0 1rem;
 }
 
 .home-layout-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
   flex-wrap: wrap;
 }
 
@@ -6510,11 +6126,11 @@ kbd {
 }
 
 .home-layout-row.is-hidden .home-layout-name {
-  opacity: 0.55;
+  color: var(--quiet);
 }
 
 .home-layout-row .at-end {
-  opacity: 0.45;
+  color: var(--quiet);
 }
 
 /* Type to narrow a page (pageFilter.tsx): the bar under the page heading. */
@@ -6528,7 +6144,7 @@ kbd {
 .page-filter-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 .page-filter-clear {
@@ -6545,13 +6161,13 @@ kbd {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2.5rem;
-  background: #0b0b0f;
+  gap: var(--gap-8);
+  background: var(--page);
 }
 
 .profile-picker h1 {
   margin: 0;
-  font-size: 2.25rem;
+  font-size: var(--text-h1);
   font-weight: 800;
 }
 
@@ -6559,14 +6175,14 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 1.75rem;
+  gap: var(--gap-7);
   padding: 1rem;
 }
 
 .profile-pick {
   padding: 0.75rem;
   border: none;
-  border-radius: 0.875rem;
+  border-radius: var(--corner-large);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -6576,11 +6192,11 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--gap-4);
 }
 
 .profile-pick-name {
-  font-size: 1.125rem;
+  font-size: var(--text-lead);
   opacity: 0.85;
 }
 
@@ -6595,9 +6211,9 @@ kbd {
   justify-content: center;
   width: 7.5rem;
   height: 7.5rem;
-  border-radius: 0.75rem;
-  color: #fff;
-  font-size: 3.25rem;
+  border-radius: var(--corner-medium);
+  color: var(--white);
+  font-size: var(--text-huge);
   font-weight: 800;
   line-height: 1;
 }
@@ -6605,8 +6221,8 @@ kbd {
 .profile-letter.small {
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: 0.375rem;
-  font-size: 1rem;
+  border-radius: var(--corner-small);
+  font-size: var(--text-lead);
 }
 
 .top-nav .nav-profile {
@@ -6622,22 +6238,22 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background: rgba(0, 0, 0, 0.85);
+  background: var(--shade-3);
 }
 
 .pin {
   width: 100%;
   max-width: 22rem;
   padding: 1.75rem 2rem 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.875rem;
-  background: #14141a;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-large);
+  background: var(--panel);
   text-align: center;
 }
 
 .pin h2 {
   margin: 0 0 0.5rem;
-  font-size: 1.375rem;
+  font-size: var(--text-h3);
   font-weight: 800;
 }
 
@@ -6648,26 +6264,26 @@ kbd {
 .pin-dots {
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  gap: var(--gap-5);
 }
 
 .pin-dot {
   width: 1rem;
   height: 1rem;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  border-radius: 50%;
+  border: 2px solid var(--quiet);
+  border-radius: var(--corner-round);
 }
 
 .pin-dot.filled {
-  background: #fff;
+  background: var(--white);
 }
 
 /* A code's digits (Copy a library): shown as typed, not hidden. */
 .pin-digit {
   min-width: 1.6rem;
   height: 2.2rem;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.7);
-  font-size: 1.6rem;
+  border-bottom: 2px solid var(--quiet);
+  font-size: var(--text-h2);
   font-weight: 800;
   line-height: 2.2rem;
   text-align: center;
@@ -6681,33 +6297,33 @@ kbd {
 .pin-pad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 .pin-key {
   padding: 0.75rem 0;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
   color: inherit;
-  font-size: 1.375rem;
+  font-size: var(--text-h3);
   cursor: pointer;
 }
 
 .pin-key-word {
-  font-size: 1rem;
+  font-size: var(--text-lead);
 }
 
 .pin-forgot {
   margin: 1rem 0 0;
-  font-size: 0.875rem;
+  font-size: var(--text-body);
   overflow-wrap: anywhere;
 }
 
 .profiles-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--gap-4);
   margin-bottom: 1rem;
 }
 
@@ -6717,7 +6333,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--gap-3);
 }
 
 .profile-row-name {
@@ -6736,6 +6352,6 @@ kbd {
 .profile-field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--gap-1);
   margin-bottom: 0.75rem;
 }

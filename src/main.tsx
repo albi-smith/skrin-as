@@ -1,4 +1,5 @@
 import './ran';
+import './ui/base.css';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { installDevLog } from './devlog';

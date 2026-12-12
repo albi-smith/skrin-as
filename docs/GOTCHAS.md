@@ -1643,6 +1643,15 @@ wheel turned fast moved the page 622 px instead of 2500 (WebView2) and 59 px a
 notch instead of 149 (WebKit), with no error (round 8, part I2; e2e/big-grid
 "a wheel turned away from the ring").
 
+### A ring in `:where()` loses to any other rule without weight
+
+`:where([data-nav-key]):focus { outline: none }` hides the browser's own ring.
+Moving the buttons' ring to `:where(.btn…).focused` gave both the same weight,
+and the stylesheet loaded last won: no ring on the buttons, only where the
+control also had the page's real focus, and nothing failed but one flow that
+reads the outline. **Do:** rules written with `:where()` depend on their order;
+keep the two in the same file (base.css), the hiding one first.
+
 ### The page that scrolls must be a stacking context, or WebKit repaints every card (round 8, part I2)
 
 `.browse` scrolls but had no z-index, so it was not a stacking context, and each
@@ -2191,6 +2200,16 @@ the engine was given back. The log line that gives it away is
 on mpv for the whole run goes through `muteEveryEngine()`-style state that
 `startEngine` applies to every new mpv; check a setting on the *second* film,
 after a wait of more than 30 s.
+
+### The test copy's page never shows while the installed Skrin is open
+
+Two programs that use the same WebView2 data folder share one browser process,
+and it can only have one set of arguments. The MCP starts the test copy with a
+debugging port, so beside an open Skrin its WebView2 was refused: the window
+came, the page never did, no error. The MCP now gives its copy a folder of its
+own (`WEBVIEW2_USER_DATA_FOLDER`, %TEMP%\kinema-mcp\skrin-mcp-webview; `fresh`
+empties it). **Do:** the same for anything else that starts the app with its
+own browser arguments.
 
 ### Playwright empties `test-results/` at the start of every run
 

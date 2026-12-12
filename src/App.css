@@ -33,7 +33,7 @@ body,
 
 body {
   font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #f2f2f2;
+  color: var(--text);
   overflow: hidden;
   user-select: none;
 }
@@ -62,10 +62,10 @@ body {
   z-index: 1000;
   min-width: 7rem;
   padding: 0.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 0.375rem;
-  background: #202027;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-small);
+  background: var(--raised);
+  box-shadow: 0 6px 20px var(--shade-1);
   user-select: none;
 }
 
@@ -74,15 +74,15 @@ body {
   width: 100%;
   padding: 0.375rem 0.75rem;
   border: none;
-  border-radius: 0.25rem;
+  border-radius: var(--corner-small);
   background: none;
-  color: #f2f2f2;
+  color: var(--text);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--text-body);
   text-align: left;
   cursor: pointer;
 }
 
 .text-menu button:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-2);
 }

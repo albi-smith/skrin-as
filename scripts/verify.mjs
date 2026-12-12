@@ -122,6 +122,7 @@ if (privacyList) lanes.push([{ name: 'privacy', cmd: `node scripts/privacy-check
 if (groups.has('js')) {
   lanes.push([{ name: 'tsc', cmd: 'npx tsc --noEmit' }]);
   lanes.push([{ name: 'tsc e2e', cmd: 'npx tsc --noEmit -p tsconfig.e2e.json' }]);
+  lanes.push([{ name: 'style', cmd: 'node scripts/style-check.mjs' }]);
   lanes.push([{ name: 'eslint', cmd: 'npx eslint --cache --cache-location .verify/eslintcache .' }]);
   lanes.push([{ name: 'vitest', cmd: 'npx vitest run --reporter=dot' }]);
 }

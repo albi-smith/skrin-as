@@ -5730,3 +5730,40 @@ the dialog still opens and says so. The setting (`play_something_mode`) is read
 at each press, so it needs no restart. Ask first stays the default because a
 film started by a stray press is a surprise (the reason the dialog existed);
 no settled decision changed.
+
+## The shared base (round 19, 2026-12-12)
+
+The stylesheets had grown to 55 text sizes, 136 colours, 19 corners and 34
+gaps, one reasonable line at a time, and three judges of the screens named the
+same two things first: text too small, and screens that do not look like one
+app. `src/ui/base.css` is now the one named set: 8 text sizes, 20 colours, 4
+corners, 8 gaps, one ring, one family of buttons. Every other stylesheet uses
+the names.
+
+- **Text grew by about a fifth at a desk.** At 1920×1080 body is 18 px (was
+  14.6) and the smallest 14.6 (was 9.4; 14 in a small window). A paper version
+  with 20 px body cost four films a page on Movies, so 18.
+- **TV mode takes smaller steps on the same names.** Its root is already 1.39
+  times a desk's: body 23 px on a 1080p TV, smallest 19. Multiplying both would
+  have pushed Play and the facts off a TV's first screen. `--fs-floor` (12 of
+  the page's pixels, Android TV's minimum) is inside the names, so the list of
+  classes that each needed a floor is gone.
+- **One quiet tone, not twelve.** Faint text was a colour here and an
+  `opacity` there, down to 3.8:1. It is `--quiet` now, about 9:1 on the page.
+  High contrast turns that one name to full strength instead of listing sixty
+  classes; opacity is left only where text may sit on a white plate.
+- **Orange says progress or "needs attention"; a choice is white.** The chosen
+  track, the current episode and an open panel's button were orange.
+- **Buttons:** main, ordinary, quiet, choice, round, with hover, pressed,
+  focused and disabled in one place. The lists are in `:where()`, so a screen
+  can still place and size its own buttons without a fight of selectors.
+- **Kept to by a check, not by memory:** `scripts/style-check.mjs` (js group of
+  `npm run verify`, and `npm run check`) fails on a size, colour, corner or gap
+  written out anywhere else, on a ninth size or a 21st colour, and on an
+  exception nothing needs. The exceptions: the root size itself; the live
+  details panel, which is sized from the screen in em; the score sources' own
+  colours; a graph's curves; one hidden label. Padding and widths are not
+  checked: each belongs to one place.
+- Reading on (Down past the last control) could stop short of a page's last
+  lines when the page ended just before the control was past the bar; larger
+  text made that happen on a film's file details. It now goes to the end.

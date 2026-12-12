@@ -22,7 +22,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.e2e.json && eslint . && vitest run",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.e2e.json && node scripts/style-check.mjs && eslint . && vitest run",
     "test:ui": "playwright test",
     "test:nav": "playwright test -c playwright.nav.config.ts",
     "verify": "node scripts/verify.mjs",

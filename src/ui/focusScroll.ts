@@ -399,6 +399,10 @@ export function readOn(leaf: HTMLElement, duration: number): boolean {
     const keep = Math.max(0, Math.floor(top - bar));
     const past = top + leaf.offsetHeight;
     by = keep >= step / 3 || past > remaining ? keep : past;
+    // The page ends a little before the control is all the way past: go to the
+    // end, with no more of it left than is behind the bar's upper half. Staying
+    // put would leave the last lines out of reach of a remote.
+    if (by < 1 && past - remaining <= bar / 2) by = remaining;
   }
   if (by < 1) return false;
   leftBehind = leaf;
