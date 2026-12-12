@@ -22,9 +22,11 @@ interface Props {
   what: string;
   /** Arrows that go past the button (a show's: Down goes on to the seasons). */
   passOver?: Arrow[];
+  /** What the page's marks leave out, listed after the file's own rows. */
+  more?: FileInfoRow[];
 }
 
-export function useFileInfo({ focusKey, fileId, what, passOver }: Props): { button: ReactNode; list: ReactNode } {
+export function useFileInfo({ focusKey, fileId, what, passOver, more = [] }: Props): { button: ReactNode; list: ReactNode } {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<{ fileId: number; rows: FileInfoRow[] } | null>(null);
 
@@ -56,7 +58,7 @@ export function useFileInfo({ focusKey, fileId, what, passOver }: Props): { butt
     ),
     list: open && shown && (
       <dl className="file-info-list">
-        {shown.map((row) => (
+        {[...shown, ...more].map((row) => (
           <div className="file-info-row" key={row.heading}>
             <dt>{row.heading}</dt>
             <dd>{row.value}</dd>

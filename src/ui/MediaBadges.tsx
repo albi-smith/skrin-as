@@ -81,40 +81,85 @@ const isBoxed = (badge: Badge) => badge.marks?.[0] && boxed.has(badge.marks[0].k
 /** In the order the eye looks for them. */
 const ORDER = ['resolution', 'rate', 'hdr', 'stereo', 'sound'];
 
+/** A title's page says at most this many marks, in one row. */
+const AT_MOST = 5;
+
+/** A badge is the file's HDR kind (Dolby Vision, HDR10+, HDR10, HLG). */
+const isHdr = (badge: Badge) => badge.marks?.[0]?.kind === 'hdr';
+
 /**
  * The marks under the genres. Of the sound tracks only the main one: the
  * first, or for a season the one most episodes have.
  */
-export function TopMarks({ rows, label }: { rows: BadgeRow[]; label?: string }) {
+function topBadges(rows: BadgeRow[]): Badge[] {
   const picture = rows.find((r) => r.heading === 'Picture')?.badges.filter(isBoxed) ?? [];
   const sounds = rows.find((r) => r.heading === 'Sound')?.badges ?? [];
   // Auro-3D is only ever in a file's name, beside whatever track carries it.
   const auro = sounds.filter((b) => b.marks?.[0]?.kind === 'written');
   const badges = [...picture, ...sounds.filter((b) => !auro.includes(b)).slice(0, 1), ...auro];
-  if (badges.length === 0) return null;
   const at = (b: Badge) => {
     const i = ORDER.indexOf(b.marks?.[0]?.kind ?? '');
     return i < 0 ? ORDER.length : i;
   };
+  return [...badges].sort((a, b) => at(a) - at(b));
+}
+
+/** The marks of a title's page: the best HDR kind alone (it is said first), five at most. */
+function bestBadges(rows: BadgeRow[]): Badge[] {
+  const all = topBadges(rows);
+  const best = all.find(isHdr);
+  return all.filter((b) => !isHdr(b) || b === best).slice(0, AT_MOST);
+}
+
+/**
+ * What a title's marks leave out, for File details: every HDR kind where
+ * there is more than one, a mark past the fifth, and what differs between a
+ * season's episodes.
+ */
+export function leftOutRows(rows: BadgeRow[]): { heading: string; value: string }[] {
+  const all = topBadges(rows);
+  const shown = bestBadges(rows);
+  const out: { heading: string; value: string }[] = [];
+  const hdr = all.filter(isHdr);
+  if (hdr.length > 1) out.push({ heading: 'HDR', value: hdr.map((b) => b.value).join('; ') });
+  for (const badge of all.filter((b) => !isHdr(b) && !shown.includes(b))) {
+    out.push({ heading: badge.label.split(' · ')[0], value: badge.value });
+  }
+  const differs = all.filter((b) => b.share);
+  if (differs.length > 0) {
+    out.push({
+      heading: 'This season',
+      value: differs
+        .map((b) => `${b.label.split(' · ')[0]} ${b.value} (${b.share})`)
+        .join('; '),
+    });
+  }
+  return out;
+}
+
+export function TopMarks({ rows, label, best }: { rows: BadgeRow[]; label?: string; best?: boolean }) {
+  const badges = best ? bestBadges(rows) : topBadges(rows);
+  if (badges.length === 0) return null;
   return (
     <ul className="media-badges" aria-label={label ?? 'Picture and sound'}>
-      {[...badges]
-        .sort((a, b) => at(a) - at(b))
-        .map((badge) => (
+      {badges.map((badge) => (
           <li className="media-badge" key={`${badge.label}|${badge.value}`}>
             <InWords badge={badge} />
-            {(badge.marks ?? [{ kind: 'written' as const, name: badge.value }]).map((mark, i) => (
-              <span className="mk" aria-hidden="true" key={i}>
-                <BoxMark mark={mark} />
-              </span>
-            ))}
-            {badge.share && (
+            {/* A season whose files differ: the first mark, the rest in File details. */}
+            {(badge.marks ?? [{ kind: 'written' as const, name: badge.value }])
+              .slice(0, best ? 1 : undefined)
+              .map((mark, i) => (
+                <span className="mk" aria-hidden="true" key={i}>
+                  <BoxMark mark={mark} />
+                </span>
+              ))}
+            {!best && badge.share && (
               <span className="mk-share" aria-hidden="true">
                 {badge.share}
               </span>
             )}
           </li>
-        ))}
+      ))}
     </ul>
   );
 }

@@ -85,7 +85,11 @@ export function BoxMark({ mark }: { mark: Mark }) {
               <span>DOLBY</span>
               <b className="mk-vision tone-vision">VISION</b>
             </span>
-            {mark.detail && <Stack lines={mark.detail.replace('Profile ', '').split(' ')} />}
+            {mark.detail && (
+              <span className="mk-vision-profile">
+                <Stack lines={mark.detail.replace('Profile ', '').split(' ')} />
+              </span>
+            )}
           </>
         );
       const ten = mark.name.match(/^HDR(10\+?)$/);
