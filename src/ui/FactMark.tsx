@@ -222,7 +222,7 @@ export function FilmFrame() {
  * placed overhead (Atmos, DTS:X) in a file that does not say how many
  * speakers that is, so none are drawn.
  */
-function Room({ speakers, above }: { speakers: Speaker[]; above: boolean }) {
+export function Room({ speakers, above }: { speakers: Speaker[]; above: boolean }) {
   const at = (s: Speaker) => ({ x: 4 + s.x * 38, y: 4 + s.y * 24 });
   const overhead = above && !speakers.some((s) => s.high);
   const block = (s: Speaker, key: string, className?: string) => {

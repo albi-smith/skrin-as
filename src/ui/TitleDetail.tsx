@@ -1018,6 +1018,8 @@ export default function TitleDetailView({
               {tracksOpen && tracks && (
                 <TrackChoiceDialog
                   show={title.kind === 'series'}
+                  titleId={title.id}
+                  seasons={seasons}
                   pick={tracks.pick}
                   onChoose={pickedTrack}
                   onClose={() => setTracksOpen(false)}

@@ -1,15 +1,21 @@
 /**
  * Audio & subtitles on a title's page, before Play (trackPick.ts): the
- * file's sound languages and subtitle languages, the ones it opens with
- * marked. A choice is kept for the title at once, as if made in the player,
- * and the dialog stays open for the other half; Back or Done closes it.
+ * file's sound languages in the left column, its subtitle languages in the
+ * right, the ones it opens with marked. Each sound says its channels and
+ * format, with the speakers it is made for drawn. A choice is kept for the
+ * title at once, as if made in the player, and the window stays open for the
+ * other half; Back, or a press outside, closes it.
  *
- * Sound stands over the subtitles, both three across: a film with two sound
- * tracks and forty subtitles wastes no room. The ring starts on the sound (or
- * the subtitles) the file opens with, and Down goes to the subtitles.
+ * The ring starts on the sound (or the subtitles) the file opens with; Left
+ * and Right cross between the columns, and a long list scrolls in its own.
  */
-import Dialog, { DialogGrid, DialogRow } from './Dialog';
+import Dialog from './Dialog';
+import { Room } from './FactMark';
 import FocusButton from './FocusButton';
+import { FocusProvider } from './FocusGroup';
+import Icon from './Icon';
+import { useNavGroup } from './focusGroups';
+import { useShowSound } from './showSound';
 import type { TrackPick } from './trackPick';
 
 const audioKey = (code: string) => `pick-audio-${code}`;
@@ -18,69 +24,115 @@ const subKey = (code: string) => `pick-sub-${code}`;
 interface Props {
   /** For a show: the choice is kept for the whole show. */
   show: boolean;
+  titleId: number;
+  /** A show's seasons, to say where its episodes differ; none for a film. */
+  seasons: number[];
   pick: TrackPick;
   onChoose: (choice: { audio: string } | { sub: string }) => void;
   onClose: () => void;
 }
 
-export default function TrackChoiceDialog({ show, pick, onChoose, onClose }: Props) {
+interface Row {
+  key: string;
+  on: boolean;
+  name: string;
+  detail?: string;
+  drawing?: React.ReactNode;
+  choose: () => void;
+}
+
+export default function TrackChoiceDialog({ show, titleId, seasons, pick, onChoose, onClose }: Props) {
+  const showWords = useShowSound(titleId, seasons, pick.audio.map((l) => l.code));
   const start =
-    pick.audio.length > 0
+    pick.audio.length > 1
       ? audioKey(pick.audioNow ?? pick.audio[0].code)
-      : subKey(pick.subNow ?? 'off');
+      : pick.subs.length > 0
+        ? subKey(pick.subNow ?? 'off')
+        : audioKey(pick.audio[0]?.code ?? '');
 
-  const option = (key: string, on: boolean, text: string, choose: () => void) => (
-    <DialogRow key={key} focusKey={key} chosen={on} label={on ? `${text}, chosen` : text} onSelect={choose}>
-      {text}
-    </DialogRow>
-  );
-
-  const lists = [
-    {
-      heading: 'Audio',
-      current: audioKey(pick.audioNow ?? ''),
-      rows: pick.audio.map((l) =>
-        option(audioKey(l.code), pick.audioNow === l.code, l.name, () => onChoose({ audio: l.code }))
-      ),
-    },
-    {
-      heading: 'Subtitles',
-      current: subKey(pick.subNow ?? 'off'),
-      rows:
-        pick.subs.length === 0
-          ? []
-          : [
-              option(subKey('off'), pick.subNow === 'off', 'Off', () => onChoose({ sub: 'off' })),
-              ...pick.subs.map((l) =>
-                option(subKey(l.code), pick.subNow === l.code, l.name, () => onChoose({ sub: l.code }))
-              ),
-            ],
-    },
-  ].filter((list) => list.rows.length > 0);
+  const audio: Row[] = pick.audio.map((l) => ({
+    key: audioKey(l.code),
+    on: pick.audioNow === l.code || pick.audio.length === 1,
+    name: l.name,
+    detail: showWords.get(l.code) ?? l.detail,
+    drawing: (l.speakers || l.above) && (
+      <Room speakers={l.speakers?.filter((s) => !s.sub) ?? []} above={l.above} />
+    ),
+    choose: () => onChoose({ audio: l.code }),
+  }));
+  const subs: Row[] =
+    pick.subs.length === 0
+      ? []
+      : [
+          { key: subKey('off'), on: pick.subNow === 'off', name: 'Off', choose: () => onChoose({ sub: 'off' }) },
+          ...pick.subs.map((l) => ({
+            key: subKey(l.code),
+            on: pick.subNow === l.code,
+            name: l.name,
+            choose: () => onChoose({ sub: l.code }),
+          })),
+        ];
 
   return (
     <Dialog
       title="Audio & subtitles"
       note={
         <>
-          Your choices apply to {show ? 'the whole show' : 'this film'}.
+          For {show ? 'the whole show' : 'this film'}.
           {pick.chosen ? '' : ' Until you choose, Skrin uses your settings.'}
         </>
       }
-      size="medium"
+      size="wide"
+      className="sound-window"
       current={start}
       onClose={onClose}
-      foot={
-        <FocusButton className="btn-secondary" onSelect={onClose}>
-          Done
-        </FocusButton>
-      }
     >
-      {lists.map((list) => (
-        <DialogGrid key={list.heading} heading={list.heading} current={list.current}>
-          {list.rows}
-        </DialogGrid>
-      ))}
+      <Columns start={start}>
+        <Column heading="Audio" rows={audio} current={audioKey(pick.audioNow ?? '')} />
+        <Column heading="Subtitles" rows={subs} current={subKey(pick.subNow ?? 'off')} />
+      </Columns>
     </Dialog>
+  );
+}
+
+/** The two lists beside each other: a row to the keys as to the eye. */
+function Columns({ start, children }: { start: string; children: React.ReactNode }) {
+  const { ref, focusKey } = useNavGroup<HTMLDivElement>({ kind: 'row', current: start });
+  return (
+    <FocusProvider value={focusKey}>
+      <div className="sound-columns" ref={ref}>
+        {children}
+      </div>
+    </FocusProvider>
+  );
+}
+
+function Column({ heading, rows, current }: { heading: string; rows: Row[]; current: string }) {
+  const { ref, focusKey } = useNavGroup<HTMLDivElement>({ kind: 'column', current });
+  if (rows.length === 0) return null;
+  return (
+    <FocusProvider value={focusKey}>
+      <section className="sound-column">
+        <h3 className="dialog-heading">{heading}</h3>
+        <div className="sound-list" ref={ref}>
+          {rows.map((row) => (
+            <FocusButton
+              key={row.key}
+              focusKey={row.key}
+              className={row.on ? 'dialog-row chosen' : 'dialog-row'}
+              label={[row.name, row.detail, row.on ? 'chosen' : null].filter(Boolean).join(', ')}
+              onSelect={row.choose}
+            >
+              <span className="dialog-row-icon">{row.on && <Icon name="check" />}</span>
+              <span className="dialog-row-words">
+                {row.name}
+                {row.detail && <span className="sound-detail">{row.detail}</span>}
+              </span>
+              {row.drawing && <span className="sound-room">{row.drawing}</span>}
+            </FocusButton>
+          ))}
+        </div>
+      </section>
+    </FocusProvider>
   );
 }

@@ -45,19 +45,34 @@ test('by keyboard: subtitles chosen before Play, the file opens with them, kept'
   await open(page);
   await titlePage(page, 'Example Film');
   const button = tracksButton(page);
-  // One sound language: subtitles only. Settings show none for English sound here.
+  // One sound language: nothing to say about it on the button. Settings show no
+  // subtitles for English sound here.
   await expect(button).toHaveText('No subtitles');
   await until(page, 'ArrowRight', 'No subtitles');
   await press(page, 'Enter');
   const dialog = page.getByRole('dialog', { name: 'Audio & subtitles' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('h3')).toHaveText(['Subtitles']);
+  await expect(dialog.locator('h3')).toHaveText(['Audio', 'Subtitles']);
+  // Every sound says its format in words.
+  await expect(dialog.locator('.sound-detail')).toHaveText([/Dolby/]);
   // The ring starts on what the file opens with.
   await expect.poll(() => focused(page)).toBe('Off');
-  await expect(dialog.getByRole('button')).toHaveText(['Off', 'English', 'Norwegian', 'Swedish', 'Done']);
-  await until(page, 'ArrowRight', 'Norwegian');
+  // Off, then your own languages, then by name.
+  await expect(dialog.locator('.sound-column').last().getByRole('button')).toHaveText([
+    'Off',
+    'English',
+    'Norwegian',
+    'Swedish',
+  ]);
+  // Left to the sound and back.
+  await press(page, 'ArrowLeft');
+  await expect.poll(() => focused(page)).toMatch(/^English.*Dolby/);
+  await press(page, 'ArrowRight');
+  await until(page, 'ArrowDown', 'Norwegian');
   await press(page, 'Enter');
-  await expect(dialog.locator('.dialog-row.chosen')).toHaveText('Norwegian');
+  await expect(dialog.locator('.sound-column').last().locator('.dialog-row.chosen')).toHaveText(
+    'Norwegian'
+  );
   await expect(button).toHaveText('Norwegian subtitles');
   // Back closes it, the ring on its button.
   await press(page, 'Escape');
@@ -83,7 +98,8 @@ test('by mouse: Off again, kept, and a title never read offers nothing', async (
   await expect(button).toHaveText('Swedish subtitles');
   await dialog.getByRole('button', { name: /^Off/ }).click();
   await expect(button).toHaveText('No subtitles');
-  await dialog.getByRole('button', { name: 'Done' }).click();
+  // A press outside closes it.
+  await page.mouse.click(8, 8);
   await expect(dialog).toBeHidden();
 
   // The show's episodes have no probe facts in the mock: no button, never a guess.

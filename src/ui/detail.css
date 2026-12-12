@@ -326,7 +326,7 @@
   width: max-content;
   min-width: 4.25rem;
   /* A long caption takes a second line rather than push the next one away. */
-  max-width: 9rem;
+  max-width: 14rem;
   text-wrap: balance;
   padding: 0;
   border: 0;

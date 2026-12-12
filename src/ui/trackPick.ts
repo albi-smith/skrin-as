@@ -9,6 +9,8 @@
  */
 import type { TitlePrefs } from '../player/api';
 import type { Track } from '../player/engine';
+import { trackInWords } from '../player/tracks';
+import { speakersOf, type Speaker } from './factMarks';
 import { chooseTracks, type LanguageDefaults } from '../player/trackChoice';
 import { canonicalLang, languageBadge, languageName, sameLanguage } from '../player/language';
 import type { MediaDetails } from './badges';
@@ -20,9 +22,19 @@ export interface PickLang {
   badge: string;
 }
 
+/** A sound language, with the track of it that would be played, in words and drawn. */
+export interface PickAudio extends PickLang {
+  /** `Atmos 5.1, Dolby Digital Plus`; empty when the file says neither. */
+  detail: string;
+  /** Where its speakers stand, when the file says. */
+  speakers: Speaker[] | null;
+  /** Sound placed overhead (Atmos, DTS:X). */
+  above: boolean;
+}
+
 export interface TrackPick {
-  /** The file's sound languages; empty when it has fewer than two (nothing to choose). */
-  audio: PickLang[];
+  /** The file's sound languages; one alone is shown, with nothing to choose. */
+  audio: PickAudio[];
   /** The file's subtitle languages (full ones, not only forced); empty when none. */
   subs: PickLang[];
   /** The sound language the file will open with, or null when it cannot be told. */
@@ -40,6 +52,46 @@ function langs(codes: (string | null)[]): PickLang[] {
     out.push({ code, name: languageName(code) ?? code, badge: languageBadge(code) ?? code });
   }
   return out;
+}
+
+/** The viewer's own languages first (Settings), then the rest by name. */
+export function ownFirst<T extends PickLang>(langs: T[], defaults: LanguageDefaults): T[] {
+  const own = [defaults.subs.split(':')[1], defaults.audio === 'original' ? undefined : defaults.audio];
+  const at = (l: T) => {
+    const i = own.findIndex((code) => code && sameLanguage(l.code, code));
+    return i < 0 ? own.length : i;
+  };
+  return [...langs].sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name));
+}
+
+/** The track of a sound language that would be played, as if it were chosen. */
+export function audioOfLanguage(
+  details: MediaDetails,
+  code: string,
+  defaults: LanguageDefaults
+): { track: Track; index: number } | null {
+  const tracks = probeTracks(details);
+  const { aid } = chooseTracks(
+    tracks,
+    { audio_lang: code, sub_lang: null, sub_enabled: false, sub2_lang: null, chosen: true },
+    defaults
+  );
+  const track = tracks.find((t) => t.type === 'audio' && t.id === aid);
+  return track && sameLanguage(track.lang, code) ? { track, index: track.id - 1 } : null;
+}
+
+function pickAudio(details: MediaDetails, lang: PickLang, defaults: LanguageDefaults): PickAudio {
+  const found = audioOfLanguage(details, lang.code, defaults);
+  if (!found) return { ...lang, detail: '', speakers: null, above: false };
+  const words = trackInWords(found.track);
+  const file = details.audio[found.index];
+  return {
+    ...lang,
+    name: words.name.startsWith(lang.name) ? words.name : lang.name,
+    detail: words.detail,
+    speakers: speakersOf(file.layout),
+    above: /Atmos|DTS:X/.test(file.profile ?? ''),
+  };
 }
 
 /**
@@ -89,15 +141,21 @@ export function trackPick(
   defaults: LanguageDefaults
 ): TrackPick | null {
   if (!details) return null;
-  const audio = langs(details.audio.map((a) => a.language));
-  const subs = langs(details.subtitles.filter((s) => !s.forced).map((s) => s.language));
+  const audio = ownFirst(
+    langs(details.audio.map((a) => a.language)).map((l) => pickAudio(details, l, defaults)),
+    defaults
+  );
+  const subs = ownFirst(
+    langs(details.subtitles.filter((s) => !s.forced).map((s) => s.language)),
+    defaults
+  );
   if (audio.length < 2 && subs.length === 0) return null;
   const known = (code: string | null | undefined, among: PickLang[]) =>
     among.find((l) => sameLanguage(l.code, code ?? null))?.code ?? null;
 
   if (prefs?.chosen) {
     return {
-      audio: audio.length < 2 ? [] : audio,
+      audio,
       subs,
       audioNow: known(prefs.audio_lang, audio),
       subNow: prefs.sub_enabled ? known(prefs.sub_lang, subs) : 'off',
@@ -123,7 +181,7 @@ export function trackPick(
           : known(subTrack?.lang, subs)
         : null;
   return {
-    audio: audio.length < 2 ? [] : audio,
+    audio,
     subs,
     audioNow: known(audioTrack?.lang, audio),
     subNow,
@@ -166,7 +224,7 @@ export function pickedPrefs(
 export function pickWords(pick: TrackPick): string {
   const name = (code: string | null, among: PickLang[]) =>
     among.find((l) => l.code === code)?.badge ?? null;
-  const audio = pick.audio.length > 0 ? name(pick.audioNow, pick.audio) : null;
+  const audio = pick.audio.length > 1 ? name(pick.audioNow, pick.audio) : null;
   const sub = pick.subNow === 'off' ? 'Off' : name(pick.subNow, pick.subs);
   const parts = [audio && `Audio ${audio}`, pick.subs.length > 0 && sub && `Subtitles ${sub}`].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : 'Audio & subtitles';
@@ -174,7 +232,9 @@ export function pickWords(pick: TrackPick): string {
 
 /** The same in as few words as fit under a button: `Korean, no subtitles`. */
 export function pickShort(pick: TrackPick): string {
-  const audio = pick.audio.find((l) => l.code === pick.audioNow)?.name ?? null;
+  // Only where there is a choice of sound is it worth saying which.
+  const language = pick.audio.length > 1 ? pick.audio.find((l) => l.code === pick.audioNow) : null;
+  const audio = language ? languageName(language.code) : null;
   const sub = pick.subs.find((l) => l.code === pick.subNow)?.name ?? null;
   const subs = pick.subs.length === 0 ? null : pick.subNow === 'off' ? 'no subtitles' : sub && `${sub} subtitles`;
   const words = [audio, subs].filter(Boolean).join(', ');
