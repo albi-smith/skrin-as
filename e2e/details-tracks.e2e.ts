@@ -55,7 +55,7 @@ test('by keyboard: subtitles chosen before Play, the file opens with them, kept'
   // The ring starts on what the file opens with.
   await expect.poll(() => focused(page)).toBe('Off');
   await expect(dialog.getByRole('button')).toHaveText(['Off', 'English', 'Norwegian', 'Swedish', 'Done']);
-  await until(page, 'ArrowDown', 'Norwegian');
+  await until(page, 'ArrowRight', 'Norwegian');
   await press(page, 'Enter');
   await expect(dialog.locator('.dialog-row.chosen')).toHaveText('Norwegian');
   await expect(button).toHaveText('Norwegian subtitles');

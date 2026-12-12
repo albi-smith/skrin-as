@@ -14,8 +14,8 @@
  * with a tick.
  */
 import { useEffect, type ReactNode, type RefObject } from 'react';
-import { useFocusGroup } from './focusGroups';
-import FocusGroup, { FocusProvider } from './FocusGroup';
+import { useFocusGroup, useNavGroup } from './focusGroups';
+import { FocusProvider } from './FocusGroup';
 import FocusButton from './FocusButton';
 import Icon, { type IconName } from './Icon';
 import './dialog.css';
@@ -104,21 +104,32 @@ export function DialogRows({ heading, children }: { heading?: string; children: 
   );
 }
 
+/** How many choices stand beside each other. */
+const ACROSS = 3;
+
 /**
- * Lists beside each other: Left and Right go between them, each landing on
- * what is chosen there (`current`), Up and Down along one. Narrow windows
- * draw them under each other and the keys stay the same.
+ * Many short choices under a heading, three across: a grid to the keys as to
+ * the eye, arriving on what is chosen (`current`).
  */
-export function DialogColumns({ lists }: { lists: { heading: string; current?: string; rows: ReactNode }[] }) {
+export function DialogGrid({
+  heading,
+  current,
+  children,
+}: {
+  heading: string;
+  current?: string;
+  children: ReactNode;
+}) {
+  const { ref, focusKey } = useNavGroup<HTMLDivElement>({ kind: 'grid', columns: ACROSS, current });
   return (
-    <FocusGroup kind="row" className="dialog-columns">
-      {lists.map((list) => (
-        <FocusGroup key={list.heading} kind="panel" current={list.current} className="dialog-rows">
-          <h3 className="dialog-heading">{list.heading}</h3>
-          {list.rows}
-        </FocusGroup>
-      ))}
-    </FocusGroup>
+    <FocusProvider value={focusKey}>
+      <section className="dialog-rows">
+        <h3 className="dialog-heading">{heading}</h3>
+        <div className="dialog-grid" ref={ref}>
+          {children}
+        </div>
+      </section>
+    </FocusProvider>
   );
 }
 

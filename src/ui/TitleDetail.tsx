@@ -1013,7 +1013,6 @@ export default function TitleDetailView({
               )}
               {tracksOpen && tracks && (
                 <TrackChoiceDialog
-                  what={primary?.what ? `${name}${primary.what}` : name}
                   show={title.kind === 'series'}
                   pick={tracks.pick}
                   onChoose={pickedTrack}

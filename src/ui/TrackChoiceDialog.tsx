@@ -4,10 +4,11 @@
  * marked. A choice is kept for the title at once, as if made in the player,
  * and the dialog stays open for the other half; Back or Done closes it.
  *
- * Sound and subtitles stand beside each other: the ring starts on the sound
- * (or the subtitles) the file opens with, and Right goes to the subtitles.
+ * Sound stands over the subtitles, both three across: a film with two sound
+ * tracks and forty subtitles wastes no room. The ring starts on the sound (or
+ * the subtitles) the file opens with, and Down goes to the subtitles.
  */
-import Dialog, { DialogColumns, DialogRow } from './Dialog';
+import Dialog, { DialogGrid, DialogRow } from './Dialog';
 import FocusButton from './FocusButton';
 import type { TrackPick } from './trackPick';
 
@@ -15,7 +16,6 @@ const audioKey = (code: string) => `pick-audio-${code}`;
 const subKey = (code: string) => `pick-sub-${code}`;
 
 interface Props {
-  what: string;
   /** For a show: the choice is kept for the whole show. */
   show: boolean;
   pick: TrackPick;
@@ -23,7 +23,7 @@ interface Props {
   onClose: () => void;
 }
 
-export default function TrackChoiceDialog({ what, show, pick, onChoose, onClose }: Props) {
+export default function TrackChoiceDialog({ show, pick, onChoose, onClose }: Props) {
   const start =
     pick.audio.length > 0
       ? audioKey(pick.audioNow ?? pick.audio[0].code)
@@ -63,11 +63,11 @@ export default function TrackChoiceDialog({ what, show, pick, onChoose, onClose 
       title="Audio & subtitles"
       note={
         <>
-          For {what}. Kept for {show ? 'the whole show' : 'this film'}, as if chosen while watching.
-          {pick.chosen ? '' : ' Until you choose, Settings decide.'}
+          Your choices apply to {show ? 'the whole show' : 'this film'}.
+          {pick.chosen ? '' : ' Until you choose, Skrin uses your settings.'}
         </>
       }
-      size={lists.length > 1 ? 'medium' : 'narrow'}
+      size="medium"
       current={start}
       onClose={onClose}
       foot={
@@ -76,7 +76,11 @@ export default function TrackChoiceDialog({ what, show, pick, onChoose, onClose 
         </FocusButton>
       }
     >
-      <DialogColumns lists={lists} />
+      {lists.map((list) => (
+        <DialogGrid key={list.heading} heading={list.heading} current={list.current}>
+          {list.rows}
+        </DialogGrid>
+      ))}
     </Dialog>
   );
 }

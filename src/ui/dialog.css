@@ -36,8 +36,8 @@
 }
 .dialog-head p {
   margin: 0.5rem 0 0;
-  color: var(--quiet);
-  font-size: var(--text-small);
+  color: var(--text);
+  font-size: var(--text-body);
   line-height: 1.5;
 }
 
@@ -58,14 +58,17 @@
   flex-wrap: wrap;
   gap: var(--gap-4);
   padding: 1rem 1.75rem 0;
+  border-top: 1px solid var(--line);
 }
 
-/* Lists beside each other where there is room. */
-.dialog-columns {
+/* Short choices, three across (DialogGrid); in order along each line. */
+.dialog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  align-items: start;
-  gap: var(--gap-5);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-2);
+}
+.dialog-rows + .dialog-rows {
+  margin-top: 1.25rem;
 }
 
 .dialog-rows {
