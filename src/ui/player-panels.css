@@ -67,7 +67,8 @@
 .track-tabs button.focused,
 .track-panel .track-close.focused {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .track-tabs .sw-pad {
@@ -127,7 +128,8 @@
 .track-option.focused,
 .episode-option.focused {
   outline: var(--ring);
-  outline-offset: 1px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 /* The tick, in the room every row keeps for it at its left. */

@@ -378,7 +378,8 @@
 }
 .disc-button.focused .disc {
   outline: var(--ring);
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 .disc-button:active .disc {
   transform: scale(0.95);
@@ -420,7 +421,8 @@
 }
 .file-info-button.focused {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 .file-info-button .icon {
   width: 1.125rem;
@@ -540,7 +542,8 @@
 /* The ring is on the picture. */
 .episode-main.focused .episode-still {
   outline: var(--ring);
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .episode-still {
@@ -789,7 +792,8 @@ button.cast-member {
 }
 .cast-member.focused .cast-photo {
   outline: var(--ring);
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 /* From the top: a portrait cut to a circle about its middle loses the forehead. */
 .cast-photo img {

@@ -88,13 +88,16 @@
   /* ---- the ring -------------------------------------------------------------- */
   --focus-ring: 3px;
   --ring: var(--focus-ring) solid var(--white);
+  /* The dark space between a control and its ring, so it is seen on a white
+     button and over a picture: drawn with a shadow of the page's colour. */
+  --ring-gap: 3px;
 
   /* What a ring takes outside its control: the outline, its 3px offset and
      a focused button's growth. A row of controls keeps this much room above
      and below, so the ring never covers the text next to it (owner,
      2026-11-01: a setup page's caption, the Poster dialog's line). Checked
      at every press by e2e/ring-room.e2e.ts. */
-  --ring-room: calc(var(--focus-ring) + 3px + 0.25rem);
+  --ring-room: calc(var(--focus-ring) + var(--ring-gap) + 0.25rem);
 }
 
 /*
@@ -328,7 +331,8 @@ button:disabled {
     .episode-add
   ).focused {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 /* The zoom of what is highlighted, held to a few pixels on a wide button. */
@@ -340,7 +344,8 @@ button:disabled {
 :where(.btn-primary, .btn-secondary, .leave-choice).focused {
   position: relative;
   z-index: 2;
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
   transform: scale(min(1.06, calc(1 + 0.75 / var(--w, 1))));
 }
 

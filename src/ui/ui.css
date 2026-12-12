@@ -318,7 +318,8 @@ html {
 
 .crash-actions button:focus {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 /* ---- notices on Home (HomeNotices) -------------------------------------- */
@@ -659,7 +660,8 @@ html {
 
 .see-all-card.focused {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
   border-style: solid;
 }
 
@@ -700,7 +702,8 @@ html {
 
 .card.focused .card-art {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .card-art img {
@@ -870,7 +873,8 @@ html {
 
 .continue-body.focused .continue-art {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .continue-art img {
@@ -985,7 +989,8 @@ html {
   opacity: 1;
   background: var(--white);
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .back-button {
@@ -1041,7 +1046,8 @@ html {
 /* The ring; the grid's padding is its room. */
 .poster-choice.focused {
   outline: var(--ring);
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 .poster-choice-art {
   width: 100%;
@@ -1182,7 +1188,8 @@ html {
 .search-input:focus,
 .search-input.focused {
   outline: var(--ring);
-  outline-offset: 1px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .search-hint {
@@ -1237,7 +1244,8 @@ html {
   background: var(--white);
   color: var(--page);
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .search-grid {
@@ -1402,7 +1410,8 @@ html {
 
 .first-run-keep .btn-link.focused {
   outline: var(--ring);
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .first-run-optional {
@@ -1550,7 +1559,8 @@ html {
 
 .settings-search-result.focused {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .settings-search .osk {
@@ -1934,7 +1944,8 @@ html {
 .settings-input:focus,
 .settings-input.focused {
   outline: var(--ring);
-  outline-offset: 1px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .settings-progress {
@@ -2518,7 +2529,8 @@ html {
 
 .player-seek-wrap.focused {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 /* Three columns, so the transport sits in the true centre whatever the two
@@ -2623,7 +2635,8 @@ html {
 .volume-control.focused {
   background: var(--fill-3);
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 :is(.player-buttons, .mini-controls) .play-button.focused {
@@ -3564,7 +3577,8 @@ kbd {
   background: var(--white);
   color: var(--page);
   outline: var(--ring);
-  outline-offset: 3px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
   position: relative;
   z-index: 2;
   transform: scale(min(1.02, calc(1 + 0.75 / var(--w, 1))));
@@ -3776,7 +3790,8 @@ kbd {
 .library-tile.focused,
 .video-tile.focused .video-tile-art {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .library-tile-name {
@@ -3995,7 +4010,8 @@ kbd {
 
 .playlist-name-input.focused {
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .playlist-actions {
@@ -4036,7 +4052,8 @@ kbd {
 .playlist-row-play.focused {
   background: var(--fill-2);
   outline: var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .playlist-row.missing .playlist-row-play {
