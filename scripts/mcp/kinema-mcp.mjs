@@ -4,7 +4,7 @@
 //
 // It starts skrin.exe as a self-test (KINEMA_SELFTEST, an `interactive`
 // plan), so the app works on a copy of the library, never talks to SIMKL or
-// Trakt, sits on the second screen on top and is muted. It reaches the page
+// Trakt, sits on the second screen on top and is muted, mpv and page both. It reaches the page
 // through WebView2's own debugging port, which only this launcher opens
 // (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS): the app itself listens on nothing,
 // in any build, and a release started normally has no port at all.
@@ -177,7 +177,9 @@ async function start({ fresh = false, exe, env = {}, picker, profile } = {}) {
       WEBVIEW2_USER_DATA_FOLDER: webviewDir,
       ...Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])),
       KINEMA_SELFTEST: planFile,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
+      // The plan mutes mpv only: what the page plays itself (a trailer) is
+      // WebView2's sound, and is switched off here.
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --mute-audio`,
     },
     stdio: 'ignore',
     windowsHide: false,

@@ -2218,6 +2218,16 @@ on mpv for the whole run goes through `muteEveryEngine()`-style state that
 `startEngine` applies to every new mpv; check a setting on the *second* film,
 after a wait of more than 30 s.
 
+### A self-test's mute is mpv's: a trailer still played aloud
+
+The trailer is YouTube's player in the page, so its sound is WebView2's, and
+the plan's mute never reached it. A picture of the trailer window played a
+whole trailer on the PC of whoever was sitting there. The MCP now starts its
+copy with `--mute-audio` beside the debugging port. Checked on Windows' own
+meter with a 10 Hz tone nobody can hear: 0.02 without the flag, 0 with it.
+**Do:** close a trailer as soon as its picture is taken, and restart the MCP
+after a change to it: a running server keeps the old arguments.
+
 ### The test copy's page never shows while the installed Skrin is open
 
 Two programs that use the same WebView2 data folder share one browser process,
