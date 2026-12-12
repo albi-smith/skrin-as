@@ -5848,6 +5848,35 @@ Short choices in a window (sound and subtitle languages) stand three across, a
 grid to the arrows too: one column per list left the sound's half of the window
 empty and the subtitles far below. In TV mode the credits share a line and the
 gaps are closer, so an ordinary film's facts are all on the first screen. The
-picture is clipped a few pixels in on the left and bottom: the image and the
-shade over it round to whole pixels differently, and a bright picture showed as
-a hairline past the shade.
+picture fades out by a mask before its left and bottom edges: a shade over it,
+and then a clip, each round to whole pixels in their own way, and a bright
+picture still showed as a hairline at some window sizes.
+
+## The player and the live details in the new look (round 19, December 2026)
+
+- **The details panel says things in its own words, beside the engine's.**
+  `stats.ts` still writes the rows, for Copy facts, the fixtures and Android's
+  list. `statsShown.ts` turns a row into a plain name, a value in bold and the
+  technical term quieter after it, and puts the rows into areas of one subject
+  each. A row it does not know keeps the name and value it has and lands in its
+  group's own area, so nothing can be lost by being new. No line says more than
+  the engine's line did.
+- **A name and its value share a line of their own**, with a thin line between
+  rows. In five unlined columns people read a value against the name beside it.
+- **The answers are cards with "Film" and "You get"** where a check has both. On
+  the other tabs they are one quiet line, so the open tab has the room.
+- **It may cover more of the film than before** (about two thirds of the height;
+  never the bar). Small text was the cost of covering less.
+- **A row is drawn again only when its words change** (`memo` with a comparison
+  of the words). The facts are read every second and are nearly always the same;
+  without it the plainer look cost a third more work per second, with it less
+  than the old panel.
+- **The bar stands on a solid strip with a short fade above it.** A shade that
+  was half clear all the way let the edge of a wide film's picture cross the
+  buttons or the times, wherever the window's shape put it.
+- **Chapter marks are gaps in the track**, not white lines over it, which were
+  the brightest thing in the bar.
+- **Skip and Up next move to the top line while the details are open**: in their
+  own corner they lay under the panel.
+- **Rows in the player's lists wrap, never cut.** Two sound devices often differ
+  only at the end of their names.

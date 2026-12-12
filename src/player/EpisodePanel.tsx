@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Art from '../ui/Art';
 import FocusButton from '../ui/FocusButton';
+import Icon from '../ui/Icon';
 import { FocusProvider } from '../ui/FocusGroup';
 import { useFocusGroup } from '../ui/focusGroups';
 import { navFocus } from '../ui/focusStore';
@@ -101,7 +102,7 @@ export default function EpisodePanel({
                   />
                   {row.watched && (
                     <span className="episode-option-watched" aria-hidden="true">
-                      ✓
+                      <Icon name="check" />
                     </span>
                   )}
                 </span>

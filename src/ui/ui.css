@@ -2271,12 +2271,21 @@ html {
   display: flex;
   align-items: center;
   gap: var(--gap-5);
-  padding: calc(0.875rem + var(--safe-top)) 1.5rem 2.5rem;
-  background: linear-gradient(180deg, var(--shade-2), transparent);
+  padding: calc(0.875rem + var(--safe-top)) 1.5rem 3rem;
+  /* Dark enough behind the words on a white picture, then a fade. */
+  background: linear-gradient(180deg, var(--shade-2) calc(100% - 2.75rem), transparent);
 }
 
 .player-top .back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-3);
   margin: 0;
+}
+
+.player-top .back-button .icon {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .player-label {
@@ -2285,21 +2294,19 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-body);
+  font-size: var(--text-lead);
   font-weight: 700;
   text-shadow: 0 1px 6px var(--shade-3);
 }
 
 .player-episode {
   font-weight: 500;
-  opacity: 0.85;
 }
 
 .player-ends {
   flex: 0 0 auto;
-  font-size: var(--text-small);
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
-  opacity: 0.85;
   text-shadow: 0 1px 6px var(--shade-3);
 }
 
@@ -2325,9 +2332,12 @@ html {
 }
 
 .player-error {
-  padding: 0.625rem 1rem;
+  max-width: 40rem;
+  padding: 0.75rem 1.125rem;
+  border: 1px solid var(--bad-text);
   border-radius: var(--corner-medium);
-  background: var(--bad);
+  background: var(--shade-3);
+  line-height: 1.45;
 }
 
 /* Something about the sound the viewer should know — not an error: the film
@@ -2362,8 +2372,12 @@ html {
 }
 
 .player-controls {
+  --fade: 2.5rem;
   padding: 3.125rem 1.5rem calc(1.25rem + var(--safe-top));
-  background: linear-gradient(0deg, var(--shade-3), transparent);
+  /* One solid plate under the bar, and the fade above it. Half clear all the
+     way, the edge of a wide film's picture showed through the bar wherever
+     the window's shape put it: across the buttons, or behind the times. */
+  background: linear-gradient(0deg, var(--page) calc(100% - var(--fade)), transparent);
 }
 
 .player-seek-row {
@@ -2373,11 +2387,12 @@ html {
 }
 
 .player-time {
-  font-size: var(--text-note);
-  font-variant-numeric: tabular-nums;
   min-width: 3.5rem;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  opacity: 0.9;
 }
 
 .player-seek {
@@ -2396,7 +2411,7 @@ html {
 .player-seek::-webkit-slider-runnable-track {
   height: 0.3rem;
   border-radius: var(--corner-round);
-  background: linear-gradient(to right, var(--accent) 0 var(--played, 0%), var(--fill-3) var(--played, 0%) var(--loaded, 0%), var(--fill-3) var(--loaded, 0%) 100%);
+  background: linear-gradient(to right, var(--accent) 0 var(--played, 0%), var(--quiet) var(--played, 0%) var(--loaded, 0%), var(--fill-3) var(--loaded, 0%) 100%);
 }
 
 .player-seek::-webkit-slider-thumb {
@@ -2446,10 +2461,10 @@ html {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: contain;
-  border-radius: var(--corner-small);
+  border-radius: var(--corner-medium);
   background: var(--black);
   box-shadow: 0 0.25rem 1rem var(--shade-1);
-  outline: 2px solid var(--quiet);
+  outline: 1px solid var(--quiet);
 }
 
 .seek-preview-empty {
@@ -2473,8 +2488,8 @@ html {
   --preview-w: 12rem;
 }
 
-/* Where each chapter starts (PlayerControls.tsx): a short upright line across
-   the bar, over the drawn track, inset as the slider is by the wrap's padding.
+/* Where each chapter starts (PlayerControls.tsx): a small gap in the bar,
+   over the drawn track, inset as the slider is by the wrap's padding.
    Never takes the mouse. */
 .seek-chapter-marks {
   position: absolute;
@@ -2486,11 +2501,9 @@ html {
   position: absolute;
   top: 50%;
   left: var(--at);
-  width: 2px;
-  height: 0.6rem;
-  border-radius: var(--corner-small);
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--shade-1);
+  width: 3px;
+  height: 0.3rem;
+  background: var(--page);
   transform: translate(-50%, -50%);
 }
 
@@ -2657,7 +2670,7 @@ html {
   gap: var(--gap-2);
   padding: 0.625rem 0.5rem;
   border-radius: var(--corner-medium);
-  background: var(--shade-3);
+  background: var(--page);
   border: 1px solid var(--line);
   /* Over Skip intro (z-index 5), which sits where the bar reaches up to. */
   z-index: 6;
@@ -2762,8 +2775,8 @@ html {
   gap: var(--gap-5);
   padding: 0.375rem 0.375rem 0.375rem 1.125rem;
   border-radius: var(--corner-round);
-  background: var(--shade-2);
-  font-size: var(--text-small);
+  background: var(--shade-3);
+  font-size: var(--text-body);
   white-space: nowrap;
   /* Long enough to read, notice the offer and reach for OK. */
   animation: toast-fade 7s ease forwards;
@@ -2777,9 +2790,9 @@ html {
 }
 
 .resume-key {
-  padding: 0.0625rem 0.375rem;
+  padding: 0 0.3125rem;
+  border: 1px solid currentColor;
   border-radius: var(--corner-small);
-  background: var(--shade-1);
   font-size: var(--text-note);
 }
 
@@ -2788,307 +2801,6 @@ html {
   7% { opacity: 1; }
   85% { opacity: 1; }
   100% { opacity: 0; }
-}
-
-/* ---- track panel --------------------------------------------------------- */
-/* One height whatever the tab, so nothing jumps as it changes (round 15 B);
-   the tab row stays at the top while the tab's rows scroll under it. */
-.track-panel {
-  position: absolute;
-  right: 1.5rem;
-  bottom: calc(8.25rem + var(--safe-top));
-  width: min(24rem, calc(100vw - 3.5rem));
-  height: 54vh;
-  display: flex;
-  flex-direction: column;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--corner-medium);
-  background: var(--shade-3);
-}
-
-.track-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  margin: 0 -0.25rem;
-  padding: 0 0.25rem;
-}
-
-.track-tabs {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-1);
-  flex: none;
-  margin-bottom: 0.625rem;
-  padding: 0.15rem;
-  border-radius: var(--corner-medium);
-  background: var(--fill-1);
-  font-size: var(--text-small);
-}
-
-.track-tabs button {
-  padding: 0.25rem 0.6rem;
-  white-space: nowrap;
-}
-
-.track-tabs .track-close {
-  margin-left: auto;
-  border: 1px solid var(--line);
-  font-size: var(--text-note);
-}
-
-.track-tabs .sw-pad {
-  color: var(--quiet);
-}
-
-/* The episodes list in the player (EpisodePanel.tsx): the seasons along the
-   top, wrapping where a show has many; each row its still, number, name and
-   length, the one playing marked as the chosen track is. */
-.episode-seasons {
-  flex-wrap: wrap;
-}
-
-.episode-seasons-label {
-  padding: 0 0.4rem;
-  color: var(--quiet);
-}
-
-.episode-option {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-4);
-  width: 100%;
-  margin-bottom: 0.3125rem;
-  padding: 0.375rem;
-  border: 1px solid transparent;
-  border-radius: var(--corner-small);
-  background: var(--fill-1);
-  color: var(--white);
-  font-size: var(--text-note);
-  text-align: left;
-  cursor: pointer;
-}
-
-.episode-option:hover {
-  background: var(--fill-2);
-}
-
-.episode-option.active {
-  border-color: var(--white);
-  background: var(--white);
-  color: var(--page);
-  font-weight: 600;
-}
-
-.episode-option.focused {
-  background: var(--fill-3);
-  outline: var(--ring);
-  outline-offset: -1px;
-}
-
-/* White on white: a dark line inside the ring keeps it apart from the plate. */
-.episode-option.active.focused {
-  background: var(--white);
-  box-shadow: inset 0 0 0 calc(var(--focus-ring) + 2px) var(--page);
-}
-
-.episode-option-still {
-  position: relative;
-  flex: 0 0 5.5rem;
-  width: 5.5rem;
-  height: 3.1rem;
-  border-radius: var(--corner-small);
-  overflow: hidden;
-  background: var(--panel);
-}
-
-.episode-option-still img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.episode-option.watched .episode-option-still img {
-  opacity: 0.6;
-}
-
-.episode-option-watched {
-  position: absolute;
-  right: 0.25rem;
-  bottom: 0.2rem;
-  font-size: var(--text-note);
-  font-weight: 700;
-}
-
-.episode-option-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-1);
-  min-width: 0;
-}
-
-.episode-option-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.episode-option.active .episode-option-name {
-  font-weight: 600;
-}
-
-.episode-option-number {
-  margin-right: 0.4rem;
-  opacity: 0.7;
-  font-variant-numeric: tabular-nums;
-}
-
-.episode-option-meta {
-  opacity: 0.7;
-  font-size: var(--text-note);
-}
-
-.episode-option-playing {
-  margin-right: 0.5rem;
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.track-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0.625rem 0 0.4375rem;
-  font-size: var(--text-note);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--quiet);
-}
-
-.track-panel-head:first-child {
-  margin-top: 0;
-}
-
-.track-panel-head button {
-  padding: 0.1875rem 0.5625rem;
-}
-
-.track-panel-head button.focused,
-.stats-head button.focused,
-.stats-copy button.focused {
-  background: var(--fill-3);
-  outline: var(--ring);
-  outline-offset: 2px;
-}
-
-.track-option {
-  display: block;
-  width: 100%;
-  margin-bottom: 0.3125rem;
-  padding: 0.5rem 0.6875rem;
-  border: 1px solid transparent;
-  border-radius: var(--corner-small);
-  background: var(--fill-1);
-  color: var(--white);
-  font-size: var(--text-note);
-  text-align: left;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The language's short code (`EN`, `PT-BR`), part of the row, not a control. */
-.track-lang {
-  display: inline-block;
-  min-width: 1.75rem;
-  margin-right: 0.5rem;
-  padding: 0.0625rem 0.3125rem;
-  border: 1px solid var(--quiet);
-  border-radius: var(--corner-small);
-  font-size: var(--text-note);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-align: center;
-  vertical-align: 0.0625rem;
-}
-
-.track-option:hover {
-  background: var(--fill-2);
-}
-
-.track-option.active {
-  border-color: var(--white);
-  background: var(--white);
-  color: var(--page);
-  font-weight: 600;
-}
-
-/* Inset rather than offset: these sit in a narrow scrolling column, and an
-   outward ring on the selected row would be clipped by the panel edge. */
-.track-option.focused {
-  background: var(--fill-3);
-  outline: var(--ring);
-  outline-offset: -1px;
-}
-
-/* White on white: a dark line inside the ring keeps it apart from the plate. */
-.track-option.active.focused {
-  background: var(--white);
-  box-shadow: inset 0 0 0 calc(var(--focus-ring) + 2px) var(--page);
-}
-
-.track-empty {
-  font-size: var(--text-note);
-  color: var(--quiet);
-  padding: 0.1875rem 0;
-}
-
-.track-note {
-  margin: 0.625rem 0 0;
-  font-size: var(--text-note);
-  color: var(--quiet);
-}
-
-/* ---- up next ------------------------------------------------------------- */
-.up-next {
-  position: absolute;
-  right: 1.75rem;
-  bottom: calc(8.25rem + var(--safe-top));
-  width: 23.75rem;
-  padding: 1.25rem 1.375rem;
-  border: 1px solid var(--line);
-  border-radius: var(--corner-large);
-  background: var(--shade-3);
-  box-shadow: 0 10px 40px var(--shade-1);
-}
-
-.up-next-label {
-  font-size: var(--text-note);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--quiet);
-  margin-bottom: 0.375rem;
-}
-
-.up-next-title {
-  font-size: var(--text-body);
-  font-weight: 600;
-  margin-bottom: 1rem;
-  line-height: 1.35;
-}
-
-.up-next-actions {
-  display: flex;
-  gap: var(--gap-3);
-}
-
-.up-next-actions button {
-  padding: 0.5625rem 1rem;
-  font-size: var(--text-small);
 }
 
 /* ---- stats for nerds ------------------------------------------------------
@@ -3219,715 +2931,6 @@ html {
   display: block;
 }
 
-/* ---- The wide stats panel (StatsPanel.tsx, where mpv plays) -------------
-   Across the bottom, the film above it. One base size, a share of the
-   window as a video overlay is (the smaller of its width and height, so a
-   very wide window does not blow it up), so it looks the same on a laptop
-   and a 4K TV. The system's scaling, and TV mode's larger rem, are only its
-   floor: people raise them because they need larger text. Everything inside
-   is in em of it. Colour means state only: green as made, amber something a person
-   could change; grey is context. Nothing moves or blinks on its own. */
-.stats-panel.stats-wide {
-  --sw-ok: var(--good);
-  --sw-warn: var(--warn);
-  --sw-bad: var(--bad-text);
-  --sw-dim: var(--quiet);
-  --sw-faint: var(--quiet);
-  --sw-card: var(--fill-1);
-  top: auto;
-  left: calc(1.5rem + var(--safe-top));
-  right: calc(1.5rem + var(--safe-top));
-  bottom: calc(1.25rem + var(--safe-top));
-  width: auto;
-  max-width: none;
-  overflow: visible;
-  display: grid;
-  gap: 0.7em;
-  padding: 0.9em 1.1em 0.6em;
-  background: var(--shade-3);
-  font-family: inherit;
-  font-size: max(var(--fs-floor), 0.75rem, min(1.02vw, 1.85vh));
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-  transition: bottom 260ms ease;
-}
-
-/* Above the controls while they show, so neither hides the other. */
-.player:not(.osd-hidden) .stats-panel.stats-wide {
-  bottom: calc(8.25rem + var(--safe-top));
-}
-
-.sw-head {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-  min-width: 0;
-}
-
-.sw-state {
-  flex: none;
-  width: 0.62em;
-  height: 0.62em;
-  border-radius: var(--corner-round);
-  background: var(--sw-ok);
-}
-
-.sw-state.warn {
-  background: var(--sw-warn);
-}
-
-.sw-state.bad {
-  background: var(--sw-bad);
-}
-
-.sw-verdict {
-  min-width: 0;
-  font-weight: 600;
-  font-size: 1.08em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sw-verdict span {
-  color: var(--sw-dim);
-  font-weight: 400;
-}
-
-.sw-tabs {
-  display: flex;
-  align-items: center;
-  gap: 0.15em;
-  margin-left: auto;
-  padding: 0.15em;
-  border-radius: 0.5em;
-  background: var(--fill-1);
-}
-
-.sw-tabs button {
-  padding: 0.2em 0.65em;
-  border: 0;
-  border-radius: 0.4em;
-  background: none;
-  color: var(--sw-dim);
-  font: inherit;
-  font-size: 0.9em;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.sw-tabs button.current {
-  background: var(--fill-2);
-  color: var(--white);
-}
-
-.sw-tabs button:hover {
-  color: var(--white);
-}
-
-.sw-tabs .sw-copy,
-.sw-tabs .sw-close {
-  margin-left: 0.35em;
-  border: 1px solid var(--line);
-}
-
-.sw-num {
-  margin-right: 0.35em;
-  color: var(--sw-faint);
-  font-size: 0.85em;
-}
-
-/* A controller's own button names, only while a controller is the input in
-   use (gamepad.ts sets data-pad); the number keys' hints otherwise. */
-.sw-pad {
-  display: none;
-  padding: 0 0.3em;
-  color: var(--sw-faint);
-  font: inherit;
-  font-size: 0.8em;
-}
-
-:root[data-pad] .sw-pad {
-  display: inline;
-}
-
-:root[data-pad] .sw-num {
-  display: none;
-}
-
-/* The band: five checks, then the speakers. The symbol has its own column,
-   the in → out line sits under the word; each wraps to two lines at most. */
-.sw-band {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) 10.5em;
-  gap: 0.5em;
-}
-
-.sw-check {
-  display: grid;
-  grid-template-columns: 1.15em minmax(0, 1fr);
-  column-gap: 0.35em;
-  row-gap: 0.08em;
-  align-content: start;
-  padding: 0.5em 0.7em 0.55em;
-  border-radius: 0.5em;
-  background: var(--sw-card);
-}
-
-.sw-k {
-  grid-column: 1 / -1;
-  color: var(--sw-dim);
-  font-size: 0.76em;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.sw-i {
-  width: 1.05em;
-  height: 1.05em;
-  margin-top: 0.12em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--sw-dim);
-}
-
-.sw-i.ok {
-  color: var(--sw-ok);
-}
-
-.sw-i.warn {
-  color: var(--sw-warn);
-}
-
-/* Wrapped, not cut: the word and the in → out line are the answer, and a
-   card has room for two lines. Cut at 150 % and 200 % ("Tone mapp…",
-   "23.976 fps → …") before 2026-11-28. Two lines at most, so the band keeps
-   its height; WebKit and Chromium both read the line clamp. */
-.sw-v,
-.sw-io {
-  min-width: 0;
-  overflow: hidden;
-  overflow-wrap: break-word;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.sw-v {
-  font-weight: 600;
-}
-
-.sw-io {
-  grid-column: 2;
-  color: var(--sw-dim);
-  font-size: 0.86em;
-}
-
-.sw-room {
-  display: grid;
-  align-content: center;
-  padding: 0.3em 0.4em;
-  border-radius: 0.5em;
-  background: var(--sw-card);
-}
-
-.sw-room svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.sw-room-wall {
-  fill: none;
-  stroke: var(--fill-2);
-}
-
-.sw-room-seat {
-  fill: none;
-  stroke: var(--fill-3);
-}
-
-.sw-spk {
-  fill: none;
-  stroke: var(--fill-3);
-}
-
-.sw-spk.gets {
-  fill: var(--sw-ok);
-  stroke: var(--sw-ok);
-}
-
-/* Sent untouched: the receiver places the sound, so outlines, not light. */
-.sw-spk.untouched {
-  stroke: var(--quiet);
-  stroke-dasharray: 3 2;
-}
-
-.sw-spk.overhead:not(.gets) {
-  stroke-dasharray: 2 1.5;
-}
-
-/* Atmos / DTS:X: objects, not speakers, so a dome over the bed and no more. */
-.sw-objects {
-  fill: var(--fill-1);
-  stroke: var(--fill-3);
-  stroke-dasharray: 3 3;
-}
-
-.sw-room-note {
-  fill: var(--sw-dim);
-  font-size: var(--text-note);
-}
-
-/* Sound objects (SoundObjects.tsx): the room in perspective and what it says;
-   larger, the room from above and from the side beside it. */
-.sw-objects-tab {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 0.5em;
-  height: 100%;
-  align-items: stretch;
-}
-
-/* Larger: the tab grows up over the picture (the band stays where it is). */
-.sw-body:has(.sw-objects-tab.big) {
-  /* Never past the top of the screen: the rest of the panel (sentence, tabs,
-     band, the why line) takes about 18em; at 200 % on 1080p the window is
-     540 px tall, and 62vh alone pushed the tabs off it (Linux test PC). */
-  height: min(62vh, 40em, calc(100vh - 18em));
-}
-
-.sw-objects-tab.big {
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-
-.sw-objects-tab.big .sw-objects-3d {
-  grid-row: 1 / -1;
-}
-
-.sw-objects-flat {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.5em;
-  min-height: 0;
-}
-
-.sw-objects-room {
-  margin: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  padding: 0.3em 0.4em;
-  border-radius: 0.5em;
-  background: var(--sw-card);
-  min-height: 0;
-}
-
-.sw-objects-room svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-.sw-objects-room figcaption {
-  color: var(--sw-dim);
-  font-size: 0.8em;
-  text-align: center;
-}
-
-.sw-objects-screen {
-  stroke: var(--quiet);
-  stroke-width: 1.5;
-}
-
-.sw-objects-screen-3d {
-  fill: var(--fill-1);
-  stroke: var(--quiet);
-  stroke-width: 0.6;
-}
-
-.sw-room-floor {
-  stroke: var(--fill-3);
-  stroke-width: 0.5;
-}
-
-.sw-room-ceiling {
-  stroke: var(--fill-2);
-  stroke-width: 0.4;
-  stroke-dasharray: 2 1.5;
-}
-
-.sw-room-grid {
-  stroke: var(--fill-1);
-  stroke-width: 0.35;
-}
-
-.sw-objects-3d .sw-room-wall {
-  stroke-width: 0.4;
-}
-
-.sw-object-shadow {
-  fill: var(--fill-2);
-}
-
-.sw-object-drop {
-  stroke: var(--fill-3);
-  stroke-width: 0.35;
-}
-
-.sw-object-dot {
-  fill: var(--sw-ok);
-  fill-opacity: 0.85;
-  stroke: var(--page);
-  stroke-width: 0.4;
-}
-
-/* Above ear height: lighter, so a high object stands apart from a low one. */
-.sw-object-dot.high {
-  fill: var(--good);
-}
-
-/* Not moved for a few seconds: a ring, so a mix parked at the speakers is
-   told from one that moves at a glance. */
-.sw-object-dot.still {
-  fill: none;
-  stroke: var(--sw-ok);
-  stroke-width: 0.6;
-  stroke-opacity: 0.8;
-}
-
-.sw-object-dot.high.still {
-  stroke: var(--good);
-}
-
-/* The path of the last second, fading towards its oldest end (opacity per
-   segment, set where it is drawn). */
-.sw-object-trail {
-  stroke: var(--sw-ok);
-  stroke-linecap: round;
-}
-
-/* A fixed bed channel (the LFE, in every mix measured): lit while it plays,
-   named beside it, since it has no place of its own among the objects. */
-.sw-bed rect {
-  fill: none;
-  stroke: var(--sw-warn);
-  stroke-width: 0.5;
-}
-
-.sw-bed.on rect {
-  fill: var(--sw-warn);
-  fill-opacity: 0.75;
-}
-
-.sw-bed text {
-  fill: var(--sw-dim);
-}
-
-/* A 7.1.4 room's speakers, for scale only: faint, under the objects. */
-.sw-speaker-ref {
-  fill: none;
-  stroke: var(--fill-3);
-  stroke-width: 0.35;
-}
-
-.sw-objects-say {
-  margin: 0;
-  align-self: center;
-}
-
-.sw-objects-say p {
-  margin: 0 0 0.4em;
-}
-
-.sw-objects-say .sw-objects-dim {
-  color: var(--sw-dim);
-  font-size: 0.86em;
-}
-
-.sw-objects-tab > .sw-objects-say:only-child {
-  grid-column: 1 / -1;
-}
-
-.sw-objects-size {
-  margin-top: 0.2em;
-  padding: 0.2em 0.65em;
-  border: 1px solid var(--line);
-  border-radius: 0.4em;
-  background: none;
-  color: var(--sw-dim);
-  font: inherit;
-  font-size: 0.86em;
-  cursor: pointer;
-}
-
-.sw-objects-size:hover {
-  color: var(--white);
-}
-
-@container player (max-width: 65.625rem) {
-  .sw-objects-say .sw-objects-dim {
-    display: none;
-  }
-}
-
-/* More of the tab than the body shows (All): the edge where there is more
-   fades, as the top bar's lower edge does, and the line under it says so
-   (StatsPanel.tsx; owner's finding, round 17 F). */
-.sw-body.more-below {
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.8em), transparent);
-  mask-image: linear-gradient(to bottom, black calc(100% - 1.8em), transparent);
-}
-
-.sw-body.more-above {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 1.8em);
-  mask-image: linear-gradient(to bottom, transparent, black 1.8em);
-}
-
-.sw-body.more-above.more-below {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 1.8em, black calc(100% - 1.8em), transparent);
-  mask-image: linear-gradient(to bottom, transparent, black 1.8em, black calc(100% - 1.8em), transparent);
-}
-
-/* Its thin bar stays in TV mode too: it says there is more, and TV mode is
-   used with a mouse at a desk as well. */
-:root[data-tv='on'] .sw-body::-webkit-scrollbar {
-  display: block;
-}
-
-/* The tab's body keeps one height, so changing tabs never moves the band. */
-.sw-body {
-  /* Every tab but All without scrolling at 1080p, with real data: the
-     Smoothness tab (about 30 rows and the timing graph) needs this much,
-     measured in the real app (2026-11-28). The panel is then 53 % of the
-     screen's height (47 % at 10.9em, when every tab scrolled). */
-  height: 14.2em;
-  overflow-y: auto;
-  overflow-x: hidden;
-  /* The fades' depth (above): the ring's row is brought clear of them. */
-  scroll-padding-block: 1.8em;
-}
-
-.sw-cols {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5em;
-  align-items: start;
-}
-
-/* A tab's groups flow down four columns one after another, a group going on
-   in the next column where it must, so a tab with one long group fills the
-   width instead of one column: with the notes out of the rows, every tab but
-   All fits the body at 1080p without scrolling (measured, 2026-11-28). */
-.sw-groups {
-  columns: 4;
-  column-gap: 0.5em;
-}
-
-/* A tab with a graph: the rows in three columns, the graph beside them on
-   the right, as tall as the body rather than under the rows, where it alone
-   made Smoothness and Picture & HDR scroll. */
-.sw-groups:has(> .stats-graphs) {
-  position: relative;
-  columns: 3;
-  margin-right: 32%;
-}
-
-/* The Sound column holds the longest values (the track's name, the path). */
-.sw-cols {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
-}
-
-/* A narrow window — room for less than about 66 lines of the player's own
-   text across (a small window; the system's scaling no longer counts, see
-   playerSize.ts): two columns instead of four (the body scrolls), and the
-   sentence may take two lines with the tabs under it rather than being cut. */
-@container player (max-width: 65.625rem) {
-  .sw-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .sw-groups,
-  .sw-groups:has(> .stats-graphs) {
-    columns: 2;
-    margin-right: 0;
-  }
-  .sw-body .sw-groups > .stats-graphs {
-    position: static;
-    width: auto;
-    column-span: all;
-  }
-  .sw-head {
-    flex-wrap: wrap;
-    row-gap: 0.4em;
-  }
-  .sw-verdict {
-    /* The rest of the line after the light; the tabs wrap below. */
-    flex: 1 1 calc(100% - 1.4em);
-    white-space: normal;
-  }
-  .sw-tabs {
-    margin-left: 0;
-  }
-}
-
-.sw-col {
-  min-width: 0;
-  padding: 0.4em 0.7em;
-  border-radius: 0.5em;
-}
-
-.sw-col.focused {
-  outline: var(--ring);
-  outline-offset: -1px;
-  background: var(--fill-1);
-}
-
-.sw-col h3 {
-  break-after: avoid;
-  margin: 0 0 0.35em;
-  color: var(--sw-dim);
-  font-size: 0.76em;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.sw-col dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0 0.9em;
-  line-height: 1.25;
-  margin: 0;
-}
-
-.sw-col dt {
-  color: var(--sw-dim);
-}
-
-/* A value and its note are shown whole: the note on its own line under the
-   value, wrapped, and the tab's body scrolls when they run long. Cut after a
-   few words, as they were on one line, they said little (owner, 2026-11-28),
-   and with the player sized from the screen every scaling looks like 100 %. */
-.sw-col dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-/* A group in a tab: rows one under another, each a stop of its own, kept
-   whole when the group goes on in the next column. */
-.sw-group {
-  padding: 0.2em 0.2em 0.4em;
-}
-
-.sw-group dl {
-  display: block;
-}
-
-.sw-row {
-  display: flex;
-  gap: 0.9em;
-  padding: 0 0.5em;
-  line-height: 1.25;
-  border-radius: 0.35em;
-  break-inside: avoid;
-}
-
-.sw-row dt {
-  flex: 0 0 8.6em;
-  overflow-wrap: break-word;
-}
-
-.sw-row dd {
-  flex: 1 1 0;
-}
-
-.sw-row.focused {
-  outline: var(--ring);
-  outline-offset: -1px;
-  background: var(--fill-1);
-}
-
-.sw-col dd.warn {
-  color: var(--sw-warn);
-}
-
-/* A bar beside anything that fills (load, a share of the frame time). */
-.sw-bar {
-  display: inline-block;
-  width: 4em;
-  height: 0.45em;
-  margin: 0 0.4em 0 0.5em;
-  vertical-align: middle;
-  border-radius: 0.2em;
-  background: var(--fill-2);
-  overflow: hidden;
-}
-
-.sw-bar i {
-  display: block;
-  height: 100%;
-  background: var(--sw-dim);
-}
-
-dd.warn .sw-bar i {
-  background: var(--sw-warn);
-}
-
-/* libplacebo names its passes in sentences: they get the whole width. */
-.sw-group.wide-labels {
-  column-span: all;
-}
-
-.sw-group.wide-labels .sw-row dt {
-  flex-basis: 24em;
-}
-
-.sw-groups > .stats-graphs {
-  position: absolute;
-  top: 0;
-  /* 32 % of the body beside the rows: these are shares of the rows' box. */
-  right: -47%;
-  width: 46%;
-  margin: 0;
-  padding: 0.4em 0.7em;
-}
-
-/* Under the body: why the part with the ring or the pointer is so. Two
-   lines kept, so it never moves the panel. */
-.sw-why {
-  height: 2.8em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  color: var(--sw-dim);
-  font-size: 0.9em;
-}
-
-.sw-why-hint {
-  color: var(--sw-faint);
-}
-
-/* Compact: the sentence and the band only (`i` once more). */
-.stats-panel.stats-wide.compact {
-  gap: 0.55em;
-  padding-bottom: 0.8em;
-}
-
-/* The ring stays inside the panel only while it is a dialog (ui.css's rule
-   for the player hides rings outside OSD focus). */
-.player:not(.osd-focused) .stats-wide.dialog .focused {
-  outline: var(--ring);
-}
-
 /* The graphs (StatsGraphs.tsx): a fixed-height plot, a legend under it. Plain
    strokes, no filters or animation, so the Light look draws them the same. */
 .stats-graph {
@@ -4028,13 +3031,12 @@ dd.warn .sw-bar i {
   bottom: calc(8.25rem + var(--safe-top));
   z-index: 5;
   padding: 0.6875rem 1.375rem;
-  border: 1px solid var(--quiet);
-  border-radius: var(--corner-small);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-round);
   background: var(--shade-3);
   color: var(--white);
   font-size: var(--text-body);
   font-weight: 600;
-  letter-spacing: 0.01em;
   cursor: pointer;
   box-shadow: 0 6px 24px var(--shade-1);
   animation: skip-fade-in 180ms ease-out;
@@ -5047,87 +4049,11 @@ kbd {
   font-size: var(--text-body);
 }
 
-/* Sound delay in the player's panel: the amount, then a step each way and
-   back to none, on one line so the list stays short. */
-.track-delay {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-2);
-  margin-bottom: 0.3125rem;
-}
-
-.track-delay-label {
-  flex: 1;
-  font-size: var(--text-note);
-}
-
-.track-delay .track-option {
-  width: auto;
-  margin-bottom: 0;
-  text-align: center;
-}
-
-/* Levelling and subtitle timing: the label above, the steps below it sharing
-   the width, so none is cut ("A little" was "Al…", "−0.5" was "−…" beside
-   the label). */
-.track-delay.track-level-steps {
-  flex-wrap: wrap;
-}
-
-.track-level-steps .track-delay-label {
-  flex: 1 0 100%;
-}
-
-.track-level-steps .track-option {
-  flex: 1 1 0;
-  min-width: 0;
-  padding-right: 0.25rem;
-  padding-left: 0.25rem;
-  text-overflow: clip;
-}
-
-/* Sound devices: the label above, as levelling's; names are long
-   ("Speakers (Realtek(R) Audio)"), so each takes the width its name needs
-   and the row wraps. A class of its own: the delay and levelling rows are
-   found by theirs. */
-.track-device {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap-2);
-  margin-bottom: 0.3125rem;
-}
-
-.track-device-label {
-  flex: 1 0 100%;
-  font-size: var(--text-note);
-}
-
-.track-device .track-option {
-  flex: 1 1 auto;
-  width: auto;
-  max-width: 100%;
-  margin-bottom: 0;
-  padding-right: 0.25rem;
-  padding-left: 0.25rem;
-  text-align: center;
-  text-overflow: ellipsis;
-}
-
 /* An amount between its two step buttons (Settings → Sound delay). */
 .choice-value {
   min-width: 4.5rem;
   align-self: center;
   text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The chapter list: each start time in a column of its own before the name. */
-.chapter-time {
-  display: inline-block;
-  min-width: 3.5rem;
-  margin-right: 0.5rem;
-  opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
 

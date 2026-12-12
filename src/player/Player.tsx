@@ -27,6 +27,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type WheelEvent } from 'react';
 import FocusButton from '../ui/FocusButton';
+import Icon from '../ui/Icon';
+import '../ui/player-panels.css';
 import { FocusScreen, NavParent } from '../ui/focusEngine';
 import { useLanding, useNavArea } from '../ui/focusStore';
 import type { Arrow } from '../ui/focusModel';
@@ -649,7 +651,8 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
 
       <div className="player-top">
         <FocusButton className="back-button" label="Back" title="Back" onSelect={() => void exit()}>
-          ← Back
+          <Icon name="back" />
+          Back
         </FocusButton>
         <span className="player-label">
           {target.label}

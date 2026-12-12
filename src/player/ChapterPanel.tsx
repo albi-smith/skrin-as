@@ -5,6 +5,7 @@
  * each scene come with the seek preview, later.
  */
 import FocusButton from '../ui/FocusButton';
+import Icon from '../ui/Icon';
 import { FocusProvider } from '../ui/FocusGroup';
 import { useFocusGroup } from '../ui/focusGroups';
 import { formatTime } from '../ui/format';
@@ -41,21 +42,26 @@ export default function ChapterPanel({
   return (
     <FocusProvider value={focusKey}>
       <aside className="track-panel chapter-panel" ref={ref} aria-label="Chapters">
-        <div className="track-panel-head">
-          <span>Chapters</span>
-          <FocusButton onSelect={onClose}>close</FocusButton>
-        </div>
-        {chapters.map((chapter, i) => (
-          <FocusButton
-            key={i}
-            focusKey={chapterKey(i)}
-            className={`track-option chapter-option ${i === current ? 'active' : ''}`}
-            onSelect={() => onJump(chapter)}
-          >
-            <span className="chapter-time">{formatTime(chapter.time)}</span>
-            {chapterName(chapter, i)}
+        <div className="track-panel-title">
+          <h2>Chapters</h2>
+          <FocusButton className="track-close" onSelect={onClose}>
+            close
           </FocusButton>
-        ))}
+        </div>
+        <div className="track-body">
+          {chapters.map((chapter, i) => (
+            <FocusButton
+              key={i}
+              focusKey={chapterKey(i)}
+              className={`track-option chapter-option ${i === current ? 'active' : ''}`}
+              onSelect={() => onJump(chapter)}
+            >
+              <span className="chapter-time">{formatTime(chapter.time)}</span>
+              {chapterName(chapter, i)}
+              {i === current && <Icon name="check" />}
+            </FocusButton>
+          ))}
+        </div>
       </aside>
     </FocusProvider>
   );

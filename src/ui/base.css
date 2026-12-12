@@ -166,7 +166,7 @@ button {
 
 :where(
     .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
-    .settings-root-kind, .settings-remove, .resume-start-over, .track-panel-head button,
+    .settings-root-kind, .settings-remove, .resume-start-over, .track-panel .track-close,
     .top-nav button, .settings-nav button, .track-tabs button,
     .choice, .season-tabs button, .watched-toggle, .episode-add
   ) {
@@ -196,14 +196,14 @@ button {
 /* ordinary */
 :where(
     .btn-secondary, .back-button, .leave-choice, .season-watched, .settings-root-kind,
-    .settings-remove, .track-panel-head button
+    .settings-remove, .track-panel .track-close
   ) {
   background: var(--fill-2);
   color: var(--white);
 }
 :where(
     .btn-secondary, .back-button, .leave-choice, .season-watched, .settings-root-kind,
-    .settings-remove, .track-panel-head button
+    .settings-remove, .track-panel .track-close
   ):is(:hover, .focused) {
   background: var(--fill-3);
 }
@@ -238,10 +238,15 @@ button {
   background: var(--fill-1);
   color: var(--white);
 }
-:where(.top-nav button, .settings-nav button).active,
-:where(.track-tabs button).current {
+:where(.top-nav button, .settings-nav button).active {
   background: var(--fill-2);
   color: var(--white);
+}
+/* The tabs of a window or a panel are choices. */
+:where(.track-tabs button).current,
+:where(.track-tabs button).current:is(:hover, .focused) {
+  background: var(--white);
+  color: var(--page);
 }
 
 /* choice */
@@ -268,9 +273,6 @@ button {
 /* Words that may take two lines, and a menu's rows: a box, not a pill. */
 :where(.leave-choice, .device-choice .choice, .settings-nav button) {
   border-radius: var(--corner-medium);
-}
-:where(.track-tabs button) {
-  border-radius: var(--corner-small);
 }
 
 /* round */
@@ -302,7 +304,7 @@ button:disabled {
    seen on a white button too. */
 :where(
     .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
-    .settings-root-kind, .settings-remove, .resume-start-over, .track-panel-head button,
+    .settings-root-kind, .settings-remove, .resume-start-over, .track-panel .track-close,
     .top-nav button, .settings-nav button, .choice, .season-tabs button, .watched-toggle,
     .episode-add
   ).focused {

@@ -8,7 +8,7 @@
  * Where Media3 plays (Android) it is still the list down the side, group by
  * group, until Android work resumes.
  */
-import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import FocusButton from '../ui/FocusButton';
 import { FocusProvider } from '../ui/FocusGroup';
 import { ALL_ARROWS, useFocusGroup, useFocusLeaf } from '../ui/focusGroups';
@@ -31,6 +31,9 @@ import {
   type Column,
   type TabId,
 } from './statsView';
+import { areasOf, filmAndHere, shownRow, type Area } from './statsShown';
+import { FilmFrame, Sun } from '../ui/FactMark';
+import '../ui/stats.css';
 
 /** Its close button, where the ring lands when it opens from Audio & subtitles. */
 export const STATS_CLOSE_KEY = 'player-stats-close';
@@ -122,7 +125,9 @@ function WidePanel({
   return (
     <FocusProvider value={focusKey}>
       <aside
-        className={`stats-panel stats-wide ${compact ? 'compact' : ''} ${dialog ? 'dialog' : ''}`}
+        className={`stats-panel stats-wide ${compact ? 'compact' : ''} ${dialog ? 'dialog' : ''} ${
+          compact || current.id === 'overview' ? 'answers' : ''
+        }`}
         ref={ref}
         aria-label="Stats for nerds"
       >
@@ -157,11 +162,22 @@ function WidePanel({
               ) : current.id === 'dv' ? (
                 <Groups groups={dvGroups} note={note} graph={null} />
               ) : (
-                <Groups groups={current.groups} note={note} graph={current.graph ? graph : null} only={current.graph} />
+                <Groups groups={current.groups} note={note} graph={current.graph ? graph : null} only={current.graph}>
+                  {/* The band gives its drawing up on the other tabs: here it has the room to be large. */}
+                  {current.id === 'sound' && view.speakers && (
+                    <section className="sw-col sw-group sw-speakers">
+                      <h3>Speakers</h3>
+                      <Speakers facts={view.speakers} track={trackOf(stats)} />
+                    </section>
+                  )}
+                </Groups>
               )}
             </div>
-            <div className="sw-why" aria-live="off">
-              {why?.text ? why.text : <span className="sw-why-hint">{hint(dialog, more.below, number)}</span>}
+            <div className="sw-foot">
+              <div className="sw-why" aria-live="off">
+                {why?.text ? why.text : <span className="sw-why-hint">{hint(dialog, more.below, number)}</span>}
+              </div>
+              <Key />
             </div>
           </>
         )}
@@ -239,6 +255,19 @@ function useWhy(note: Note, key: string, text: string | null, focused: boolean) 
     hide: () => note((w) => (w?.key === key ? null : w)),
   };
 }
+
+/**
+ * The facts are read anew every second, nearly always with the same words:
+ * a row drawn again only when its words changed costs the panel less than its
+ * plainer look adds.
+ */
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const sameRow = (
+  a: { row: StatRow; group?: string; note?: Note },
+  b: { row: StatRow; group?: string; note?: Note }
+) => a.group === b.group && a.note === b.note && same(a.row, b.row);
+const sameFacts = (a: { facts: unknown; track: string | null }, b: { facts: unknown; track: string | null }) =>
+  a.track === b.track && same(a.facts, b.facts);
 
 function trackOf(stats: StatGroup[]): string | null {
   for (const g of stats) {
@@ -320,10 +349,69 @@ function Band({
   );
 }
 
-function Check({ row, note }: { row: StatRow; note: Note }) {
+/** What the three signs mean, always in view. */
+const Key = memo(function Key() {
+  return (
+    <div className="sw-key" aria-hidden="true">
+      {(['ok', 'info', 'warn'] as const).map((state) => (
+        <span key={state}>
+          <Sign state={state} />
+          {SIGN[state]}
+        </span>
+      ))}
+    </div>
+  );
+});
+
+const SIGN = { ok: 'as made', info: 'differs here', warn: 'could be better' };
+
+function Sign({ state }: { state: keyof typeof SIGN }) {
+  return (
+    <svg className={`sw-i ${state}`} viewBox="0 0 24 24" role="img" aria-label={SIGN[state]}>
+      <path d={ICON[state]} />
+    </svg>
+  );
+}
+
+/** Each check's own drawing, the fact marks' where they say the same (FactMark.tsx). */
+const CheckDrawing = memo(function CheckDrawing({ label }: { label: string }) {
+  switch (label) {
+    case 'HDR':
+      return <Sun moving={false} />;
+    case 'Motion':
+      return <FilmFrame />;
+    case 'Picture size':
+      return (
+        <svg className="mark-drawing" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="2" y="5" width="28" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="2.6" />
+          <path className="mark-quiet" d="M8 15v-5h6M24 17v5h-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'Colour depth':
+      return (
+        <svg className="mark-drawing" viewBox="0 0 32 32" aria-hidden="true">
+          {[0.3, 0.5, 0.75, 1].map((o, i) => (
+            <rect key={o} x={2 + i * 7.2} y="6" width="6.4" height="20" rx="1.4" fill="currentColor" opacity={o} />
+          ))}
+        </svg>
+      );
+    case 'Sound':
+      return (
+        <svg className="mark-drawing" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 12h6l8-7v22l-8-7H4z" fill="currentColor" />
+          <path className="mark-quiet" d="M22.5 11.5a6.5 6.5 0 0 1 0 9M26 7.5a12 12 0 0 1 0 17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+});
+
+const Check = memo(function Check({ row, note }: { row: StatRow; note: Note }) {
   const { ref, focused, navProps } = useFocusLeaf<HTMLDivElement>({});
   const n = useWhy(note, `check:${row.label}`, row.note ? `${row.label}: ${row.note}` : null, focused);
   const state = row.state ?? (row.warn ? 'warn' : 'info');
+  const pair = filmAndHere(row.io);
   return (
     <div
       ref={ref}
@@ -333,15 +421,27 @@ function Check({ row, note }: { row: StatRow; note: Note }) {
       onMouseLeave={n.hide}
       title={row.value}
     >
-      <span className="sw-k">{row.label}</span>
-      <svg className={`sw-i ${state}`} viewBox="0 0 24 24" aria-label={state === 'ok' ? 'as made' : state === 'warn' ? 'could be better' : 'a fact of this setup'}>
-        <path d={ICON[state]} />
-      </svg>
-      <span className="sw-v">{row.word ?? row.value}</span>
-      {row.io && <span className="sw-io">{row.io}</span>}
+      <span className="sw-k">
+        <CheckDrawing label={row.label} />
+        {row.label}
+      </span>
+      <span className="sw-v">
+        <Sign state={state} />
+        <span>{row.word ?? row.value}</span>
+      </span>
+      {pair ? (
+        <dl className="sw-io">
+          <dt>Film</dt>
+          <dd>{pair.film}</dd>
+          <dt>You get</dt>
+          <dd>{pair.here}</dd>
+        </dl>
+      ) : (
+        row.io && <span className="sw-io">{row.io}</span>
+      )}
     </div>
   );
-}
+}, sameRow);
 
 /**
  * Speakers on a plan of the room seen from above, the listener in the middle:
@@ -359,7 +459,7 @@ const SPK: Record<string, [number, number]> = {
   TC: [80, 46], TBL: [60, 62], TBC: [80, 65], TBR: [100, 62],
 };
 
-function Speakers({
+const Speakers = memo(function Speakers({
   facts,
   track,
 }: {
@@ -388,7 +488,7 @@ function Speakers({
     .join(' · ');
   return (
     <div className="sw-room" title={title}>
-      <svg viewBox="0 0 160 100" role="img" aria-label={`Speakers: ${[words, extra].filter(Boolean).join('; ')}`}>
+      <svg viewBox="3 1 154 82" role="img" aria-label={`Speakers: ${[words, extra].filter(Boolean).join('; ')}`}>
         <rect x="4" y="2" width="152" height="80" rx="9" className="sw-room-wall" />
         {extras.objects && <ellipse cx="80" cy="46" rx="44" ry="24" className="sw-objects" />}
         <circle cx="80" cy="46" r="3" className="sw-room-seat" />
@@ -404,18 +504,17 @@ function Speakers({
             <rect key={name} x={x - 4} y={y - 6} width="8" height="12" rx="2" className={cls} />
           );
         })}
-        <text x="80" y="95" textAnchor="middle" className="sw-room-note">
-          {/* 152 units wide: the short form when there is more to say. */}
-          {extra && !facts.untouched
-            ? extras.objects
-              ? `${kept === has.length ? 'all' : `${kept} of ${has.length}`} · ${extras.objects} objects`
-              : 'Auro-3D by name only'
-            : words}
-        </text>
       </svg>
+      <span className="sw-room-note">
+        <b>{facts.untouched ? 'Untouched' : kept === has.length ? `All ${has.length}` : `${kept} of ${has.length}`}</b>{' '}
+        {facts.untouched ? 'the receiver places it' : 'get sound'}
+        {(extras.objects || extras.auroByName) && (
+          <span>{extras.objects ? `${extras.objects} objects in the track` : 'Auro-3D by name only'}</span>
+        )}
+      </span>
     </div>
   );
-}
+}, sameFacts);
 
 function Columns({ columns, note }: { columns: Column[]; note: Note }) {
   const { ref, focusKey } = useFocusGroup<HTMLDivElement>('row', {});
@@ -430,9 +529,12 @@ function Columns({ columns, note }: { columns: Column[]; note: Note }) {
   );
 }
 
+/** Where a column's rows come from, for the names two groups share (statsShown.ts). */
+const OVERVIEW_GROUP: Record<string, string> = { Sound: 'Audio', Picture: 'Source' };
+
 function FactColumn({ heading, rows, note }: { heading: string; rows: StatRow[]; note: Note }) {
   const { ref, focused, navProps } = useFocusLeaf<HTMLElement>({});
-  const n = useWhy(note, `col:${heading}`, whyOf(rows), focused);
+  const n = useWhy(note, `col:${heading}`, whyOf(rows, OVERVIEW_GROUP[heading]), focused);
   return (
     <section
       ref={ref}
@@ -444,20 +546,28 @@ function FactColumn({ heading, rows, note }: { heading: string; rows: StatRow[];
       <h3>{heading}</h3>
       <dl>
         {rows.map((r) => (
-          <FactRow key={r.label} row={r} />
+          <FactRow key={r.label} row={r} group={OVERVIEW_GROUP[heading]} />
         ))}
       </dl>
     </section>
   );
 }
 
-/** A row's label and value, never cut (they wrap); its note is said elsewhere. */
-function FactRow({ row }: { row: StatRow }) {
+/**
+ * A row's name and value, never cut (they wrap); its note is said elsewhere.
+ * The plain word first, the engine's own term quieter after it.
+ */
+const FactRow = memo(function FactRow({ row, group }: { row: StatRow; group?: string }) {
+  const { name, main, raw, term } = shownRow(row, group);
   return (
     <>
-      <dt>{row.label}</dt>
-      <dd className={row.warn ? 'warn' : ''} title={[row.value, row.note].filter(Boolean).join(' — ')}>
-        {row.value}
+      <dt>{name}</dt>
+      <dd
+        className={`${row.warn ? 'warn' : ''} ${term ? 'term' : ''}`.trim()}
+        title={[row.value, row.note].filter(Boolean).join(' — ')}
+      >
+        <b>{main}</b>
+        {raw && <span className="sw-raw"> {raw}</span>}
         {row.fill !== undefined && (
           <span className="sw-bar" aria-hidden="true">
             <i style={{ width: `${Math.round(Math.max(0, Math.min(1, row.fill)) * 100)}%` }} />
@@ -466,26 +576,29 @@ function FactRow({ row }: { row: StatRow }) {
       </dd>
     </>
   );
-}
+}, sameRow);
 
 function Groups({
   groups,
   note,
   graph,
   only,
+  children,
 }: {
   groups: StatGroup[];
   note: Note;
   graph: GraphSample[] | null;
   only?: 'bitrate' | 'brightness' | 'timing';
+  children?: ReactNode;
 }) {
   const { ref, focusKey } = useFocusGroup<HTMLDivElement>('row', {});
   return (
     <FocusProvider value={focusKey}>
       <div className="sw-groups" ref={ref}>
         {groups.map((g) => (
-          <GroupColumn key={g.heading} group={g} note={note} />
+          <GroupAreas key={g.heading} areas={areasOf([g])} note={note} />
         ))}
+        {children}
         {graph && <StatsGraphs samples={graph} only={only} />}
       </div>
     </FocusProvider>
@@ -493,22 +606,40 @@ function Groups({
 }
 
 /**
- * A tab's group: its rows flow on through the body's columns with the others
- * (ui.css, `.sw-groups`), so no column stands empty and a tab fits without
- * scrolling. Each row is a stop of its own — Up and Down within the group,
+ * One of the engine's groups as its areas. To the arrows it is one column:
+ * Down goes on from an area to the one after it, Left and Right to the next
+ * group, so the parts a group is drawn in cost no extra presses.
+ */
+function GroupAreas({ areas, note }: { areas: Area[]; note: Note }) {
+  const { ref, focusKey } = useFocusGroup<HTMLDivElement>('panel', {});
+  return (
+    <FocusProvider value={focusKey}>
+      <div ref={ref}>
+        {areas.map((a) => (
+          <GroupColumn key={a.heading} area={a} note={note} />
+        ))}
+      </div>
+    </FocusProvider>
+  );
+}
+
+/**
+ * An area of a tab, one subject (statsShown.ts): kept whole, the areas flow
+ * through the body's columns (stats.css, `.sw-groups`), so no column stands
+ * empty and a tab fits without scrolling. Each row is a stop of its own — Up and Down within the group,
  * Left and Right to the next — and the one with the ring or the pointer has
  * its note in full on the line under the body (owner, 2026-11-28: notes in
  * the rows either were cut or made every tab scroll).
  */
-function GroupColumn({ group, note }: { group: StatGroup; note: Note }) {
+function GroupColumn({ area, note }: { area: Area; note: Note }) {
   const { ref, focusKey } = useFocusGroup<HTMLElement>('panel', {});
   return (
     <FocusProvider value={focusKey}>
-      <section ref={ref} className={`sw-col sw-group ${group.wideLabels ? 'wide-labels' : ''}`}>
-        <h3>{group.heading}</h3>
+      <section ref={ref} className={`sw-col sw-group ${area.wideLabels ? 'wide-labels' : ''}`}>
+        <h3>{area.heading}</h3>
         <dl>
-          {group.rows.map((r) => (
-            <GroupRow key={r.label} group={group.heading} row={r} note={note} />
+          {area.rows.map((r) => (
+            <GroupRow key={r.label} group={area.from} row={r} note={note} />
           ))}
         </dl>
       </section>
@@ -516,9 +647,9 @@ function GroupColumn({ group, note }: { group: StatGroup; note: Note }) {
   );
 }
 
-function GroupRow({ group, row, note }: { group: string; row: StatRow; note: Note }) {
+const GroupRow = memo(function GroupRow({ group, row, note }: { group: string; row: StatRow; note: Note }) {
   const { ref, focused, navProps } = useFocusLeaf<HTMLDivElement>({});
-  const n = useWhy(note, `row:${group}:${row.label}`, rowWhy(row), focused);
+  const n = useWhy(note, `row:${group}:${row.label}`, rowWhy(row, group), focused);
   return (
     <div
       ref={ref}
@@ -527,10 +658,10 @@ function GroupRow({ group, row, note }: { group: string; row: StatRow; note: Not
       onMouseEnter={n.show}
       onMouseLeave={n.hide}
     >
-      <FactRow row={row} />
+      <FactRow row={row} group={group} />
     </div>
   );
-}
+}, sameRow);
 
 // ---- the list (Android, Media3) --------------------------------------------
 

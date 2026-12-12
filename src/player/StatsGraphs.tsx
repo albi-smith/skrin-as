@@ -181,14 +181,14 @@ function Graph({
               const now = latest(samples, line.pick);
               return (
                 <span key={line.key} className={`line-${line.key}`}>
-                  <i aria-hidden="true" />
-                  {line.label} {now === null ? '—' : line.format(now)}
+                  <i className={`line-${line.key}`} aria-hidden="true" />
+                  {line.label} <b>{now === null ? '—' : line.format(now)}</b>
                 </span>
               );
             })}
             {referenceLabel && (
               <span className="line-ref">
-                <i aria-hidden="true" />
+                <i className="line-ref" aria-hidden="true" />
                 {referenceLabel}
               </span>
             )}
@@ -231,7 +231,7 @@ function TimingGraph({ samples }: { samples: GraphSample[] }) {
     <div className="stats-graph" data-graph="timing">
       <div className="stats-graph-head">
         <span>A/V sync</span>
-        <span className="stats-graph-top">±{top} ms</span>
+        <span className="stats-graph-top">scale ±{top} ms</span>
       </div>
       <svg
         className="stats-graph-plot"
@@ -262,20 +262,20 @@ function TimingGraph({ samples }: { samples: GraphSample[] }) {
       </svg>
       <div className="stats-graph-legend">
         <span className="line-sync">
-          <i aria-hidden="true" />
-          Sound vs picture {now === null ? '—' : `${now >= 0 ? '+' : ''}${now.toFixed(1)} ms`}
+          <i className="line-sync" aria-hidden="true" />
+          Sound vs picture <b>{now === null ? '—' : `${now >= 0 ? '+' : ''}${now.toFixed(1)} ms`}</b>
         </span>
         <span className="mark-dropped">
-          <i aria-hidden="true" />
+          <i className="mark-dropped" aria-hidden="true" />
           Dropped
         </span>
         <span className="mark-late">
-          <i aria-hidden="true" />
+          <i className="mark-late" aria-hidden="true" />
           Late
         </span>
         {events.some((e) => e.kind !== 'dropped' && e.kind !== 'late') && (
           <span className="mark-change">
-            <i aria-hidden="true" />
+            <i className="mark-change" aria-hidden="true" />
             Change
           </span>
         )}

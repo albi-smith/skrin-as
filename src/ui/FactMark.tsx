@@ -116,7 +116,7 @@ function Words({ name, detail }: { name: string | null; detail: string | null })
 }
 
 /** Brightness. Even rays: one setting for the whole film; long and short: it changes from scene to scene. */
-function Sun({ moving }: { moving: boolean }) {
+export function Sun({ moving }: { moving: boolean }) {
   return (
     <svg className="mark-drawing" viewBox="0 0 32 32" aria-hidden="true">
       <circle cx="16" cy="16" r="6.5" fill="currentColor" />
@@ -174,7 +174,7 @@ function Shape({ mark }: { mark: Extract<Mark, { kind: 'shape' }> }) {
 }
 
 /** A frame of film between its two rows of holes. */
-function FilmFrame() {
+export function FilmFrame() {
   const holes = [5, 13.5, 22].map((y) => `M4.5 ${y} h4 v5 h-4 Z M29.5 ${y} h4 v5 h-4 Z`).join(' ');
   return (
     <svg className="mark-drawing" viewBox="0 0 38 32" aria-hidden="true">

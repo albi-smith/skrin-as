@@ -8,6 +8,7 @@
  * episodes rolled on untouched, and nothing comes until someone answers.
  */
 import FocusButton from '../ui/FocusButton';
+import Icon from '../ui/Icon';
 import FocusGroup from '../ui/FocusGroup';
 import { episodeRefName, type EpisodeRef } from './api';
 
@@ -38,7 +39,8 @@ export default function UpNextCard({
         <div className="up-next-title">{episodeRefName(episode)}</div>
         <FocusGroup kind="row" className="up-next-actions">
           <FocusButton className="btn-primary" onSelect={onPlay}>
-            {countdown !== null ? `▶ Play now (${countdown})` : '▶ Play next'}
+            <Icon name="play" />
+            {countdown !== null ? `Play now (${countdown})` : 'Play next'}
           </FocusButton>
           {/* A countdown can always be stopped (GitHub #29): Cancel stays in
               the player, on the last picture or the credits still playing. */}

@@ -7,6 +7,7 @@
  * without a player.
  */
 import type { SpeakerFacts, StatGroup, StatRow } from './stats';
+import { whyName } from './statsShown';
 
 /**
  * The open tab's number pressed again where the tab scrolls (All): a page
@@ -259,17 +260,20 @@ export function panelView(
  * What a focused or pointed-at part of the panel says underneath: a check's
  * reason and fix, or the Why lines and warnings of a column's rows.
  */
-export function whyOf(rows: StatRow[]): string | null {
+export function whyOf(rows: StatRow[], group?: string): string | null {
   const lines = rows
-    .map((r) => (r.why ? `${r.label}: ${r.why}` : r.warn && r.note ? `${r.label}: ${r.note}` : null))
+    .map((r) => {
+      const said = r.why ?? (r.warn ? r.note : undefined);
+      return said ? `${whyName(r, group)}: ${said}` : null;
+    })
     .filter((x): x is string => x !== null);
   return lines.length > 0 ? lines.join(' · ') : null;
 }
 
 /** What the line under a tab's body says for one row: its note, then why. */
-export function rowWhy(row: StatRow): string | null {
+export function rowWhy(row: StatRow, group?: string): string | null {
   const parts = [row.note, row.why].filter((x): x is string => Boolean(x));
-  return parts.length > 0 ? `${row.label}: ${parts.join('. ')}` : null;
+  return parts.length > 0 ? `${whyName(row, group)}: ${parts.join('. ')}` : null;
 }
 
 /**

@@ -114,7 +114,7 @@ test('by remote and keyboard: the devices, the one playing marked; speakers get 
   // marked, and the ring enters the row on it.
   await expect(row(page).locator('.track-option.active')).toHaveText('Windows default');
   await downTo(page, 'Sound to Windows default');
-  await press(page, 'ArrowRight', 2);
+  await press(page, 'ArrowDown', 2);
   await expect.poll(() => focused(page)).toBe('Sound to Mock onboard speakers');
   await press(page, 'Enter');
   await expect.poll(() => fake(page, (f) => f.audioDevice)).toBe('wasapi/mock-onboard');
@@ -129,7 +129,7 @@ test('by remote and keyboard: the devices, the one playing marked; speakers get 
   await expect.poll(() => focused(page)).toBe('Sound to Mock onboard speakers');
 
   // Back to the receiver: its bitstreams come back.
-  await press(page, 'ArrowLeft');
+  await press(page, 'ArrowUp');
   await press(page, 'Enter');
   await expect.poll(() => fake(page, (f) => f.audioDevice)).toBe('wasapi/mock-avr');
   expect(await lastSet(page, 'audio-exclusive')).toBe('audio-exclusive=yes');
@@ -162,7 +162,7 @@ test('by controller: A on a device', async ({ page }) => {
   await play(page);
   await openAudioTab(page);
   await downTo(page, 'Sound to Windows default');
-  await press(page, 'ArrowRight', 2);
+  await press(page, 'ArrowDown', 2);
   await expect.poll(() => focused(page)).toBe('Sound to Mock onboard speakers');
   await padTap(page, 'a');
   await expect.poll(() => fake(page, (f) => f.audioDevice)).toBe('wasapi/mock-onboard');

@@ -9,6 +9,7 @@ import { PlaylistChoices } from '../ui/PlaylistPicker';
 import type { NewItem } from '../library/playlists';
 import { useFocusGroup } from '../ui/focusGroups';
 import FocusButton from '../ui/FocusButton';
+import Icon from '../ui/Icon';
 import FocusGroup, { FocusProvider } from '../ui/FocusGroup';
 import { navFocus } from '../ui/focusStore';
 import type { Track } from './engine';
@@ -53,7 +54,7 @@ function TrackText({ track, line }: { track: Track; line: string | undefined }) 
           {badge}
         </span>
       )}
-      {line}
+      <span>{line}</span>
     </>
   );
 }
@@ -92,11 +93,11 @@ function DeviceRow({ choices, current, choose }: SoundDeviceRow) {
   return (
     <>
       <FocusGroup
-        kind="row"
+        kind="panel"
         className="track-device"
         current={deviceKey(current?.id ?? null)}
       >
-        <span className="track-device-label">Sound device</span>
+        <h3 className="track-heading">Sound device</h3>
         {choices.map((c) => (
           <FocusButton
             key={c.mpv}
@@ -106,6 +107,7 @@ function DeviceRow({ choices, current, choose }: SoundDeviceRow) {
             onSelect={() => choose(c)}
           >
             {c.label}
+            {current?.mpv === c.mpv && <Icon name="check" />}
           </FocusButton>
         ))}
       </FocusGroup>
@@ -328,6 +330,7 @@ export default function TrackPanel({
             onSelect={() => onChoose('audio', track)}
           >
             <TrackText track={track} line={audioLines.get(track.id)} />
+            {aid === track.id && <Icon name="check" />}
           </FocusButton>
         ))}
         {device && <DeviceRow {...device} />}
@@ -373,6 +376,7 @@ export default function TrackPanel({
           onSelect={() => onChoose('sub', null)}
         >
           Off
+          {!subVisible && <Icon name="check" />}
         </FocusButton>
         {subTracks.map((track) => (
           <FocusButton
@@ -381,6 +385,7 @@ export default function TrackPanel({
             onSelect={() => onChoose('sub', track)}
           >
             <TrackText track={track} line={subLines.get(track.id)} />
+            {subVisible && sid === track.id && <Icon name="check" />}
           </FocusButton>
         ))}
         {online && (
@@ -405,9 +410,7 @@ export default function TrackPanel({
             {online.message && <p className="track-note">{online.message}</p>}
             {online.offers.length > 0 && (
               <>
-                <div className="track-panel-head">
-                  <span>Choose another</span>
-                </div>
+                <h3 className="track-heading">Choose another</h3>
                 {online.offers.slice(0, MAX_OFFERS).map((offer) => (
                   <FocusButton
                     key={offer.file_id}
@@ -487,9 +490,7 @@ export default function TrackPanel({
         )}
         {subStyle && onSubStyle && (
           <>
-            <div className="track-panel-head">
-              <span>Reading them</span>
-            </div>
+            <h3 className="track-heading">Reading them</h3>
             {subSizes && (
               <FocusButton
                 className="track-option"
@@ -665,9 +666,6 @@ function SpeedRows({ speed, onChange }: { speed: number; onChange: (next: number
   const decoding = !atNormal(speed) && !!spdifHeldForSpeed();
   return (
     <>
-      <div className="track-panel-head">
-        <span>Speed</span>
-      </div>
       <FocusGroup kind="row" className="track-delay track-speed">
         <span className="track-delay-label">Speed: {speedLabel(speed)}</span>
         <FocusButton
