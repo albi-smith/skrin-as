@@ -63,7 +63,7 @@ for (const look of ['full', 'light'] as const) {
       await expect.poll(() => focused(page), { timeout: 30_000 }).toContain('Play');
       await page.getByRole('button', { name: 'Movies' }).first().click();
       await page.locator('.search .card', { hasText: 'Example Film' }).click();
-      await expect(page.locator('.badge-row.picture')).toBeVisible();
+      await expect(page.locator('.media-badges')).toBeVisible();
       await still(page);
       await expect(page).toHaveScreenshot(`film-facts-${look}.png`, SHOT);
     });

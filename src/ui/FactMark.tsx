@@ -1,118 +1,184 @@
 /**
- * One fact, drawn: a framed plate with a drawing or large lettering in white
- * and one quieter tone. What is drawn is decided in factMarks.ts. Every mark
- * is the same height, so a row of them reads as one line, and everything is
- * `currentColor` or a named tone, so the light look, high contrast and one
- * colour all work without a rule of their own.
+ * One fact, drawn. The facts a film is chosen by — resolution, frame rate,
+ * HDR, 3D, the main sound — each stand in a thin box without colour, their
+ * lettering coloured (`BoxMark`); the facts about the file stand in one line
+ * of small drawings and words (`LineMark`). What is drawn is decided in
+ * factMarks.ts. Names are written, the drawings beside them are ours: none is
+ * a format's logo.
  *
  * For a screen reader the drawing is nothing: MediaBadges.tsx writes the
  * fact's name and value beside it.
  */
-import { ROOM, frameWidth, numberFits, type Mark, type SourceKind, type Speaker } from './factMarks';
+import { ROOM, frameWidth, type Mark, type SourceKind, type Speaker } from './factMarks';
 import './marks.css';
 
-export default function FactMark({ mark }: { mark: Mark }) {
+/** Who the sound's format is from, by the colour of its drawing. */
+function family(name: string): 'dolby' | 'dts' | 'other' {
+  return name.startsWith('Dolby') ? 'dolby' : name.startsWith('DTS') ? 'dts' : 'other';
+}
+
+/** A format's name in two parts: the large word, and what goes before the channels. */
+function soundName(name: string, channels: string | null): [string, string] {
+  const count = channels === '2.0' ? 'Stereo' : channels === '1.0' ? 'Mono' : channels;
+  const [big, rest] =
+    name === 'Dolby TrueHD'
+      ? ['DOLBY', 'TrueHD']
+      : name.startsWith('Dolby Digital')
+        ? ['DOLBY', name.endsWith('+') ? 'Digital+' : 'Digital']
+        : name.startsWith('DTS-HD')
+          ? ['DTS-HD', name.endsWith('HRA') ? 'High Resolution' : name.endsWith('MA') ? 'Master Audio' : '']
+          : name.startsWith('DTS')
+            ? ['DTS', name.slice(3).trim()]
+            : [name, ''];
+  return [big, [rest, count].filter(Boolean).join(' ')];
+}
+
+/** Words stacked beside the lettering. */
+function Stack({ lines }: { lines: (string | null)[] }) {
+  return (
+    <span className="mk-stack">
+      {lines.filter(Boolean).map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </span>
+  );
+}
+
+/** What stands inside one box. */
+export function BoxMark({ mark }: { mark: Mark }) {
   switch (mark.kind) {
-    case 'resolution':
+    case 'resolution': {
+      const { lines, scan, grade } = mark;
+      if (!scan)
+        return (
+          <>
+            <b className="mk-letters tone-gold">{lines}</b>
+            <Stack lines={['ULTRA', 'HD']} />
+          </>
+        );
+      const full = lines === '1080';
       return (
         <>
-          <b className="mark-big">
-            {mark.lines}
-            {mark.scan && <span className="mark-tail">{mark.scan}</span>}
+          {full && <span className="mk-word">FULL</span>}
+          <b className={`mk-letters ${full ? 'tone-blue' : 'tone-silver'}`}>{grade}</b>
+          <span className="mk-word">{lines + scan}</span>
+        </>
+      );
+    }
+    case 'rate': {
+      const [whole, part] = mark.frames.split('.');
+      return (
+        <>
+          <b className="mk-number">
+            {whole}
+            {part && <i>.{part}</i>}
           </b>
-          {mark.grade && <span className="mark-grade">{mark.grade}</span>}
+          <span className="mk-word">fps</span>
         </>
       );
-    case 'hdr':
+    }
+    case 'hdr': {
+      if (mark.name === 'Dolby Vision')
+        return (
+          <>
+            <span className="mk-stack mk-two">
+              <span>DOLBY</span>
+              <b className="mk-vision tone-vision">VISION</b>
+            </span>
+            {mark.detail && <Stack lines={mark.detail.replace('Profile ', '').split(' ')} />}
+          </>
+        );
+      const ten = mark.name.match(/^HDR(10\+?)$/);
+      const nits = mark.detail?.split(' ');
       return (
         <>
-          {/* The second of two kinds shares the first one's sun. */}
-          {!mark.bare && <Sun moving={mark.moving} />}
-          <Words name={mark.name} detail={mark.detail} />
+          <b className="mk-hdr tone-hdr">
+            {ten ? 'HDR' : mark.name}
+            {ten && <i>{ten[1]}</i>}
+          </b>
+          {nits && <Stack lines={nits} />}
         </>
       );
+    }
+    case 'sound': {
+      const [big, small] = soundName(mark.name, mark.channels);
+      // Atmos and DTS:X are the large word; the format they ride in the small one.
+      const lines: [string, string] = mark.objects
+        ? [
+            mark.objects.toUpperCase(),
+            mark.name.startsWith('DTS') ? (mark.channels ?? '') : small,
+          ]
+        : [big, small];
+      return (
+        <>
+          {(mark.speakers || mark.objects) && (
+            <span className={`mk-room sound-${family(mark.name)}`}>
+              {/* The directions only: the bass box says nothing at this size. */}
+              <Room
+                speakers={mark.speakers?.filter((s) => !s.sub) ?? []}
+                above={mark.objects !== null}
+              />
+            </span>
+          )}
+          <span className="mk-stack mk-two">
+            <b>{lines[0]}</b>
+            {lines[1] && <span>{lines[1]}</span>}
+          </span>
+        </>
+      );
+    }
     case 'stereo':
       return (
-        <>
-          <Glasses />
-          <Words name="3D" detail={mark.detail} />
-        </>
+        <span className="mk-stack mk-two">
+          <b>3D</b>
+          <span>{mark.detail}</span>
+        </span>
       );
-    case 'shape':
-      return <Shape mark={mark} />;
-    case 'rate':
+    default:
+      return <b className="mk-plain">{mark.kind === 'written' ? mark.name : ''}</b>;
+  }
+}
+
+/** A fact about the file, on the line under the buttons. */
+export function LineMark({ mark }: { mark: Mark }) {
+  switch (mark.kind) {
+    case 'source':
       return (
         <>
-          <FilmFrame />
-          <b className="mark-number">{mark.frames}</b>
-          <span className="mark-unit">fps</span>
+          <Source from={mark.from} />
+          <b>{mark.name}</b>
+          {mark.detail && <span>{mark.detail}</span>}
         </>
       );
     case 'codec':
       return (
         <>
-          <span className="mark-plate">{mark.name}</span>
-          {(mark.depth || mark.chroma) && (
-            <span className="mark-stack">
-              {mark.depth && <span>{mark.depth}</span>}
-              {mark.chroma && <span>{mark.chroma}</span>}
-            </span>
-          )}
+          <b>{mark.name}</b>
+          {mark.depth && <span>{mark.depth}</span>}
+          {mark.chroma && <span>{mark.chroma}</span>}
         </>
       );
-    case 'sound':
+    case 'shape':
       return (
         <>
-          {mark.speakers && <Room speakers={mark.speakers} above={mark.objects !== null} />}
-          {mark.channels && <Channels text={mark.channels} />}
-          <Words name={mark.objects ?? mark.name} detail={mark.objects ? mark.name : null} />
-        </>
-      );
-    case 'source':
-      return (
-        <>
-          <Source from={mark.from} />
-          <Words name={mark.name} detail={mark.detail} />
-        </>
-      );
-    case 'subtitles':
-      return (
-        <>
-          <Subtitles />
-          <b className="mark-number">{mark.count}</b>
-          <Words name={null} detail={[mark.count === '1' ? 'subtitle' : 'subtitles', mark.detail].filter(Boolean).join(', ')} />
+          <span
+            className="mk-frame"
+            style={{ width: `calc(var(--frame-height) * ${frameWidth(mark.ratio)})` }}
+          />
+          <b>{mark.text}:1</b>
+          {mark.other && <span>and {mark.other.text}:1</span>}
         </>
       );
     case 'bitrate':
       return (
         <>
-          <b className="mark-number">{mark.amount}</b>
-          <span className="mark-unit">{mark.unit}</span>
+          <b>{mark.amount}</b>
+          <span>{mark.unit}</span>
         </>
       );
-    case 'written':
-      return <Words name={mark.name} detail={null} />;
+    default:
+      return <b>{mark.kind === 'written' ? mark.name : ''}</b>;
   }
-}
-
-/** `7.1`, or `6` and a small `ch` for channels whose places are not known. */
-function Channels({ text }: { text: string }) {
-  const [count, unit] = text.split(' ');
-  return (
-    <>
-      <b className="mark-number">{count}</b>
-      {unit && <span className="mark-unit">{unit}</span>}
-    </>
-  );
-}
-
-function Words({ name, detail }: { name: string | null; detail: string | null }) {
-  return (
-    <span className="mark-words">
-      {name && <b>{name}</b>}
-      {detail && <span>{detail}</span>}
-    </span>
-  );
 }
 
 /** Brightness. Even rays: one setting for the whole film; long and short: it changes from scene to scene. */
@@ -135,41 +201,6 @@ export function Sun({ moving }: { moving: boolean }) {
         />
       ))}
     </svg>
-  );
-}
-
-/** Glasses with one lens of each tone, as the two pictures are two. */
-function Glasses() {
-  return (
-    <svg className="mark-drawing" viewBox="0 2 44 28" aria-hidden="true">
-      <path d="M2 9 H42 V20 a3 3 0 0 1 -3 3 H29 L24 16 H20 L15 23 H5 a3 3 0 0 1 -3 -3 Z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M6 13 H17 L13 19 H6 Z" fill="currentColor" />
-      <path className="mark-quiet" d="M38 13 H27 L31 19 H38 Z" fill="currentColor" />
-    </svg>
-  );
-}
-
-/** The picture's own proportions, with the number in it. */
-function Shape({ mark }: { mark: Extract<Mark, { kind: 'shape' }> }) {
-  const { ratio, text, other } = mark;
-  const fits = numberFits(ratio);
-  // Two shapes in one film: both at the same width, one frame inside the other.
-  const tallest = other ? Math.min(ratio, other.ratio) : ratio;
-  const widest = other ? Math.max(ratio, other.ratio) : ratio;
-  return (
-    <>
-      <span className="mark-frame" style={{ width: `calc(var(--mark-height) * ${frameWidth(tallest)})` }}>
-        {other && <i style={{ height: `${(tallest / widest) * 100}%` }} />}
-        {fits && <b>{text}:1</b>}
-      </span>
-      <b className={fits ? 'mark-number mark-beside' : 'mark-number'}>{text}:1</b>
-      {other && (
-        <span className="mark-stack">
-          <span>and</span>
-          <span>{other.text}:1</span>
-        </span>
-      )}
-    </>
   );
 }
 
@@ -210,17 +241,6 @@ function Room({ speakers, above }: { speakers: Speaker[]; above: boolean }) {
         if (s.high) return <circle key={i} cx={x} cy={y} r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />;
         return block(s, String(i));
       })}
-    </svg>
-  );
-}
-
-/** Lines of text at the foot of a picture. */
-function Subtitles() {
-  return (
-    <svg className="mark-drawing" viewBox="0 0 38 32" aria-hidden="true">
-      <rect x="2" y="3" width="34" height="26" rx="4" fill="none" stroke="currentColor" strokeWidth="2.6" />
-      <path d="M8 17.5 H20 M24 17.5 H30" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <path className="mark-quiet" d="M8 23.5 H14 M18 23.5 H30" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }

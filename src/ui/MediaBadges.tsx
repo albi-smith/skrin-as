@@ -1,20 +1,17 @@
 /**
- * The badge rows on a detail page — picture, sound, file — for one file. See
- * `badges.ts` for what each says and where it comes from.
+ * What a file holds, on a detail page: the marks under the genres (resolution,
+ * frame rate, HDR, 3D, the main sound) and the line of facts under the buttons
+ * (source, video, shape, bitrate, edition), the studio or network alone at its
+ * end. The other sound tracks and the subtitles are in File details
+ * (aboutTitle.ts). See `badges.ts` for what each says and where it comes from.
  *
- * Nothing here takes focus: the badges are read, not pressed, and a remote
- * stepping through a dozen tiles on its way from Play to the episode list
+ * Nothing here takes focus: the facts are read, not pressed, and a remote
+ * stepping through a dozen of them on its way from Play to the episode list
  * would be a remote made worse.
  */
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Art from './Art';
-import FactMark from './FactMark';
+import { BoxMark, LineMark } from './FactMark';
 import type { Studio } from './api';
 import { initParser } from '../library/parse';
 import { useFfmpegMissing } from './ffmpegNotice';
@@ -25,29 +22,20 @@ import {
   fileFacts,
   releaseNames,
   studioBadge,
+  type Badge,
   type BadgeRow,
   type FileFacts,
 } from './badges';
 
-interface Props {
-  /** The file the badges describe: the film, or the episode Play would start. */
-  fileId: number | null;
-  /** `movie` or `series`: a series' studios are its networks. */
-  kind: string;
-  /** The title's studios, from TMDB; empty for other providers. */
-  studios: Studio[];
-  /** A control beside the File heading. */
-  fileAction?: ReactNode;
-}
-
-/** What has been loaded, and for which file — so another file's badges are never shown. */
+/** What has been loaded, and for which file — so another file's facts are never shown. */
 interface Loaded {
   fileId: number;
   facts: FileFacts;
   release: Release | null;
 }
 
-export default function MediaBadges({ fileId, kind, studios, fileAction }: Props) {
+/** The rows of one file: a film's, or a video's. `kind` picks studio or network. */
+export function useFileRows(fileId: number | null, kind: string, studios: Studio[]): BadgeRow[] {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   useEffect(() => {
@@ -71,140 +59,123 @@ export default function MediaBadges({ fileId, kind, studios, fileAction }: Props
   }, [fileId]);
 
   const current = loaded !== null && loaded.fileId === fileId ? loaded : null;
-  const rows = useMemo(
+  return useMemo(
     () => buildBadges(current?.facts ?? null, current?.release ?? null, studioBadge(kind, studios)),
     [current, kind, studios]
   );
-  return <BadgeRows rows={rows} fileAction={fileAction} />;
 }
 
+/** A video's page: the marks, and the line under them. */
+export default function MediaBadges(props: { fileId: number | null; kind: string; studios: Studio[] }) {
+  const rows = useFileRows(props.fileId, props.kind, props.studios);
+  return (
+    <>
+      <TopMarks rows={rows} />
+      <FactLine rows={rows} />
+    </>
+  );
+}
+
+const boxed = new Set(['resolution', 'rate', 'hdr', 'stereo']);
+const isBoxed = (badge: Badge) => badge.marks?.[0] && boxed.has(badge.marks[0].kind);
+/** In the order the eye looks for them. */
+const ORDER = ['resolution', 'rate', 'hdr', 'stereo', 'sound'];
+
 /**
- * The rows themselves, for a film's file or a series' season. `heading`
- * names what they describe when it is not obvious — "Season 5 · 8 episodes".
- * `small` is the marks' second size, for a list or a side panel.
+ * The marks under the genres. Of the sound tracks only the main one: the
+ * first, or for a season the one most episodes have.
  */
-export function BadgeRows({
-  rows,
-  heading,
-  small,
-  fileAction,
-}: {
-  rows: BadgeRow[];
-  heading?: string;
-  small?: boolean;
-  /** A control beside the File heading (a film's File details). */
-  fileAction?: ReactNode;
-}) {
+export function TopMarks({ rows, label }: { rows: BadgeRow[]; label?: string }) {
+  const picture = rows.find((r) => r.heading === 'Picture')?.badges.filter(isBoxed) ?? [];
+  const sounds = rows.find((r) => r.heading === 'Sound')?.badges ?? [];
+  // Auro-3D is only ever in a file's name, beside whatever track carries it.
+  const auro = sounds.filter((b) => b.marks?.[0]?.kind === 'written');
+  const badges = [...picture, ...sounds.filter((b) => !auro.includes(b)).slice(0, 1), ...auro];
+  if (badges.length === 0) return null;
+  const at = (b: Badge) => {
+    const i = ORDER.indexOf(b.marks?.[0]?.kind ?? '');
+    return i < 0 ? ORDER.length : i;
+  };
+  return (
+    <ul className="media-badges" aria-label={label ?? 'Picture and sound'}>
+      {[...badges]
+        .sort((a, b) => at(a) - at(b))
+        .map((badge) => (
+          <li className="media-badge" key={`${badge.label}|${badge.value}`}>
+            <InWords badge={badge} />
+            {(badge.marks ?? [{ kind: 'written' as const, name: badge.value }]).map((mark, i) => (
+              <span className="mk" aria-hidden="true" key={i}>
+                <BoxMark mark={mark} />
+              </span>
+            ))}
+            {badge.share && (
+              <span className="mk-share" aria-hidden="true">
+                {badge.share}
+              </span>
+            )}
+          </li>
+        ))}
+    </ul>
+  );
+}
+
+/** The line of facts about the file, with File details and the studio. */
+export function FactLine({ rows, fileAction }: { rows: BadgeRow[]; fileAction?: ReactNode }) {
   // Without ffmpeg there may be no rows at all, not merely no picture row.
   const sayNoFfmpeg = useFfmpegMissing() && !rows.some((row) => row.heading === 'Picture');
-  // The studios' logos have a plate of their own, after the three groups.
-  const studio = rows.flatMap((row) => row.badges).find((badge) => badge.logos);
-  const groups = rows
-    .map((row) => ({ ...row, badges: row.badges.filter((badge) => badge !== studio) }))
-    .filter((row) => row.badges.length > 0);
-  if (fileAction && !groups.some((row) => row.heading === 'File'))
-    groups.push({ heading: 'File', badges: [] });
-  if (groups.length === 0 && !studio && !sayNoFfmpeg) return null;
-
-  // Several sound tracks make that group tall, so Picture and File take two
-  // lines beside it rather than leave it standing over empty room.
-  const twoLines = (groups.find((row) => row.heading === 'Sound')?.badges.length ?? 0) > 1;
+  const all = rows.flatMap((row) => row.badges);
+  const studio = all.find((badge) => badge.logos || badge.label === 'Studio' || badge.label === 'Network');
+  const file = rows.find((r) => r.heading === 'File')?.badges ?? [];
+  const video = rows.find((r) => r.heading === 'Picture')?.badges.filter((b) => !isBoxed(b)) ?? [];
+  const source = file.filter((b) => b.marks?.[0]?.kind === 'source');
+  const rest = file.filter(
+    (b) => b !== studio && !source.includes(b) && b.marks?.[0]?.kind !== 'subtitles'
+  );
+  const items = [...source, ...video, ...rest];
+  if (items.length === 0 && !studio && !fileAction && !sayNoFfmpeg) return null;
 
   return (
-    <div className={small ? 'media-badges small' : 'media-badges'}>
-      {/* What all the groups are about, so above all of them. */}
-      {heading && groups.length > 0 && <p className="media-badges-heading">{heading}</p>}
-      <div className="badge-groups">
-        {/* Said where the missing rows would be, not only in Settings: nothing
-            else on this page hints that they exist. */}
-        {sayNoFfmpeg && (
-          <p className="media-badges-note">
-            The picture and sound details appear here once Skrin can find ffmpeg. Settings, under
-            Skipping intros, says how.
-          </p>
-        )}
-        {groups.map((row) => {
-          const items = inPlates(row.badges);
-          // Two lists, each of which may still wrap in a narrow window.
-          const half = Math.ceil(items.length / 2);
-          const lines =
-            twoLines && row.heading !== 'Sound' && items.length > 2
-              ? [items.slice(0, half), items.slice(half)]
-              : items.length > 0
-                ? [items]
-                : [];
-          return (
-            <section className={`badge-row ${row.heading.toLowerCase()}`} key={row.heading}>
-              <div className="badge-row-head">
-                <h2 className="badge-row-heading">{row.heading}</h2>
-                {row.heading === 'File' && fileAction}
-              </div>
-              {lines.map((line, at) => (
-                <ul className={lines.length > 1 ? 'badge-list split' : 'badge-list'} key={at}>
-                  {line.map((badges) => (
-                    <li className="media-badge" key={`${badges[0].label}|${badges[0].value}`}>
-                      {badges.map((badge) => (
-                        <InWords badge={badge} key={`${badge.label}|${badge.value}`} />
-                      ))}
-                      <Drawn badges={badges} />
-                    </li>
-                  ))}
-                </ul>
+    <>
+      {/* Said where the missing facts would be, not only in Settings: nothing
+          else on this page hints that they exist. */}
+      {sayNoFfmpeg && (
+        <p className="media-badges-note">
+          The picture and sound details appear here once Skrin can find ffmpeg. Settings, under
+          Skipping intros, says how.
+        </p>
+      )}
+      <div className="media-line">
+        <ul className="media-facts" aria-label="File">
+          {items.map((badge) => (
+            <li className="media-fact" key={`${badge.label}|${badge.value}`}>
+              <InWords badge={badge} />
+              {(badge.marks ?? [{ kind: 'written' as const, name: badge.value }]).map((mark, i) => (
+                <span className="media-fact-mark" aria-hidden="true" key={i}>
+                  <LineMark mark={mark} />
+                </span>
               ))}
-            </section>
-          );
-        })}
-        {studio?.logos && (
+              {badge.share && (
+                <span className="mk-share" aria-hidden="true">
+                  {badge.share}
+                </span>
+              )}
+            </li>
+          ))}
+          {fileAction && <li className="media-fact">{fileAction}</li>}
+        </ul>
+        {studio && (
           <div className="media-studio">
-            <h2 className="badge-row-heading" aria-hidden="true">
-              {studio.logos.length > 1 ? `${studio.label}s` : studio.label}
-            </h2>
             <InWords badge={studio} />
-            {studio.logos.map((logo) => (
-              <StudioLogo key={logo.name} studio={logo} />
-            ))}
+            {studio.logos ? (
+              studio.logos.map((logo) => <StudioLogo key={logo.name} studio={logo} />)
+            ) : (
+              <b aria-hidden="true">{studio.value}</b>
+            )}
           </div>
         )}
       </div>
-    </div>
+    </>
   );
-}
-
-/**
- * A film's HDR kinds (Dolby Vision, HDR10) stand under one sun with both
- * names; every other fact has a place of its own.
- */
-function inPlates(badges: BadgeRow['badges']): BadgeRow['badges'][] {
-  const isHdr = (badge: BadgeRow['badges'][number]) =>
-    !!badge.marks?.length && badge.marks.every((mark) => mark.kind === 'hdr');
-  const hdr = badges.filter(isHdr);
-  return badges.flatMap((badge) => (!isHdr(badge) ? [[badge]] : badge === hdr[0] ? [hdr] : []));
-}
-
-/** The marks of one place in a row. */
-function Drawn({ badges }: { badges: BadgeRow['badges'] }) {
-  const all = badges.flatMap((badge) =>
-    (badge.marks ?? [{ kind: 'written' as const, name: badge.value }]).map((mark, i, of) => ({
-      mark,
-      share: i === of.length - 1 ? badge.share : undefined,
-    }))
-  );
-  // One sun for all of them: rays of two lengths if any changes by scene.
-  const moving = all.some(({ mark }) => mark.kind === 'hdr' && mark.moving);
-  return all.map(({ mark, share }, i) => (
-    <Fragment key={i}>
-      <span className="mark" aria-hidden="true">
-        <FactMark
-          mark={mark.kind === 'hdr' ? { ...mark, moving, bare: i > 0 && badges.length > 1 } : mark}
-        />
-      </span>
-      {share && (
-        <span className="mark-share" aria-hidden="true">
-          {share}
-        </span>
-      )}
-    </Fragment>
-  ));
 }
 
 /** The fact in words, for a screen reader; what is drawn beside it is for the eye. */

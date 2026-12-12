@@ -26,7 +26,7 @@ import { findMatchForLocal } from '../metadata/api';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { useNavGroup } from './focusGroups';
 import { navFocus, useLanding } from './focusStore';
-import MediaBadges, { BadgeRows } from './MediaBadges';
+import { FactLine, TopMarks, useFileRows } from './MediaBadges';
 import HeavyFileNotice from './HeavyFileNotice';
 import VersionDialog from './VersionDialog';
 import TrackChoiceDialog from './TrackChoiceDialog';
@@ -390,6 +390,7 @@ export default function TitleDetailView({
     focusKey: DETAIL_FILE_KEY,
     fileId: filmFileId,
     what: title.kind === 'series' ? 'episode' : 'film',
+    passOver: title.kind === 'series' ? PASS_DOWN : undefined,
   });
 
   /**
@@ -594,6 +595,8 @@ export default function TitleDetailView({
   // screen, which opens on the one Play continues in (see seasonBadges.ts).
   const studios = detail?.studios ?? NO_STUDIOS;
   const seasonBadges = useSeasonBadges(title.id, title.kind === 'series' ? season : null, studios);
+  const filmRows = useFileRows(title.kind === 'series' ? null : filmFileId, title.kind, studios);
+  const factRows = title.kind === 'series' ? (seasonBadges?.rows ?? []) : filmRows;
   const ownedCount = detail?.episodes.filter((e) => e.file_path).length ?? 0;
   const watchedCount = detail?.episodes.filter((e) => e.file_path && e.watched).length ?? 0;
 
@@ -883,6 +886,7 @@ export default function TitleDetailView({
                 ) : null}
               </div>
               {genres && <p className="detail-genres">{genres}</p>}
+              <TopMarks rows={factRows} label={seasonOf ? `Picture and sound, ${seasonOf}` : undefined} />
               {overview && (
                 <p className="detail-overview" ref={overviewRef}>
                   {overview}
@@ -1046,27 +1050,19 @@ export default function TitleDetailView({
 
           {error && <div className="detail-error">{error}</div>}
 
-          {/* What the file holds, under the buttons: Play is where a remote
-              lands. A film's file details fold out under its marks; a show's
-              stay at the page's foot: they describe one episode, the marks the
-              season chosen, and Down from Play to the seasons stays one press. */}
-          {series
-            ? seasonBadges && (
-                <section className="media-info" aria-label={`Media info, ${seasonWords}`}>
-                  <BadgeRows rows={seasonBadges.rows} heading={seasonOf} />
-                </section>
-              )
-            : filmFileId !== null && (
-                <section className="media-info" aria-label="Media info">
-                  <MediaBadges
-                    fileId={filmFileId}
-                    kind={title.kind}
-                    studios={studios}
-                    fileAction={fileInfo.button}
-                  />
-                  {fileInfo.list}
-                </section>
-              )}
+          {/* About the file, under the buttons: Play is where a remote lands.
+              File details fold out under the line. A show's line speaks for
+              the season chosen under it, and Down from Play passes it, so the
+              seasons stay one press away; Up from them reaches it. */}
+          {(!series ? filmFileId !== null : factRows.length > 0 || !!fileInfo.button) && (
+            <section
+              className="media-info"
+              aria-label={seasonOf ? `Media info, ${seasonOf}` : 'Media info'}
+            >
+              <FactLine rows={factRows} fileAction={fileInfo.button} />
+              {fileInfo.list}
+            </section>
+          )}
 
           {seasons.length > 0 && (
             <>
@@ -1294,13 +1290,6 @@ export default function TitleDetailView({
                   );
                 })}
               </FocusGroup>
-            </section>
-          )}
-
-          {series && fileInfo.button && (
-            <section className="detail-file">
-              {fileInfo.button}
-              {fileInfo.list}
             </section>
           )}
         </div>

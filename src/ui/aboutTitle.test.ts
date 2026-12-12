@@ -79,9 +79,9 @@ describe('the file’s details', () => {
       bit_rate: 24_500_000,
       video: null,
       audio: [
-        { language: 'eng' },
-        { language: 'en' },
-        { language: 'nor' },
+        { language: 'eng', codec: 'eac3', channels: 6 },
+        { language: 'en', codec: 'aac', channels: 2 },
+        { language: 'nor', codec: 'ac3', channels: 6 },
       ] as never,
       subtitles: [{ language: null }] as never,
     },
@@ -94,14 +94,18 @@ describe('the file’s details', () => {
     size_bytes: 3 * 1024 ** 3,
   };
 
-  it('lists name, folder, size, container, bitrate and languages once each', () => {
+  it('lists name, folder, size, container, bitrate, every sound track and the subtitles', () => {
     expect(fileInfoRows(facts)).toEqual([
       { heading: 'File', value: 'Film (2001).mkv' },
       { heading: 'Folder', value: 'D:/Films/Film (2001)' },
       { heading: 'Size', value: '3.0 GB' },
       { heading: 'Container', value: 'Matroska (MKV)' },
       { heading: 'Bitrate', value: '24.5 Mb/s on average (megabits a second), picture and sound together' },
-      { heading: 'Audio', value: 'English, Norwegian' },
+      {
+        heading: 'Audio',
+        value: 'English: 5.1, Dolby Digital Plus; English: Stereo, AAC; Norwegian: 5.1, Dolby Digital',
+      },
+      { heading: 'Subtitles', value: '1' },
     ]);
   });
 

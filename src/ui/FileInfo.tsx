@@ -8,6 +8,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
+import type { Arrow } from './focusModel';
 import Icon from './Icon';
 import { fileFacts } from './badges';
 import { fileInfoRows, type FileInfoRow } from './aboutTitle';
@@ -19,9 +20,11 @@ interface Props {
   fileId: number | null;
   /** "film" or "episode": what the button names. */
   what: string;
+  /** Arrows that go past the button (a show's: Down goes on to the seasons). */
+  passOver?: Arrow[];
 }
 
-export function useFileInfo({ focusKey, fileId, what }: Props): { button: ReactNode; list: ReactNode } {
+export function useFileInfo({ focusKey, fileId, what, passOver }: Props): { button: ReactNode; list: ReactNode } {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<{ fileId: number; rows: FileInfoRow[] } | null>(null);
 
@@ -40,7 +43,7 @@ export function useFileInfo({ focusKey, fileId, what }: Props): { button: ReactN
   const shown = rows?.fileId === fileId ? rows.rows : null;
   return {
     button: (
-      <FocusGroup kind="row" focusKey={focusKey}>
+      <FocusGroup kind="row" focusKey={focusKey} passOver={passOver}>
         <FocusButton
           className="file-info-button"
           label={`${open ? 'Hide' : 'Show'} the ${what}'s file details`}

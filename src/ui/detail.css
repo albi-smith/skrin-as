@@ -274,9 +274,9 @@
   margin: 0;
 }
 
-/* A TV's large words leave the facts plate little of the first screen: the
-   credits share a line where they fit, and the gaps are closer, so that an
-   ordinary film's whole plate is in sight without a press. */
+/* A TV's large words leave little of the first screen: the credits share a
+   line where they fit, and the gaps are closer, so that Play, the marks and
+   the line of facts are all in sight without a press. */
 :root[data-tv='on'] .detail .detail-credits {
   display: flex;
   flex-wrap: wrap;
@@ -290,17 +290,14 @@
 :root[data-tv='on'] .detail .media-info {
   margin-top: 0.75rem;
 }
-:root[data-tv='on'] .detail .badge-row.sound .badge-list {
-  row-gap: var(--gap-2);
-}
 
-/* A small window: closer, so the facts plate keeps its place. */
+/* A small window: closer, so the line of facts stays on the first screen. */
 @media (max-width: 1360px) {
   :root:not([data-tv='on']) .detail .detail-actions {
     margin-top: 0.875rem;
   }
   :root:not([data-tv='on']) .detail .media-info {
-    margin-top: 0.625rem;
+    margin-top: 0.75rem;
   }
 }
 
@@ -309,15 +306,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--gap-4) var(--gap-3);
+  gap: var(--gap-4) var(--gap-6);
   margin-top: 1.25rem;
 }
 .detail-actions .detail-play {
   display: inline-flex;
   align-items: center;
   gap: var(--gap-3);
-  min-height: 3.25rem;
-  margin-right: 0.75rem;
+  min-height: 3.4rem;
+  margin-right: 0.25rem;
   padding: 0 1.75rem 0 1.25rem;
   font-size: var(--text-lead);
 }
@@ -327,9 +324,9 @@
   align-items: center;
   gap: var(--gap-3);
   width: max-content;
-  min-width: 6.75rem;
+  min-width: 4.25rem;
   /* A long caption takes a second line rather than push the next one away. */
-  max-width: 7.5rem;
+  max-width: 9rem;
   text-wrap: balance;
   padding: 0;
   border: 0;
@@ -341,16 +338,26 @@
   text-align: center;
   cursor: pointer;
 }
+/* A see-through circle with a light edge and a large mark in it. */
 .disc {
   display: grid;
   place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 3.4rem;
+  height: 3.4rem;
+  box-sizing: border-box;
   border-radius: var(--corner-round);
-  /* One solid fill, light enough to stand on a grey picture too. */
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--white) 22%, var(--panel));
+  border: 1.5px solid color-mix(in srgb, var(--white) 55%, transparent);
+  background: var(--shade-1);
+  backdrop-filter: blur(12px);
   transition: background-color 120ms ease;
+}
+.disc .icon {
+  width: 2rem;
+  height: 2rem;
+}
+:root[data-look='light'] .disc {
+  background: var(--shade-2);
+  backdrop-filter: none;
 }
 .disc-button:hover .disc,
 .disc-button.focused .disc {
@@ -384,23 +391,24 @@
 
 /* ---- what the file holds ------------------------------------------------------ */
 .media-info {
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
 }
 .file-info-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--gap-1);
-  padding: 0.125rem 0.625rem;
+  gap: var(--gap-2);
+  padding: 0.125rem 0.5rem;
+  margin-inline: -0.5rem;
   border: 0;
   border-radius: var(--corner-round);
-  background: var(--fill-2);
+  background: none;
   color: var(--white);
   font-size: var(--text-small);
   font-weight: 600;
   cursor: pointer;
 }
 .file-info-button:is(:hover, .focused) {
-  background: var(--fill-3);
+  background: var(--fill-2);
 }
 .file-info-button.focused {
   outline: var(--ring);
@@ -435,10 +443,6 @@
   max-width: 60rem;
   overflow-wrap: anywhere;
 }
-.detail-file {
-  margin-top: 2rem;
-}
-
 /* ---- seasons ------------------------------------------------------------------ */
 .season-bar {
   display: flex;
@@ -458,17 +462,19 @@
 .season-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--gap-3);
+  gap: var(--gap-3) var(--gap-7);
 }
+/* Words, an orange line under the season chosen (base.css). */
 .season-tabs button {
-  padding: 0.5rem 1.125rem;
+  padding: 0.375rem 0.125rem;
+  font-size: var(--text-lead);
 }
 /* What is done with the whole season stands at the far end, dark and outlined:
    the tabs choose, these act. */
 .season-watched {
   border-color: var(--line);
   background: var(--shade-3);
-  color: var(--quiet);
+  color: var(--white);
   display: inline-flex;
   align-items: center;
   gap: var(--gap-2);
@@ -494,13 +500,11 @@
 }
 
 /* ---- episodes ------------------------------------------------------------------ */
-/* Two columns from 70rem of room, one below; never three. */
+/* One below the other, each with a large picture. */
 .episode-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(33rem, 40%)), 1fr));
-  /* More between the columns than inside an episode, so its mark and plus
-     are plainly its own. */
-  gap: var(--gap-3) var(--gap-7);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-3);
   /* The stills on the page's line, their plates half a step outside it. */
   margin-inline: -0.5rem;
 }
@@ -509,14 +513,14 @@
 .episode-row {
   display: flex;
   align-items: center;
-  gap: var(--gap-1);
+  gap: var(--gap-3);
   min-width: 0;
 }
 .episode-main {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--gap-5);
+  gap: var(--gap-6);
   min-width: 0;
   padding: 0.5rem 0.25rem 0.5rem 0.5rem;
   border-radius: var(--corner-medium);
@@ -525,17 +529,18 @@
 .episode-main:hover {
   background: var(--fill-1);
 }
-.episode-main.focused {
-  background: var(--fill-2);
+/* The ring is on the picture. */
+.episode-main.focused .episode-still {
   outline: var(--ring);
+  outline-offset: 3px;
 }
 
 .episode-still {
   position: relative;
   flex: none;
-  width: 10rem;
+  width: min(18.75rem, 30vw);
   aspect-ratio: 16 / 9;
-  border-radius: var(--corner-small);
+  border-radius: var(--corner-medium);
   overflow: hidden;
   background: var(--panel);
 }
@@ -570,8 +575,9 @@
   font-weight: 400;
 }
 .episode-overview {
+  max-width: 52rem;
   margin: 0;
-  color: var(--quiet);
+  color: var(--text);
   font-size: var(--text-small);
   line-height: 1.4;
   display: -webkit-box;

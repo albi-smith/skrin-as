@@ -72,31 +72,30 @@ test('the file details open by keyboard and can be read', async ({ page }) => {
   await expect(page.locator('.file-info-list')).toHaveCSS('user-select', 'text');
 });
 
-test('Media info: a film’s file details under its tiles; a show’s stay at the foot, Down from Play reaching the seasons', async ({
+test('Media info: marks by the title, a line of facts under the buttons with File details; Down from a show’s Play reaches the seasons', async ({
   page,
 }) => {
   await open(page);
-  // A film: one headed section under the buttons, the tiles and the file details in it.
+  // A film: the marks under the genres, the facts and the file details under the buttons.
   await openTitle(page, 'Movies', 'Example Part Two');
   const film = page.locator('.media-info');
-  await expect(film.locator('h2').first()).toBeVisible();
-  await expect(film.locator('.media-badges')).toBeVisible();
+  await expect(film.locator('.media-facts')).toBeVisible();
   await expect(film.locator('.file-info-button')).toHaveText(/File details/);
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/File details/);
 
-  // A show: the tiles under Media info, the episode's file details still at
-  // the page's foot, and Down from Play is the season tabs, as before.
+  // A show: the same, its File details passed on the way down and reached on
+  // the way up from the season tabs.
   await page.getByRole('button', { name: 'TV shows' }).first().click();
   await page.locator('.search .card', { hasText: 'Example Saga' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Example Saga');
   await expect.poll(() => focused(page)).toMatch(/Play/);
   const show = page.locator('.media-info');
-  await expect(show.locator('h2').first()).toBeVisible();
-  await expect(show.locator('.file-info-button')).toHaveCount(0);
-  await expect(page.locator('.file-info-button')).toHaveCount(1);
+  await expect(show.locator('.file-info-button')).toHaveCount(1);
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/^Season 1/);
+  await press(page, 'ArrowUp');
+  expect(await focused(page)).toMatch(/File details/);
 });
 
 test('a show says it has ended; a Wikidata film says nothing it does not know', async ({ page }) => {

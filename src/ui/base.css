@@ -247,27 +247,35 @@ button {
   background: var(--fill-2);
   color: var(--white);
 }
-/* The tabs of a window or a panel: words, an orange line under the open one. */
-:where(.track-tabs button) {
+/* The tabs of a panel, and a show's seasons: words, an orange line under the
+   open one. */
+:where(.season-tabs button) {
+  background: transparent;
+  color: var(--text);
+}
+:where(.season-tabs button):hover {
+  background: var(--fill-1);
+}
+:where(.track-tabs button, .season-tabs button) {
   border-width: 0 0 3px;
   border-radius: 0;
 }
-:where(.track-tabs button).current {
+:where(.track-tabs button).current,
+:where(.season-tabs button).active {
   border-bottom-color: var(--accent);
   color: var(--white);
 }
 
 /* choice */
-:where(.choice, .season-tabs button) {
+:where(.choice) {
   border-color: var(--line);
   background: var(--fill-1);
   color: var(--text);
 }
-:where(.choice, .season-tabs button):hover {
+:where(.choice):hover {
   background: var(--fill-2);
 }
-.choice.chosen,
-.season-tabs button.active {
+.choice.chosen {
   border-color: var(--white);
   background: var(--white);
   color: var(--page);
@@ -276,8 +284,7 @@ button {
   background: var(--chosen);
   color: var(--white);
 }
-:where(.choice).chosen,
-:where(.season-tabs button).active {
+:where(.choice).chosen {
   font-weight: 700;
 }
 

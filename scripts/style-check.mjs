@@ -19,7 +19,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const BASE = 'src/ui/base.css';
 
 /** How many names each kind may have in base.css. */
-const LIMITS = { text: 8, colour: 20, corner: 4, gap: 8 };
+const LIMITS = { text: 8, colour: 21, corner: 4, gap: 8 };
 
 /**
  * Every place allowed to write a value out. A rule is [selector, property,
@@ -29,6 +29,7 @@ const EXCEPTIONS = [
   [/^(html|:root(\[data-(player|tv)='on'\])?(:not\(\[data-tv='on'\]\))?)$/, /^font-size$/, 'the root size: the knob every size hangs from'],
   [/^\.(stats-panel\.stats-wide|sw-)/, /^(font-size|border-radius|(row-|column-)?gap)$/, 'the player’s live figures are sized from the screen, everything inside in em of that one size'],
   [/^\.detail-score-source\.(imdb|rt|tmdb)$/, /^(background|color)$/, 'a score is known by its source’s own colour'],
+  [/^(:root.*)?\.(tone|sound)-[a-z]+$/, /^(color|background-image)$/, 'a fact mark says its format by the colour of its letters'],
   [/^\.(line|mark)-[a-z0-9]+$/, /^(color|stroke)$/, 'curves in one graph must be told apart'],
   [/^\.skip-button\.compact$/, /^font-size$/, 'hides the words, not a size'],
 ];

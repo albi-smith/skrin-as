@@ -7,6 +7,8 @@
 import type { About } from './api';
 import { channelLabel, type AudioTrack, type FileFacts } from './badges';
 import { speakersOf } from './factMarks';
+import { describeTracks } from '../player/tracks';
+import { probeTracks } from './trackPick';
 import { count as countOf, formatBytes } from './format';
 import { languageName } from '../player/language';
 
@@ -127,8 +129,15 @@ export function fileInfoRows(facts: FileFacts): FileInfoRow[] {
       value: `${rate} Mb/s on average (megabits a second), picture and sound together`,
     });
   }
-  const audio = languages(details?.audio.map((a) => a.language) ?? []);
-  if (audio) rows.push({ heading: 'Audio', value: audio });
+  // The page shows only the main sound track; each one is said here.
+  const tracks = details ? probeTracks(details).filter((t) => t.type === 'audio') : [];
+  const words = [...describeTracks(tracks).values()];
+  if (words.length > 0) {
+    rows.push({
+      heading: 'Audio',
+      value: words.map((w) => [w.name, w.detail].filter(Boolean).join(': ')).join('; '),
+    });
+  }
   const channels = channelWords(details?.audio ?? []);
   if (channels) rows.push({ heading: 'Channels', value: channels });
   const nits = details?.video?.transfer === 'pq' && details.video.mastering_peak_nits;
@@ -138,8 +147,11 @@ export function fileInfoRows(facts: FileFacts): FileInfoRow[] {
       value: `${Math.round(nits)} nits: the brightest the screen it was mastered on could show, as the file says`,
     });
   }
-  const subtitles = languages(details?.subtitles.map((s) => s.language) ?? []);
-  if (subtitles) rows.push({ heading: 'Subtitles', value: subtitles });
+  const count = details?.subtitles.length ?? 0;
+  if (count > 0) {
+    const named = languages(details?.subtitles.map((s) => s.language) ?? []);
+    rows.push({ heading: 'Subtitles', value: named ? `${count}: ${named}` : String(count) });
+  }
   return rows;
 }
 
