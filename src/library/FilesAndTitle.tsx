@@ -18,10 +18,10 @@
  * ring goes back to the button that opened it (focusStore.ts).
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useFocusGroup } from '../ui/focusGroups';
+import Dialog from '../ui/Dialog';
 import FocusButton from '../ui/FocusButton';
 import FocusInput from '../ui/FocusInput';
-import FocusGroup, { FocusProvider } from '../ui/FocusGroup';
+import FocusGroup from '../ui/FocusGroup';
 import { navFocus } from '../ui/focusStore';
 import { count } from '../ui/format';
 import { describeFailure } from '../metadata/reach';
@@ -44,6 +44,7 @@ import {
   type Placement,
   type TitleFile,
 } from './placing';
+import Icon from '../ui/Icon';
 import './fixmatch.css';
 
 const SEARCH_KEY = 'files-title-search';
@@ -93,15 +94,12 @@ export default function FilesAndTitle({
   const [isSeries, setIsSeries] = useState(wasSeries);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
   const pickingRef = useRef(false);
   /** Where the ring goes when the rows come back. */
   const backTo = useRef<string | null>(null);
 
   const rows = useMemo(() => folderRows(files ?? []), [files]);
-  const { ref, focusKey } = useFocusGroup('menu', {
-    current: rows[0] ? rowKey(rows[0].key) : SEARCH_KEY,
-  });
 
   const reload = useCallback(
     () =>
@@ -126,21 +124,6 @@ export default function FilesAndTitle({
       setOpen(null);
     } else onClose();
   }, [view, open, onClose]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (pickingRef.current) return;
-      // Backspace in a text box is a letter taken back, not Back.
-      const typing = e.target instanceof HTMLInputElement;
-      if (e.key === 'Escape' || e.key === 'BrowserBack' || (e.key === 'Backspace' && !typing)) {
-        e.preventDefault();
-        e.stopPropagation();
-        back();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [back]);
 
   // A view takes the last one's place: the ring goes with it.
   useLayoutEffect(() => {
@@ -180,7 +163,7 @@ export default function FilesAndTitle({
           return;
         }
         setFiles(left);
-        setNote(message);
+        setSaid(message);
         setOpen(null);
         const still = row && folderRows(left).find((r) => r.parentDir === row.parentDir);
         backTo.current = rowKey((still ?? folderRows(left)[0]).key);
@@ -247,7 +230,10 @@ export default function FilesAndTitle({
 
   const unlinkAll = () =>
     void run(async () => {
-      await unlinkFiles((files ?? []).map((f) => f.file_id), `unlinked by hand from “${name}”`);
+      await unlinkFiles(
+        (files ?? []).map((f) => f.file_id),
+        `unlinked by hand from “${name}”`
+      );
       return null;
     }, '');
 
@@ -255,7 +241,11 @@ export default function FilesAndTitle({
 
   const posterDone = useCallback(
     (words: string | null) => {
-      setNote(words === null ? 'The poster could not be kept; it is as it was.' : `Poster chosen: ${words}.`);
+      setSaid(
+        words === null
+          ? 'The poster could not be kept; it is as it was.'
+          : `Poster chosen: ${words}.`
+      );
       if (words !== null) onPosterChosen();
       backTo.current = POSTER_KEY;
       setView({ kind: 'rows' });
@@ -263,138 +253,154 @@ export default function FilesAndTitle({
     [onPosterChosen]
   );
 
+  const heading =
+    view.kind === 'poster'
+      ? 'Poster'
+      : view.kind === 'place'
+        ? 'Move to another season'
+        : view.kind === 'own'
+          ? `${view.row.folder}: its own title`
+          : 'Identify / Edit metadata';
+  const note =
+    view.kind === 'poster'
+      ? `The picture ${name} shows everywhere in Skrin. Kept when its details are fetched again.`
+      : view.kind !== 'rows'
+        ? undefined
+        : files === null
+          ? 'Reading the files…'
+          : `${count(total, 'file')} ${total === 1 ? 'is' : 'are'} linked to “${name}”${year ? ` (${year})` : ''}. Nothing on disk is renamed or moved.`;
+
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop" onClick={onClose}>
-        <div
-          // The poster step keeps the poster list's own wide box (ui.css).
-          className={view.kind === 'poster' ? 'leave posters' : 'leave wrong-title'}
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-label="Identify / Edit metadata"
-        >
-          {error && <div className="fixmatch-error">{error}</div>}
-          {view.kind === 'poster' ? (
-            <PosterChooser
-              titleId={titleId}
-              name={name}
-              cancelKey={POSTER_CANCEL_KEY}
-              onChosen={posterDone}
-              onCancel={back}
-            />
-          ) : view.kind === 'place' ? (
-            <PlaceChooser
-              titleId={titleId}
-              show={name}
-              files={view.row.files.map((f) => ({
-                id: f.file_id,
-                file_name: f.file_name,
-                season: f.name_season,
-                episode: f.name_episode,
-                parsed_title: f.parsed_title,
-              }))}
-              verb="Move"
-              initial={view.row.placed && view.row.season !== null ? view.row.season : 'names'}
-              busy={busy}
-              onPlace={(plan, where) => place(view.row, plan, where)}
-              onCancel={back}
-              pickingRef={pickingRef}
-            />
-          ) : view.kind === 'own' ? (
-            <OwnTitle
-              row={view.row}
-              isSeries={wasSeries}
-              busy={busy}
-              onCancel={back}
-              onKeep={(keepName, keepYear) =>
-                void run(
-                  () => addWithoutMatch(idsOf(view.row), wasSeries, keepName, keepYear),
-                  ''
-                )
-              }
-            />
-          ) : (
-            <>
-              <h2>Identify / Edit metadata: {name}</h2>
-              <p className="muted">
-                {files === null
-                  ? 'Reading the files…'
-                  : `${count(total, 'file')} ${total === 1 ? 'is' : 'are'} linked to “${name}”${year ? ` (${year})` : ''}. Press a folder to move it, make it its own title or unlink it alone. Nothing on disk is renamed or moved.`}
-              </p>
-              {note && <div className="detail-note">{note}</div>}
-              <FocusGroup kind="panel" className="files-rows">
-                {rows.map((row) => (
-                  <RowItem
-                    key={row.key}
-                    row={row}
-                    isSeries={wasSeries}
-                    open={open === row.key}
-                    busy={busy}
-                    onToggle={() => setOpen(open === row.key ? null : row.key)}
-                    onMove={() => setView({ kind: 'place', row })}
-                    onOwn={() => setView({ kind: 'own', row })}
-                    onUnlink={() => unlinkRow(row)}
-                    onNamesBack={() => namesBack(row)}
-                  />
-                ))}
-              </FocusGroup>
-              {/* Which picture the title shows everywhere: TMDB's or the one
+    <Dialog
+      title={heading}
+      label="Identify / Edit metadata"
+      note={note}
+      size={view.kind === 'poster' ? 'wide' : 'medium'}
+      className="files-and-title"
+      current={rows[0] ? rowKey(rows[0].key) : SEARCH_KEY}
+      onBack={back}
+      heldBack={pickingRef}
+      onClose={onClose}
+      foot={
+        view.kind === 'poster' ? (
+          <FocusButton focusKey={POSTER_CANCEL_KEY} className="btn-secondary" onSelect={back}>
+            Cancel
+          </FocusButton>
+        ) : view.kind === 'rows' ? (
+          <FocusGroup kind="row" className="dialog-buttons">
+            <FocusButton className="btn-secondary" onSelect={onClose}>
+              Close
+            </FocusButton>
+            {!isLocal && (
+              <FocusButton
+                className="btn-secondary apart"
+                disabled={busy || !total}
+                onSelect={unlinkAll}
+              >
+                Unlink all, decide later
+              </FocusButton>
+            )}
+          </FocusGroup>
+        ) : undefined
+      }
+    >
+      {error && <div className="fixmatch-error">{error}</div>}
+      {view.kind === 'poster' ? (
+        <PosterChooser titleId={titleId} onChosen={posterDone} />
+      ) : view.kind === 'place' ? (
+        <PlaceChooser
+          titleId={titleId}
+          show={name}
+          files={view.row.files.map((f) => ({
+            id: f.file_id,
+            file_name: f.file_name,
+            season: f.name_season,
+            episode: f.name_episode,
+            parsed_title: f.parsed_title,
+          }))}
+          verb="Move"
+          initial={view.row.placed && view.row.season !== null ? view.row.season : 'names'}
+          busy={busy}
+          onPlace={(plan, where) => place(view.row, plan, where)}
+          onCancel={back}
+          pickingRef={pickingRef}
+        />
+      ) : view.kind === 'own' ? (
+        <OwnTitle
+          row={view.row}
+          isSeries={wasSeries}
+          busy={busy}
+          onCancel={back}
+          onKeep={(keepName, keepYear) =>
+            void run(() => addWithoutMatch(idsOf(view.row), wasSeries, keepName, keepYear), '')
+          }
+        />
+      ) : (
+        <>
+          {said && (
+            <div className="detail-note" role="status">
+              {said}
+            </div>
+          )}
+          <h3 className="dialog-heading">Files</h3>
+          <FocusGroup kind="panel" className="files-rows">
+            {rows.map((row) => (
+              <RowItem
+                key={row.key}
+                row={row}
+                isSeries={wasSeries}
+                open={open === row.key}
+                busy={busy}
+                onToggle={() => setOpen(open === row.key ? null : row.key)}
+                onMove={() => setView({ kind: 'place', row })}
+                onOwn={() => setView({ kind: 'own', row })}
+                onUnlink={() => unlinkRow(row)}
+                onNamesBack={() => namesBack(row)}
+              />
+            ))}
+          </FocusGroup>
+          {/* Which picture the title shows everywhere: TMDB's or the one
                   beside its files (T20). A person's choice of content. */}
-              {!isLocal && (
-                <>
-                  <p className="muted files-search-head">
-                    The poster “{name}” shows everywhere in Skrin.
-                  </p>
-                  <FocusGroup kind="row" className="settings-row">
-                    <FocusButton
-                      focusKey={POSTER_KEY}
-                      className="btn-secondary"
-                      onSelect={() => setView({ kind: 'poster' })}
-                    >
-                      Choose the poster…
-                    </FocusButton>
-                  </FocusGroup>
-                </>
-              )}
-              {!isLocal && (
-                <>
-                  <p className="muted files-search-head">
-                    Wrong {wasSeries ? 'show' : 'film'} altogether? Search for what it really is and
-                    pick it; nothing is linked until you do.
-                  </p>
-                  <section className="fixmatch">
-                    <MatchSearch
-                      initialQuery={name}
-                      isSeries={isSeries}
-                      onToggleSeries={() => setIsSeries((v) => !v)}
-                      busy={busy || !total}
-                      linkLabel="This one"
-                      onLink={link}
-                      inputFocusKey={SEARCH_KEY}
-                    />
-                  </section>
-                </>
-              )}
-              <FocusGroup kind="row" className="settings-row wrong-title-foot">
-                {!isLocal && (
-                  <FocusButton className="btn-secondary" disabled={busy || !total} onSelect={unlinkAll}>
-                    Unlink all, decide later
-                  </FocusButton>
-                )}
-                <FocusButton className="btn-secondary" onSelect={onClose}>
-                  Close
+          {!isLocal && (
+            <>
+              <h3 className="dialog-heading">Poster</h3>
+              <FocusGroup kind="row" className="settings-row">
+                <FocusButton
+                  focusKey={POSTER_KEY}
+                  className="btn-secondary"
+                  onSelect={() => setView({ kind: 'poster' })}
+                >
+                  Choose the poster…
                 </FocusButton>
               </FocusGroup>
-              <p className="muted wrong-title-note">
-                Unlinked files wait under Settings → Library → Needs attention, and the next scan
-                does not put them back.
-              </p>
             </>
           )}
-        </div>
-      </div>
-    </FocusProvider>
+          {!isLocal && (
+            <>
+              <h3 className="dialog-heading">Wrong {wasSeries ? 'show' : 'film'} altogether?</h3>
+              <p className="dialog-line">
+                Search for what it really is and pick it; nothing is linked until you do.
+              </p>
+              <section className="fixmatch">
+                <MatchSearch
+                  initialQuery={name}
+                  isSeries={isSeries}
+                  onToggleSeries={() => setIsSeries((v) => !v)}
+                  busy={busy || !total}
+                  linkLabel="This one"
+                  onLink={link}
+                  inputFocusKey={SEARCH_KEY}
+                />
+              </section>
+            </>
+          )}
+          <p className="dialog-line">
+            Unlinked files wait under Settings → Library → Needs attention, and the next scan does
+            not put them back.
+          </p>
+        </>
+      )}
+    </Dialog>
   );
 }
 
@@ -424,10 +430,12 @@ function RowItem({
   onUnlink: () => void;
   onNamesBack: () => void;
 }) {
-  const where = row.rootPath && row.parentDir.startsWith(row.rootPath) ? row.rootPath : row.parentDir;
+  const where =
+    row.rootPath && row.parentDir.startsWith(row.rootPath) ? row.rootPath : row.parentDir;
   return (
     <FocusGroup kind="panel" className={`files-row ${open ? 'open' : ''}`}>
       <FocusButton focusKey={rowKey(row.key)} className="files-row-head" onSelect={onToggle}>
+        <Icon name={open ? 'up' : 'down'} />
         <span className="files-row-name">{row.folder}</span>{' '}
         <span className="muted">
           {count(row.files.length, 'file')}
@@ -439,18 +447,28 @@ function RowItem({
       {open && (
         <FocusGroup kind="row" className="settings-row files-row-actions" current={MOVE_KEY}>
           {isSeries ? (
-            <FocusButton focusKey={MOVE_KEY} disabled={busy} onSelect={onMove}>
+            <FocusButton
+              className="btn-secondary"
+              focusKey={MOVE_KEY}
+              disabled={busy}
+              onSelect={onMove}
+            >
               Move to another season…
             </FocusButton>
           ) : null}
-          <FocusButton focusKey={isSeries ? undefined : MOVE_KEY} disabled={busy} onSelect={onOwn}>
+          <FocusButton
+            className="btn-secondary"
+            focusKey={isSeries ? undefined : MOVE_KEY}
+            disabled={busy}
+            onSelect={onOwn}
+          >
             Make it its own title…
           </FocusButton>
-          <FocusButton disabled={busy} onSelect={onUnlink}>
+          <FocusButton className="btn-secondary" disabled={busy} onSelect={onUnlink}>
             Unlink, decide later
           </FocusButton>
           {row.placed && (
-            <FocusButton disabled={busy} onSelect={onNamesBack}>
+            <FocusButton className="btn-secondary" disabled={busy} onSelect={onNamesBack}>
               Back to what the names say
             </FocusButton>
           )}
@@ -488,11 +506,10 @@ function OwnTitle({
   };
   return (
     <div className="fixmatch-local">
-      <h2>{row.folder}: its own title</h2>
       <p className="muted">
-        {count(row.files.length, 'file')} get a card of {row.files.length === 1 ? 'its' : 'their'} own
-        under {isSeries ? 'Shows' : 'Films'}, with no description or poster unless one lies beside
-        them. Find a match stays on its page.
+        {count(row.files.length, 'file')} get a card of {row.files.length === 1 ? 'its' : 'their'}{' '}
+        own under {isSeries ? 'Shows' : 'Films'}, with no description or poster unless one lies
+        beside them. Find a match stays on its page.
       </p>
       <FocusGroup kind="row" className="fixmatch-search">
         <FocusInput
@@ -513,7 +530,7 @@ function OwnTitle({
       </FocusGroup>
       {error && <div className="fixmatch-error">{error}</div>}
       <FocusGroup kind="row" className="settings-row wrong-title-foot">
-        <FocusButton className="primary" disabled={busy} onSelect={keep}>
+        <FocusButton className="btn-primary" disabled={busy} onSelect={keep}>
           Make it its own title
         </FocusButton>
         <FocusButton className="btn-secondary" onSelect={onCancel}>

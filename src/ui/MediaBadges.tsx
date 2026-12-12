@@ -6,7 +6,7 @@
  * stepping through a dozen tiles on its way from Play to the episode list
  * would be a remote made worse.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Art from './Art';
 import FactMark from './FactMark';
 import type { Studio } from './api';
@@ -30,6 +30,8 @@ interface Props {
   kind: string;
   /** The title's studios, from TMDB; empty for other providers. */
   studios: Studio[];
+  /** A control beside the File heading. */
+  fileAction?: ReactNode;
 }
 
 /** What has been loaded, and for which file — so another file's badges are never shown. */
@@ -39,7 +41,7 @@ interface Loaded {
   release: Release | null;
 }
 
-export default function MediaBadges({ fileId, kind, studios }: Props) {
+export default function MediaBadges({ fileId, kind, studios, fileAction }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   useEffect(() => {
@@ -64,11 +66,10 @@ export default function MediaBadges({ fileId, kind, studios }: Props) {
 
   const current = loaded !== null && loaded.fileId === fileId ? loaded : null;
   const rows = useMemo(
-    () =>
-      buildBadges(current?.facts ?? null, current?.release ?? null, studioBadge(kind, studios)),
+    () => buildBadges(current?.facts ?? null, current?.release ?? null, studioBadge(kind, studios)),
     [current, kind, studios]
   );
-  return <BadgeRows rows={rows} />;
+  return <BadgeRows rows={rows} fileAction={fileAction} />;
 }
 
 /**
@@ -76,57 +77,91 @@ export default function MediaBadges({ fileId, kind, studios }: Props) {
  * names what they describe when it is not obvious — "Season 5 · 8 episodes".
  * `small` is the marks' second size, for a list or a side panel.
  */
-export function BadgeRows({ rows, heading, small }: { rows: BadgeRow[]; heading?: string; small?: boolean }) {
+export function BadgeRows({
+  rows,
+  heading,
+  small,
+  fileAction,
+}: {
+  rows: BadgeRow[];
+  heading?: string;
+  small?: boolean;
+  /** A control beside the File heading (a film's File details). */
+  fileAction?: ReactNode;
+}) {
   // Without ffmpeg there may be no rows at all, not merely no picture row.
   const sayNoFfmpeg = useFfmpegMissing() && !rows.some((row) => row.heading === 'Picture');
-  if (rows.length === 0 && !sayNoFfmpeg) return null;
+  // The studios' logos have a plate of their own, after the three groups: two,
+  // large enough to know at a glance. The rest are read out with them.
+  const studio = rows.flatMap((row) => row.badges).find((badge) => badge.logos);
+  const groups = rows
+    .map((row) => ({ ...row, badges: row.badges.filter((badge) => badge !== studio) }))
+    .filter((row) => row.badges.length > 0);
+  if (fileAction && !groups.some((row) => row.heading === 'File'))
+    groups.push({ heading: 'File', badges: [] });
+  if (groups.length === 0 && !studio && !sayNoFfmpeg) return null;
 
   return (
     <div className={small ? 'media-badges small' : 'media-badges'}>
-      {heading && <div className="media-badges-heading">{heading}</div>}
-      {rows.map((row) => (
-        <div className="badge-row" key={row.heading}>
-          <span className="badge-row-heading">{row.heading}</span>
-          <ul className="badge-list">
-            {row.badges.map((badge) => (
-              <li className="media-badge" key={`${badge.label}|${badge.value}`}>
-                {/* The fact in words; what is drawn beside it is for the eye. */}
-                <span className="media-badge-name">
-                  <span className="media-badge-label">{badge.label}</span>{' '}
-                  <span className="media-badge-value">{badge.value}</span>
-                </span>
-                {badge.logos ? (
-                  <span className="media-badge-logos" aria-hidden="true">
-                    {badge.logos.map((studio) => (
-                      <StudioLogo key={studio.name} studio={studio} />
-                    ))}
-                  </span>
-                ) : (
-                  (badge.marks ?? [{ kind: 'written' as const, name: badge.value }]).map((mark, i) => (
-                    <span className="mark" aria-hidden="true" key={i}>
-                      <FactMark mark={mark} />
-                    </span>
-                  ))
-                )}
-                {badge.share && (
-                  <span className="mark-share" aria-hidden="true">
-                    {badge.share}
-                  </span>
-                )}
-              </li>
+      <div className="badge-groups">
+        {/* Said where the missing rows would be, not only in Settings: nothing
+            else on this page hints that they exist. */}
+        {sayNoFfmpeg && (
+          <p className="media-badges-note">
+            The picture and sound details appear here once Skrin can find ffmpeg. Settings, under
+            Skipping intros, says how.
+          </p>
+        )}
+        {groups.map((row, i) => (
+          <section className={`badge-row ${row.heading.toLowerCase()}`} key={row.heading}>
+            <div className="badge-row-head">
+              <h2 className="badge-row-heading">{row.heading}</h2>
+              {i === 0 && heading && <p className="media-badges-heading">{heading}</p>}
+              {row.heading === 'File' && fileAction}
+            </div>
+            {row.badges.length > 0 && (
+              <ul className="badge-list">
+                {row.badges.map((badge) => (
+                  <li className="media-badge" key={`${badge.label}|${badge.value}`}>
+                    <InWords badge={badge} />
+                    {(badge.marks ?? [{ kind: 'written' as const, name: badge.value }]).map(
+                      (mark, i) => (
+                        <span className="mark" aria-hidden="true" key={i}>
+                          <FactMark mark={mark} />
+                        </span>
+                      )
+                    )}
+                    {badge.share && (
+                      <span className="mark-share" aria-hidden="true">
+                        {badge.share}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+        {studio?.logos && (
+          <div className="media-studio">
+            <InWords badge={studio} />
+            {studio.logos.slice(0, 2).map((logo) => (
+              <StudioLogo key={logo.name} studio={logo} />
             ))}
-          </ul>
-        </div>
-      ))}
-      {/* Said where the missing rows would be, not only in Settings: nothing
-          else on this page hints that they exist. */}
-      {sayNoFfmpeg && (
-        <p className="media-badges-note">
-          The picture and sound details appear here once Skrin can find ffmpeg. Settings, under
-          Skipping intros, says how.
-        </p>
-      )}
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** The fact in words, for a screen reader; what is drawn beside it is for the eye. */
+function InWords({ badge }: { badge: BadgeRow['badges'][number] }) {
+  return (
+    <span className="media-badge-name">
+      <span className="media-badge-label">{badge.label}</span>{' '}
+      <span className="media-badge-value">{badge.value}</span>
+    </span>
   );
 }
 
@@ -139,13 +174,13 @@ export function BadgeRows({ rows, heading, small }: { rows: BadgeRow[]; heading?
 function StudioLogo({ studio }: { studio: Studio }) {
   const cut = useLetteringCutOut(studio.logo_path, studio.logo_url);
   if (cut === 'name') return <b>{studio.name}</b>;
-  if (cut) return <img className="media-badge-logo cut-out" src={cut.image} alt={studio.name} draggable={false} />;
+  if (cut)
+    return <img className="media-badge-logo cut-out" src={cut.image} alt="" draggable={false} />;
   return (
     <Art
       className="media-badge-logo"
       local={studio.logo_path}
       remote={studio.logo_url}
-      alt={studio.name}
       fallback={<b>{studio.name}</b>}
     />
   );

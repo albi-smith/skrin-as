@@ -59,9 +59,9 @@ test('My list by keyboard: add on the page, see the rail, L takes it off, L adds
   await open(page);
   await firstCardPage(page);
   await until(page, 'ArrowRight', 'My list').catch(async () => until(page, 'ArrowDown', 'My list'));
-  expect(await focused(page)).toContain('+ My list');
+  expect(await focused(page)).toBe('My list');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toContain('✓ On My list');
+  await expect.poll(() => focused(page)).toBe('On My list');
 
   await press(page, 'Escape');
   await expect(page.getByRole('heading', { name: 'My list' })).toBeVisible();
@@ -120,9 +120,9 @@ test('Play something by keyboard: S, Another keeps the ring, Escape returns, her
 test('My list and Play something by mouse', async ({ page }) => {
   await open(page);
   await firstCardPage(page);
-  const add = page.getByRole('button', { name: '+ My list' });
+  const add = page.getByRole('button', { name: 'My list', exact: true });
   await add.click();
-  await expect(page.getByRole('button', { name: '✓ On My list' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'On My list', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Movies' }).first().click();

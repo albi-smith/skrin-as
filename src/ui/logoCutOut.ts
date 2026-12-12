@@ -290,7 +290,10 @@ function load(src: string): Promise<HTMLImageElement> {
   });
 }
 
-async function lookAt(sources: string[]): Promise<LogoLook | null> {
+/** A logo's pixels, from the first source that loads; null when none does. */
+export async function logoPixels(
+  sources: string[]
+): Promise<{ canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; data: ImageData } | null> {
   for (const src of sources) {
     try {
       // In Keep everything on this computer, never one from the internet.
@@ -304,18 +307,24 @@ async function lookAt(sources: string[]): Promise<LogoLook | null> {
       const context = canvas.getContext('2d');
       if (!context || canvas.width === 0) return null;
       context.drawImage(img, 0, 0);
-      const data = context.getImageData(0, 0, canvas.width, canvas.height);
-      const drawn = drawLogo(data.data, canvas.width);
-      // Nothing to change: plain white, as drawn by the page (marks.css).
-      if (drawn !== 'changed') return drawn === 'name' ? 'name' : null;
-      context.putImageData(data, 0, 0);
-      return { image: canvas.toDataURL('image/png') };
+      return { canvas, context, data: context.getImageData(0, 0, canvas.width, canvas.height) };
     } catch (e) {
-      // Not loaded, or not readable: the next source, then plain white.
-      console.warn('studio logo:', e);
+      // Not loaded, or not readable: the next source, then as it is.
+      console.warn('logo:', e);
     }
   }
   return null;
+}
+
+async function lookAt(sources: string[]): Promise<LogoLook | null> {
+  const found = await logoPixels(sources);
+  if (!found) return null;
+  const { canvas, context, data } = found;
+  const drawn = drawLogo(data.data, canvas.width);
+  // Nothing to change: plain white, as drawn by the page (marks.css).
+  if (drawn !== 'changed') return drawn === 'name' ? 'name' : null;
+  context.putImageData(data, 0, 0);
+  return { image: canvas.toDataURL('image/png') };
 }
 
 /**

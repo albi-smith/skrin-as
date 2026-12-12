@@ -9,11 +9,10 @@
  * letters) rule out typing: a new playlist there is named "Playlist 2" and
  * renamed on its page.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import Dialog from './Dialog';
 import FocusButton from './FocusButton';
 import FocusInput from './FocusInput';
-import { useFocusGroup } from './focusGroups';
-import { FocusProvider } from './FocusGroup';
 import { focusTo } from './focus';
 import { userError } from './errors';
 import {
@@ -152,49 +151,22 @@ export function PlaylistDialog({
   what: string;
   onClose: (message: string | null) => void;
 }) {
-  const { ref, focusKey } = useFocusGroup('menu');
-  // A dialog gives the ring back by itself (focusStore.ts).
-  const close = useCallback((message: string | null) => onClose(message), [onClose]);
-
-  // Capture phase, so the page's own Back never sees the press; Backspace in
-  // the name field is typing.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const inField = e.target instanceof HTMLInputElement;
-      if (e.key === 'Escape' || e.key === 'BrowserBack' || (e.key === 'Backspace' && !inField)) {
-        e.preventDefault();
-        e.stopPropagation();
-        close(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [close]);
-
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop" onClick={() => close(null)}>
-        <div
-          className="leave playlist-dialog"
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-label="Add to a playlist"
-        >
-          <h2>Add {what} to a playlist</h2>
-          {/* What a playlist is for, against My list (round 14, D2). */}
-          <p className="muted playlist-what">
-            A playlist plays in order, one after another. To keep a film or show for later, use My
-            list.
-          </p>
-          <div className="leave-choices">
-            <PlaylistChoices items={items} typing onDone={close} buttonClass="leave-choice" />
-            <FocusButton className="leave-choice leave-cancel" onSelect={() => close(null)}>
-              Cancel
-            </FocusButton>
-          </div>
-        </div>
+    <Dialog
+      title={`Add ${what} to a playlist`}
+      label="Add to a playlist"
+      // What a playlist is for, against My list (round 14, D2).
+      note="A playlist plays in order, one after another. To keep a film or show for later, use My list."
+      onClose={() => onClose(null)}
+      foot={
+        <FocusButton className="btn-secondary" onSelect={() => onClose(null)}>
+          Cancel
+        </FocusButton>
+      }
+    >
+      <div className="dialog-rows">
+        <PlaylistChoices items={items} typing onDone={onClose} buttonClass="dialog-row" />
       </div>
-    </FocusProvider>
+    </Dialog>
   );
 }

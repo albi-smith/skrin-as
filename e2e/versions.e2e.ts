@@ -4,7 +4,7 @@
  * Against `dev:mock`; see kb.ts and keyboard-*.e2e.ts for the conventions.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { focused, press } from './kb';
+import { fromMore, focused, press } from './kb';
 
 function playing(page: Page): Promise<string> {
   return page.evaluate(() => (window as unknown as { __fakeMpv: { path: string } }).__fakeMpv.path);
@@ -26,7 +26,7 @@ async function filmPage(page: Page): Promise<void> {
     await press(page, 'ArrowDown');
   }
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('▶ Play');
+  await expect.poll(() => focused(page)).toBe('Play');
 }
 
 /**
@@ -39,27 +39,38 @@ async function until(page: Page, key: string, text: string, max = 8): Promise<vo
   expect(await focused(page)).toContain(text);
 }
 
+/** What More says the version is; the window is closed again. The line is
+ * there once the versions are read. */
+async function version(page: Page): Promise<string> {
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const line = page.locator('.dialog-row', { hasText: 'Version' });
+  await expect(line).toBeVisible();
+  const words = (await line.textContent()) ?? '';
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
+  return words;
+}
+
 test('Version by keyboard: the best fit first, another picked, Play uses it, remembered', async ({ page }) => {
   await open(page);
   await filmPage(page);
   // The mock screen is 4K and can show HDR: the remux fits it best.
-  const version = page.getByRole('button', { name: /^Version:/ });
-  await expect(version).toContainText('4K UHD · Dolby Vision');
+  expect(await version(page)).toContain('4K UHD · Dolby Vision');
 
-  await until(page, 'ArrowRight', 'Version');
-  await press(page, 'Enter');
+  await fromMore(page, 'Version');
   const dialog = page.getByRole('dialog', { name: 'Version' });
   await expect(dialog).toBeVisible();
-  await expect.poll(() => focused(page)).toMatch(/^✓ 4K UHD/);
+  await expect.poll(() => focused(page)).toMatch(/^4K UHD/);
   await expect(dialog.getByRole('button')).toHaveCount(2);
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/^1080p/);
   await press(page, 'Enter');
   await expect(dialog).toBeHidden();
-  // The ring is back on the button, which now names the 1080p copy.
-  await expect.poll(() => focused(page)).toMatch(/^Version · 1080p/);
+  // The ring is back on More, whose line now names the 1080p copy.
+  await expect.poll(() => focused(page)).toBe('More');
+  expect(await version(page)).toContain('1080p');
 
-  await until(page, 'ArrowLeft', '▶ Play');
+  await until(page, 'ArrowLeft', 'Play');
   await press(page, 'Enter');
   await expect.poll(() => playing(page)).toContain('1080p');
 
@@ -68,32 +79,32 @@ test('Version by keyboard: the best fit first, another picked, Play uses it, rem
     await page.keyboard.press('Escape');
     await expect(page.locator('.detail')).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(page.getByRole('button', { name: /^Version:/ })).toContainText('1080p');
+  expect(await version(page)).toContain('1080p');
 });
 
 test('Back closes the Version list and leaves the choice alone', async ({ page }) => {
   await open(page);
   await filmPage(page);
-  // The button appears once the versions are read; a ring moved before that
-  // passes the place it then appears in.
-  await expect(page.getByRole('button', { name: /^Version:/ })).toBeVisible();
-  await until(page, 'ArrowRight', 'Version');
-  await press(page, 'Enter');
+  await version(page);
+  await fromMore(page, 'Version');
   await expect(page.getByRole('dialog', { name: 'Version' })).toBeVisible();
   await press(page, 'ArrowDown');
   await press(page, 'Escape');
   await expect(page.getByRole('dialog', { name: 'Version' })).toBeHidden();
   await expect(page.locator('.detail')).toBeVisible();
-  await expect.poll(() => focused(page)).toMatch(/^Version · 4K UHD/);
+  await expect.poll(() => focused(page)).toBe('More');
+  expect(await version(page)).toContain('4K UHD');
 });
 
 test('Version by mouse, and the list in Settings → Library', async ({ page }) => {
   await open(page);
   await filmPage(page);
-  await page.getByRole('button', { name: /^Version:/ }).click();
+  await version(page);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.locator('.dialog-row', { hasText: 'Version' }).click();
   await page.getByRole('dialog', { name: 'Version' }).getByRole('button', { name: /^1080p/ }).click();
-  await expect(page.getByRole('button', { name: /^Version:/ })).toContainText('1080p');
-  await page.getByRole('button', { name: '▶ Play' }).click();
+  expect(await version(page)).toContain('1080p');
+  await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(() => playing(page)).toContain('1080p');
 
   await page.goto('/');

@@ -1926,6 +1926,23 @@ unused disable can also mean the code moved: a state setter passed into a hook
 as a plain function is no longer known as a setter, so the disable that its
 call needed in the component is not needed there.
 
+### A screen's own stylesheet loads before ui.css, and loses to it (2026-12-12)
+
+`detail.css` is imported by its component, so the bundle puts it before
+ui.css, and at equal weight the later file wins. `.drawn-poster { width: 100% }`
+there beat `.detail-poster { width: var(--cover) }` here: a title with no
+poster had a cover as wide as the page and no words beside it, no name and no
+Play. A library where every title has a poster never shows it; the mock did.
+Give such a rule two classes (`.detail .detail-poster`).
+
+### A scroll-driven animation is at its end where animations are off
+
+A fade tied to the scroll position (`animation-timeline: scroll()`) stood at
+its last frame, covering the title on an unscrolled page, as soon as
+animations were fast-forwarded. Whatever an animation shows must also be right
+without it. The fade under the title page's bar is now a class set by an
+IntersectionObserver (`TopFade`, TitleDetail.tsx).
+
 ### A CSS block pasted into a selector list takes the list's rule with it
 
 `.settings-row,` was the first half of `.settings-row, .settings-toggle-row {

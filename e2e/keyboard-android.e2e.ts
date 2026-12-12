@@ -399,7 +399,7 @@ for (const system of ['android', 'windows'] as const) {
       await press(page, 'ArrowDown');
     }
     await press(page, 'Enter');
-    await expect.poll(() => focused(page)).toBe('▶ Play');
+    await expect.poll(() => focused(page)).toBe('Play');
     // The badges have been read by now; the line is made from the same facts.
     await expect(page.locator('.media-badges')).toBeVisible();
 

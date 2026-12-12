@@ -5,7 +5,7 @@
  * touched (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { press, focused, open } from './kb';
+import { fromMore, press, focused, open } from './kb';
 
 /** Press `key` until the ring is on a control whose text matches. */
 async function until(page: Page, key: string, want: RegExp, most = 12): Promise<void> {
@@ -26,10 +26,7 @@ async function openSaga(page: Page): Promise<void> {
 
 test('Identify / Edit metadata: a season folder moves to Specials, then is unlinked alone, by keys', async ({ page }) => {
   await openSaga(page);
-  // The last button of the row, renamed from "Wrong title?".
-  await until(page, 'ArrowDown', /^(▶ |Identify \/ Edit metadata)/, 4);
-  await until(page, 'ArrowRight', /^Identify \/ Edit metadata$/, 12);
-  await press(page, 'Enter');
+  await fromMore(page, 'Identify / Edit metadata');
   const dialog = page.locator('[role="dialog"][aria-label="Identify / Edit metadata"]');
   await expect(dialog).toContainText('4 files are linked to “Example Saga”');
   // One row per folder and season; it opens on the first.
@@ -54,11 +51,11 @@ test('Identify / Edit metadata: a season folder moves to Specials, then is unlin
   // Closed: the ring is back on the button, and the page has a Specials season.
   await press(page, 'Escape');
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => focused(page)).toBe('Identify / Edit metadata');
+  await expect.poll(() => focused(page)).toBe('More');
   await expect(page.locator('button', { hasText: /^Specials/ }).first()).toBeVisible();
 
   // Again: the placed row offers the names back; unlink takes it alone.
-  await press(page, 'Enter');
+  await fromMore(page, 'Identify / Edit metadata');
   await until(page, 'ArrowDown', /Specials \(placed by hand\)/, 3);
   await press(page, 'Enter');
   await expect(dialog.getByText('Back to what the names say')).toBeVisible();
@@ -73,9 +70,7 @@ test('Identify / Edit metadata: a season folder moves to Specials, then is unlin
 
 test('Identify / Edit metadata: make a folder its own title, by keys', async ({ page }) => {
   await openSaga(page);
-  await until(page, 'ArrowDown', /^(▶ |Identify \/ Edit metadata)/, 4);
-  await until(page, 'ArrowRight', /^Identify \/ Edit metadata$/, 12);
-  await press(page, 'Enter');
+  await fromMore(page, 'Identify / Edit metadata');
   await expect.poll(() => focused(page)).toMatch(/^Season 1/);
   await press(page, 'Enter');
   await until(page, 'ArrowRight', /^Make it its own title…$/, 3);

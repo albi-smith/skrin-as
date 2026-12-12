@@ -259,19 +259,31 @@ export function ringCovers(page: Page): Promise<string[]> {
 }
 
 /**
+ * From a title's page with the ring in its row of buttons, by keys only: More
+ * (MoreMenu.tsx), down to the line that starts with `name`, OK.
+ */
+export async function fromMore(page: Page, name: string): Promise<void> {
+  for (let i = 0; i < 8 && (await focused(page)) !== 'More'; i++) await press(page, 'ArrowRight');
+  expect(await focused(page)).toBe('More');
+  await press(page, 'Enter');
+  await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
+  for (let i = 0; i < 10 && !(await focused(page))?.startsWith(name); i++) await press(page, 'ArrowDown');
+  expect(await focused(page)).toMatch(new RegExp(`^${name}`));
+  await press(page, 'Enter');
+}
+
+/**
  * From a title's page with the ring in its row of buttons, by keys only:
  * Identify / Edit metadata, then its poster step (PosterChooser.tsx; a Poster
  * button of its own until round 12b). Returns the dialog.
  */
 export async function openPosterStep(page: Page): Promise<Locator> {
   const button = 'Identify / Edit metadata';
-  for (let i = 0; i < 12 && (await focused(page)) !== button; i++) await press(page, 'ArrowRight');
-  expect(await focused(page)).toBe(button);
-  await press(page, 'Enter');
+  await fromMore(page, button);
   const dialog = page.getByRole('dialog', { name: button });
   await expect(dialog).toBeVisible();
   // It opens on the first folder; the poster step is under the folders.
-  await expect.poll(() => focused(page)).not.toBe(button);
+  await expect.poll(() => focused(page)).not.toBe('More');
   for (let i = 0; i < 8 && (await focused(page)) !== 'Choose the poster…'; i++) await press(page, 'ArrowDown');
   expect(await focused(page)).toBe('Choose the poster…');
   await press(page, 'Enter');

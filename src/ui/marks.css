@@ -6,64 +6,90 @@
 
 .media-badges {
   --mark-height: 2rem;
-  --mark-pad: 0.5rem;
   --mark-head: var(--text-h2);
   --mark-large: var(--text-h3);
   --mark-name: var(--text-body);
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-4);
-  margin: 1.25rem 0 0;
 }
 .media-badges.small {
   --mark-height: 1.25rem;
-  --mark-pad: 0.25rem;
   --mark-head: var(--text-lead);
   --mark-large: var(--text-body);
   --mark-name: var(--text-note);
 }
 
 .media-badges-heading {
+  margin: 0;
   color: var(--quiet);
   font-size: var(--text-small);
-  font-weight: 600;
 }
 
-.badge-row {
+/* One plate with Picture, Sound and File beside each other, each as wide as it
+   needs, a thin line between; the marks stand apart by space, not by boxes. */
+.badge-groups {
   display: flex;
-  align-items: flex-start;
-  gap: var(--gap-4);
+  flex-wrap: nowrap;
+  border-radius: var(--corner-medium);
+  background: var(--panel);
 }
-
+.badge-groups > * + * {
+  box-shadow: -1px 0 0 var(--line);
+}
+@media (max-width: 1000px) {
+  :root:not([data-tv='on']) .badge-groups {
+    flex-wrap: wrap;
+  }
+}
+/* Never narrower than its widest mark. Where the three do not fit on one line
+   each, the group with the most small marks gives way first, so that each
+   wraps once and none twice. */
+.badge-row {
+  flex: 1 1 auto;
+  min-width: min-content;
+  padding: 0.625rem 1.125rem 0.875rem;
+}
+.badge-row.picture .badge-row-head {
+  justify-content: flex-start;
+}
+.badge-row.sound {
+  flex-shrink: 0.6;
+}
+.badge-row.file {
+  flex-shrink: 0.8;
+}
+.badge-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-4);
+  min-height: 1.875rem;
+  margin-bottom: 0.625rem;
+}
+.badge-row-head:only-child {
+  margin-bottom: 0;
+}
 .badge-row-heading {
-  flex: 0 0 4.5rem;
   color: var(--quiet);
   font-size: var(--text-small);
   font-weight: 600;
-  line-height: calc(var(--mark-height) + 2 * var(--mark-pad) + 2px);
 }
 
 .badge-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--gap-3);
-  min-width: 0;
+  gap: var(--gap-4) var(--gap-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
-/* The plate. Dark enough to be read on any picture, with an edge that shows
-   on a black page. */
+/* A track to a line: the room the Picture group needs is not spent here. */
+.badge-row.sound .badge-list {
+  flex-direction: column;
+}
 .media-badge {
   display: inline-flex;
   align-items: center;
   gap: var(--gap-3);
-  min-height: calc(var(--mark-height) + 2 * var(--mark-pad) + 2px);
-  padding: var(--mark-pad) calc(var(--mark-pad) * 1.6);
-  border: 1px solid var(--line);
-  border-radius: var(--corner-medium);
-  background: var(--shade-2);
+  min-height: var(--mark-height);
   color: var(--white);
   line-height: 1.1;
   white-space: nowrap;
@@ -192,26 +218,48 @@
   transform: translateY(-50%);
 }
 
-/* A studio's or network's own logo, in white. */
-.media-badge-logos {
+/* Who made it: the studio's or network's own logo in white, on a plate of its
+   own and as large as the plate lets it be, to be known from across a room. */
+.media-studio {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
-  gap: var(--gap-6);
-  min-height: var(--mark-height);
-  padding-inline: 0.25rem;
+  justify-content: center;
+  gap: var(--gap-7);
+  min-width: 11rem;
+  padding: 0.875rem 1.25rem;
+}
+.media-studio b {
+  font-size: var(--text-h3);
+  font-weight: 800;
+  text-align: center;
 }
 .media-badge-logo {
-  height: var(--mark-height);
-  max-width: 9rem;
+  width: auto;
+  height: auto;
+  max-width: 11rem;
+  max-height: 4.25rem;
   object-fit: contain;
   filter: brightness(0) invert(1);
+}
+/* Two wide logos shrink a little before the plate pushes into the next group. */
+.media-studio .media-badge-logo {
+  flex: 0 1 auto;
+  min-width: 6rem;
+}
+.media-studio:has(.media-badge-logo ~ .media-badge-logo) {
+  gap: var(--gap-6);
+  min-width: 16.5rem;
 }
 .media-badge-logo.cut-out {
   filter: none;
 }
 
 .media-badges-note {
+  flex: 1 1 24rem;
+  align-self: center;
   margin: 0;
+  padding: 0.875rem 1.125rem;
   color: var(--quiet);
-  font-size: var(--text-note);
+  font-size: var(--text-small);
 }

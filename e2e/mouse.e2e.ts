@@ -356,6 +356,7 @@ test('add without a match by mouse, rename it, and send it back', async ({ page 
   await expect(page.locator('.detail h1')).toHaveText('The Wedding');
   await expect(page.locator('.detail-meta')).toContainText('2021');
 
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Edit details' }).click();
   // The form puts the ring in the Name box a frame after it opens; typing
   // before that lands the Year's text there (seen on a loaded CI runner).
@@ -375,6 +376,7 @@ test('add without a match by mouse, rename it, and send it back', async ({ page 
   await expect(page.locator('.detail h1')).toHaveText('Our Wedding');
   await expect(page.locator('.detail-overview')).toHaveText('The day itself.');
 
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Find a match' }).click();
   await expect(page.locator('.fixmatch-title', { hasText: 'Fixture Movie' })).toHaveCount(1);
 });

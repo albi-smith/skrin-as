@@ -128,3 +128,10 @@ export function fileInfoRows(facts: FileFacts): FileInfoRow[] {
   if (subtitles) rows.push({ heading: 'Subtitles', value: subtitles });
   return rows;
 }
+
+/** `1h 43m`; nothing for a length that is not known. */
+export function runtimeLabel(mins: number | null): string {
+  if (!mins) return '';
+  if (mins < 60) return `${mins}m`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}

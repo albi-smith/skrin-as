@@ -86,7 +86,8 @@ test('Trakt connected: the film resumes at the share another device stopped at',
   await expect(row.locator('.choice.chosen')).toHaveText('✓On');
 
   expect(await openFilm(page)).toBe(true);
-  await expect(page.getByRole('button', { name: '▶ Resume at 40 %' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume at 40 %' })).toBeVisible();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play from start' })).toBeVisible();
 });
 
@@ -99,6 +100,6 @@ test('Trakt connected, resume switched Off: the film just plays', async ({ page 
   await expect(rowOf(page).locator('.choice.chosen')).toHaveText('✓Off');
 
   expect(await openFilm(page)).toBe(false);
-  await expect(page.getByRole('button', { name: '▶ Play' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Resume/ })).toHaveCount(0);
 });

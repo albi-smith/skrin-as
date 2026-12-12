@@ -22,17 +22,20 @@ export default function TileGrid({
   className,
   focusKey,
   count,
+  current,
   children,
 }: {
   className: string;
   focusKey?: string;
   /** The tiles drawn: a change re-reads how many fit across. */
   count: number;
+  /** Where arriving lands the first time; the first tile unless said. */
+  current?: string;
   children: ReactNode;
 }) {
   const [columns, setColumns] = useState(1);
   const { ref, focusKey: key } = useNavGroup<HTMLDivElement>(
-    { kind: 'grid', columns, remember: true, disabled: count === 0 },
+    { kind: 'grid', columns, remember: true, current, disabled: count === 0 },
     { focusKey, focusable: count > 0 }
   );
   useEffect(() => {

@@ -282,26 +282,8 @@
   flex: 0 0 6rem;
 }
 
-/* "Wrong title?" on a title's page (WrongTitle.tsx): the queue's search in a
-   dialog, wide enough for its results. */
-.leave.wrong-title {
-  max-width: 46rem;
-  max-height: 88vh;
-  overflow-y: auto;
-  text-align: left;
-}
-
-.leave.wrong-title h2 {
-  margin-bottom: 0.5rem;
-}
-
 .wrong-title-foot {
   margin-top: 0.875rem;
-}
-
-.wrong-title-note {
-  margin: 0.5rem 0 0;
-  font-size: var(--text-small);
 }
 
 /* Identify / Edit metadata and "Where do these go?" (FilesAndTitle.tsx,
@@ -376,10 +358,6 @@ div.place-row {
   font-style: italic;
 }
 
-.files-search-head {
-  margin-top: 1rem;
-}
-
 .fixmatch-link-as {
   gap: var(--gap-3);
   flex-wrap: nowrap;
@@ -389,4 +367,49 @@ div.place-row {
   align-items: center;
   gap: var(--gap-4);
   margin: var(--ring-room, 0.5rem) 0;
+}
+
+/* In the window's frame (Dialog.tsx): a folder is a row like any other there. */
+.files-and-title .files-row-head {
+  padding: 0.6875rem 0.75rem;
+  border: 0;
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  color: var(--text);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+.files-and-title .files-row-head {
+  position: relative;
+  padding-left: 2.75rem;
+}
+.files-and-title .files-row-head .icon {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.875rem;
+}
+.files-and-title .files-row-head:is(:hover, .focused) {
+  background: var(--fill-2);
+}
+.files-and-title .files-row-head.focused {
+  outline: var(--ring);
+  outline-offset: 2px;
+}
+.files-and-title .files-row-head .muted {
+  margin: 0;
+  font-size: var(--text-small);
+}
+.files-and-title .settings-row {
+  margin-inline: 0.75rem;
+}
+.files-and-title .place > h2 {
+  margin: 0 0.75rem;
+  font-size: var(--text-body);
+}
+.files-and-title .fixmatch {
+  margin: 0.75rem;
+}
+.files-and-title .fixmatch button.primary {
+  border-color: var(--white);
+  background: var(--white);
 }

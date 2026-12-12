@@ -4,13 +4,10 @@
  * marked. A choice is kept for the title at once, as if made in the player,
  * and the dialog stays open for the other half; Back or Done closes it.
  *
- * A menu like the Version list: the ring starts on the sound (or the
- * subtitles) the file opens with and never leaves the dialog; it goes back
- * to the button that opened it on close (focusStore.ts).
+ * Sound and subtitles stand beside each other: the ring starts on the sound
+ * (or the subtitles) the file opens with, and Right goes to the subtitles.
  */
-import { useEffect } from 'react';
-import { useFocusGroup } from './focusGroups';
-import { FocusProvider } from './FocusGroup';
+import Dialog, { DialogColumns, DialogRow } from './Dialog';
 import FocusButton from './FocusButton';
 import type { TrackPick } from './trackPick';
 
@@ -31,77 +28,55 @@ export default function TrackChoiceDialog({ what, show, pick, onChoose, onClose 
     pick.audio.length > 0
       ? audioKey(pick.audioNow ?? pick.audio[0].code)
       : subKey(pick.subNow ?? 'off');
-  const { ref, focusKey } = useFocusGroup('menu', { current: start });
-  const close = onClose;
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [close]);
 
   const option = (key: string, on: boolean, text: string, choose: () => void) => (
-    <FocusButton
-      key={key}
-      focusKey={key}
-      className={`leave-choice ${on ? 'version-current' : ''}`}
-      label={on ? `${text}, chosen` : text}
-      onSelect={choose}
-    >
-      {on ? `✓ ${text}` : text}
-    </FocusButton>
+    <DialogRow key={key} focusKey={key} chosen={on} label={on ? `${text}, chosen` : text} onSelect={choose}>
+      {text}
+    </DialogRow>
   );
 
+  const lists = [
+    {
+      heading: 'Audio',
+      current: audioKey(pick.audioNow ?? ''),
+      rows: pick.audio.map((l) =>
+        option(audioKey(l.code), pick.audioNow === l.code, l.name, () => onChoose({ audio: l.code }))
+      ),
+    },
+    {
+      heading: 'Subtitles',
+      current: subKey(pick.subNow ?? 'off'),
+      rows:
+        pick.subs.length === 0
+          ? []
+          : [
+              option(subKey('off'), pick.subNow === 'off', 'Off', () => onChoose({ sub: 'off' })),
+              ...pick.subs.map((l) =>
+                option(subKey(l.code), pick.subNow === l.code, l.name, () => onChoose({ sub: l.code }))
+              ),
+            ],
+    },
+  ].filter((list) => list.rows.length > 0);
+
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop" onClick={close}>
-        <div
-          className="leave versions track-choice"
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-label="Audio & subtitles"
-        >
-          <h2>Audio &amp; subtitles</h2>
-          <p className="muted">
-            {what}: from what the file holds. Kept for {show ? 'this show' : 'this film'}, as if chosen
-            while watching.
-            {pick.chosen ? '' : ' Until you choose, Settings decide.'}
-          </p>
-          {pick.audio.length > 0 && (
-            <>
-              <h3 className="track-choice-head">Audio</h3>
-              <div className="leave-choices">
-                {pick.audio.map((l) =>
-                  option(audioKey(l.code), pick.audioNow === l.code, l.name, () => onChoose({ audio: l.code }))
-                )}
-              </div>
-            </>
-          )}
-          {pick.subs.length > 0 && (
-            <>
-              <h3 className="track-choice-head">Subtitles</h3>
-              <div className="leave-choices">
-                {option(subKey('off'), pick.subNow === 'off', 'Off', () => onChoose({ sub: 'off' }))}
-                {pick.subs.map((l) =>
-                  option(subKey(l.code), pick.subNow === l.code, l.name, () => onChoose({ sub: l.code }))
-                )}
-              </div>
-            </>
-          )}
-          <div className="leave-choices">
-            <FocusButton className="leave-choice track-choice-done" onSelect={close}>
-              Done
-            </FocusButton>
-          </div>
-        </div>
-      </div>
-    </FocusProvider>
+    <Dialog
+      title="Audio & subtitles"
+      note={
+        <>
+          For {what}. Kept for {show ? 'the whole show' : 'this film'}, as if chosen while watching.
+          {pick.chosen ? '' : ' Until you choose, Settings decide.'}
+        </>
+      }
+      size={lists.length > 1 ? 'medium' : 'narrow'}
+      current={start}
+      onClose={onClose}
+      foot={
+        <FocusButton className="btn-secondary" onSelect={onClose}>
+          Done
+        </FocusButton>
+      }
+    >
+      <DialogColumns lists={lists} />
+    </Dialog>
   );
 }

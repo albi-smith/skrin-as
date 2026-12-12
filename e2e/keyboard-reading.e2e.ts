@@ -112,11 +112,11 @@ test("a series' page lands on Play even when the next episode is slow to find", 
   expect(await card()).toMatch(/^Example Show/);
   await press(page, 'Enter');
   await expect(page.locator('.detail')).toBeVisible();
-  await expect.poll(() => focused(page)).toMatch(/^▶ (Play|Resume) S\d\dE\d\d/);
+  await expect.poll(() => focused(page)).toMatch(/^(Play|Resume) S\d\dE\d\d/);
   // Play is there only once the slow next episode is known: nothing is left
   // to arrive, and the ring stays.
   await drawn(page);
-  expect(await focused(page)).toMatch(/^▶ (Play|Resume) S\d\dE\d\d/);
+  expect(await focused(page)).toMatch(/^(Play|Resume) S\d\dE\d\d/);
 });
 
 // White lettering on a solid plate went one white block; it is cut out now.
@@ -126,9 +126,12 @@ test('a studio logo with lettering on a plate keeps its lettering', async ({ pag
     await press(page, 'ArrowDown');
   }
   await press(page, 'Enter');
-  await expect(page.locator('.media-badge-logo.cut-out')).toHaveAttribute('alt', 'Mock Bros.');
+  await expect(page.locator('.media-badge-logo.cut-out')).toHaveCount(1);
   // A coloured word on nothing stays plain white.
-  await expect(page.getByAltText('Example Pictures')).not.toHaveClass(/cut-out/);
+  await expect(page.locator('.media-badge-logo:not(.cut-out)')).toHaveCount(1);
+  // Both are named in words for a screen reader.
+  await expect(page.locator('.media-studio .media-badge-name')).toContainText('Mock Bros.');
+  await expect(page.locator('.media-studio .media-badge-name')).toContainText('Example Pictures');
 });
 
 test('Down with nothing further down reads on, and Up reads back', async ({ page }) => {
@@ -139,10 +142,10 @@ test('Down with nothing further down reads on, and Up reads back', async ({ page
     await press(page, 'ArrowDown');
   }
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('▶ Play');
+  await expect.poll(() => focused(page)).toBe('Play');
   await page.setViewportSize({ width: 1280, height: 300 });
   await drawn(page);
-  const details = '▾ File details';
+  const details = 'File details';
   for (let i = 0; i < 6 && !(await focused(page))?.includes('File details'); i++) {
     await press(page, 'ArrowDown');
   }

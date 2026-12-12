@@ -8,7 +8,7 @@
  * video, S01E01 (mockBackend.ts).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { press, openTrackTab } from './kb';
+import { fromMore, press, openTrackTab } from './kb';
 
 function focused(page: Page): Promise<string | undefined> {
   return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim());
@@ -124,18 +124,17 @@ test("+ Playlist on a film's page makes a playlist by name", async ({ page }) =>
   await press(page, 'ArrowRight');
   await press(page, 'Enter');
   await expect(page.locator('.detail-actions')).toBeVisible();
-  await moveTo(page, 'ArrowRight', '+ Playlist');
-  await press(page, 'Enter');
-  await expect(page.locator('.playlist-dialog')).toBeVisible();
+  await fromMore(page, 'Add to a playlist');
+  await expect(page.locator('.dialog')).toBeVisible();
   await expect.poll(() => focused(page)).toBe('+ New playlist');
   await press(page, 'Enter');
-  await expect(page.locator('.playlist-dialog input')).toBeFocused();
+  await expect(page.locator('.dialog input')).toBeFocused();
   await page.keyboard.type('Road');
   await press(page, 'Enter');
-  await expect(page.locator('.playlist-dialog')).toHaveCount(0);
+  await expect(page.locator('.dialog')).toHaveCount(0);
   await expect(page.locator('.detail-note')).toHaveText('Added 1 item to Road');
   // The ring is back on the button that opened the dialog.
-  await expect.poll(() => focused(page)).toBe('+ Playlist');
+  await expect.poll(() => focused(page)).toBe('More');
 });
 
 test("one episode by the + on its row; the top button is the season's", async ({ page }) => {
@@ -143,22 +142,24 @@ test("one episode by the + on its row; the top button is the season's", async ({
   await press(page, 'ArrowRight');
   await press(page, 'Enter');
   await expect(page.locator('.detail-actions')).toBeVisible();
-  // The page's own button names what it adds.
-  await moveTo(page, 'ArrowRight', '+ Playlist (season 1)');
+  // The page's own, under More, names what it adds.
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.locator('.dialog-row', { hasText: 'Add to a playlist' })).toContainText('Season 1');
+  await press(page, 'Escape');
 
   // Episode 1 → its tick → its "+".
-  await moveTo(page, 'ArrowDown', '1Episode 1');
+  await moveTo(page, 'ArrowDown', '1. Episode 1');
   await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toMatch(/^✓/);
+  await expect.poll(() => focused(page)).toBe('Mark watched');
   await press(page, 'ArrowRight');
   await expect(page.locator('.episode-add.focused')).toHaveAttribute('aria-label', 'Add to a playlist');
   await press(page, 'Enter');
-  await expect(page.locator('.playlist-dialog h2')).toHaveText('Add season 1, episode 1 to a playlist');
+  await expect(page.locator('.dialog h2')).toHaveText('Add season 1, episode 1 to a playlist');
   await expect.poll(() => focused(page)).toBe('+ New playlist');
   await press(page, 'Enter');
   await page.keyboard.type('Pilots');
   await press(page, 'Enter');
-  await expect(page.locator('.playlist-dialog')).toHaveCount(0);
+  await expect(page.locator('.dialog')).toHaveCount(0);
   await expect(page.locator('.detail-note')).toHaveText('Added 1 item to Pilots');
   // The ring is back on the "+" it came from.
   await expect(page.locator('.episode-add.focused')).toHaveCount(1);

@@ -57,6 +57,17 @@ for (const look of ['full', 'light'] as const) {
       await expect(page).toHaveScreenshot(`film-${look}.png`, SHOT);
     });
 
+    // With every file fact: the marks, two studios' logos and the round buttons.
+    test('a film page with its file read', async ({ page }) => {
+      await start(page, look);
+      await expect.poll(() => focused(page), { timeout: 30_000 }).toContain('Play');
+      await page.getByRole('button', { name: 'Movies' }).first().click();
+      await page.locator('.search .card', { hasText: 'Example Film' }).click();
+      await expect(page.locator('.badge-row.picture')).toBeVisible();
+      await still(page);
+      await expect(page).toHaveScreenshot(`film-facts-${look}.png`, SHOT);
+    });
+
     test('a show page', async ({ page }) => {
       await start(page, look);
       await expect.poll(() => focused(page), { timeout: 30_000 }).toContain('Play');

@@ -22,15 +22,11 @@ const choiceKey = (index: number) => `poster-choice:${index}`;
 
 interface Props {
   titleId: number;
-  name: string;
-  /** Cancel's key: the ring waits there until the posters are drawn. */
-  cancelKey: string;
   /** A poster was chosen and kept (its words), or the choice failed (null). */
   onChosen: (words: string | null) => void;
-  onCancel: () => void;
 }
 
-export default function PosterChooser({ titleId, name, cancelKey, onChosen, onCancel }: Props) {
+export default function PosterChooser({ titleId, onChosen }: Props) {
   const [found, setFound] = useState<PosterChoices | null>(null);
   const choices = found?.choices ?? null;
 
@@ -68,10 +64,6 @@ export default function PosterChooser({ titleId, name, cancelKey, onChosen, onCa
 
   return (
     <>
-      <h2>Poster</h2>
-      <p className="muted">
-        The picture {name} shows everywhere in Skrin. Kept when its details are fetched again.
-      </p>
       {(found === null || found.asking) && <p className="muted">Asking TMDB for its posters…</p>}
       {found?.note && <p className="muted">{found.note}</p>}
       {choices && choices.length > 0 && (
@@ -80,7 +72,7 @@ export default function PosterChooser({ titleId, name, cancelKey, onChosen, onCa
             <FocusButton
               key={choice.id}
               focusKey={choiceKey(i)}
-              className={`poster-choice ${choice.current ? 'version-current' : ''}`}
+              className={`poster-choice ${choice.current ? 'chosen' : ''}`}
               label={`${choice.words}${choice.current ? ', the one shown now' : ''}`}
               onSelect={() => void choose(choice)}
             >
@@ -99,9 +91,6 @@ export default function PosterChooser({ titleId, name, cancelKey, onChosen, onCa
           ))}
         </TileGrid>
       )}
-      <FocusButton focusKey={cancelKey} className="leave-choice" onSelect={onCancel}>
-        Cancel
-      </FocusButton>
     </>
   );
 }

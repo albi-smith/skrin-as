@@ -5799,3 +5799,38 @@ of marks, drawn by `src/ui/FactMark.tsx` from plain data
 - Looked at and left out: one picture sign per codec (nobody knows them; the
   name on a white plate is read faster) and colour per format (colour says
   progress or trouble in Skrin, and a black page with five colours is a fair).
+
+## The film and show pages (round 19, 2026-12-12)
+
+Text lay straight on the picture, seven equal buttons stood beside Play, and
+the episodes started below the first screen. The pages were built again
+(`src/ui/detail.css`, out of ui.css), and what they do is the pattern the
+other screens follow.
+
+- **The picture starts at the top right corner and the words stand on a dark
+  left side.** Two gradients, not a blur: measured from the pixels behind each
+  text with the text hidden, the weakest is above 4.5:1, also on a nearly
+  white picture. On a TV the words reach further, and the shade with them.
+- **The film's own lettering is the heading**; the written title where there
+  is none. A logo with nothing bright in it is shown in white
+  (`titleLogo.ts` looks at its pixels). In a small window the cover goes
+  before the words do; without a wide picture it stays, larger.
+- **Play, then four round buttons with their names under them:** sound and
+  subtitles, My list, Trailer, More. Everything else is one press further,
+  under More, always in the same order. Nothing was removed, and playing,
+  resuming, the next episode and other subtitles take the presses they took.
+- **The facts are one quiet plate** with a thin line between Picture, Sound and
+  File. Three separate cards, tried first, weighed more than the film. Two
+  studio logos at most, large; three were too small to know any of them. All
+  the names are still read out.
+- **Episodes stand in two columns** from 70rem of width, reading across, with
+  the seasons straight above. An episode that is not in the library keeps its
+  place in the grid and the ring passes over it (`focusModel.ts` `gridSteps`).
+- **What is done with a season stands at the far end, outlined;** in the same
+  pills as the seasons it read as one more of them.
+- **One frame for every window** opened from the page (`src/ui/Dialog.tsx`):
+  a head that stays, a body that scrolls, a foot that stays. The old list of
+  languages was drawn from its middle when it was longer than the window, its
+  heading and Done out of sight.
+- The season is named in the plate's first heading, since the facts are that
+  season's and not the show's.

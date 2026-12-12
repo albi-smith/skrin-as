@@ -826,7 +826,13 @@ async function walkSystem(ctx: Ctx): Promise<void> {
     await press(p, 'Enter');
     await p.waitForFunction("window.__nav.leaves().some((l) => l.key.startsWith('episode:'))", undefined, { timeout: 8000 });
     await quiet(p);
-    const button = (await rawLeaves(p)).find((l) => l.label === 'Identify / Edit metadata');
+    const more = (await rawLeaves(p)).find((l) => l.key === 'detail-more');
+    if (!more) return null;
+    await p.evaluate(`window.__navw.focusAndSettle('detail-more')`);
+    await press(p, 'Enter');
+    await p.waitForFunction("window.__nav.leaves().some((l) => l.key.startsWith('detail-more:'))", undefined, { timeout: 8000 });
+    await quiet(p);
+    const button = (await rawLeaves(p)).find((l) => l.label.startsWith('Identify / Edit metadata'));
     if (!button) return null;
     await p.evaluate(`window.__navw.focusAndSettle(${JSON.stringify(button.key)})`);
     const page = new Set((await rawLeaves(p)).map((l) => l.key));

@@ -171,3 +171,12 @@ export function pickWords(pick: TrackPick): string {
   const parts = [audio && `Audio ${audio}`, pick.subs.length > 0 && sub && `Subtitles ${sub}`].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : 'Audio & subtitles';
 }
+
+/** The same in as few words as fit under a button: `Korean, no subtitles`. */
+export function pickShort(pick: TrackPick): string {
+  const audio = pick.audio.find((l) => l.code === pick.audioNow)?.name ?? null;
+  const sub = pick.subs.find((l) => l.code === pick.subNow)?.name ?? null;
+  const subs = pick.subs.length === 0 ? null : pick.subNow === 'off' ? 'no subtitles' : sub && `${sub} subtitles`;
+  const words = [audio, subs].filter(Boolean).join(', ');
+  return words ? words[0].toUpperCase() + words.slice(1) : 'Audio & subtitles';
+}

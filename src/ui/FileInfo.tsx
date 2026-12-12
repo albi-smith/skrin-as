@@ -1,11 +1,14 @@
 /**
- * The file's details on a title's page, folded away until asked for: its name,
+ * The file's details on a title's page, folded away until asked for: the
+ * button and the list it opens, which a page may put in two places (a film's
+ * button stands beside the File heading, the list under all the marks). Its name,
  * folder, size, container, bitrate and languages (aboutTitle.ts), from what
  * the scan and the probe read. The text can be selected and copied.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
+import Icon from './Icon';
 import { fileFacts } from './badges';
 import { fileInfoRows, type FileInfoRow } from './aboutTitle';
 
@@ -18,7 +21,7 @@ interface Props {
   what: string;
 }
 
-export default function FileInfo({ focusKey, fileId, what }: Props) {
+export function useFileInfo({ focusKey, fileId, what }: Props): { button: ReactNode; list: ReactNode } {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<{ fileId: number; rows: FileInfoRow[] } | null>(null);
 
@@ -33,29 +36,30 @@ export default function FileInfo({ focusKey, fileId, what }: Props) {
     };
   }, [open, fileId]);
 
-  if (fileId === null) return null;
+  if (fileId === null) return { button: null, list: null };
   const shown = rows?.fileId === fileId ? rows.rows : null;
-  return (
-    <section className="file-info">
+  return {
+    button: (
       <FocusGroup kind="row" focusKey={focusKey}>
         <FocusButton
-          className="btn-secondary"
+          className="file-info-button"
           label={`${open ? 'Hide' : 'Show'} the ${what}'s file details`}
           onSelect={() => setOpen(!open)}
         >
-          {open ? '▾' : '▸'} File details
+          File details
+          <Icon name={open ? 'up' : 'down'} />
         </FocusButton>
       </FocusGroup>
-      {open && shown && (
-        <dl className="file-info-list">
-          {shown.map((row) => (
-            <div className="file-info-row" key={row.heading}>
-              <dt>{row.heading}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </section>
-  );
+    ),
+    list: open && shown && (
+      <dl className="file-info-list">
+        {shown.map((row) => (
+          <div className="file-info-row" key={row.heading}>
+            <dt>{row.heading}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    ),
+  };
 }

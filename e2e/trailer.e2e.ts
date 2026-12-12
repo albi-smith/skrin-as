@@ -56,8 +56,8 @@ async function open(page: Page, error: number | null): Promise<void> {
   await page.locator('.search .card', { hasText: 'Example Film' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Example Film');
   await expect.poll(() => focused(page)).toMatch(/Play/);
-  for (let i = 0; i < 8 && (await focused(page)) !== '▶ Trailer'; i++) await press(page, 'ArrowRight');
-  expect(await focused(page)).toBe('▶ Trailer');
+  for (let i = 0; i < 8 && (await focused(page)) !== 'Trailer'; i++) await press(page, 'ArrowRight');
+  expect(await focused(page)).toBe('Trailer');
   await press(page, 'Enter');
 }
 
@@ -113,7 +113,7 @@ test('a trailer plays in the overlay, answers the remote, and Back closes it', a
   await press(page, 'Escape');
   await expect(page.locator('.trailer')).toHaveCount(0);
   await expect(page.locator('.detail h1')).toHaveText('Example Film');
-  expect(await focused(page)).toBe('▶ Trailer');
+  expect(await focused(page)).toBe('Trailer');
   expect(await opened(page)).toEqual([]);
 });
 
@@ -182,7 +182,7 @@ test('in TV mode a trailer has Skrin’s own full screen, and the window never l
   await expect(page.locator('.trailer')).toHaveCount(0);
   await tvMode(page);
   await expect.poll(() => invoke('plugin:window|is_fullscreen')).toBe(true);
-  await expect.poll(() => focused(page)).toBe('▶ Trailer');
+  await expect.poll(() => focused(page)).toBe('Trailer');
   await press(page, 'Enter');
   // Every change of the window's full screen, from here on.
   await page.evaluate(() => {

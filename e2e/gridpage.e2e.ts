@@ -92,21 +92,26 @@ test('a whole show marked watched in one press, and back again', async ({ page }
   await openFirstShow(page);
   const rows = page.locator('button[aria-label="Mark watched"], button[aria-label^="Watched. Press"]');
   const watchedRows = () => page.locator('button[aria-label^="Watched. Press"]').count();
-  const button = page.getByRole('button', { name: /^(Mark show watched|✓ Show watched)$/ });
-  await expect(button).toHaveText('Mark show watched');
-  await button.click();
-  await expect(button).toHaveText('✓ Show watched');
+  // Under More, with how many episodes it is about; the window closes on it.
+  const press1 = async (words: string) => {
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    const line = page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: /^Mark show/ });
+    await expect(line).toContainText(words);
+    await expect(line).toContainText(/\d+ episodes/);
+    await line.click();
+  };
+  await press1('Mark show watched');
+  await expect.poll(watchedRows).toBeGreaterThan(0);
   const all = await rows.count();
   expect(all).toBeGreaterThan(0);
   expect(await watchedRows()).toBe(all);
-  await button.click();
-  await expect(button).toHaveText('Mark show watched');
-  expect(await watchedRows()).toBe(0);
+  await press1('Mark show as not watched');
+  await expect.poll(watchedRows).toBe(0);
 });
 
 test('Back stays at the top of a title page while it scrolls, never over the focused episode', async ({ page }) => {
   await openFirstShow(page);
-  const back = page.getByRole('button', { name: '← Back' });
+  const back = page.getByRole('button', { name: 'Back', exact: true });
   const gap = await page.evaluate(() => {
     const b = document.querySelector('.browse')!;
     return b.scrollHeight - b.clientHeight;

@@ -5,7 +5,7 @@
  * (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { press, focused, tvMode, open } from './kb';
+import { fromMore, press, focused, tvMode, open } from './kb';
 
 /**
  * Whether the focused control is wholly on screen, below the top bar. Its own
@@ -132,16 +132,12 @@ test('add without a match, edit its details, and send it back to find a match', 
   await press(page, 'Enter');
   await expect.poll(() => focused(page)).toContain('Our Holiday');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('▶ Play S02E03');
+  await expect.poll(() => focused(page)).toBe('Play S02E03');
 
-  // Renamed in place (past My list and Mark show watched, which sit beside Play).
+  // Renamed under More, beside My list.
   await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('+ My list');
-  await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Mark show watched');
-  await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Edit details');
-  await press(page, 'Enter');
+  await expect.poll(() => focused(page)).toBe('My list');
+  await fromMore(page, 'Edit details');
   await expect.poll(placeholder).toBe('Name');
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Summer by the Sea');
@@ -149,24 +145,22 @@ test('add without a match, edit its details, and send it back to find a match', 
   await press(page, 'ArrowDown');
   await expect.poll(placeholder).toBe('Description');
   await page.keyboard.type('Two weeks at the coast, filmed on a phone.');
-  await press(page, 'ArrowRight');
+  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Choose a poster…');
   // The page asks for the picked file at once (the mock has no such file, so
   // only the request proves it; the drawn poster then stands in).
   const asked = page.waitForRequest((r) => r.url().includes('summer-poster'));
   await press(page, 'Enter');
   await asked;
-  await press(page, 'ArrowLeft');
+  await press(page, 'ArrowUp');
   await expect.poll(placeholder).toBe('Description');
   await press(page, 'Enter');
   await expect(page.locator('.detail h1')).toHaveText('Summer by the Sea');
   await expect(page.locator('.detail-overview')).toHaveText('Two weeks at the coast, filmed on a phone.');
-  await expect.poll(() => focused(page)).toBe('Edit details');
+  await expect.poll(() => focused(page)).toBe('More');
 
   // Find a match: back in the queue, which opens on its Review button.
-  await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Find a match');
-  await press(page, 'Enter');
+  await fromMore(page, 'Find a match');
   await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
   await expect(page.locator('.fixmatch-title', { hasText: 'Sample Series' })).toHaveCount(1);
 });
@@ -266,14 +260,14 @@ test('Identify / Edit metadata on the title page: its files and the queue’s se
     await press(page, 'ArrowDown');
   }
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('▶ Play');
-  // The versions arrive a moment after the page; the row is whole once they have.
+  await expect.poll(() => focused(page)).toBe('Play');
+  // Its sound and subtitles arrive a moment after the page; the row is whole then.
   const row = page.locator('.detail-actions button');
-  await expect(row.filter({ hasText: 'Version' })).toBeVisible();
+  await expect(row.filter({ hasText: 'subtitles' })).toBeVisible();
   // Right walks the row in reading order, over the line it wraps at, to the
   // last button; Left walks it back.
   const names = (await row.allTextContents()).map((t) => t.trim());
-  expect(names.at(-1)).toBe('Identify / Edit metadata');
+  expect(names.at(-1)).toBe('More');
   for (const name of names.slice(1)) {
     await press(page, 'ArrowRight');
     await expect.poll(() => focused(page)).toBe(name);
@@ -283,10 +277,10 @@ test('Identify / Edit metadata on the title page: its files and the queue’s se
     await expect.poll(() => focused(page)).toBe(name);
   }
   for (let i = 1; i < names.length; i++) await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Identify / Edit metadata');
+  await expect.poll(() => focused(page)).toBe('More');
 
   // Opens on the folder's row; under it the search, the title's name in it.
-  await press(page, 'Enter');
+  await fromMore(page, 'Identify / Edit metadata');
   const dialog = page.locator('[role="dialog"][aria-label="Identify / Edit metadata"]');
   await expect(dialog).toContainText('linked to “Example Film” (2017)');
   await expect(dialog.locator('.fixmatch-input')).toHaveValue('Example Film');
@@ -300,16 +294,16 @@ test('Identify / Edit metadata on the title page: its files and the queue’s se
   // Back closes it; the ring is back on the button.
   await press(page, 'Escape');
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => focused(page)).toBe('Identify / Edit metadata');
+  await expect.poll(() => focused(page)).toBe('More');
 
   // Again, down to Unlink all: the files wait in Needs attention, which opens.
-  await press(page, 'Enter');
+  await fromMore(page, 'Identify / Edit metadata');
   await expect(dialog).toHaveCount(1);
   // Down to the foot row (either of its two, by each engine's measure), then along it.
   for (let i = 0; i < 6 && !/^(Unlink all, decide later|Close)$/.test((await focused(page)) ?? ''); i++) {
     await press(page, 'ArrowDown');
   }
-  for (let i = 0; i < 2 && (await focused(page)) !== 'Unlink all, decide later'; i++) await press(page, 'ArrowLeft');
+  for (let i = 0; i < 2 && (await focused(page)) !== 'Unlink all, decide later'; i++) await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe('Unlink all, decide later');
   await press(page, 'Enter');
   await expect(dialog).toHaveCount(0);

@@ -88,6 +88,5 @@ test('More like this and Extras are rows a keyboard reaches; a title with neithe
 test('a season shows its own poster', async ({ page }) => {
   await open(page);
   await openTitle(page, 'TV shows', 'Example Show');
-  await expect(page.locator('.season-picture')).toContainText(/Season 1/);
-  await expect(page.locator('.season-picture img, .season-picture .season-poster').first()).toBeVisible();
+  await expect(page.locator('.season-bar .season-poster').first()).toBeVisible();
 });

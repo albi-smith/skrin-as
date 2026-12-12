@@ -56,7 +56,7 @@ test('by remote: count, Fetch, and what was done — the ring stays on the row',
   // One season: Down from Play passes over the row; Up from the first episode reaches it.
   await press(page, 'ArrowDown');
   await press(page, 'ArrowUp');
-  await expect.poll(() => focused(page)).toBe('✓ Mark season watched');
+  await expect.poll(() => focused(page)).toBe('Mark season watched');
   await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toMatch(/^Find English subtitles for season 1$/);
 

@@ -127,7 +127,8 @@ test("a show's page: down every episode and back up, never under the sticky Back
     if (keys[keys.length - 1] === r.key) break;
     keys.push(r.key ?? '');
   }
-  expect(keys.filter((k) => k.startsWith('episode:')).length).toBe(5);
+  // Five episodes in two columns: three rows.
+  expect(keys.filter((k) => k.startsWith('episode:')).length).toBe(3);
   // The page scrolled under the sticky Back on the way.
   expect((await ring(page)).scroll).toBeGreaterThan(0);
   // Along the last episode's row and back.
@@ -200,7 +201,7 @@ test('a dialog holds the ring: arrows and Tab stay in it, Back gives it to the b
   const inDialog = () =>
     page.evaluate(() => {
       const el = document.querySelector('.focused');
-      const box = document.querySelector('.posters');
+      const box = document.querySelector('[role="dialog"]');
       return Boolean(el && box?.contains(el) && box.contains(document.activeElement));
     });
   await expect.poll(inDialog).toBe(true);
@@ -219,6 +220,6 @@ test('a dialog holds the ring: arrows and Tab stay in it, Back gives it to the b
   await expect.poll(() => focused(page)).toBe('Choose the poster…');
   await press(page, 'Escape');
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => focused(page)).toBe('Identify / Edit metadata');
+  await expect.poll(() => focused(page)).toBe('More');
   expectSeen(await ring(page), 'back on the button');
 });

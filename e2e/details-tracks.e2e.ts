@@ -27,10 +27,13 @@ async function open(page: Page): Promise<void> {
   await expect.poll(() => focused(page)).toContain('Play');
 }
 
+/** The button beside Play that says, and changes, what the film opens with. */
+const tracksButton = (page: Page) => page.locator('.detail-actions button', { hasText: 'subtitles' });
+
 async function titlePage(page: Page, name: string): Promise<void> {
   for (let i = 0; i < 6 && !(await focused(page))?.startsWith(name); i++) await press(page, 'ArrowDown');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toMatch(/^▶ (Play|Resume)/);
+  await expect.poll(() => focused(page)).toMatch(/^(Play|Resume)/);
 }
 
 async function until(page: Page, key: string, text: string, max = 8): Promise<void> {
@@ -41,27 +44,27 @@ async function until(page: Page, key: string, text: string, max = 8): Promise<vo
 test('by keyboard: subtitles chosen before Play, the file opens with them, kept', async ({ page }) => {
   await open(page);
   await titlePage(page, 'Example Film');
-  const button = page.locator('.detail-tracks');
+  const button = tracksButton(page);
   // One sound language: subtitles only. Settings show none for English sound here.
-  await expect(button).toHaveText('Subtitles Off');
-  await until(page, 'ArrowRight', 'Subtitles Off');
+  await expect(button).toHaveText('No subtitles');
+  await until(page, 'ArrowRight', 'No subtitles');
   await press(page, 'Enter');
   const dialog = page.getByRole('dialog', { name: 'Audio & subtitles' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.track-choice-head')).toHaveText(['Subtitles']);
+  await expect(dialog.locator('h3')).toHaveText(['Subtitles']);
   // The ring starts on what the file opens with.
-  await expect.poll(() => focused(page)).toBe('✓ Off');
-  await expect(dialog.locator('.leave-choice')).toHaveText(['✓ Off', 'English', 'Norwegian', 'Swedish', 'Done']);
+  await expect.poll(() => focused(page)).toBe('Off');
+  await expect(dialog.getByRole('button')).toHaveText(['Off', 'English', 'Norwegian', 'Swedish', 'Done']);
   await until(page, 'ArrowDown', 'Norwegian');
   await press(page, 'Enter');
-  await expect(dialog.locator('.version-current')).toHaveText('✓ Norwegian');
-  await expect(button).toHaveText('Subtitles NO');
+  await expect(dialog.locator('.dialog-row.chosen')).toHaveText('Norwegian');
+  await expect(button).toHaveText('Norwegian subtitles');
   // Back closes it, the ring on its button.
   await press(page, 'Escape');
   await expect(dialog).toBeHidden();
-  await expect.poll(() => focused(page)).toBe('Subtitles NO');
+  await expect.poll(() => focused(page)).toBe('Norwegian subtitles');
 
-  await until(page, 'ArrowLeft', '▶ Play');
+  await until(page, 'ArrowLeft', 'Play');
   await press(page, 'Enter');
   await expect(page.locator('.player')).toBeAttached();
   // The fake's Norwegian full subtitles are track 2: put on, and shown.
@@ -73,13 +76,13 @@ test('by mouse: Off again, kept, and a title never read offers nothing', async (
   await open(page);
   await titlePage(page, 'Example Film');
   await page.mouse.move(10, 10);
-  const button = page.locator('.detail-tracks');
+  const button = tracksButton(page);
   await button.click();
   const dialog = page.getByRole('dialog', { name: 'Audio & subtitles' });
   await dialog.getByRole('button', { name: 'Swedish' }).click();
-  await expect(button).toHaveText('Subtitles SV');
+  await expect(button).toHaveText('Swedish subtitles');
   await dialog.getByRole('button', { name: /^Off/ }).click();
-  await expect(button).toHaveText('Subtitles Off');
+  await expect(button).toHaveText('No subtitles');
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
@@ -88,5 +91,5 @@ test('by mouse: Off again, kept, and a title never read offers nothing', async (
   await expect.poll(() => focused(page)).toContain('Play');
   await titlePage(page, 'Example Show');
   await expect(page.locator('.detail-actions')).toBeVisible();
-  await expect(page.locator('.detail-tracks')).toHaveCount(0);
+  await expect(tracksButton(page)).toHaveCount(0);
 });

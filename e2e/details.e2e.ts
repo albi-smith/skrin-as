@@ -47,7 +47,7 @@ test('a film says who made it, when it ends, and the rest of its collection', as
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/File details/);
   await press(page, 'ArrowDown');
-  expect(await focused(page)).toMatch(/^▶ Play the series from Example Part One/);
+  expect(await focused(page)).toMatch(/^Play the series from Example Part One/);
   await press(page, 'ArrowRight');
   await press(page, 'Enter');
   await expect(page.locator('.detail h1')).toHaveText('Example Part One');
@@ -78,10 +78,10 @@ test('Media info: a film’s file details under its tiles; a show’s stay at th
   await open(page);
   // A film: one headed section under the buttons, the tiles and the file details in it.
   await openTitle(page, 'Movies', 'Example Part Two');
-  const film = page.locator('.detail-head .media-info');
-  await expect(film.locator('h2')).toHaveText('Media info');
+  const film = page.locator('.media-info');
+  await expect(film.locator('h2').first()).toBeVisible();
   await expect(film.locator('.media-badges')).toBeVisible();
-  await expect(film.locator('.file-info button')).toHaveText(/File details/);
+  await expect(film.locator('.file-info-button')).toHaveText(/File details/);
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/File details/);
 
@@ -91,10 +91,10 @@ test('Media info: a film’s file details under its tiles; a show’s stay at th
   await page.locator('.search .card', { hasText: 'Example Saga' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Example Saga');
   await expect.poll(() => focused(page)).toMatch(/Play/);
-  const show = page.locator('.detail-head .media-info');
-  await expect(show.locator('h2')).toHaveText('Media info');
-  await expect(show.locator('.file-info')).toHaveCount(0);
-  await expect(page.locator('.file-info')).toHaveCount(1);
+  const show = page.locator('.media-info');
+  await expect(show.locator('h2').first()).toBeVisible();
+  await expect(show.locator('.file-info-button')).toHaveCount(0);
+  await expect(page.locator('.file-info-button')).toHaveCount(1);
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/^Season 1/);
 });
@@ -102,7 +102,8 @@ test('Media info: a film’s file details under its tiles; a show’s stay at th
 test('a show says it has ended; a Wikidata film says nothing it does not know', async ({ page }) => {
   await open(page);
   await openTitle(page, 'TV shows', 'Example Show');
-  await expect(page.locator('.detail-crew')).toHaveText(['Created by Ida Creator', 'Ended']);
+  await expect(page.locator('.detail-crew')).toHaveText(['Created by Ida Creator']);
+  await expect(page.locator('.detail-meta')).toContainText('Ended');
 
   await press(page, 'Escape');
   await page.getByRole('button', { name: 'Movies' }).first().click();

@@ -57,7 +57,7 @@ test('a poster is chosen by keyboard, and chosen back', async ({ page }) => {
   // Back closes the dialog; the ring is on the button that opened it.
   await press(page, 'Escape');
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => focused(page)).toBe('Identify / Edit metadata');
+  await expect.poll(() => focused(page)).toBe('More');
 });
 
 test('the poster step by mouse: opened, a poster clicked, Cancel', async ({ page }) => {
@@ -65,7 +65,8 @@ test('the poster step by mouse: opened, a poster clicked, Cancel', async ({ page
   await page.getByRole('button', { name: 'Movies' }).first().click();
   await page.locator('.search .card', { hasText: 'Example Part Two' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Example Part Two');
-  await page.locator('.detail-actions button', { hasText: 'Identify / Edit metadata' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.locator('.dialog-row', { hasText: 'Identify / Edit metadata' }).click();
   const dialog = page.getByRole('dialog', { name: 'Identify / Edit metadata' });
   await dialog.getByRole('button', { name: 'Choose the poster…' }).click();
   await expect(dialog.getByRole('heading', { name: 'Poster' })).toBeVisible();
@@ -147,7 +148,7 @@ test('the posters are a grid the ring moves through, down to the last row', asyn
   await expect.poll(() => focused(page)).toBe('Choose the poster…');
   await press(page, 'Escape');
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => focused(page)).toBe('Identify / Edit metadata');
+  await expect.poll(() => focused(page)).toBe('More');
 });
 
 test('the posters by mouse: every one is reachable, hover marks it, a click picks it', async ({ page }) => {
