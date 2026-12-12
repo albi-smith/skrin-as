@@ -149,7 +149,8 @@ body {
  *   ordinary  everything beside it
  *   quiet     no plate until it is touched: menus, tabs, links
  *   choice    one of several; the chosen one is a white plate. In a list
- *             (player panels) a quiet grey row with an orange tick; a tab has
+ *             (a window's rows, the player's panels) a quiet grey row with an
+ *             orange tick; a tab has
  *             an orange line under it
  *   round     a mark alone, in a disc
  *

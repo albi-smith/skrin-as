@@ -111,16 +111,12 @@
   background: var(--fill-2);
   color: var(--white);
 }
+/* The chosen row of a list: quiet grey with an orange tick (base.css). */
 .dialog-row.chosen {
-  background: var(--white);
-  color: var(--page);
-}
-/* In a list of choices: quiet grey with an orange tick (base.css). */
-.sound-window .dialog-row.chosen {
   background: var(--chosen);
   color: var(--white);
 }
-.sound-window .dialog-row.chosen .dialog-row-icon {
+.dialog-row.chosen .dialog-row-icon {
   color: var(--accent);
 }
 .dialog-row.focused {
@@ -146,7 +142,7 @@
   text-align: right;
 }
 .dialog-row.chosen .dialog-row-detail {
-  color: inherit;
+  color: var(--text);
 }
 
 /* Audio & subtitles before Play (TrackChoiceDialog.tsx): two columns, each

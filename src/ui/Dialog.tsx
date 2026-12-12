@@ -10,8 +10,8 @@
  * letter taken back.
  *
  * Rows to choose from are `<DialogRow>`s in `<DialogRows>`: one look for a
- * list of actions and for a list of choices, the chosen one a white plate
- * with a tick.
+ * list of actions and for a list of choices, the chosen one a quiet grey row
+ * with an orange tick.
  */
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { useFocusGroup, useNavGroup } from './focusGroups';
