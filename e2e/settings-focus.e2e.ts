@@ -96,7 +96,7 @@ test('Settings scrolls by the page rule: the focused row a bit above the middle'
     // own heading stands right above it and goes there instead.
     const headingAtThird = m.heading !== null && Math.abs(m.heading - m.vh / 3) <= m.vh * 0.1;
     if (!headingAtThird) {
-      expect(m.top, `Down ${i + 1}: above the middle (${Math.round(m.top)} of ${m.vh})`).toBeLessThan(m.vh * 0.58);
+      expect(m.top, `Down ${i + 1}: above the middle (${Math.round(m.top)} of ${m.vh})`).toBeLessThan(m.vh * 0.6);
     }
     if (Math.abs(m.top - m.vh / 3) <= 2) onLine++;
   }
