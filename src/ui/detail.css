@@ -27,6 +27,9 @@
   max-height: 106vh;
   aspect-ratio: 16 / 9;
   overflow: hidden;
+  /* The image and the shade over it round to whole pixels differently, which
+     left a hairline of a bright picture outside the shade. */
+  clip-path: inset(0 0 3px 2px);
 }
 .detail-backdrop {
   display: block;
@@ -265,6 +268,36 @@
   margin: 0;
 }
 
+/* A TV's large words leave the facts plate little of the first screen: the
+   credits share a line where they fit, and the gaps are closer, so that an
+   ordinary film's whole plate is in sight without a press. */
+:root[data-tv='on'] .detail .detail-credits {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--gap-6);
+  max-width: calc(var(--words) * 1.15);
+  margin-top: 0.5rem;
+}
+:root[data-tv='on'] .detail .detail-actions {
+  margin-top: 0.875rem;
+}
+:root[data-tv='on'] .detail .media-info {
+  margin-top: 0.75rem;
+}
+:root[data-tv='on'] .detail .badge-row.sound .badge-list {
+  row-gap: var(--gap-2);
+}
+
+/* A small window: closer, so the facts plate keeps its place. */
+@media (max-width: 1360px) {
+  :root:not([data-tv='on']) .detail .detail-actions {
+    margin-top: 0.875rem;
+  }
+  :root:not([data-tv='on']) .detail .media-info {
+    margin-top: 0.625rem;
+  }
+}
+
 /* ---- the buttons ------------------------------------------------------------ */
 .detail-actions {
   display: flex;
@@ -289,7 +322,9 @@
   gap: var(--gap-3);
   width: max-content;
   min-width: 6.75rem;
-  max-width: 11rem;
+  /* A long caption takes a second line rather than push the next one away. */
+  max-width: 7.5rem;
+  text-wrap: balance;
   padding: 0;
   border: 0;
   background: none;
@@ -306,7 +341,9 @@
   width: 3.25rem;
   height: 3.25rem;
   border-radius: var(--corner-round);
-  background: var(--raised);
+  /* One solid fill, light enough to stand on a grey picture too. */
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--white) 22%, var(--panel));
   transition: background-color 120ms ease;
 }
 .disc-button:hover .disc,
@@ -455,7 +492,9 @@
 .episode-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(33rem, 40%)), 1fr));
-  gap: var(--gap-3) var(--gap-6);
+  /* More between the columns than inside an episode, so its mark and plus
+     are plainly its own. */
+  gap: var(--gap-3) var(--gap-7);
   /* The stills on the page's line, their plates half a step outside it. */
   margin-inline: -0.5rem;
 }
@@ -473,7 +512,7 @@
   align-items: center;
   gap: var(--gap-5);
   min-width: 0;
-  padding: 0.5rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.5rem;
   border-radius: var(--corner-medium);
   cursor: pointer;
 }
@@ -609,7 +648,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.5rem;
+  width: 2rem;
   height: 2.5rem;
   padding: 0;
 }

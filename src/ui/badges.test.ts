@@ -102,7 +102,7 @@ describe('buildBadges', () => {
       ],
       // The commentary track is not a sound format of the film.
       Sound: ['Dolby TrueHD: Atmos · 7.1', 'DTS-HD MA: 7.1'],
-      File: ['Source: UHD Blu-ray remux', 'Subtitles: 2 · SDH', 'Bitrate: 58 Mb/s'],
+      File: ['Source: UHD Blu-ray remux', 'Subtitles: 2 · some SDH', 'Bitrate: 58 Mb/s'],
     });
   });
 

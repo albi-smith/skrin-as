@@ -321,10 +321,10 @@ function soundMark(track: AudioTrack, badge: Badge): Mark {
 /** Sound tiles beyond this many say more about the file than anyone reads. */
 const MAX_SOUND_BADGES = 4;
 
-export const subtitleMark = (count: string, sdh: boolean): Mark => ({
+export const subtitleMark = (count: string, sdh: string | null): Mark => ({
   kind: 'subtitles',
   count,
-  detail: sdh ? 'SDH' : null,
+  detail: sdh,
 });
 
 /** `8.6–10 Mb/s` in its two parts. */
@@ -341,6 +341,17 @@ function shapeMark(ratio: number, alt: number | null): Mark {
 /** Hearing-impaired subtitles, by flag or, since few files set it, by name. */
 function isSdh(track: SubtitleTrack): boolean {
   return track.hearing_impaired || /\b(sdh|cc|hearing)\b/i.test(track.title ?? '');
+}
+
+/**
+ * What may be said of hearing-impaired subtitles. A track that is not flagged
+ * may still be one, so anything short of all of them is "some".
+ */
+export function sdhWords(tracks: SubtitleTrack[]): string | null {
+  const flagged = tracks.filter(isSdh).length;
+  if (flagged === 0) return null;
+  if (flagged < tracks.length) return 'some SDH';
+  return flagged === 1 ? 'SDH' : 'all SDH';
 }
 
 /** Studio logos shown at most. More is a row of logos nobody reads. */
@@ -487,8 +498,8 @@ export function buildBadges(
   if (subtitles.length > 0) {
     file.push({
       label: 'Subtitles',
-      value: subtitles.some(isSdh) ? `${subtitles.length} · SDH` : String(subtitles.length),
-      marks: [subtitleMark(String(subtitles.length), subtitles.some(isSdh))],
+      value: [subtitles.length, sdhWords(subtitles)].filter(Boolean).join(' · '),
+      marks: [subtitleMark(String(subtitles.length), sdhWords(subtitles))],
     });
   }
   if (details?.bit_rate) {

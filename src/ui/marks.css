@@ -17,10 +17,20 @@
   --mark-name: var(--text-note);
 }
 
+/* "Season 2, 7 episodes": a line of the plate over all its groups. */
 .media-badges-heading {
   margin: 0;
-  color: var(--quiet);
+  padding: 0.625rem 1.125rem;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--corner-medium) var(--corner-medium) 0 0;
+  background: var(--panel);
+  color: var(--text);
   font-size: var(--text-small);
+  font-weight: 700;
+}
+.media-badges-heading + .badge-groups {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 /* One plate with Picture, Sound and File beside each other, each as wide as it
@@ -218,38 +228,40 @@
   transform: translateY(-50%);
 }
 
-/* Who made it: the studio's or network's own logo in white, on a plate of its
-   own and as large as the plate lets it be, to be known from across a room. */
+/* Who made it: the studios' or networks' own logos in white, under a quiet
+   heading, one below the other. MediaBadges.tsx gives each its width. */
 .media-studio {
   display: flex;
   flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-4);
+  min-width: 9rem;
+  padding: 0.625rem 1.125rem 0.875rem;
+}
+.media-studio .badge-row-heading {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--gap-7);
-  min-width: 11rem;
-  padding: 0.875rem 1.25rem;
+  min-height: 1.875rem;
+  margin: 0 0 -0.125rem;
 }
 .media-studio b {
-  font-size: var(--text-h3);
+  font-size: var(--text-lead);
   font-weight: 800;
-  text-align: center;
+}
+.media-studio-logo {
+  display: block;
+  width: 6rem;
+  max-width: 100%;
 }
 .media-badge-logo {
-  width: auto;
-  height: auto;
-  max-width: 11rem;
-  max-height: 4.25rem;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 3rem;
   object-fit: contain;
+  object-position: left center;
   filter: brightness(0) invert(1);
-}
-/* Two wide logos shrink a little before the plate pushes into the next group. */
-.media-studio .media-badge-logo {
-  flex: 0 1 auto;
-  min-width: 6rem;
-}
-.media-studio:has(.media-badge-logo ~ .media-badge-logo) {
-  gap: var(--gap-6);
-  min-width: 16.5rem;
 }
 .media-badge-logo.cut-out {
   filter: none;
@@ -262,4 +274,31 @@
   padding: 0.875rem 1.125rem;
   color: var(--quiet);
   font-size: var(--text-small);
+}
+
+.badge-list + .badge-list {
+  margin-top: var(--gap-4);
+}
+/* Two lines beside the sound: the plate is only as wide as what it holds, so
+   no group stands over empty room. */
+.badge-groups:has(.split) {
+  width: fit-content;
+  max-width: 100%;
+}
+/* A small window: closer inside the plate, so that all four groups keep on a
+   line and the whole of it stays on the first screen. */
+@media (max-width: 1360px) {
+  :root:not([data-tv='on']) .badge-row,
+  :root:not([data-tv='on']) .media-studio {
+    padding: 0.5rem 0.75rem 0.625rem;
+  }
+  :root:not([data-tv='on']) .badge-row-head {
+    margin-bottom: 0.25rem;
+  }
+  :root:not([data-tv='on']) .media-badges-heading {
+    padding-block: 0.375rem;
+  }
+  :root:not([data-tv='on']) .media-studio {
+    min-width: 8rem;
+  }
 }

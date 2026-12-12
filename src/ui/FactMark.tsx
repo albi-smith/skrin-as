@@ -26,7 +26,8 @@ export default function FactMark({ mark }: { mark: Mark }) {
     case 'hdr':
       return (
         <>
-          <Sun moving={mark.moving} />
+          {/* The second of two kinds shares the first one's sun. */}
+          {!mark.bare && <Sun moving={mark.moving} />}
           <Words name={mark.name} detail={mark.detail} />
         </>
       );
@@ -159,16 +160,14 @@ function Shape({ mark }: { mark: Extract<Mark, { kind: 'shape' }> }) {
     <>
       <span className="mark-frame" style={{ width: `calc(var(--mark-height) * ${frameWidth(tallest)})` }}>
         {other && <i style={{ height: `${(tallest / widest) * 100}%` }} />}
-        {fits && <b>{text}</b>}
+        {fits && <b>{text}:1</b>}
       </span>
-      <b className={fits ? 'mark-number mark-beside' : 'mark-number'}>{text}</b>
-      {other ? (
+      <b className={fits ? 'mark-number mark-beside' : 'mark-number'}>{text}:1</b>
+      {other && (
         <span className="mark-stack">
           <span>and</span>
           <span>{other.text}:1</span>
         </span>
-      ) : (
-        <span className="mark-unit">:1</span>
       )}
     </>
   );
@@ -226,7 +225,7 @@ function Subtitles() {
   );
 }
 
-/** Where the file came from: a disc, a download, an aerial. Anything else is only written. */
+/** Where the file came from: a disc, the web (a globe), an aerial. Anything else is only written. */
 function Source({ from }: { from: SourceKind }) {
   if (from === 'other') return null;
   return (
@@ -239,10 +238,11 @@ function Source({ from }: { from: SourceKind }) {
         </g>
       )}
       {from === 'web' && (
-        <>
-          <path d="M16 3 V19 M9 13 L16 20 L23 13" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path className="mark-quiet" d="M4 21 V28 H28 V21" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        </>
+        <g fill="none" stroke="currentColor" strokeWidth="2.6">
+          <circle cx="16" cy="16" r="13.5" />
+          <ellipse className="mark-quiet" cx="16" cy="16" rx="6" ry="13.5" />
+          <path className="mark-quiet" d="M2.5 16 H29.5" />
+        </g>
       )}
       {from === 'broadcast' && (
         <>

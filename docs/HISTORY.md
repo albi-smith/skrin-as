@@ -5794,6 +5794,15 @@ of marks, drawn by `src/ui/FactMark.tsx` from plain data
 - **A screen reader gets the same words as before** (label and value), and the
   drawings are hidden from it.
 - A season draws each version it holds in one mark, with "varies" or "2 of 3".
+- After the outside judging (the same day): a picture's shape reads "2.39:1"
+  inside its frame (the loose ":1" was taken for a stray figure); two HDR kinds
+  stand under one sun; a web source is a globe, since an arrow into a tray read
+  as "download" or "saved here"; subtitles say "some SDH" or "all SDH" from the
+  tracks' own flags and names, never more; studio logos are a third smaller,
+  sized so that wide and square ones weigh about the same, under a heading, all
+  of them shown. Beside a film with several sound tracks, Picture and File take
+  two lines. File details says in words what the bitrate, the channel figures
+  and the nits are.
 - Two sizes: the page's, and `small` for a list or a side panel, where the
   frame's number stands beside it.
 - Looked at and left out: one picture sign per codec (nobody knows them; the
@@ -5834,3 +5843,11 @@ other screens follow.
   heading and Done out of sight.
 - The season is named in the plate's first heading, since the facts are that
   season's and not the show's.
+
+Short choices in a window (sound and subtitle languages) stand three across, a
+grid to the arrows too: one column per list left the sound's half of the window
+empty and the subtitles far below. In TV mode the credits share a line and the
+gaps are closer, so an ordinary film's facts are all on the first screen. The
+picture is clipped a few pixels in on the left and bottom: the image and the
+shade over it round to whole pixels differently, and a bright picture showed as
+a hairline past the shade.

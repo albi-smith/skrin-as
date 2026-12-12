@@ -20,6 +20,7 @@ import { readRelease, type Release } from '../library/release';
 import {
   bitrateLabel,
   bitrateMark,
+  sdhWords,
   buildBadges,
   releaseNames,
   studioBadge,
@@ -203,11 +204,14 @@ export function buildSeasonBadges(files: SeasonFile[], studio: Badge | null): Se
   if (subtitleCounts.length > 0) {
     const low = Math.min(...subtitleCounts);
     const high = Math.max(...subtitleCounts);
-    const sdh = perFile.some((p) => p.one(p.fileRow, 'Subtitles')?.includes('SDH'));
+    const tracks = files.flatMap((f) => f.facts.details?.subtitles ?? []);
+    // A season of one-track files is several tracks: never the bare "SDH".
+    const words = sdhWords(tracks);
+    const sdh = words === 'SDH' ? 'all SDH' : words;
     const count = low === high ? String(low) : `${low}–${high}`;
     file.push({
       label: 'Subtitles',
-      value: sdh ? `${count} · SDH` : count,
+      value: sdh ? `${count} · ${sdh}` : count,
       marks: [subtitleMark(count, sdh)],
     });
   }

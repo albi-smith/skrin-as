@@ -22,7 +22,7 @@ export interface Speaker {
 
 export type Mark =
   | { kind: 'resolution'; lines: string; scan: string; grade: string | null }
-  | { kind: 'hdr'; name: string; detail: string | null; moving: boolean }
+  | { kind: 'hdr'; name: string; detail: string | null; moving: boolean; bare?: boolean }
   | { kind: 'stereo'; detail: string }
   | { kind: 'shape'; ratio: number; text: string; other: { ratio: number; text: string } | null }
   | { kind: 'rate'; frames: string }
@@ -133,5 +133,5 @@ const WIDEST = 4;
 /** How wide a frame of this shape is drawn, for a height of 1. */
 export const frameWidth = (ratio: number) => Math.min(WIDEST, Math.max(NARROWEST, ratio));
 
-/** Whether the number fits inside the frame; a nearly square or upright one has it beside. */
-export const numberFits = (ratio: number) => ratio >= 1.3;
+/** Whether `2.39:1` fits inside the frame; a narrower one has it beside. */
+export const numberFits = (ratio: number) => ratio >= 1.6;

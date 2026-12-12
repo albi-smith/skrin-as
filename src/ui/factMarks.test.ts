@@ -79,7 +79,8 @@ describe('the picture’s frame', () => {
   });
 
   it('holds its number only where it fits', () => {
-    expect(numberFits(1.33)).toBe(true);
+    expect(numberFits(1.78)).toBe(true);
+    expect(numberFits(1.33)).toBe(false);
     expect(numberFits(1)).toBe(false);
     expect(numberFits(0.5625)).toBe(false);
   });
