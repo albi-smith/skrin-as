@@ -258,6 +258,14 @@
   line-clamp: 4;
   overflow: hidden;
 }
+
+/* A short window: the text gives way, so Play stays on the first screen. */
+@media (max-height: 700px) {
+  .detail-overview {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
 .detail-credit {
   margin: 0.25rem 0 0;
   color: var(--quiet);
