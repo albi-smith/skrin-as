@@ -127,8 +127,8 @@ test("a show's page: down every episode and back up, never under the sticky Back
     if (keys[keys.length - 1] === r.key) break;
     keys.push(r.key ?? '');
   }
-  // Five episodes in two columns: three rows.
-  expect(keys.filter((k) => k.startsWith('episode:')).length).toBe(3);
+  // Five episodes, one below the other.
+  expect(keys.filter((k) => k.startsWith('episode:')).length).toBe(5);
   // The page scrolled under the sticky Back on the way.
   expect((await ring(page)).scroll).toBeGreaterThan(0);
   // Along the last episode's row and back.

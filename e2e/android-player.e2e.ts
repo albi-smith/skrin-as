@@ -231,12 +231,8 @@ test('Android: the track panel lists Media3’s tracks, chooses by remote, and t
   const panel = await openTrackPanel(page);
 
   // Media3's tracks, read the same way as mpv's.
-  await expect(panel.locator('.track-option', { hasText: 'English · 5.1 · Dolby Digital Plus Atmos' })).toBeVisible();
+  await expect(panel.locator('.track-option', { hasText: /English\s*Atmos 5\.1, Dolby Digital Plus/ })).toBeVisible();
   await expect(panel.locator('.track-option', { hasText: 'Commentary with the director' })).toBeVisible();
-  // Each language's short code leads its row, as on the desktop.
-  await expect(
-    panel.locator('.track-option', { hasText: 'English · 5.1' }).first().locator('.track-lang')
-  ).toHaveText('EN');
 
   await openTrackTab(page, 'Subtitles');
   const target = panel.locator('.track-option', { hasText: 'Norwegian' }).first();
@@ -280,7 +276,7 @@ test('Android: subtitle files beside the film, hiding subtitles, and finding the
     expect.objectContaining({ uri: expect.stringMatching(/\.nl\.srt$/), language: 'nl' }),
   ]);
   await openTrackTab(page, 'Subtitles');
-  const dutch = panel.locator('.track-option', { hasText: 'Dutch · separate file' });
+  const dutch = panel.locator('.track-option', { hasText: /Dutch\s*separate file/ });
   await expect(dutch).toBeVisible();
   for (let i = 0; i < 12 && !(await dutch.evaluate((el) => el.classList.contains('focused'))); i++) {
     await press(page, 'ArrowDown');

@@ -397,6 +397,7 @@ span.sw-io {
 .sw-body:has(.sw-objects-tab.big) {
   /* Never past the top of the screen: the panel's max-height holds it. */
   height: min(62vh, 40em);
+  max-height: none;
 }
 
 .sw-objects-tab.big {
@@ -626,8 +627,8 @@ span.sw-io {
   font-size: 1.15em;
 }
 
-/* The room is drawn to the height it is given. */
-.sw-body[data-tab='objects'] {
+/* The room is drawn to the height it is given; Larger keeps its own. */
+.sw-body[data-tab='objects']:not(:has(.sw-objects-tab.big)) {
   height: 20.65em;
 }
 
