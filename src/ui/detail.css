@@ -27,9 +27,13 @@
   max-height: 106vh;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  /* The image and the shade over it round to whole pixels differently, which
-     left a hairline of a bright picture outside the shade. */
-  clip-path: inset(0 0 3px 2px);
+  /* The picture itself is gone before its left and lower edges, not only dark
+     under the shade: a shade, a clip and an image each round to whole pixels
+     in their own way, and every mix of them left a hairline of a bright
+     picture at some window size. Two boxes, a mask each, so nothing has to
+     know how to combine two. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 3px, black 18%);
+  mask-image: linear-gradient(90deg, transparent 3px, black 18%);
 }
 .detail-backdrop {
   display: block;
@@ -37,6 +41,8 @@
   height: 100%;
   object-fit: cover;
   object-position: center top;
+  -webkit-mask-image: linear-gradient(0deg, transparent 3px, black 22%);
+  mask-image: linear-gradient(0deg, transparent 3px, black 22%);
 }
 .detail-picture::after {
   content: '';
