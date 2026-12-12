@@ -331,10 +331,9 @@
   flex-direction: column;
   align-items: center;
   gap: var(--gap-3);
-  width: max-content;
-  min-width: 4.25rem;
-  /* A long caption takes a second line rather than push the next one away. */
-  max-width: 14rem;
+  /* One width each, so the discs stand the same distance apart whatever they
+     are called; a long caption takes a second line. */
+  width: 8.5rem;
   text-wrap: balance;
   padding: 0;
   border: 0;
@@ -345,6 +344,11 @@
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
+}
+.disc-note {
+  margin-top: calc(-1 * var(--gap-2));
+  color: var(--quiet);
+  font-weight: 400;
 }
 /* A see-through circle with a light edge and a large mark in it. */
 .disc {
@@ -724,10 +728,15 @@
   padding: 1.125rem var(--ring-room) 0.75rem;
   scroll-padding-inline: var(--ring-room);
 }
+.detail-collection-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-3) var(--gap-6);
+}
 .detail-collection-play {
   display: inline-flex;
   align-items: center;
-  align-self: center;
   flex: none;
   gap: var(--gap-3);
 }

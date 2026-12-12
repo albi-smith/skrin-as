@@ -39,16 +39,19 @@ test('a film says who made it, when it ends, and the rest of its collection', as
 
   // Down from the buttons: the file details under Media info, then the
   // collection, oldest first, Play for the first one not watched yet.
-  await expect(page.locator('.detail-collection h2')).toHaveText('Part of Example Collection');
+  await expect(page.locator('.detail-collection h2')).toHaveText('Example Collection');
   await expect(page.locator('.detail-collection .card-title')).toHaveText([
     'Example Part One',
     'Example Part Two',
   ]);
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/File details/);
+  // Down lands on the covers; Play collection, beside the heading, is one Up.
   await press(page, 'ArrowDown');
-  expect(await focused(page)).toMatch(/^Play the series from Example Part One/);
-  await press(page, 'ArrowRight');
+  expect(await focused(page)).toMatch(/^Example Part One/);
+  await press(page, 'ArrowUp');
+  expect(await focused(page)).toMatch(/Play collection/);
+  await press(page, 'ArrowDown');
   await press(page, 'Enter');
   await expect(page.locator('.detail h1')).toHaveText('Example Part One');
   await expect(page.locator('.detail-crew')).toHaveText([

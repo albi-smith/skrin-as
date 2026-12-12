@@ -26,7 +26,7 @@ import { findMatchForLocal } from '../metadata/api';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { useNavGroup } from './focusGroups';
 import { navFocus, useLanding } from './focusStore';
-import { FactLine, TopMarks, useFileRows } from './MediaBadges';
+import { FactLine, TopMarks, leftOutRows, useFileRows } from './MediaBadges';
 import HeavyFileNotice from './HeavyFileNotice';
 import VersionDialog from './VersionDialog';
 import TrackChoiceDialog from './TrackChoiceDialog';
@@ -137,6 +137,7 @@ const DETAIL_SEASONS_KEY = 'detail-seasons';
 const DETAIL_EPISODES_KEY = 'detail-episodes';
 /** Under the episodes: the film's collection, the cast, the file's details. */
 const DETAIL_COLLECTION_KEY = 'detail-collection';
+const DETAIL_COLLECTION_ROW_KEY = 'detail-collection-row';
 const DETAIL_CAST_KEY = 'detail-cast';
 const DETAIL_SIMILAR_KEY = 'detail-similar';
 const DETAIL_EXTRAS_KEY = 'detail-extras';
@@ -386,13 +387,6 @@ export default function TitleDetailView({
   );
   /** The file a film's Media info describes: the version Play would start. */
   const filmFileId = primary?.fileId ?? detail?.movie_file_id ?? null;
-  /** A show's is the episode Play would start. */
-  const fileInfo = useFileInfo({
-    focusKey: DETAIL_FILE_KEY,
-    fileId: filmFileId,
-    what: title.kind === 'series' ? 'episode' : 'film',
-    passOver: title.kind === 'series' ? PASS_DOWN : undefined,
-  });
 
   /**
    * An episode row's Play: where that episode is here more than once, the
@@ -598,6 +592,14 @@ export default function TitleDetailView({
   const seasonBadges = useSeasonBadges(title.id, title.kind === 'series' ? season : null, studios);
   const filmRows = useFileRows(title.kind === 'series' ? null : filmFileId, title.kind, studios);
   const factRows = title.kind === 'series' ? (seasonBadges?.rows ?? []) : filmRows;
+  /** A show's is the episode Play would start. */
+  const fileInfo = useFileInfo({
+    focusKey: DETAIL_FILE_KEY,
+    fileId: filmFileId,
+    what: title.kind === 'series' ? 'episode' : 'film',
+    passOver: title.kind === 'series' ? PASS_DOWN : undefined,
+    more: leftOutRows(factRows),
+  });
   const ownedCount = detail?.episodes.filter((e) => e.file_path).length ?? 0;
   const watchedCount = detail?.episodes.filter((e) => e.file_path && e.watched).length ?? 0;
 
@@ -887,7 +889,7 @@ export default function TitleDetailView({
                 ) : null}
               </div>
               {genres && <p className="detail-genres">{genres}</p>}
-              <TopMarks rows={factRows} label={seasonOf ? `Picture and sound, ${seasonOf}` : undefined} />
+              <TopMarks best rows={factRows} label={seasonOf ? `Picture and sound, ${seasonOf}` : undefined} />
               {overview && (
                 <p className="detail-overview" ref={overviewRef}>
                   {overview}
@@ -934,10 +936,11 @@ export default function TitleDetailView({
                   <DiscButton
                     focusKey={DETAIL_TRACKS_KEY}
                     icon="subtitles"
-                    label={`${pickWords(tracks.pick)}. Choose audio and subtitles`}
+                    label={`Audio & subtitles. ${pickWords(tracks.pick)}`}
+                    note={pickShort(tracks.pick) === 'Audio & subtitles' ? undefined : pickShort(tracks.pick)}
                     onSelect={() => setTracksOpen(true)}
                   >
-                    {pickShort(tracks.pick)}
+                    Audio & subtitles
                   </DiscButton>
                 )}
                 {/* Keeping it for later is decided on the same look as playing
@@ -1184,20 +1187,30 @@ export default function TitleDetailView({
               the first one not watched yet (TMDB `belongs_to_collection`). */}
           {detail && shownCollection.length > 1 && (
             <section className="detail-collection">
-              <h2 className="cast-heading">Part of {detail.about.collection_name}</h2>
-              <FocusGroup kind="row" focusKey={DETAIL_COLLECTION_KEY} className="rail-track">
-                {collectionNext && (
-                  <FocusButton
-                    className="btn-secondary detail-collection-play"
-                    onSelect={() => void playCollection(collectionNext)}
-                  >
-                    <Icon name="play" />
-                    Play the series from {collectionNext.title}
-                  </FocusButton>
-                )}
-                {shownCollection.map((film) =>
-                  filmCard(film, 'detail-collection', film.id === title.id ? 'This film' : null)
-                )}
+              {/* Arriving lands on the covers; Play collection is one Up from them. */}
+              <FocusGroup
+                kind="panel"
+                focusKey={DETAIL_COLLECTION_KEY}
+                current={DETAIL_COLLECTION_ROW_KEY}
+              >
+                <div className="detail-collection-head">
+                  <h2 className="cast-heading">{detail.about.collection_name}</h2>
+                  {collectionNext && (
+                    <FocusButton
+                      className="btn-secondary detail-collection-play"
+                      label={`Play collection, from ${collectionNext.title}`}
+                      onSelect={() => void playCollection(collectionNext)}
+                    >
+                      <Icon name="play" />
+                      Play collection
+                    </FocusButton>
+                  )}
+                </div>
+                <FocusGroup kind="row" focusKey={DETAIL_COLLECTION_ROW_KEY} className="rail-track">
+                  {shownCollection.map((film) =>
+                    filmCard(film, 'detail-collection', film.id === title.id ? 'This film' : null)
+                  )}
+                </FocusGroup>
               </FocusGroup>
             </section>
           )}
@@ -1326,11 +1339,14 @@ function DiscButton({
   label,
   focusKey,
   onSelect,
+  note,
   children,
 }: {
   icon: IconName;
   on?: boolean;
   label?: string;
+  /** A second, quieter line under the name: what is chosen now. */
+  note?: string;
   focusKey?: string;
   onSelect: () => void;
   children: string;
@@ -1346,6 +1362,7 @@ function DiscButton({
         <Icon name={icon} />
       </span>
       <span className="disc-words">{children}</span>
+      {note && <span className="disc-note">{note}</span>}
     </FocusButton>
   );
 }
