@@ -149,6 +149,7 @@ function LevelRows({
             label={`Levelling: ${l.label}`}
             onSelect={() => changeLevel({ ...level, levelling: l.id })}
           >
+            {level.levelling === l.id && <Icon name="check" />}
             {l.label}
           </FocusButton>
         ))}
@@ -161,6 +162,7 @@ function LevelRows({
             label={level.dialogue ? 'Dialogue lift: on' : 'Dialogue lift: off'}
             onSelect={() => changeLevel({ ...level, dialogue: !level.dialogue })}
           >
+            {level.dialogue && <Icon name="check" />}
             {level.dialogue ? 'Lifted' : 'As mixed'}
           </FocusButton>
         </div>

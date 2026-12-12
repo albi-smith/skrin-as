@@ -192,10 +192,19 @@
   background: var(--fill-2);
 }
 
-/* One of a few beside each other: the orange line, as a tab has. */
+/* One of a few beside each other: the quiet grey and orange tick of a
+   chosen row (base.css), the tick beside the word. */
 .track-delay .track-option.active {
-  background: var(--fill-2);
-  box-shadow: inset 0 -3px 0 var(--accent);
+  background: var(--chosen);
+}
+.track-delay .track-option > .icon {
+  position: static;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 0.25rem;
+  color: var(--accent);
+  transform: none;
 }
 
 /* Levelling and subtitle timing: the name above, the steps below it sharing
