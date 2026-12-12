@@ -35,6 +35,10 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
 const work = join(tmpdir(), 'kinema-mcp');
+// The page's own browser folder. Without one the test copy shares the installed
+// Skrin's, and while that is open WebView2 refuses a second browser there with
+// other arguments (our debugging port): no error, and the page never shows.
+const webviewDir = join(work, 'skrin-mcp-webview');
 const planFile = join(work, 'plan.json');
 const dataDir = join(work, 'data');
 
@@ -147,7 +151,14 @@ async function start({ fresh = false, exe, env = {}, picker, profile } = {}) {
   const exePath = resolve(exe ?? newestExe());
   if (!existsSync(exePath)) throw new Error(`no exe at ${exePath}; build it (npx tauri build --no-bundle)`);
   mkdirSync(work, { recursive: true });
-  if (fresh) rmSync(dataDir, { recursive: true, force: true });
+  if (fresh) {
+    rmSync(dataDir, { recursive: true, force: true });
+    try {
+      rmSync(webviewDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch (e) {
+      console.error(`kept the old browser folder: ${e.message}`);
+    }
+  }
   // The last run's screenshots: test pictures, never kept.
   for (const name of readdirSync(work)) {
     if (/^shot-\d+\.png$/.test(name)) rmSync(join(work, name), { force: true });
@@ -163,6 +174,7 @@ async function start({ fresh = false, exe, env = {}, picker, profile } = {}) {
     // `env` first, so a run cannot point the app at another plan or port.
     env: {
       ...process.env,
+      WEBVIEW2_USER_DATA_FOLDER: webviewDir,
       ...Object.fromEntries(Object.entries(env).map(([k, v]) => [k, String(v)])),
       KINEMA_SELFTEST: planFile,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
