@@ -51,6 +51,12 @@
 .dialog-body > dl {
   margin-inline: 0.75rem;
 }
+.dialog-body > p:first-child {
+  margin-top: 0;
+}
+.dialog-body > p + .dialog-rows {
+  margin-top: 1.25rem;
+}
 
 .dialog-foot {
   display: flex;

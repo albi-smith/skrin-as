@@ -58,6 +58,9 @@ const DRAWN = {
   text: <path d="M4 6.5h16M4 12h16M4 17.5h9" />,
   down: <path d="M6 9.5l6 6 6-6" />,
   up: <path d="M6 14.5l6-6 6 6" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  sleep: <path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" />,
+  power: <path d="M12 3.5V11M7 6.6a7.5 7.5 0 1 0 10 0" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof DRAWN;

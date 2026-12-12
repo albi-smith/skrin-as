@@ -212,7 +212,7 @@ for (const [label, system, noPower, choices] of [
     await open(page, system);
     await tvMode(page);
     await press(page, 'Escape');
-    await expect(page.locator('.leave-choice')).toHaveText([...choices]);
+    await expect(page.locator('.leave-skrin').getByRole('button')).toHaveText([...choices]);
     await expect.poll(() => focused(page)).toBe('Close Skrin');
     await press(page, 'ArrowDown', choices.length - 1);
     await expect.poll(() => focused(page)).toBe('Cancel');

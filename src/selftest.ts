@@ -583,7 +583,7 @@ function screen(): Record<string, string | null> {
       return el.getAttribute('aria-label') ?? el.getAttribute('class') ?? el.tagName.toLowerCase();
     })(),
     // The Close / Sleep / Shut down dialog on Home, in TV mode.
-    leave: document.querySelector('.leave') ? 'open' : null,
+    leave: document.querySelector('.leave-skrin') ? 'open' : null,
     controls: document.querySelector('.player')
       ? document.querySelector('.player.osd-hidden')
         ? 'hidden'

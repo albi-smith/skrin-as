@@ -12,9 +12,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
+import Dialog, { DialogRow, DialogRows } from './Dialog';
 import FocusButton from './FocusButton';
-import { FocusProvider } from './FocusGroup';
-import { useFocusGroup } from './focusGroups';
 import { focusTo } from './focus';
 import { userError } from './errors';
 import { capabilitiesNow } from '../capabilities';
@@ -37,7 +36,6 @@ interface Props {
 }
 
 export default function MissingFile({ target, onPlay, onRemoved, onClose }: Props) {
-  const { ref, focusKey } = useFocusGroup('menu');
   const [where, setWhere] = useState<Whereabouts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,19 +67,6 @@ export default function MissingFile({ target, onPlay, onRemoved, onClose }: Prop
   useEffect(() => {
     focusTo(first);
   }, [first]);
-
-  // Capture phase, so the page's own Back never sees the press.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'BrowserBack' || e.key === 'Backspace') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
 
   const use = useCallback(
     (path: string) => {
@@ -121,82 +106,73 @@ export default function MissingFile({ target, onPlay, onRemoved, onClose }: Prop
       });
   };
 
+  const choices = state === 'moved' || offerFind || lost;
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop" onClick={onClose}>
-        <div
-          className="leave missing-file"
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-label="A file that is not there"
-        >
-          <h2>{where?.state === 'moved' ? 'It moved' : 'Not where it was'}</h2>
-          {where === null && !error && (
-            <p className="muted">Looking for “{name}” in your library folders…</p>
-          )}
+    <Dialog
+      title={where?.state === 'moved' ? 'It moved' : 'Not where it was'}
+      label="A file that is not there"
+      size="medium"
+      className="missing-file"
+      onClose={onClose}
+      foot={
+        <FocusButton focusKey={CANCEL_KEY} className="btn-secondary" onSelect={onClose}>
+          Cancel
+        </FocusButton>
+      }
+    >
+      {where === null && !error && (
+        <p className="muted">Looking for “{name}” in your library folders…</p>
+      )}
+      {where?.state === 'moved' && (
+        <>
+          <p>
+            “{name}” moved to <strong className="missing-file-place">{where.folder}</strong> — use
+            it?
+          </p>
+          <p className="muted">
+            The same name and size. What you watched and chose stays with it. Nothing on the disk
+            is changed.
+          </p>
+        </>
+      )}
+      {where?.state === 'offline' && (
+        <p>
+          “{name}” is on <strong className="missing-file-place">{where.place}</strong>, which Skrin
+          cannot reach now. Connect the drive or share, then press Play again.
+        </p>
+      )}
+      {where?.state === 'not_found' && (
+        <p>
+          “{name}” is not where it was, and no file of the same name and size is in your library
+          folders.
+        </p>
+      )}
+      {where?.state === 'several' && (
+        <p>
+          “{name}” is not where it was. {where.count} files of the same name and size are in your
+          library folders, so Skrin did not pick one.
+        </p>
+      )}
+      {error && <p className="leave-error">{error}</p>}
+      {choices && (
+        <DialogRows>
           {where?.state === 'moved' && (
-            <>
-              <p>
-                “{name}” moved to <strong className="missing-file-place">{where.folder}</strong> — use
-                it?
-              </p>
-              <p className="muted">
-                The same name and size. What you watched and chose stays with it. Nothing on the disk
-                is changed.
-              </p>
-            </>
+            <DialogRow icon="play" focusKey={USE_KEY} disabled={busy} onSelect={() => use(where.path)}>
+              Use it
+            </DialogRow>
           )}
-          {where?.state === 'offline' && (
-            <p>
-              “{name}” is on <strong className="missing-file-place">{where.place}</strong>, which Skrin
-              cannot reach now. Connect the drive or share, then press Play again.
-            </p>
+          {offerFind && (
+            <DialogRow icon="search" focusKey={FIND_KEY} disabled={busy} onSelect={findIt}>
+              Find it…
+            </DialogRow>
           )}
-          {where?.state === 'not_found' && (
-            <p>
-              “{name}” is not where it was, and no file of the same name and size is in your library
-              folders.
-            </p>
+          {lost && (
+            <DialogRow icon="close" disabled={busy} onSelect={remove}>
+              Remove from library
+            </DialogRow>
           )}
-          {where?.state === 'several' && (
-            <p>
-              “{name}” is not where it was. {where.count} files of the same name and size are in your
-              library folders, so Skrin did not pick one.
-            </p>
-          )}
-          {error && <p className="leave-error">{error}</p>}
-          <div className="leave-choices">
-            {where?.state === 'moved' && (
-              <FocusButton
-                focusKey={USE_KEY}
-                className="leave-choice"
-                disabled={busy}
-                onSelect={() => use(where.path)}
-              >
-                Use it
-              </FocusButton>
-            )}
-            {offerFind && (
-              <FocusButton focusKey={FIND_KEY} className="leave-choice" disabled={busy} onSelect={findIt}>
-                Find it…
-              </FocusButton>
-            )}
-            {lost && (
-              <FocusButton className="leave-choice" disabled={busy} onSelect={remove}>
-                Remove from library
-              </FocusButton>
-            )}
-            <FocusButton
-              focusKey={CANCEL_KEY}
-              className="leave-choice leave-cancel"
-              onSelect={onClose}
-            >
-              Cancel
-            </FocusButton>
-          </div>
-        </div>
-      </div>
-    </FocusProvider>
+        </DialogRows>
+      )}
+    </Dialog>
   );
 }
