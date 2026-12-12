@@ -138,7 +138,7 @@ test('by remote and keyboard: the devices, the one playing marked; speakers get 
   expect(await setting(page, 'audio_device')).toBe('mock-avr');
 
   // The system's default: stored as Settings stores it, empty.
-  await press(page, 'ArrowLeft');
+  await press(page, 'ArrowUp');
   await expect.poll(() => focused(page)).toBe('Sound to Windows default');
   await press(page, 'Enter');
   await expect.poll(() => setting(page, 'audio_device')).toBe('');
