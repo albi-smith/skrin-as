@@ -31,7 +31,7 @@ function code(season: number | null, episode: number | null, name: string | null
   if (season === null || episode === null) return null;
   const s = String(season).padStart(2, '0');
   const e = String(episode).padStart(2, '0');
-  return name ? `S${s}E${e} · ${name}` : `S${s}E${e}`;
+  return name ? `S${s}E${e}: ${name}` : `S${s}E${e}`;
 }
 
 export default function PlaySomething({ pool, resumable, onPlay, onClose }: Props) {

@@ -142,7 +142,7 @@ function ContinueCardBody({
       ? videoName(item.episode_name ?? '')
       : item.season !== null && item.episode !== null
       ? `S${String(item.season).padStart(2, '0')}E${String(item.episode).padStart(2, '0')}${
-          item.episode_name ? ` · ${item.episode_name}` : ''
+          item.episode_name ? `: ${item.episode_name}` : ''
         }`
       : // A film has no episode line; its time left is the line below, once.
         '';

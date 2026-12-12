@@ -656,7 +656,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
         </FocusButton>
         <span className="player-label">
           {target.label}
-          {target.episodeName && <span className="player-episode"> · {target.episodeName}</span>}
+          {target.episodeName && <span className="player-episode">: {target.episodeName}</span>}
         </span>
         {endsAt && <span className="player-ends">Ends at {endsAt}</span>}
       </div>
