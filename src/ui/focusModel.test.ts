@@ -1001,3 +1001,24 @@ describe('the player (round 7, F4; the nav map’s player and player-tracks)', (
     expect(move(t, 'back', 'down', none)).toBe('seek');
   });
 });
+
+describe('a grid with cards that cannot hold the ring (episodes the library does not have)', () => {
+  const gone = (key: string) => ({ key, disabled: true as const });
+  const grid = (children: A['children']) =>
+    build(column(['above', ['eps', { area: { kind: 'grid', columns: 2 }, children }], 'below']));
+
+  it('passes over them: on along the row, down to the row after, or beside in the next row', () => {
+    // e0 (e1) | (e2) (e3) | (e4) e5 | e6
+    const tree = grid(['e0', gone('e1'), gone('e2'), gone('e3'), gone('e4'), 'e5', 'e6']);
+    expect(move(tree, 'e0', 'right', none)).toBeNull();
+    expect(move(tree, 'e0', 'down', none)).toBe('e5');
+    expect(move(tree, 'e5', 'up', none)).toBe('e0');
+    expect(move(tree, 'e5', 'down', none)).toBe('e6');
+  });
+
+  it('leaves the grid when nothing further on can hold it', () => {
+    const tree = grid(['e0', 'e1', gone('e2'), gone('e3')]);
+    expect(move(tree, 'e0', 'down', none)).toBe('below');
+    expect(move(grid([gone('e0'), gone('e1'), 'e2', 'e3']), 'e3', 'up', none)).toBe('above');
+  });
+});

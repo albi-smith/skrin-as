@@ -187,10 +187,7 @@ export function enter(tree: NavTree, key: string, memory: Memory, from?: Arrow):
 /** The indices to try, in order, for `arrow` from `index` in an area of `count`. */
 function steps(spec: AreaSpec, arrow: Arrow, index: number, count: number): number[] {
   const axis = axisOf(spec);
-  if (axis === 'grid') {
-    const to = gridStep(arrow, index, count, Math.max(1, spec.columns ?? 1));
-    return to === null ? [] : [to];
-  }
+  if (axis === 'grid') return gridSteps(arrow, index, count, Math.max(1, spec.columns ?? 1));
   const forward = axis === 'x' ? arrow === 'right' : arrow === 'down';
   const backward = axis === 'x' ? arrow === 'left' : arrow === 'up';
   if (!forward && !backward) return [];
@@ -199,6 +196,23 @@ function steps(spec: AreaSpec, arrow: Arrow, index: number, count: number): numb
   for (let i = index + by; i >= 0 && i < count; i += by) out.push(i);
   if (wraps(spec, arrow)) {
     for (let i = forward ? 0 : count - 1; i !== index && i >= 0 && i < count; i += by) out.push(i);
+  }
+  return out;
+}
+
+/**
+ * In a grid, the cards to try from `index`: its step (`gridStep`), and past a
+ * card that cannot hold the ring (an episode the library does not have) the
+ * ones beyond it: on along the row, or the rest of that row and then the next.
+ * Where every card can hold the ring the first is always taken.
+ */
+function gridSteps(arrow: Arrow, index: number, count: number, columns: number): number[] {
+  const out: number[] = [];
+  for (let to = gridStep(arrow, index, count, columns); to !== null; to = gridStep(arrow, to, count, columns)) {
+    out.push(to);
+    if (arrow === 'left' || arrow === 'right') continue;
+    const start = to - (to % columns);
+    for (let i = start; i < Math.min(start + columns, count); i++) if (i !== to) out.push(i);
   }
   return out;
 }
@@ -242,9 +256,8 @@ export function move(tree: NavTree, focused: string, arrow: Arrow, memory: Memor
     for (const i of steps(area.area, arrow, index, area.children.length)) {
       const landed = enter(tree, area.children[i], memory, arrow);
       if (landed) return landed;
-      // A grid's step is one card; any other area tries the next one along
-      // (an empty rail is passed over, not a wall).
-      if (area.area.kind === 'grid') break;
+      // Nothing to land on there: the next one along (an empty rail, an
+      // episode the library does not have, is passed over, not a wall).
     }
     if (holds(area.area, arrow)) return null;
     child = parent;
