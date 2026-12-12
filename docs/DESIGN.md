@@ -135,7 +135,8 @@ src/
                  from a file into the detail page's picture / sound / file
                  badges; seasonBadges.ts sums a series' season up and finds
                  the episodes unlike it; MediaBadges shows them, under the
-                 buttons and never focusable
+                 buttons and never focusable, as marks: factMarks.ts says
+                 what each draws, FactMark.tsx draws it
   player/        Player.tsx is the layout and which part feeds which; the
                  parts are hooks — the file's life and the engine
                  (usePlaybackSession, usePlaybackEngine, useProgressSave),

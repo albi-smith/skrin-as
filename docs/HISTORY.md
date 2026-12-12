@@ -5767,3 +5767,35 @@ the names.
 - Reading on (Down past the last control) could stop short of a page's last
   lines when the page ended just before the control was past the bar; larger
   text made that happen on a film's file details. It now goes to the end.
+
+## The fact marks (round 19, 2026-12-12)
+
+The detail page's badges were two lines of small grey text in a box, thirteen
+of them alike: every fact was there and none was seen. They are now a family
+of marks, drawn by `src/ui/FactMark.tsx` from plain data
+(`src/ui/factMarks.ts`), in the same three groups: Picture, Sound, File.
+
+- **The drawing carries the file's real value, or there is no drawing.** The
+  picture's frame has the film's measured proportions, and a film with two
+  shapes shows both, one inside the other. The room seen from above has the
+  speakers the track is made for, side or back as the file says. Six channels
+  of unknown arrangement are written "6 ch" with no room, not drawn as 5.1.
+- **The empty part of a 7.1 room is faint** behind a smaller track, because
+  five blocks alone do not look like less than seven from a sofa.
+- **Atmos and DTS:X put a ring round the listener,** not speakers in the
+  ceiling: such a file does not say how many there are. Ceiling speakers are
+  drawn only for a layout that names them (5.1.2, 7.1.4).
+- **The sun has even rays for HDR10 and HLG, long and short ones for HDR10+ and
+  Dolby Vision**, whose brightness data changes with the scene.
+- **Names stay written.** A mark never replaces "Dolby Vision", "DTS-HD MA" or
+  "HEVC": what each drawing means should not have to be learnt, and the
+  formats' own logos are licensed trademarks. None is copied or imitated.
+  Studio and network logos are the real ones as before, and larger.
+- **A screen reader gets the same words as before** (label and value), and the
+  drawings are hidden from it.
+- A season draws each version it holds in one mark, with "varies" or "2 of 3".
+- Two sizes: the page's, and `small` for a list or a side panel, where the
+  frame's number stands beside it.
+- Looked at and left out: one picture sign per codec (nobody knows them; the
+  name on a white plate is read faster) and colour per format (colour says
+  progress or trouble in Skrin, and a black page with five colours is a fair).

@@ -183,4 +183,29 @@ describe('buildSeasonBadges', () => {
     expect(season.exceptions.size).toBe(0);
     expect(flat(season.rows).Picture[0]).toBe('Resolution: 720p');
   });
+
+  it('draws every version a mixed season holds, and says how far each reaches', () => {
+    const stereo: AudioTrack = { ...DDP, codec: 'aac', profile: 'LC', layout: 'stereo', channels: 2 };
+    const { rows } = buildSeasonBadges(
+      [
+        episode(1, {}, { subtitles: 2 }),
+        episode(2, {}, { subtitles: 5 }),
+        episode(3, { width: 3840, height: 2160 }, { audio: [stereo] }),
+      ],
+      null
+    );
+    const [picture, sound, file] = rows.map((r) => r.badges);
+    expect(picture[0]).toMatchObject({ marks: [{ lines: '1080' }, { lines: '4K' }], share: 'varies' });
+    expect(sound).toMatchObject([
+      { marks: [{ kind: 'sound', channels: '5.1' }], share: '2 of 3' },
+      { marks: [{ kind: 'sound', channels: '2.0' }], share: '1 of 3' },
+    ]);
+    expect(file.find((b) => b.label === 'Subtitles')?.marks).toMatchObject([{ count: '1–5' }]);
+    for (const b of [...picture, ...sound, ...file]) expect(b.marks?.length, b.label).toBeGreaterThan(0);
+  });
+
+  it('says nothing of how many episodes when all are alike', () => {
+    const { rows } = buildSeasonBadges([episode(1), episode(2)], null);
+    for (const b of rows.flatMap((r) => r.badges)) expect(b.share, b.label).toBeUndefined();
+  });
 });

@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import Art from './Art';
+import FactMark from './FactMark';
 import type { Studio } from './api';
 import { initParser } from '../library/parse';
 import { useFfmpegMissing } from './ffmpegNotice';
@@ -73,14 +74,15 @@ export default function MediaBadges({ fileId, kind, studios }: Props) {
 /**
  * The rows themselves, for a film's file or a series' season. `heading`
  * names what they describe when it is not obvious — "Season 5 · 8 episodes".
+ * `small` is the marks' second size, for a list or a side panel.
  */
-export function BadgeRows({ rows, heading }: { rows: BadgeRow[]; heading?: string }) {
+export function BadgeRows({ rows, heading, small }: { rows: BadgeRow[]; heading?: string; small?: boolean }) {
   // Without ffmpeg there may be no rows at all, not merely no picture row.
   const sayNoFfmpeg = useFfmpegMissing() && !rows.some((row) => row.heading === 'Picture');
   if (rows.length === 0 && !sayNoFfmpeg) return null;
 
   return (
-    <div className="media-badges">
+    <div className={small ? 'media-badges small' : 'media-badges'}>
       {heading && <div className="media-badges-heading">{heading}</div>}
       {rows.map((row) => (
         <div className="badge-row" key={row.heading}>
@@ -88,17 +90,28 @@ export function BadgeRows({ rows, heading }: { rows: BadgeRow[]; heading?: strin
           <ul className="badge-list">
             {row.badges.map((badge) => (
               <li className="media-badge" key={`${badge.label}|${badge.value}`}>
-                <span className="media-badge-label">{badge.label}</span>
+                {/* The fact in words; what is drawn beside it is for the eye. */}
+                <span className="media-badge-name">
+                  <span className="media-badge-label">{badge.label}</span>{' '}
+                  <span className="media-badge-value">{badge.value}</span>
+                </span>
                 {badge.logos ? (
-                  // The names stay, for screen readers and for a logo that
-                  // will not load.
-                  <span className="media-badge-logos" aria-label={badge.value}>
+                  <span className="media-badge-logos" aria-hidden="true">
                     {badge.logos.map((studio) => (
                       <StudioLogo key={studio.name} studio={studio} />
                     ))}
                   </span>
                 ) : (
-                  <span className="media-badge-value">{badge.value}</span>
+                  (badge.marks ?? [{ kind: 'written' as const, name: badge.value }]).map((mark, i) => (
+                    <span className="mark" aria-hidden="true" key={i}>
+                      <FactMark mark={mark} />
+                    </span>
+                  ))
+                )}
+                {badge.share && (
+                  <span className="mark-share" aria-hidden="true">
+                    {badge.share}
+                  </span>
                 )}
               </li>
             ))}
@@ -125,7 +138,7 @@ export function BadgeRows({ rows, heading }: { rows: BadgeRow[]; heading?: strin
  */
 function StudioLogo({ studio }: { studio: Studio }) {
   const cut = useLetteringCutOut(studio.logo_path, studio.logo_url);
-  if (cut === 'name') return <span className="media-badge-value">{studio.name}</span>;
+  if (cut === 'name') return <b>{studio.name}</b>;
   if (cut) return <img className="media-badge-logo cut-out" src={cut.image} alt={studio.name} draggable={false} />;
   return (
     <Art
@@ -133,7 +146,7 @@ function StudioLogo({ studio }: { studio: Studio }) {
       local={studio.logo_path}
       remote={studio.logo_url}
       alt={studio.name}
-      fallback={<span className="media-badge-value">{studio.name}</span>}
+      fallback={<b>{studio.name}</b>}
     />
   );
 }

@@ -1,0 +1,217 @@
+/*
+ * The fact marks (FactMark.tsx) and the three groups they stand in. Two sizes:
+ * the page's, and `.small` for a list. Everything is measured from
+ * `--mark-height`, the height of a drawing.
+ */
+
+.media-badges {
+  --mark-height: 2rem;
+  --mark-pad: 0.5rem;
+  --mark-head: var(--text-h2);
+  --mark-large: var(--text-h3);
+  --mark-name: var(--text-body);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  margin: 1.25rem 0 0;
+}
+.media-badges.small {
+  --mark-height: 1.25rem;
+  --mark-pad: 0.25rem;
+  --mark-head: var(--text-lead);
+  --mark-large: var(--text-body);
+  --mark-name: var(--text-note);
+}
+
+.media-badges-heading {
+  color: var(--quiet);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.badge-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-4);
+}
+
+.badge-row-heading {
+  flex: 0 0 4.5rem;
+  color: var(--quiet);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: calc(var(--mark-height) + 2 * var(--mark-pad) + 2px);
+}
+
+.badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The plate. Dark enough to be read on any picture, with an edge that shows
+   on a black page. */
+.media-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-3);
+  min-height: calc(var(--mark-height) + 2 * var(--mark-pad) + 2px);
+  padding: var(--mark-pad) calc(var(--mark-pad) * 1.6);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--shade-2);
+  color: var(--white);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* The fact in words, for a screen reader: the drawing says nothing to it. */
+.media-badge-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-3);
+}
+
+/* Two versions in one season's mark, and how many episodes it speaks for. */
+.mark + .mark {
+  padding-left: var(--gap-4);
+  border-left: 1px solid var(--line);
+}
+.mark-share {
+  padding-left: var(--gap-1);
+  color: var(--quiet);
+  font-size: var(--text-note);
+}
+
+.mark-drawing {
+  flex: none;
+  width: auto;
+  height: var(--mark-height);
+}
+.mark-quiet {
+  opacity: 0.62;
+}
+.mark-faint {
+  opacity: 0.26;
+}
+
+.mark-big,
+.mark-number {
+  font-size: var(--mark-large);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.mark-big {
+  font-size: var(--mark-head);
+}
+.mark-tail {
+  font-weight: 600;
+}
+
+.mark-grade,
+.mark-unit,
+.mark-stack,
+.mark-words > span {
+  color: var(--quiet);
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.mark-unit {
+  margin-left: -0.125rem;
+}
+
+.mark-stack,
+.mark-words {
+  display: flex;
+  flex-direction: column;
+}
+.mark-words > b {
+  font-size: var(--mark-name);
+  font-weight: 700;
+}
+/* One line where there is room for only one. */
+.small .mark-words {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--gap-2);
+}
+
+/* The video format is lettering on a plate of its own: the one filled mark. */
+.mark-plate {
+  padding: 0.1875rem 0.4375rem;
+  border-radius: var(--corner-small);
+  background: var(--white);
+  color: var(--page);
+  font-size: var(--mark-name);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* The picture's own shape. */
+.mark-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--mark-height);
+  border: 2px solid currentColor;
+}
+.mark-frame > b {
+  position: relative;
+  font-size: var(--mark-name);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+/* The small frame has no room for its number, which stands beside it. */
+.mark-beside,
+.small .mark-frame > b {
+  display: none;
+}
+.small .mark-beside {
+  display: inline;
+}
+/* The other shape of a film that has two. */
+.mark-frame > i {
+  position: absolute;
+  inset: 50% 0 auto;
+  border-block: 2px dashed var(--quiet);
+  transform: translateY(-50%);
+}
+
+/* A studio's or network's own logo, in white. */
+.media-badge-logos {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-6);
+  min-height: var(--mark-height);
+  padding-inline: 0.25rem;
+}
+.media-badge-logo {
+  height: var(--mark-height);
+  max-width: 9rem;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+.media-badge-logo.cut-out {
+  filter: none;
+}
+
+.media-badges-note {
+  margin: 0;
+  color: var(--quiet);
+  font-size: var(--text-note);
+}

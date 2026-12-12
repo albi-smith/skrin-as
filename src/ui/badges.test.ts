@@ -113,15 +113,15 @@ describe('buildBadges', () => {
 
   it('shows both shapes of a film that opens up for IMAX scenes', () => {
     const [picture] = buildBadges(facts({ picture_aspect: 2.39, picture_aspect_alt: 1.9 }), null);
-    expect(picture.badges[picture.badges.length - 1]).toEqual({ label: 'Variable aspect', value: '2.39:1 · 1.90:1' });
+    expect(picture.badges[picture.badges.length - 1]).toMatchObject({ label: 'Variable aspect', value: '2.39:1 · 1.90:1' });
   });
 
   /** Without ffprobe there is still a name to read. */
   it('shows only what the name says when the file has not been read', () => {
     const rows = buildBadges(facts({ details: null }), { ...REMUX, auro3d: true, editions: ['Extended'] });
     expect(rows.map((r) => r.heading)).toEqual(['Sound', 'File']);
-    expect(rows[0].badges).toEqual([{ label: 'Immersive', value: 'Auro-3D' }]);
-    expect(rows[1].badges).toEqual([
+    expect(rows[0].badges).toMatchObject([{ label: 'Immersive', value: 'Auro-3D' }]);
+    expect(rows[1].badges).toMatchObject([
       { label: 'Source', value: 'UHD Blu-ray remux' },
       { label: 'Edition', value: 'Extended' },
     ]);
@@ -193,7 +193,7 @@ describe('buildBadges', () => {
       ],
     };
     const sound = buildBadges(facts({ details }), null).find((r) => r.heading === 'Sound');
-    expect(sound?.badges).toEqual([{ label: 'Dolby Digital+', value: 'Atmos · 5.1' }]);
+    expect(sound?.badges).toMatchObject([{ label: 'Dolby Digital+', value: 'Atmos · 5.1' }]);
   });
 });
 
@@ -396,5 +396,74 @@ describe('newer formats on the Video badge', () => {
   it('leaves 4:2:0 and an unread chroma unsaid', () => {
     expect(videoTile({ codec: 'hevc', bit_depth: 10, chroma: '4:2:0' })).toBe('HEVC 10-bit');
     expect(videoTile({ codec: 'hevc', bit_depth: 10, chroma: null })).toBe('HEVC 10-bit');
+  });
+});
+
+describe('the marks a file’s facts are drawn as', () => {
+  const marksOf = (f: FileFacts, release: Release | null = null) =>
+    buildBadges(f, release).flatMap((row) => row.badges.flatMap((b) => b.marks ?? []));
+  const one = <K extends string>(all: ReturnType<typeof marksOf>, kind: K) =>
+    all.filter((m) => m.kind === kind);
+  const file = (video: Partial<VideoDetails>, audio: AudioTrack[] = [], extra: Partial<FileFacts> = {}) =>
+    facts({ details: { ...facts().details!, video: { ...VIDEO_4K, ...video }, audio }, ...extra });
+
+  it('gives every fact but a logo a mark', () => {
+    for (const row of buildBadges(facts(), { ...REMUX, editions: ['Extended'], auro3d: true })) {
+      for (const badge of row.badges) expect(badge.marks, badge.label).toHaveLength(1);
+    }
+  });
+
+  it('names the Dolby Vision profile, and which HDR moves with the scene', () => {
+    const dv = (profile: number, compatibility: number) => ({
+      ...VIDEO_4K.dolby_vision!,
+      profile,
+      compatibility,
+      enhancement_layer: null,
+    });
+    const p5 = one(marksOf(file({ dolby_vision: dv(5, 0), transfer: 'sdr' })), 'hdr');
+    expect(p5).toEqual([{ kind: 'hdr', name: 'Dolby Vision', detail: 'Profile 5', moving: true }]);
+    const p81 = one(marksOf(file({ dolby_vision: dv(8, 1), hdr10_plus: true })), 'hdr');
+    expect(p81).toMatchObject([{ detail: 'Profile 8.1' }, { name: 'HDR10+', moving: true }]);
+    const plain = one(marksOf(file({ dolby_vision: null, mastering_peak_nits: null })), 'hdr');
+    expect(plain).toEqual([{ kind: 'hdr', name: 'HDR10', detail: null, moving: false }]);
+    expect(one(marksOf(file({ dolby_vision: null, transfer: 'sdr' })), 'hdr')).toEqual([]);
+  });
+
+  it('draws each sound track’s own room, and none for channels nobody placed', () => {
+    const all = one(
+      marksOf(
+        file({}, [
+          track('truehd', 'Dolby TrueHD + Dolby Atmos', '7.1'),
+          track('dts', 'DTS-HD MA', '5.1(side)'),
+          { ...track('ac3', null, ''), layout: null, channels: 6 },
+        ])
+      ),
+      'sound'
+    );
+    expect(all).toMatchObject([
+      { name: 'Dolby TrueHD', objects: 'Atmos', channels: '7.1' },
+      { name: 'DTS-HD MA', objects: null, channels: '5.1' },
+      { name: 'Dolby Digital', objects: null, channels: '6 ch', speakers: null },
+    ]);
+    expect(all.map((m) => (m.kind === 'sound' ? (m.speakers?.length ?? 0) : -1))).toEqual([8, 6, 0]);
+  });
+
+  it('draws the film’s measured shape, both shapes of one that has two', () => {
+    expect(one(marksOf(file({})), 'shape')).toMatchObject([{ ratio: 2.4, other: null }]);
+    expect(one(marksOf(file({}, [], { picture_aspect_alt: 1.9 })), 'shape')).toMatchObject([
+      { ratio: 2.4, other: { ratio: 1.9, text: '1.90' } },
+    ]);
+  });
+
+  it('draws nothing for what the file does not say', () => {
+    const bare = file(
+      { bit_depth: null, frame_rate: null, aspect_ratio: null, dolby_vision: null, transfer: 'sdr' },
+      [],
+      { picture_aspect: null }
+    );
+    bare.details!.bit_rate = null;
+    bare.details!.subtitles = [];
+    expect(marksOf(bare).map((m) => m.kind)).toEqual(['resolution', 'codec']);
+    expect(one(marksOf(bare), 'codec')).toMatchObject([{ name: 'HEVC', depth: null, chroma: null }]);
   });
 });

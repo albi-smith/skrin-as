@@ -1078,21 +1078,8 @@ html {
  * translucent so they read over any backdrop without becoming the brightest
  * thing on the page. rem throughout, so the TV scale sizes them.
  */
-.media-badges {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-3);
-  margin: 1.25rem 0 0;
-}
-
 .backup-row > span {
   min-width: 20rem;
-}
-
-.media-badges-note {
-  margin: 0;
-  font-size: var(--text-note);
-  color: var(--quiet);
 }
 
 /* A quiet line under Play (HeavyFileNotice.tsx): the same voice as the
@@ -1102,85 +1089,6 @@ html {
   max-width: 38rem;
   font-size: var(--text-note);
   color: var(--quiet);
-}
-
-.media-badges-heading {
-  font-size: var(--text-note);
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--quiet);
-}
-
-.badge-row {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-4);
-}
-
-.badge-row-heading {
-  flex: 0 0 3.75rem;
-  font-size: var(--text-note);
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--quiet);
-}
-
-.badge-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.media-badge {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 2.125rem;
-  padding: 0.25rem 0.625rem;
-  border: 1px solid var(--line);
-  border-radius: var(--corner-small);
-  background: var(--shade-1);
-  line-height: 1.2;
-}
-
-.media-badge-label {
-  font-size: var(--text-note);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--quiet);
-}
-
-.media-badge-logos {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-4);
-  min-height: 1rem;
-}
-
-/* TMDB's logos come in their brands' colours; white on the dark tile keeps
-   them one family with the lettering around them. */
-.media-badge-logo {
-  height: 1rem;
-  max-width: 5.5rem;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-}
-
-/* Already white, with its lettering cut out (logoCutOut.ts). */
-.media-badge-logo.cut-out {
-  filter: none;
-}
-
-.media-badge-value {
-  font-size: var(--text-small);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .detail-cert {

@@ -63,8 +63,12 @@ function declarations(css) {
   return found;
 }
 
-/** What is wrong with a declaration, or null. */
-function fault({ property, value }) {
+/**
+ * What is wrong with a declaration, or null. `ownSizes` are the file's own
+ * names for a text size, each one of the eight by another name.
+ */
+function fault({ property, value }, ownSizes) {
+  if (property === 'font-size' && ownSizes.has(value.match(/^var\((--[\w-]+)\)$/)?.[1])) return null;
   if (property === 'font-size' && !/^(var\(--text-[\w]+\)|inherit)$/.test(value)) return 'text size';
   if (property === 'font' && value !== 'inherit' && !/var\(--text-/.test(value)) return 'text size';
   if (/^border-(?:[a-z]+-[a-z]+-)?radius$/.test(property) && LENGTH.test(value)) return 'corner';
@@ -89,8 +93,10 @@ for (const path of walk('src')) {
   const file = relative(root, join(root, path)).split(sep).join('/');
   if (file === BASE) continue;
   if (file.endsWith('.css')) {
-    for (const d of declarations(readFileSync(join(root, file), 'utf8'))) {
-      const what = fault(d);
+    const all = declarations(readFileSync(join(root, file), 'utf8'));
+    const ownSizes = new Set(all.filter((d) => /^--(?!text-)/.test(d.property) && /^var\(--text-\w+\)$/.test(d.value)).map((d) => d.property));
+    for (const d of all) {
+      const what = fault(d, ownSizes);
       if (!what) continue;
       const parts = d.selector.split(/,\s*/);
       const allowed = EXCEPTIONS.findIndex(([sel, prop]) => prop.test(d.property) && parts.every((p) => sel.test(p)));

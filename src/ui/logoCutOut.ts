@@ -1,7 +1,7 @@
 /**
  * Studio logos with their lettering cut out of a solid plate.
  *
- * The badges show every studio logo in white (`.media-badge-logo` in ui.css),
+ * The badges show every studio logo in white (`.media-badge-logo` in marks.css),
  * which turns every pixel that is not see-through white. That is right for
  * most logos — lettering or a mark on nothing — and wrong for a logo whose
  * name is light lettering on a solid plate: the plate and its lettering became
@@ -306,7 +306,7 @@ async function lookAt(sources: string[]): Promise<LogoLook | null> {
       context.drawImage(img, 0, 0);
       const data = context.getImageData(0, 0, canvas.width, canvas.height);
       const drawn = drawLogo(data.data, canvas.width);
-      // Nothing to change: plain white, as drawn by the page (ui.css).
+      // Nothing to change: plain white, as drawn by the page (marks.css).
       if (drawn !== 'changed') return drawn === 'name' ? 'name' : null;
       context.putImageData(data, 0, 0);
       return { image: canvas.toDataURL('image/png') };

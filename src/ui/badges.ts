@@ -1,8 +1,8 @@
 /**
  * The detail page's badges: what a file holds, in three rows — picture, sound,
  * file — the way a Kodi skin or a Zidoo player shows them, in Skrin's own
- * lettering rather than the brands' logos (see HISTORY.md, "Picture and sound
- * badges").
+ * marks rather than the brands' logos (factMarks.ts says what each draws; see
+ * HISTORY.md, "The fact marks").
  *
  * Everything but the source is the file's own account of itself, read by
  * ffprobe at scan time (`probe.rs`) and measured (`aspect.rs`). The source is
@@ -19,6 +19,7 @@ import type { Studio } from './api';
 import { sourceLabel } from '../library/release';
 import { leftEye, stereoLayoutLabel, stereoOf } from '../library/stereo';
 import { badgeCodec, chromaLabel } from './codecNames';
+import { resolutionMark, sourceMark, speakersOf, type Mark } from './factMarks';
 
 // ---- what Rust sends (probe.rs → MediaDetails, FileFacts) ------------------
 
@@ -169,6 +170,10 @@ export interface Badge {
   value: string;
   /** Logos drawn in place of the value, which is then their names in words. */
   logos?: Studio[];
+  /** What is drawn; `label` and `value` are then its written name. Several for a season's versions. */
+  marks?: Mark[];
+  /** For a season: how many of its episodes this is true of, or that it varies. */
+  share?: string;
 }
 
 export interface BadgeRow {
@@ -300,8 +305,38 @@ export function bitrateLabel(bitsPerSecond: number): string {
   return mbps < 10 ? `${(Math.round(mbps * 10) / 10).toFixed(1)} Mb/s` : `${Math.round(mbps)} Mb/s`;
 }
 
+/** The same track drawn: its room, its channels, and the name it is known by. */
+function soundMark(track: AudioTrack, badge: Badge): Mark {
+  const channels = channelLabel(track);
+  const objects = badge.value.split(' · ')[0];
+  return {
+    kind: 'sound',
+    name: badge.label,
+    objects: /^(Atmos|DTS:X)/.test(objects) ? objects : null,
+    channels,
+    speakers: speakersOf(track.layout),
+  };
+}
+
 /** Sound tiles beyond this many say more about the file than anyone reads. */
 const MAX_SOUND_BADGES = 4;
+
+export const subtitleMark = (count: string, sdh: boolean): Mark => ({
+  kind: 'subtitles',
+  count,
+  detail: sdh ? 'SDH' : null,
+});
+
+/** `8.6–10 Mb/s` in its two parts. */
+export function bitrateMark(value: string): Mark {
+  const [amount, unit] = value.split(' ');
+  return { kind: 'bitrate', amount, unit };
+}
+
+function shapeMark(ratio: number, alt: number | null): Mark {
+  const text = (r: number) => aspectLabel(r).replace(':1', '');
+  return { kind: 'shape', ratio, text: text(ratio), other: alt ? { ratio: alt, text: text(alt) } : null };
+}
 
 /** Hearing-impaired subtitles, by flag or, since few files set it, by name. */
 function isSdh(track: SubtitleTrack): boolean {
@@ -346,10 +381,16 @@ export function buildBadges(
     picture.push({
       label: 'Resolution',
       value: resolutionLabel(video.width, video.height, video.interlaced),
+      marks: [resolutionMark(resolutionLabel(video.width, video.height, video.interlaced))],
     });
     const dolbyVision = carriedDolbyVision(video);
     if (dolbyVision) {
-      picture.push({ label: 'Dolby Vision', value: dolbyVisionLabel(dolbyVision) });
+      const value = dolbyVisionLabel(dolbyVision);
+      picture.push({
+        label: 'Dolby Vision',
+        value,
+        marks: [{ kind: 'hdr', name: 'Dolby Vision', detail: value.replace(' · ', ' '), moving: true }],
+      });
     }
     const hdr = video.hdr10_plus
       ? 'HDR10+'
@@ -363,11 +404,20 @@ export function buildBadges(
       picture.push({
         label: 'HDR',
         value: nits ? `${hdr} · ${Math.round(nits)} nits` : hdr,
+        marks: [
+          {
+            kind: 'hdr',
+            name: hdr,
+            detail: nits ? `${Math.round(nits)} nits` : null,
+            moving: video.hdr10_plus,
+          },
+        ],
       });
     }
     const stereo = stereoOf(facts);
     if (stereo) {
-      picture.push({ label: '3D', value: stereoLayoutLabel(stereo, leftEye(stereo, video)) });
+      const value = stereoLayoutLabel(stereo, leftEye(stereo, video));
+      picture.push({ label: '3D', value, marks: [{ kind: 'stereo', detail: value.replace(' · ', ', ') }] });
     }
     const codec = badgeCodec(video.codec);
     const chroma = chromaLabel(video.chroma);
@@ -376,9 +426,13 @@ export function buildBadges(
       value: [video.bit_depth ? `${codec} ${video.bit_depth}-bit` : codec, chroma]
         .filter(Boolean)
         .join(' · '),
+      marks: [
+        { kind: 'codec', name: codec, depth: video.bit_depth ? `${video.bit_depth}-bit` : null, chroma },
+      ],
     });
     if (video.frame_rate) {
-      picture.push({ label: 'Frame rate', value: frameRateLabel(video.frame_rate) });
+      const frames = frameRateLabel(video.frame_rate);
+      picture.push({ label: 'Frame rate', value: frames, marks: [{ kind: 'rate', frames }] });
     }
     // The measured shape when there is one; otherwise the file's own figure,
     // as every other player shows it.
@@ -387,8 +441,12 @@ export function buildBadges(
       const alt = facts?.picture_aspect_alt;
       picture.push(
         alt
-          ? { label: 'Variable aspect', value: `${aspectLabel(main)} · ${aspectLabel(alt)}` }
-          : { label: 'Aspect', value: aspectLabel(main) }
+          ? {
+              label: 'Variable aspect',
+              value: `${aspectLabel(main)} · ${aspectLabel(alt)}`,
+              marks: [shapeMark(main, alt)],
+            }
+          : { label: 'Aspect', value: aspectLabel(main), marks: [shapeMark(main, null)] }
       );
     }
   }
@@ -400,13 +458,13 @@ export function buildBadges(
     const key = `${badge.label}|${badge.value}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    if (sound.length < MAX_SOUND_BADGES) sound.push(badge);
+    if (sound.length < MAX_SOUND_BADGES) sound.push({ ...badge, marks: [soundMark(track, badge)] });
   }
   // Auro-3D hides inside PCM or lossless sound, so the name's word is shown
   // only if the file has such a track. With the file unread, the name is all
   // there is.
   if (release?.auro3d && (!details || (details.audio ?? []).some(couldHoldAuro))) {
-    sound.push({ label: 'Immersive', value: 'Auro-3D' });
+    sound.push({ label: 'Immersive', value: 'Auro-3D', marks: [{ kind: 'written', name: 'Auro-3D' }] });
   }
 
   // The name's "UHD" is dropped when the file's own picture is below 4K: the
@@ -422,17 +480,20 @@ export function buildBadges(
         ? { ...release, source: 'HDTV' }
         : release;
   const source = named ? sourceLabel(named) : null;
-  if (source) file.push({ label: 'Source', value: source });
-  for (const edition of release?.editions ?? []) file.push({ label: 'Edition', value: edition });
+  if (source) file.push({ label: 'Source', value: source, marks: [sourceMark(source)] });
+  for (const edition of release?.editions ?? [])
+    file.push({ label: 'Edition', value: edition, marks: [{ kind: 'written', name: edition }] });
   const subtitles = details?.subtitles ?? [];
   if (subtitles.length > 0) {
     file.push({
       label: 'Subtitles',
       value: subtitles.some(isSdh) ? `${subtitles.length} · SDH` : String(subtitles.length),
+      marks: [subtitleMark(String(subtitles.length), subtitles.some(isSdh))],
     });
   }
   if (details?.bit_rate) {
-    file.push({ label: 'Bitrate', value: bitrateLabel(details.bit_rate) });
+    const value = bitrateLabel(details.bit_rate);
+    file.push({ label: 'Bitrate', value, marks: [bitrateMark(value)] });
   }
   if (studio) file.push(studio);
 

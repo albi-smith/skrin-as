@@ -19,14 +19,17 @@ import { initParser } from '../library/parse';
 import { readRelease, type Release } from '../library/release';
 import {
   bitrateLabel,
+  bitrateMark,
   buildBadges,
   releaseNames,
   studioBadge,
+  subtitleMark,
   type Badge,
   type BadgeRow,
   type FileFacts,
 } from './badges';
 import type { Studio } from './api';
+import type { Mark } from './factMarks';
 
 /** One file of a season and what it holds, as Rust sends it. */
 export interface EpisodeFacts extends FileFacts {
@@ -71,17 +74,30 @@ function rangeLabel(low: string, high: string, unit: string): string {
  * One badge summing up a value each file has at most one of — resolution,
  * source — across a season of `n` files.
  */
-function summarise(label: string, values: Array<string | undefined>, n: number): Badge | null {
+function summarise(
+  label: string,
+  values: Array<string | undefined>,
+  n: number,
+  marksFor: (label: string, value: string) => Mark[]
+): Badge | null {
   const present = values.filter((v): v is string => v !== undefined);
   if (present.length === 0) return null;
   const versions = byCount(present);
   if (versions.length === 1) {
     const [value, count] = versions[0];
-    return count === n ? { label, value } : { label: `${label} · ${count} of ${n}`, value };
+    const marks = marksFor(label, value);
+    return count === n
+      ? { label, value, marks }
+      : { label: `${label} · ${count} of ${n}`, value, marks, share: `${count} of ${n}` };
   }
   const shown = versions.slice(0, MAX_VERSIONS).map(([v]) => v);
   const more = versions.length > MAX_VERSIONS ? ' / …' : '';
-  return { label: `${label} · varies`, value: shown.join(' / ') + more };
+  return {
+    label: `${label} · varies`,
+    value: shown.join(' / ') + more,
+    marks: shown.flatMap((v) => marksFor(label, v)),
+    share: more ? 'and more' : 'varies',
+  };
 }
 
 /**
@@ -97,6 +113,15 @@ export function buildSeasonBadges(files: SeasonFile[], studio: Badge | null): Se
     const one = (badges: Badge[], label: string) => badges.find((b) => b.label === label)?.value;
     return { file: f, picture: row('Picture'), sound: row('Sound'), fileRow: row('File'), one };
   });
+
+  // A value's drawing, from the first file that has it.
+  const drawn = new Map<string, Mark[]>();
+  for (const p of perFile)
+    for (const b of [...p.picture, ...p.sound, ...p.fileRow]) {
+      const key = `${b.label}\u0000${b.value}`;
+      if (b.marks && !drawn.has(key)) drawn.set(key, b.marks);
+    }
+  const marksFor = (label: string, value: string) => drawn.get(`${label}\u0000${value}`) ?? [];
 
   // ---- picture, and source: one value per file ------------------------------
   const picture: Badge[] = [];
@@ -127,7 +152,7 @@ export function buildSeasonBadges(files: SeasonFile[], studio: Badge | null): Se
   };
 
   for (const { label, of } of singles) {
-    const badge = summarise(label, perFile.map(of), n);
+    const badge = summarise(label, perFile.map(of), n, marksFor);
     if (badge) picture.push(badge);
     // The aspect is measured once a season, so it cannot differ by episode.
     if (label !== 'Aspect' && label !== 'Variable aspect') noteExceptions(label, of);
@@ -139,7 +164,10 @@ export function buildSeasonBadges(files: SeasonFile[], studio: Badge | null): Se
     .slice(0, MAX_SOUND)
     .map(([key, count]) => {
       const [label, value] = key.split('\u0000');
-      return count === n ? { label, value } : { label: `${label} · ${count} of ${n}`, value };
+      const marks = marksFor(label, value);
+      return count === n
+        ? { label, value, marks }
+        : { label: `${label} · ${count} of ${n}`, value, marks, share: `${count} of ${n}` };
     });
   if (n > 1 && sound.length > 0) {
     // An episode without the season's main sound format says what it has.
@@ -155,13 +183,18 @@ export function buildSeasonBadges(files: SeasonFile[], studio: Badge | null): Se
 
   // ---- file -------------------------------------------------------------------
   const file: Badge[] = [];
-  const source = summarise('Source', perFile.map(sourceOf), n);
+  const source = summarise('Source', perFile.map(sourceOf), n, marksFor);
   if (source) file.push(source);
   noteExceptions('Source', sourceOf);
 
   const editions = byCount(perFile.flatMap((p) => p.fileRow.filter((b) => b.label === 'Edition').map((b) => b.value)));
   for (const [value, count] of editions) {
-    file.push({ label: count === n ? 'Edition' : `Edition · ${count} of ${n}`, value });
+    const marks = marksFor('Edition', value);
+    file.push(
+      count === n
+        ? { label: 'Edition', value, marks }
+        : { label: `Edition · ${count} of ${n}`, value, marks, share: `${count} of ${n}` }
+    );
   }
 
   const subtitleCounts = files
@@ -172,14 +205,19 @@ export function buildSeasonBadges(files: SeasonFile[], studio: Badge | null): Se
     const high = Math.max(...subtitleCounts);
     const sdh = perFile.some((p) => p.one(p.fileRow, 'Subtitles')?.includes('SDH'));
     const count = low === high ? String(low) : `${low}–${high}`;
-    file.push({ label: 'Subtitles', value: sdh ? `${count} · SDH` : count });
+    file.push({
+      label: 'Subtitles',
+      value: sdh ? `${count} · SDH` : count,
+      marks: [subtitleMark(count, sdh)],
+    });
   }
 
   const rates = files.map((f) => f.facts.details?.bit_rate).filter((r): r is number => Boolean(r));
   if (rates.length > 0) {
     const low = bitrateLabel(Math.min(...rates));
     const high = bitrateLabel(Math.max(...rates));
-    file.push({ label: 'Bitrate', value: low === high ? low : rangeLabel(low, high, 'Mb/s') });
+    const value = low === high ? low : rangeLabel(low, high, 'Mb/s');
+    file.push({ label: 'Bitrate', value, marks: [bitrateMark(value)] });
   }
   if (studio) file.push(studio);
 
