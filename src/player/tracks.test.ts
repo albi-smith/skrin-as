@@ -153,6 +153,13 @@ describe('describeTracks', () => {
     expect(lines.get(1)).toEqual({ name: 'English', detail: 'Atmos 5.1, Dolby Digital Plus' });
     expect(lines.get(2)).toEqual({ name: 'English, audio description', detail: 'Stereo, AAC' });
   });
+
+  it('does not say the language twice', () => {
+    const lines = describeTracks([
+      track({ id: 1, type: 'audio', lang: 'por', title: 'Portuguese (Brazil)', codec: 'eac3', channels: 6 }),
+    ]);
+    expect(lines.get(1)?.name).toBe('Portuguese (Brazil)');
+  });
 });
 
 describe('second subtitles', () => {

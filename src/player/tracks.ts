@@ -240,10 +240,12 @@ export function trackInWords(track: Track): TrackWords {
     fileName !== null && !!track.title && fileName.toLowerCase().endsWith(track.title.toLowerCase());
   const title = nameTitle ? null : informativeTitle(track);
   const said = isAudioDescription(track) ? 'audio description' : null;
-  const name =
-    [language, said, said && title && isAudioDescription({ ...track, visualImpaired: false }) ? null : title]
-      .filter(Boolean)
-      .join(', ') || (fileName ?? `Track ${track.id}`);
+  // "Portuguese (Brazil)" says the language itself: not twice.
+  const full = Boolean(language && title?.toLowerCase().startsWith(language.toLowerCase()));
+  const parts = full
+    ? [title, said]
+    : [language, said, said && title && isAudioDescription({ ...track, visualImpaired: false }) ? null : title];
+  const name = parts.filter(Boolean).join(', ') || (fileName ?? `Track ${track.id}`);
   let detail: (string | null)[];
   if (track.type === 'audio') {
     let format = audioFormat(track);
