@@ -5,8 +5,9 @@
  * guessed — a Wikidata film has no credits line at all.
  */
 import type { About } from './api';
-import type { FileFacts } from './badges';
-import { formatBytes } from './format';
+import { channelLabel, type AudioTrack, type FileFacts } from './badges';
+import { speakersOf } from './factMarks';
+import { count as countOf, formatBytes } from './format';
 import { languageName } from '../player/language';
 
 /** "Directed by A and B", "Written by C", or for a show "Created by D". */
@@ -120,13 +121,53 @@ export function fileInfoRows(facts: FileFacts): FileInfoRow[] {
   const details = facts.details;
   rows.push({ heading: 'Container', value: containerWords(details?.container ?? null, facts.extension) });
   if (details?.bit_rate) {
-    rows.push({ heading: 'Bitrate', value: `${(details.bit_rate / 1_000_000).toFixed(1)} Mb/s` });
+    const rate = (details.bit_rate / 1_000_000).toFixed(1);
+    rows.push({
+      heading: 'Bitrate',
+      value: `${rate} Mb/s on average (megabits a second), picture and sound together`,
+    });
   }
   const audio = languages(details?.audio.map((a) => a.language) ?? []);
   if (audio) rows.push({ heading: 'Audio', value: audio });
+  const channels = channelWords(details?.audio ?? []);
+  if (channels) rows.push({ heading: 'Channels', value: channels });
+  const nits = details?.video?.transfer === 'pq' && details.video.mastering_peak_nits;
+  if (nits) {
+    rows.push({
+      heading: 'Brightness',
+      value: `${Math.round(nits)} nits: the brightest the screen it was mastered on could show, as the file says`,
+    });
+  }
   const subtitles = languages(details?.subtitles.map((s) => s.language) ?? []);
   if (subtitles) rows.push({ heading: 'Subtitles', value: subtitles });
   return rows;
+}
+
+/**
+ * What `7.1` and the like count, once for each layout among the sound tracks
+ * whose speakers the file places; nothing for the rest.
+ */
+function channelWords(tracks: AudioTrack[]): string {
+  const said = new Map<string, string>();
+  for (const track of tracks) {
+    const label = channelLabel(track);
+    const speakers = speakersOf(track.layout);
+    if (!label || !speakers) continue;
+    const high = speakers.filter((s) => s.high).length;
+    const bass = speakers.filter((s) => s.sub).length;
+    const around = speakers.length - high - bass;
+    said.set(
+      label,
+      `${label} is ${[
+        countOf(around, 'speaker'),
+        bass ? `${bass} for deep bass` : null,
+        high ? `${high} in the ceiling` : null,
+      ]
+        .filter(Boolean)
+        .join(', ')}`
+    );
+  }
+  return [...said.values()].join('; ');
 }
 
 /** `1h 43m`; nothing for a length that is not known. */

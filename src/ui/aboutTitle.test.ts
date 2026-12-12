@@ -100,7 +100,7 @@ describe('the file’s details', () => {
       { heading: 'Folder', value: 'D:/Films/Film (2001)' },
       { heading: 'Size', value: '3.0 GB' },
       { heading: 'Container', value: 'Matroska (MKV)' },
-      { heading: 'Bitrate', value: '24.5 Mb/s' },
+      { heading: 'Bitrate', value: '24.5 Mb/s on average (megabits a second), picture and sound together' },
       { heading: 'Audio', value: 'English, Norwegian' },
     ]);
   });
