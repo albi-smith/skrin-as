@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// The schema this build understands. Bump it with every new `SCHEMA_V*`.
-pub const SCHEMA_VERSION: i64 = 42;
+pub const SCHEMA_VERSION: i64 = 43;
 
 /// What can go wrong opening the library.
 ///
@@ -1190,6 +1190,14 @@ ALTER TABLE playlists ADD COLUMN profile_id INTEGER NOT NULL DEFAULT 1;
 CREATE INDEX idx_playlists_profile ON playlists(profile_id);
 "#;
 
+/// The language a film or show was made in (TMDB's `original_language`), so
+/// "original" sound is that and not whatever a file marks as default. NULL is
+/// never asked, so every TMDB title is fetched once more
+/// (`titles_needing_detail`); an empty string is asked and TMDB has none.
+const SCHEMA_V43: &str = r#"
+ALTER TABLE titles ADD COLUMN original_language TEXT;
+"#;
+
 /// How long a statement waits for the write lock before giving up.
 ///
 /// Load-bearing from the moment there is more than one connection. SQLite
@@ -1587,7 +1595,7 @@ pub(crate) const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     SCHEMA_V20, SCHEMA_V21, SCHEMA_V22, SCHEMA_V23, SCHEMA_V24, SCHEMA_V25,
     SCHEMA_V26, SCHEMA_V27, SCHEMA_V28, SCHEMA_V29, SCHEMA_V30, SCHEMA_V31,
     SCHEMA_V32, SCHEMA_V33, SCHEMA_V34, SCHEMA_V35, SCHEMA_V36, SCHEMA_V37, SCHEMA_V38,
-    SCHEMA_V39, SCHEMA_V40, SCHEMA_V41, SCHEMA_V42,
+    SCHEMA_V39, SCHEMA_V40, SCHEMA_V41, SCHEMA_V42, SCHEMA_V43,
 ];
 
 /// Bring the database up to [`SCHEMA_VERSION`].

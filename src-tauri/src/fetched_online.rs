@@ -46,7 +46,7 @@ fn clear(conn: &Connection) -> rusqlite::Result<(usize, Vec<(PathBuf, u64)>)> {
     let titles = tx.execute(
         &format!(
             "UPDATE titles SET {}, {}, {}, overview = NULL, trailer_key = NULL,
-                    trailer_site = NULL, similar_ids = NULL, directors = NULL, writers = NULL,
+                    trailer_site = NULL, similar_ids = NULL, original_language = NULL, directors = NULL, writers = NULL,
                     certification = NULL, certifications = NULL, collection_id = NULL,
                     collection_name = NULL, show_status = NULL, next_air_date = NULL,
                     next_air_season = NULL, next_air_episode = NULL, fetched_at = 0

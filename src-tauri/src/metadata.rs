@@ -77,6 +77,8 @@ pub struct TitleInput {
     /// TMDB's recommendations, comma-separated TMDB ids (TMDB only).
     #[serde(default)]
     pub similar_ids: Option<String>,
+    #[serde(default)]
+    pub original_language: Option<String>,
     /// A series' season posters (TMDB only); absent keeps what is stored.
     #[serde(default)]
     pub season_posters: Option<Vec<SeasonPosterInput>>,
@@ -247,6 +249,7 @@ pub struct About {
     pub similar: Vec<Title>,
     /// A series' season posters, for the seasons TMDB has one for.
     pub season_posters: Vec<SeasonPoster>,
+    pub original_language: Option<String>,
 }
 
 fn names(joined: Option<String>) -> Vec<String> {
@@ -284,6 +287,7 @@ pub(crate) fn about_for(conn: &rusqlite::Connection, art: &str, title_id: i64) -
         params![title_id],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
+    let original_language = original_language(conn, title_id)?;
     let similar = similar_held(conn, art, title_id, &kind, similar_ids.as_deref().unwrap_or(""))?;
     let season_posters = {
         let mut stmt = conn.prepare(
@@ -324,7 +328,23 @@ pub(crate) fn about_for(conn: &rusqlite::Connection, art: &str, title_id: i64) -
         certifications: some(certifications),
         similar,
         season_posters,
+        original_language,
     })
+}
+
+fn original_language(conn: &rusqlite::Connection, title_id: i64) -> rusqlite::Result<Option<String>> {
+    use rusqlite::OptionalExtension;
+    let found: Option<Option<String>> = conn
+        .query_row("SELECT original_language FROM titles WHERE id = ?1", params![title_id], |r| r.get(0))
+        .optional()?;
+    Ok(found.flatten().filter(|v| !v.is_empty()))
+}
+
+/// For the player, which needs only this of a title to choose "original" sound.
+#[tauri::command]
+pub fn get_original_language(db: tauri::State<Db>, title_id: i64) -> Result<Option<String>, String> {
+    let conn = db.0.lock().map_err(to_string_err)?;
+    original_language(&conn, title_id).map_err(to_string_err)
 }
 
 /// How many recommendations the page shows at most.
@@ -385,9 +405,10 @@ pub fn save_title(db: tauri::State<Db>, title: TitleInput) -> Result<i64, String
              genres, runtime_mins, rating, poster_url, backdrop_url, fetched_at,
              trailer_key, trailer_site, logo_url, certification, directors, writers,
              collection_id, collection_name, show_status, next_air_date, next_air_season,
-             next_air_episode, english_title, details_language, certifications, similar_ids)
+             next_air_episode, english_title, details_language, certifications, similar_ids,
+             original_language)
          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,
-                 ?21,?22,?23,?24,?25,?26,?27,?28,?29,?30)
+                 ?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31)
          ON CONFLICT(provider, provider_id) DO UPDATE SET
             imdb_id = excluded.imdb_id, tmdb_id = excluded.tmdb_id,
             title = excluded.title, year = excluded.year, overview = excluded.overview,
@@ -407,6 +428,7 @@ pub fn save_title(db: tauri::State<Db>, title: TitleInput) -> Result<i64, String
             certification = COALESCE(excluded.certification, titles.certification),
             certifications = COALESCE(excluded.certifications, titles.certifications),
             similar_ids    = COALESCE(excluded.similar_ids,    titles.similar_ids),
+            original_language = COALESCE(excluded.original_language, titles.original_language),
             directors       = COALESCE(excluded.directors,       titles.directors),
             writers         = COALESCE(excluded.writers,         titles.writers),
             collection_id   = COALESCE(excluded.collection_id,   titles.collection_id),
@@ -427,7 +449,8 @@ pub fn save_title(db: tauri::State<Db>, title: TitleInput) -> Result<i64, String
             joined(&title.directors), joined(&title.writers), title.collection_id,
             title.collection_name, title.show_status, title.next_air_date,
             title.next_air_season, title.next_air_episode, title.english_title,
-            title.details_language, title.certifications, title.similar_ids
+            title.details_language, title.certifications, title.similar_ids,
+            title.original_language
         ],
     )
     .map_err(to_string_err)?;
@@ -1147,13 +1170,14 @@ pub fn list_titles_needing_detail(db: tauri::State<Db>) -> Result<Vec<TrailerTar
 /// schema 16, so every TMDB title matched before it is fetched once more — the
 /// one-time refresh that brings existing titles their age rating and studios.
 /// `directors` (schema 34) does the same for the page's credits, collection
-/// and a show's status.
+/// and a show's status, and `original_language` (43) for "original" sound.
 fn titles_needing_detail(conn: &rusqlite::Connection) -> rusqlite::Result<Vec<TrailerTarget>> {
     let mut stmt = conn.prepare(
         "SELECT id, tmdb_id, kind FROM titles
           WHERE tmdb_id IS NOT NULL AND tmdb_id <> ''
             AND (trailer_key IS NULL OR logo_url IS NULL OR certification IS NULL
-                 OR directors IS NULL OR certifications IS NULL OR similar_ids IS NULL)
+                 OR directors IS NULL OR certifications IS NULL OR similar_ids IS NULL
+                 OR original_language IS NULL)
           ORDER BY id",
     )?;
     let rows = stmt.query_map([], |r| {
@@ -1298,7 +1322,8 @@ mod tests {
                  (2, 'movie',  'tmdb',   '22', '22', 'Rated',   0, '', '', 'R'),
                  (3, 'movie',  'tmdb',   '33', '33', 'Unrated', 0, '', '', ''),
                  (4, 'series', 'tvmaze', '44', NULL, 'Show',    0, NULL, NULL, NULL);
-             UPDATE titles SET directors = '', certifications = '', similar_ids = '';",
+             UPDATE titles SET directors = '', certifications = '', similar_ids = '',
+                               original_language = '';",
         )
         .unwrap();
         let ids: Vec<i64> = titles_needing_detail(&conn).unwrap().iter().map(|t| t.id).collect();

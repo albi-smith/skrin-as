@@ -623,6 +623,7 @@ pub fn run() {
             playback::previous_episode,
             playback::first_unwatched_episode,
             playback::get_title_prefs,
+            metadata::get_original_language,
             playback::set_title_prefs,
             playlists::list_playlists,
             playlists::playlist_entries,

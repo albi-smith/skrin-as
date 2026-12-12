@@ -105,6 +105,8 @@ export interface TitleDetail {
 /** What the page says beyond the overview; TMDB's, empty for other providers. */
 export interface About {
   directors: string[];
+  /** TMDB's code for the language it was made in, when known. */
+  original_language?: string | null;
   writers: string[];
   collection_name: string | null;
   /** The collection's films the library holds, oldest first; this one too. */

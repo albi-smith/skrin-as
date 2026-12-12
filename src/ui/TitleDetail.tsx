@@ -353,6 +353,7 @@ export default function TitleDetailView({
   const [tracksOpen, setTracksOpen] = useState(false);
   const [tracksRead, setTracksRead] = useState(0);
   const playFileId = primary?.fileId ?? null;
+  const original = detail?.about.original_language ?? null;
   // Another file (a version, the next episode): nothing shown until it is read.
   const tracks = useMemo(
     () =>
@@ -366,14 +367,14 @@ export default function TitleDetailView({
     let live = true;
     void Promise.all([fileFacts(playFileId), getTitlePrefs(title.id), readLanguageDefaults()])
       .then(([facts, prefs, defaults]) => {
-        const pick = trackPick(facts?.details ?? null, prefs, defaults);
+        const pick = trackPick(facts?.details ?? null, prefs, defaults, original);
         if (live) setTracksOf({ fileId: playFileId, pick, prefs });
       })
       .catch((e) => console.warn('track choice not read', e));
     return () => {
       live = false;
     };
-  }, [playFileId, title.id, tracksRead]);
+  }, [playFileId, title.id, tracksRead, original]);
   const pickedTrack = useCallback(
     (choice: { audio: string } | { sub: string }) => {
       if (!tracks) return;

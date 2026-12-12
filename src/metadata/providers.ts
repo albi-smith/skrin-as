@@ -80,6 +80,7 @@ export interface TitleMetadata {
    * The page's credits line: a film's directors (a show's creators) and a
    * film's writers. TMDB only; empty when it lists none.
    */
+  original_language?: string;
   directors?: string[];
   writers?: string[];
   /** The collection a film belongs to; empty strings when none. TMDB only. */
@@ -1001,6 +1002,7 @@ export async function tmdbGetTitle(
         : crewNames(detail.created_by, () => true),
     writers: kind === 'movie' ? crewNames(detail.credits?.crew, (job) => WRITING_JOBS.has(job)) : [],
     collection_id: detail.belongs_to_collection ? String(detail.belongs_to_collection.id) : '',
+    original_language: detail.original_language ?? '',
     collection_name: detail.belongs_to_collection?.name?.trim() ?? '',
     ...(kind === 'series' && {
       show_status: detail.status ?? '',

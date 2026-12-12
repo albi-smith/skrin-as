@@ -138,7 +138,8 @@ export function probeTracks(details: MediaDetails): Track[] {
 export function trackPick(
   details: MediaDetails | null,
   prefs: TitlePrefs | null,
-  defaults: LanguageDefaults
+  defaults: LanguageDefaults,
+  original?: string | null
 ): TrackPick | null {
   if (!details) return null;
   const audio = ownFirst(
@@ -166,7 +167,7 @@ export function trackPick(
   // Subtitles beside the file are not read here, so a choice the file's
   // tracks alone do not settle is not marked (never a guess).
   const tracks = probeTracks(details);
-  const pick = chooseTracks(tracks, null, defaults);
+  const pick = chooseTracks(tracks, null, defaults, original);
   const audioTrack =
     tracks.find((t) => t.type === 'audio' && t.id === pick.aid) ??
     tracks.find((t) => t.type === 'audio' && t.selected);

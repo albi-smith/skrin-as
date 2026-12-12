@@ -191,3 +191,27 @@ describe('why this track: the stats panel Why lines', () => {
     expect(why.sub).toBe('subtitles off in Settings');
   });
 });
+
+describe('"original" sound, where the original language is known', () => {
+  const defaults = { audio: 'original', subs: 'off', forced: true };
+  const dubbed = [
+    t(1, 'audio', 'por', { selected: true, default: true }),
+    t(2, 'audio', 'eng', { title: 'Commentary' }),
+    t(3, 'audio', 'eng'),
+  ];
+
+  it('takes the original over a dub the file marks as default, never a commentary', () => {
+    expect(chooseTracks(dubbed, null, defaults, 'en').aid).toBe(3);
+  });
+
+  it('leaves the file alone when the language is unknown, already right, or not there', () => {
+    expect(chooseTracks(dubbed, null, defaults).aid).toBeNull();
+    expect(chooseTracks(dubbed, null, defaults, 'pt').aid).toBeNull();
+    expect(chooseTracks(dubbed, null, defaults, 'ko').aid).toBeNull();
+  });
+
+  it('leaves an unnamed default track, which may well be the original', () => {
+    const unnamed = [t(1, 'audio', undefined, { selected: true }), t(2, 'audio', 'eng')];
+    expect(chooseTracks(unnamed, null, defaults, 'en').aid).toBeNull();
+  });
+});

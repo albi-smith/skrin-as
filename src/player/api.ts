@@ -163,13 +163,13 @@ export function episodeRefLabel(episode: EpisodeRef): string {
 
 /**
  * What a neighbouring episode is called where the show is already known — Up
- * next and the Next button: `S05E02 · Its name`, or a playlist item's label
+ * next and the Next button: `S05E02: Its name`, or a playlist item's label
  * with its episode's name. Never just the show, which says nothing about
  * which episode comes.
  */
 export function episodeRefName(episode: EpisodeRef): string {
   const named = (label: string, name: string | null | undefined) =>
-    name ? `${label} · ${name}` : label;
+    name ? `${label}: ${name}` : label;
   if (episode.target) return named(episode.target.label, episode.target.episodeName);
   if (episode.video) return videoName(episode.name ?? episode.path);
   const s = String(episode.season).padStart(2, '0');
@@ -256,6 +256,10 @@ export const firstUnwatchedEpisode = (titleId: number) =>
 
 export const getTitlePrefs = (titleId: number) =>
   invoke<TitlePrefs>('get_title_prefs', { titleId });
+
+/** The language a film or show was made in (TMDB's code), when known. */
+export const originalLanguageOf = (titleId: number) =>
+  invoke<string | null>('get_original_language', { titleId });
 
 export const setTitlePrefs = (titleId: number, prefs: TitlePrefs) =>
   invoke<void>('set_title_prefs', { titleId, prefs });

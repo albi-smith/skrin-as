@@ -72,6 +72,8 @@ export const playbackHandlers: Record<string, Handler> = {
     const slow = Number(flag('kinemaMockSlowNextUp') ?? 0) || 0;
     return slow ? new Promise((resolve) => window.setTimeout(() => resolve(answer), slow)) : answer;
   },
+  // The mock's titles say no original language: the file's choice stands.
+  get_original_language: () => null,
   get_title_prefs: (a) =>
     prefs.get(num(a, 'titleId')) ?? {
       audio_lang: null,

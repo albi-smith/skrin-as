@@ -148,10 +148,29 @@ function siblingFor(tracks: Track[], want: (t: Track) => boolean): Track | null 
   );
 }
 
+/**
+ * "Original" sound where the film's own language is known (TMDB) and the
+ * file starts in another: a dub marked default is not the original. Null
+ * leaves the file's choice (also when its track names no language, which may
+ * well be the original).
+ */
+function originalFor(
+  tracks: Track[],
+  original: string | null | undefined,
+  want: (t: Track) => boolean
+): Track | null {
+  const own = tracks.find((t) => t.type === 'audio' && t.selected);
+  if (!original || !own?.lang || sameLanguage(own.lang, original)) return null;
+  const spoken = tracks.filter((t) => !/commentary/i.test(t.title ?? ''));
+  return findTrackByLang(spoken, 'audio', original, want);
+}
+
 export function chooseTracks(
   tracks: Track[],
   prefs: TitlePrefs | null,
-  defaults: LanguageDefaults
+  defaults: LanguageDefaults,
+  /** The title's original language, when known. */
+  original?: string | null
 ): TrackChoice {
   // Audio description and SDH, as the person needs them: among a
   // language's tracks, the one that matches, else the first.
@@ -192,12 +211,14 @@ export function chooseTracks(
 
   const audio =
     defaults.audio === 'original'
-      ? siblingFor(tracks, wantAudio)
+      ? (originalFor(tracks, original, wantAudio) ?? siblingFor(tracks, wantAudio))
       : findTrackByLang(tracks, 'audio', defaults.audio, wantAudio);
   const playing = spokenTrack(tracks, audio);
   const audioWhy =
     defaults.audio === 'original'
-      ? `the film's own language, as the file sets it (Settings)${needs(playing, defaults)}`
+      ? audio && sameLanguage(audio.lang, original ?? null)
+        ? `the film's own language (Settings)${needs(audio, defaults)}`
+        : `the film's own language, as the file sets it (Settings)${needs(playing, defaults)}`
       : audio
         ? `${lang(defaults.audio)}, your language for sound in Settings${needs(audio, defaults)}`
         : `the file's own: it has no ${lang(defaults.audio)} sound, your language in Settings`;

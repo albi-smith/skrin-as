@@ -7,7 +7,13 @@
  * subtitle track at the top, remembered for the title like the first.
  */
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { getTitlePrefs, setTitlePrefs, type PlaybackTarget, type TitlePrefs } from './api';
+import {
+  getTitlePrefs,
+  originalLanguageOf,
+  setTitlePrefs,
+  type PlaybackTarget,
+  type TitlePrefs,
+} from './api';
 import { getVideoPrefs, setVideoPrefs } from '../library/videos';
 import {
   chooseSecondTrack,
@@ -115,15 +121,18 @@ export function useTracks({
     let why: TrackChoice['why'];
     clearTrackReasons();
     try {
-      const [prefs, defaults] = await Promise.all([
+      const [prefs, defaults, original] = await Promise.all([
         prefsOf(target.titleId, videoFile),
         readLanguageDefaults(),
+        target.titleId !== null && videoFile === null
+          ? originalLanguageOf(target.titleId).catch(() => null)
+          : null,
       ]);
       showForced = defaults.forced;
       sub2Lang = prefs?.sub2_lang ?? null;
       const [mode, lang] = defaults.subs.split(':');
       setWantedSubLang(mode !== 'off' && lang ? lang : systemLanguage());
-      const choice = chooseTracks(list, prefs, defaults);
+      const choice = chooseTracks(list, prefs, defaults, original);
       why = choice.why;
       if (choice.aid !== null) await playTrack('audio', choice.aid);
       if (choice.sid !== null) await playTrack('sub', choice.sid);

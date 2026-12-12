@@ -33,12 +33,12 @@ describe('episodeRefName', () => {
   });
 
   it('names the episode, not the show', () => {
-    expect(episodeRefName(ref())).toBe('S01E02 · Pilot');
+    expect(episodeRefName(ref())).toBe('S01E02: Pilot');
     expect(episodeRefName(ref({ name: null }))).toBe('S01E02');
   });
 
   it("names a playlist item's episode too", () => {
     const target = { path: 'x', label: 'Show · S01E03', episodeName: 'Second', fileId: 3, titleId: 7 };
-    expect(episodeRefName(ref({ target }))).toBe('Show · S01E03 · Second');
+    expect(episodeRefName(ref({ target }))).toBe('Show · S01E03: Second');
   });
 });
