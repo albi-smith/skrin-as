@@ -63,7 +63,7 @@ interface Props {
   hasVideos?: boolean;
   /** The folders added, and the files the scans found in them (all kinds). */
   folders?: { count: number; files: number };
-  /** Settings → Library, on its Add movies folder. */
+  /** Settings → Library, on its Add a folder. */
   onAddFolder?: () => void;
   /** A playlist's tile on its rail (PlaylistsPages.tsx). */
   onOpenPlaylist: (id: number) => void;

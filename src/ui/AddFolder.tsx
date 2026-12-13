@@ -1,17 +1,18 @@
 /**
- * Adding a folder that has been chosen: Movies, TV shows or Videos, a name
- * for Videos, and the merge offer where it holds library folders already.
- * The caller scans once it is added.
+ * Adding a folder that has been chosen: a window asking where its videos go
+ * (Movies, TV shows or Videos, with a name for Videos), then the merge offer
+ * where it holds library folders already. The caller scans once it is added.
  *
- * Shared by Library → Folders (the folder shown) and the desk layout's "Add a
- * folder" tile on the Library page (the folder the system's window gave),
- * so the two ask the same questions in the same words.
+ * Shared by Settings → Library, Library → Folders (the folder shown) and the
+ * desk layout's "Add a folder" tile on the Library page, so all three ask the
+ * same question in the same words.
  */
 import { useLayoutEffect, useState } from 'react';
+import Dialog, { DialogRow, DialogRows } from './Dialog';
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
 import FocusInput from './FocusInput';
 import { focusTo } from './focus';
+import Icon, { type IconName } from './Icon';
 import MergeOffer from './MergeOffer';
 import { userError } from './errors';
 import { KIND_WORDS } from './format';
@@ -25,6 +26,13 @@ import {
 import { lastPart } from '../library/videos';
 
 const NAME_KEY = 'folders-name';
+const ADD_KEY = 'folders-name-add';
+
+const KINDS: { kind: LibraryKind; icon: IconName; words: string }[] = [
+  { kind: 'movies', icon: 'film', words: 'Matched by their names, with posters and descriptions' },
+  { kind: 'tv', icon: 'tv', words: 'Matched by their names, as seasons and episodes' },
+  { kind: 'videos', icon: 'videos', words: 'Kept as they are, for home videos, concerts and the rest' },
+];
 
 type Step =
   | { step: 'kind' }
@@ -36,6 +44,7 @@ export default function AddFolder({
   name: suggested,
   onAdded,
   onCancel,
+  before,
 }: {
   path: string;
   /** The name a Videos folder starts with; the folder's own if none. */
@@ -43,6 +52,8 @@ export default function AddFolder({
   /** Added (or merged into): the name it was added under. */
   onAdded: (name: string) => void;
   onCancel: () => void;
+  /** Settings' "It moved": asks its own question first; true once it has. */
+  before?: (kind: LibraryKind) => Promise<boolean>;
 }) {
   const [at, setAt] = useState<Step>({ step: 'kind' });
   const [error, setError] = useState<string | null>(null);
@@ -52,12 +63,13 @@ export default function AddFolder({
   const step = at.step;
   useLayoutEffect(() => {
     if (step === 'kind') focusTo('folders-kind:movies');
-    else if (step === 'name') focusTo(NAME_KEY);
+    else if (step === 'name') focusTo(ADD_KEY);
   }, [step]);
 
   const add = async (kind: LibraryKind, name?: string) => {
     setError(null);
     try {
+      if (before && (await before(kind))) return;
       const inside = await rootsToMerge(path, kind);
       if (inside.length > 0) {
         setAt({ step: 'merge', kind, inside, name });
@@ -80,76 +92,74 @@ export default function AddFolder({
     }
   };
 
-  return (
-    <>
-      {at.step === 'kind' && (
-        <div className="folders-add" role="group" aria-label="Add as">
-          <p>Add {path} to the library as:</p>
-          <FocusGroup kind="row" className="settings-row">
-            {(['movies', 'tv'] as const).map((kind) => (
-              <FocusButton
-                key={kind}
-                focusKey={`folders-kind:${kind}`}
-                className="btn-secondary"
-                onSelect={() => void add(kind)}
-              >
-                {KIND_WORDS[kind]}
-              </FocusButton>
-            ))}
-            <FocusButton
-              focusKey="folders-kind:videos"
-              className="btn-secondary"
-              onSelect={() => {
-                setAt({ step: 'name', name: suggested || lastPart(path) });
-              }}
-            >
-              Videos
-            </FocusButton>
-            <FocusButton className="btn-secondary" onSelect={onCancel}>
-              Cancel
-            </FocusButton>
-          </FocusGroup>
-          <p className="muted">
-            Movies and TV shows are matched by their names; Videos are kept as they are, for home
-            videos, concerts and the rest.
-          </p>
-        </div>
-      )}
+  const addVideos = (name: string) => void add('videos', name.trim() || undefined);
 
-      {at.step === 'name' && (
-        <div className="folders-add">
-          <p>A name for it on the Library page:</p>
-          <FocusGroup kind="row" className="settings-row">
-            <FocusInput
-              focusKey={NAME_KEY}
-              className="settings-input"
-              value={at.name}
-              onChange={(name) => setAt({ step: 'name', name })}
-              onEnter={() => void add('videos', at.name.trim() || undefined)}
-              placeholder="Home videos"
-            />
-            <FocusButton
-              className="btn-primary"
-              onSelect={() => void add('videos', at.name.trim() || undefined)}
-            >
-              Add
-            </FocusButton>
-            <FocusButton className="btn-secondary" onSelect={onCancel}>
-              Cancel
-            </FocusButton>
-          </FocusGroup>
-        </div>
-      )}
-
-      {at.step === 'merge' && (
+  if (at.step === 'merge') {
+    return (
+      <>
         <MergeOffer
           offer={{ path, kind: at.kind, inside: at.inside }}
           onMerge={() => void merge(at.kind, at.name)}
           onCancel={onCancel}
         />
-      )}
+        {error && <p className="leave-error">{error}</p>}
+      </>
+    );
+  }
 
+  return (
+    <Dialog
+      size="medium"
+      className="add-folder"
+      title="Where do these go?"
+      note={path}
+      current="folders-kind:movies"
+      onClose={onCancel}
+      foot={
+        <>
+          {at.step === 'name' && (
+            <FocusButton focusKey={ADD_KEY} className="btn-primary" onSelect={() => addVideos(at.name)}>
+              Add
+            </FocusButton>
+          )}
+          <FocusButton className="btn-secondary" onSelect={onCancel}>
+            Cancel
+          </FocusButton>
+        </>
+      }
+    >
+      <DialogRows>
+        {KINDS.map(({ kind, icon, words }) => (
+          <DialogRow
+            key={kind}
+            focusKey={`folders-kind:${kind}`}
+            icon={icon}
+            detail={at.step === 'name' && kind === 'videos' ? <Icon name="check" /> : undefined}
+            onSelect={() => {
+              // Movies and TV shows are added at the press; Videos has a name.
+              if (kind === 'videos') setAt({ step: 'name', name: suggested || lastPart(path) });
+              else void add(kind);
+            }}
+          >
+            <b>{KIND_WORDS[kind]}</b>
+            <span className="dialog-row-sub">{words}</span>
+          </DialogRow>
+        ))}
+      </DialogRows>
+      {at.step === 'name' && (
+        <label className="add-folder-name">
+          <span>A name for it on the Library page</span>
+          <FocusInput
+            focusKey={NAME_KEY}
+            className="dialog-input"
+            value={at.name}
+            onChange={(name) => setAt({ step: 'name', name })}
+            onEnter={() => addVideos(at.name)}
+            placeholder="Home videos"
+          />
+        </label>
+      )}
       {error && <p className="leave-error">{error}</p>}
-    </>
+    </Dialog>
   );
 }

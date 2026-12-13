@@ -94,7 +94,7 @@ export default function LibraryShell({
   const pick = () => {
     setNote(null);
     setError(null);
-    chooseFolder('the library')
+    chooseFolder('video')
       .then((path) => path && setPicked(path))
       .catch((e: unknown) => setError(userError(e)));
   };
@@ -122,29 +122,6 @@ export default function LibraryShell({
       .catch((e: unknown) => setError(userError(e)))
       .finally(onLibraryChanged);
   };
-
-  // Back while the questions are up only puts them away, as on Folders.
-  // Capture phase, so Browse does not also leave the page; in a text box
-  // Backspace deletes.
-  useEffect(() => {
-    if (!picked) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' && e.key !== 'Backspace' && e.key !== 'BrowserBack') return;
-      if (e.defaultPrevented) return;
-      const target = e.target as HTMLElement;
-      e.stopPropagation();
-      if (target.tagName === 'INPUT') {
-        if (e.key === 'Backspace') return;
-        e.preventDefault();
-        target.blur();
-        return;
-      }
-      e.preventDefault();
-      setPicked(null);
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [picked]);
 
   const actions = (
     <>

@@ -4939,14 +4939,7 @@ kbd {
   color: var(--quiet);
 }
 
-.folders-add {
-  margin-bottom: 1rem;
-}
 
-.folders-add p {
-  margin: 0 0 0.75rem;
-  overflow-wrap: anywhere;
-}
 
 .videos-group-head {
   display: flex;
@@ -5097,9 +5090,6 @@ kbd {
   background: var(--fill-2);
 }
 
-.settings-videos-name {
-  margin: 1rem 0;
-}
 
 .playlist-tile {
   flex: none;

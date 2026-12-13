@@ -13,7 +13,7 @@ async function moveTo(page: Page, key: string, text: string, tries = 12): Promis
   expect(await focused(page)).toMatch(new RegExp(`^${text.replace(/[()\\.…]/g, '\\$&')}`));
 }
 
-/** Home → Settings, by keys: the ring on Add movies folder, in Library's Folders. */
+/** Home → Settings, by keys: the ring on Add a folder, in Library's Folders. */
 async function settingsFolders(page: Page): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem('kinemaMockAway', '1');
@@ -27,7 +27,7 @@ async function settingsFolders(page: Page): Promise<void> {
   // Down into the section list, on Library; Right into its folders.
   await moveTo(page, 'ArrowDown', 'Library', 4);
   await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Add movies folder');
+  await expect.poll(() => focused(page)).toBe('Add a folder');
 }
 
 test('a folder not found: It moved…, 58 of 60 found, Move, and it is found again', async ({ page }) => {
@@ -62,8 +62,9 @@ test('a folder not found: Cancel leaves it as it was', async ({ page }) => {
 
 test('adding the place a folder not found moved to asks first: Move it, or add as new', async ({ page }) => {
   await settingsFolders(page);
-  await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Add TV folder');
+  await press(page, 'Enter');
+  await expect(page.locator('.add-folder')).toContainText('F:\\TV');
+  await moveTo(page, 'ArrowDown', 'TV shows');
   await press(page, 'Enter');
   const offer = page.locator('.moved-offer');
   await expect(offer).toContainText('This looks like E:\\TV, moved here: 58 of 60 files found there. Move it, or add as new?');

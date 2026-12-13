@@ -316,6 +316,8 @@ export default function FoldersPage({
   // must not also take the press back to the Library page. In a text box
   // Backspace deletes.
   useEffect(() => {
+    // The window asking where a folder goes takes its own Back.
+    if (adding) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' && e.key !== 'Backspace' && e.key !== 'BrowserBack') return;
       // Taken already: the key list closing over this page.
@@ -334,7 +336,7 @@ export default function FoldersPage({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [up]);
+  }, [up, adding]);
 
   const openAddress = () => {
     const typed = typedAddress(address);

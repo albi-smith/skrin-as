@@ -349,3 +349,20 @@
   font-size: var(--text-small);
   font-weight: 400;
 }
+
+/* Adding a folder (AddFolder.tsx): three rows with room to read. */
+.add-folder .dialog-row {
+  min-height: 4.625rem;
+}
+.add-folder .dialog-row b {
+  display: block;
+}
+.add-folder .dialog-row-detail {
+  color: var(--accent);
+}
+.add-folder-name {
+  display: grid;
+  gap: var(--gap-3);
+  margin: 1rem 0.75rem 0;
+  font-weight: 600;
+}

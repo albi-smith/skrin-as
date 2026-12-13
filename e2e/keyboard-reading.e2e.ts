@@ -75,7 +75,7 @@ test('Settings: Up and Down stay in the open section, Left goes to the list', as
   }
   // Up through every item to the first, then on to the bar at the top.
   expect(await place()).toBe('top bar');
-  expect(seen).toContain('Add movies folder');
+  expect(seen).toContain('Add a folder');
 
   // Left goes to the list, onto the open section (after the buttons to the
   // left in the same row); Right comes back to where one was. Down visits

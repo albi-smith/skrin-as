@@ -14,6 +14,7 @@
  * settings screen you can only reach with a mouse is the one screen guaranteed
  * to be needed when no mouse is present.
  */
+import AddFolder from './AddFolder';
 import { userError } from './errors';
 import { scanTrouble, unreachableFolders } from './scanTrouble';
 import { scanStageWords, scanWords } from '../library/scanWords';
@@ -72,7 +73,6 @@ import SoundSection from './SoundSection';
 import ScreenSection from './ScreenSection';
 import { capabilitiesNow, useCapabilities, type Capabilities } from '../capabilities';
 import { focusTo } from './focus';
-import { lastPart } from '../library/videos';
 import { useNavGroup } from './focusGroups';
 import { useLanding } from './focusStore';
 import { pageToTop } from './focusScroll';
@@ -278,13 +278,8 @@ const FFMPEG_INPUT_KEY = 'settings-ffmpeg';
 /** Where Home's notices can open Settings: the review queue, the TMDB key or ffmpeg. */
 export type SettingsTarget = 'review' | 'tmdb-key' | 'ffmpeg' | 'picture' | 'videos' | 'folders';
 
-/** Add movies folder, where Home's "Add another folder" lands. */
-const ADD_MOVIES_KEY = 'settings:add-movies';
-
-/** Add Videos folder, where the Library page's button lands. */
-const ADD_VIDEOS_KEY = 'settings:add-videos';
-/** The name row that follows picking a Videos folder. */
-const VIDEOS_NAME_KEY = 'settings:videos-name';
+/** Add a folder, where Home's and the Library page's buttons land. */
+const ADD_FOLDER_KEY = 'settings:add-folder';
 
 /** Coming back to Settings opens the section you were last in. */
 let lastSection: SectionId = 'library';
@@ -388,10 +383,8 @@ export default function Settings({
         ? TMDB_KEY_INPUT_KEY
         : openSection === 'ffmpeg'
           ? FFMPEG_INPUT_KEY
-          : openSection === 'videos'
-            ? ADD_VIDEOS_KEY
-            : openSection === 'folders'
-              ? ADD_MOVIES_KEY
+          : openSection === 'videos' || openSection === 'folders'
+            ? ADD_FOLDER_KEY
               : `settings-nav:${section}`
   );
 
@@ -775,20 +768,14 @@ export default function Settings({
 
   /** A picked folder that holds folders already added: merge them, or not. */
   const [mergeOffer, setMergeOffer] = useState<MergeOfferState | null>(null);
-  /** A Videos folder picked and waiting for its name (videos.rs). */
-  const [videosFolder, setVideosFolder] = useState<{ path: string; name: string } | null>(null);
+  /** A folder picked and waiting to be told where it goes (AddFolder.tsx). */
+  const [picked, setPicked] = useState<string | null>(null);
   /** A folder not found, told where it went, or a picked one that looks like it. */
   const [movedOffer, setMovedOffer] = useState<MovedOfferState | null>(null);
   const addPicked = useCallback(
     async (kind: LibraryKind, selected: string) => {
       setError(null);
       try {
-        if (kind === 'videos') {
-          // Named before it is added: a folder called "Camera" says little on
-          // a tile. Its own name to start with.
-          setVideosFolder({ path: selected, name: lastPart(selected) });
-          return;
-        }
         const inside = await rootsToMerge(selected, kind);
         if (inside.length > 0) {
           setMergeOffer({ path: selected, kind, inside });
@@ -804,30 +791,32 @@ export default function Settings({
     [refresh]
   );
 
-  const pickFolder = useCallback(
-    async (kind: LibraryKind) => {
-      setError(null);
-      try {
-        const selected = await chooseFolder(
-          kind === 'tv' ? 'TV' : kind === 'videos' ? 'videos' : 'movies'
-        );
-        if (!selected) return;
-        // Where a folder that is not found has its files, ask before adding
-        // a second copy of each (following.rs, "It moved").
-        const away = unreachableFolders(getLastScanSummary()?.errors ?? []);
-        for (const root of roots.filter((r) => r.kind === kind && away.includes(r.path))) {
-          const check = await checkLibraryRootMove(root.id, selected);
-          if (check.found > 0) {
-            setMovedOffer({ root, path: selected, ...check, adding: true });
-            return;
-          }
+  const pickFolder = useCallback(async () => {
+    setError(null);
+    try {
+      const selected = await chooseFolder('video');
+      if (selected) setPicked(selected);
+    } catch (e) {
+      setError(userError(e));
+    }
+  }, []);
+
+  // Where a folder that is not found has its files, ask before adding a second
+  // copy of each (following.rs, "It moved"). True once that is being asked.
+  const movedInstead = useCallback(
+    async (kind: LibraryKind, path: string) => {
+      const away = unreachableFolders(getLastScanSummary()?.errors ?? []);
+      for (const root of roots.filter((r) => r.kind === kind && away.includes(r.path))) {
+        const check = await checkLibraryRootMove(root.id, path);
+        if (check.found > 0) {
+          setPicked(null);
+          setMovedOffer({ root, path, ...check, adding: true });
+          return true;
         }
-        await addPicked(kind, selected);
-      } catch (e) {
-        setError(userError(e));
       }
+      return false;
     },
-    [roots, addPicked]
+    [roots]
   );
 
   /** "It moved…" on a folder not found: where is it now? */
@@ -844,26 +833,6 @@ export default function Settings({
       setError(userError(e));
     }
   }, []);
-
-  const addVideosFolder = useCallback(
-    async (folder: { path: string; name: string }) => {
-      setVideosFolder(null);
-      setError(null);
-      try {
-        const inside = await rootsToMerge(folder.path, 'videos');
-        if (inside.length > 0) {
-          setMergeOffer({ path: folder.path, kind: 'videos', inside, name: folder.name });
-          return;
-        }
-        await addLibraryRoot(folder.path, 'videos', folder.name);
-        await refresh();
-        setNote(`Added ${folder.name}. It is on the Library page once it has been scanned.`);
-      } catch (e) {
-        setError(userError(e));
-      }
-    },
-    [refresh]
-  );
 
   const merge = useCallback(
     async (offer: MergeOfferState) => {
@@ -981,7 +950,7 @@ export default function Settings({
 
           <SectionContent
             section={shown}
-            landing={shown === 'library' ? ADD_MOVIES_KEY : undefined}
+            landing={shown === 'library' ? ADD_FOLDER_KEY : undefined}
           >
             {shown === 'search' && (
               <SearchResults query={query} onChange={setQuery} letters={tvMode} onPick={pick} />
@@ -1040,12 +1009,17 @@ export default function Settings({
                     </ul>
                   )}
 
-                  {videosFolder && (
-                    <VideosName
-                      folder={videosFolder}
-                      onChange={(name) => setVideosFolder({ ...videosFolder, name })}
-                      onAdd={() => void addVideosFolder(videosFolder)}
-                      onCancel={() => setVideosFolder(null)}
+                  {picked && (
+                    <AddFolder
+                      key={picked}
+                      path={picked}
+                      before={(kind) => movedInstead(kind, picked)}
+                      onCancel={() => setPicked(null)}
+                      onAdded={(name) => {
+                        setPicked(null);
+                        setNote(`Added ${name}. Scan to pick up its files.`);
+                        void refresh();
+                      }}
                     />
                   )}
 
@@ -1075,24 +1049,12 @@ export default function Settings({
                     hint="A scan reads only file names, sizes and dates, so it is quick even over a network. A folder that is switched off or unplugged is left alone until it is back. New episodes are checked for intros and credits straight afterwards."
                   >
                     <FocusButton
-                      focusKey={ADD_MOVIES_KEY}
+                      focusKey={ADD_FOLDER_KEY}
                       className="btn-secondary"
-                      onSelect={() => void pickFolder('movies')}
+                      onSelect={() => void pickFolder()}
                     >
                       <Icon name="plus" />
-                      Add movies folder
-                    </FocusButton>
-                    <FocusButton className="btn-secondary" onSelect={() => void pickFolder('tv')}>
-                      <Icon name="plus" />
-                      Add TV folder
-                    </FocusButton>
-                    <FocusButton
-                      focusKey={ADD_VIDEOS_KEY}
-                      className="btn-secondary"
-                      onSelect={() => void pickFolder('videos')}
-                    >
-                      <Icon name="plus" />
-                      Add Videos folder
+                      Add a folder
                     </FocusButton>
                     {/* During the scan's detection pass — minutes of work nobody
                         asked for by name — this same button stops it. The same
@@ -2151,47 +2113,3 @@ function SectionList({
   );
 }
 
-/**
- * The name a Videos folder gets on its tile, asked right after it is picked.
- * Its own row of controls, claimed when it appears, so a remote lands in the
- * box rather than back on the button that opened the folder browser.
- */
-function VideosName({
-  folder,
-  onChange,
-  onAdd,
-  onCancel,
-}: {
-  folder: { path: string; name: string };
-  onChange: (name: string) => void;
-  onAdd: () => void;
-  onCancel: () => void;
-}) {
-  // Into the box as it appears.
-  useLayoutEffect(() => {
-    focusTo(VIDEOS_NAME_KEY);
-  }, []);
-  return (
-    <div className="settings-videos-name">
-      <p className="settings-intro">
-        A name for <span className="root-path">{folder.path}</span> on the Library page:
-      </p>
-      <FocusGroup kind="row" className="settings-row">
-        <FocusInput
-          focusKey={VIDEOS_NAME_KEY}
-          className="settings-input"
-          value={folder.name}
-          onChange={onChange}
-          onEnter={onAdd}
-          placeholder="Home videos"
-        />
-        <FocusButton className="btn-primary" onSelect={onAdd}>
-          Add
-        </FocusButton>
-        <FocusButton className="btn-secondary" onSelect={onCancel}>
-          Cancel
-        </FocusButton>
-      </FocusGroup>
-    </div>
-  );
-}

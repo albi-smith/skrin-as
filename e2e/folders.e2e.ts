@@ -113,12 +113,13 @@ test('a folder is added to the library as Videos, with a name', async ({ page })
   await expect(page.locator('.folder-where')).toHaveText('Media (D:) › Concerts');
   await moveTo(page, 'ArrowUp', 'Add this folder to the library');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('Movies');
-  await moveTo(page, 'ArrowRight', 'Videos');
+  await expect.poll(() => focused(page)).toMatch(/^Movies/);
+  await moveTo(page, 'ArrowDown', 'Videos');
   await press(page, 'Enter');
-  const name = page.locator('.folders-add input');
-  await expect(name).toBeFocused();
+  const name = page.locator('.add-folder input');
+  // Its own name to start with, and the ring on Add.
   await expect(name).toHaveValue('Concerts');
+  await expect.poll(() => focused(page)).toBe('Add');
   await name.fill('Live shows');
   await press(page, 'Enter');
   await expect(page.getByText('In the library: Live shows (Videos)')).toBeVisible();
@@ -154,21 +155,22 @@ test('at a desk, Add a folder opens the system window and asks the same question
   await expect(buttons.filter({ hasText: /^Folders/ })).toHaveCount(0);
   await toLibraryButton(page, 'Add a folder');
   await press(page, 'Enter');
-  await expect(page.getByText('Add D:\\Concerts to the library as:')).toBeVisible();
-  await expect.poll(() => focused(page)).toBe('Movies');
+  await expect(page.locator('.add-folder')).toContainText('D:\\Concerts');
+  await expect.poll(() => focused(page)).toMatch(/^Movies/);
 
   // Back puts the questions away and stays on the page.
   await press(page, 'Escape');
-  await expect(page.locator('.folders-add')).toHaveCount(0);
+  await expect(page.locator('.add-folder')).toHaveCount(0);
   await expect(page.locator('.library-page')).toBeVisible();
   await expect.poll(() => focused(page)).toMatch(/^Add a folder/);
 
   await press(page, 'Enter');
-  await moveTo(page, 'ArrowRight', 'Videos');
+  await moveTo(page, 'ArrowDown', 'Videos');
   await press(page, 'Enter');
-  const name = page.locator('.folders-add input');
-  await expect(name).toBeFocused();
+  const name = page.locator('.add-folder input');
+  // Its own name to start with, and the ring on Add.
   await expect(name).toHaveValue('Concerts');
+  await expect.poll(() => focused(page)).toBe('Add');
   await name.fill('Live shows');
   await press(page, 'Enter');
   await expect(page.getByText('Added Live shows to the library and scanned it.')).toBeVisible();
