@@ -1024,7 +1024,7 @@ test('a sound delay for this device, by remote and keys, said and kept', async (
 test('levelling and the dialogue lift by remote, kept for the title', async ({ page }) => {
   await play(page, 'series');
   const panel = await openTrackPanel(page);
-  const more = panel.getByRole('button', { name: 'Levelling: More' });
+  const more = panel.getByRole('button', { name: 'Even out the volume: More' });
   await expect(more).toBeVisible();
   for (let i = 0; i < 25 && (await panel.locator('.track-level .focused').count()) === 0; i++) {
     await press(page, 'ArrowDown');
@@ -1037,11 +1037,11 @@ test('levelling and the dialogue lift by remote, kept for the title', async ({ p
     .poll(() => sets(page))
     .toContain('af=@kinema:lavfi=[dynaudnorm=f=250:g=21:p=0.9:m=6]');
   await expect(page.locator('.player-notice')).toHaveText(
-    'Sound as mixed, levelling more, for this title'
+    'Speech as mixed, volume evened out more, for this title'
   );
 
   // The fixture's track is 7.1: the centre channel can be lifted.
-  await pressInPanel(page, panel.getByRole('button', { name: 'Dialogue lift: off' }));
+  await pressInPanel(page, panel.getByRole('button', { name: 'Clearer speech: off' }));
   await expect.poll(async () => (await sets(page)).at(-1)).toMatch(/^af=.*pan=7\.1\|.*FC=1\.413\*FC.*dynaudnorm/);
   await expect
     .poll(() => call<string | null>(page, '/src/metadata/api.ts', 'getSetting', 'sound_by_title'))
@@ -1129,7 +1129,7 @@ test('no levelling on a track that goes to the receiver untouched, and the panel
   });
   const panel = await openTrackPanel(page);
   await expect(panel.locator('.track-level-off')).toContainText('goes to the receiver untouched');
-  await expect(panel.getByRole('button', { name: 'Levelling: Most' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Even out the volume: Most' })).toHaveCount(0);
   expect((await sets(page)).filter((s) => s.startsWith('af=@kinema'))).toEqual([]);
 });
 

@@ -74,8 +74,8 @@ export function SoundCorrections({
             label={`${label} untouched`}
             choices={[
               { value: 'auto', label: `Auto (${probeWords(device, codec)})` },
-              { value: 'on', label: 'On' },
               { value: 'off', label: 'Off' },
+              { value: 'on', label: 'On' },
             ]}
             value={f.corrected ?? 'auto'}
             onChange={(v) =>

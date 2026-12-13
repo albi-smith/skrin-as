@@ -216,11 +216,11 @@ export default function EquipmentSection({ system }: { system: string }) {
         wrong, the cause is usually in {system} or the cables; a device that reports itself
         wrong can be put right with Correct a fact.
       </p>
-      <div className="settings-toggle-row">
-        <FocusButton className="btn-secondary" onSelect={() => void check()}>
+      <div className="settings-toggle-row equipment-actions">
+        <FocusButton className="set-more" onSelect={() => void check()}>
           {checking ? 'Checking…' : 'Check again'}
         </FocusButton>
-        <CopyFactsButton className="btn-secondary" equipment={equipment} />
+        <CopyFactsButton className="set-more" equipment={equipment} />
         <span className="muted">
           {equipment
             ? `Last checked ${new Date(equipment.checked_at * 1000).toLocaleTimeString()}. `

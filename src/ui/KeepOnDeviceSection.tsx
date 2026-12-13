@@ -119,7 +119,7 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
     if (simkl || trakt) {
       const names = simkl && trakt ? 'SIMKL and Trakt' : simkl ? 'SIMKL' : 'Trakt';
       setMessage({
-        text: `Disconnect ${names} first, in Keep track of what I watch: with this on, Skrin could not tell ${simkl && trakt ? 'them' : 'it'} what you watch.`,
+        text: `Disconnect ${names} first, in Watch history: with this on, Skrin could not tell ${simkl && trakt ? 'them' : 'it'} what you watch.`,
         bad: true,
         go: true,
       });
@@ -177,12 +177,12 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
 
   return (
     <section className="settings-section keep-on-device">
-      <h2>{KEEP_ON_DEVICE_TITLE}</h2>
+      <h2>Privacy</h2>
       <ChoiceRow
         label={KEEP_ON_DEVICE_TITLE}
         choices={[
-          { value: 'on', label: 'On' },
           { value: 'off', label: 'Off' },
+          { value: 'on', label: 'On' },
         ]}
         value={state === null ? '' : on ? 'on' : 'off'}
         onChange={(v) => void (v === 'on' ? switchOn() : switchOff())}
@@ -196,7 +196,7 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
       {message?.go && (
         <FocusGroup kind="row" className="settings-row">
           <FocusButton className="btn-secondary" onSelect={() => onGo('tracking')}>
-            Go to Keep track of what I watch
+            Go to Watch history
           </FocusButton>
         </FocusGroup>
       )}
@@ -210,8 +210,8 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
           <ChoiceRow
             label="IMDb’s list of titles"
             choices={[
-              { value: 'on', label: 'On' },
               { value: 'off', label: 'Off' },
+              { value: 'on', label: 'On' },
             ]}
             value={state.imdbTitles ? 'on' : 'off'}
             onChange={(v) => void setFile('titles', v === 'on')}
@@ -238,8 +238,8 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
           <ChoiceRow
             label="IMDb’s ratings"
             choices={[
-              { value: 'on', label: 'On' },
               { value: 'off', label: 'Off' },
+              { value: 'on', label: 'On' },
             ]}
             value={state.imdbRatings ? 'on' : 'off'}
             onChange={(v) => void setFile('ratings', v === 'on')}

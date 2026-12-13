@@ -89,12 +89,12 @@ test('Windows: Settings installs ffmpeg, and its status turns green', async ({ p
   await press(page, 'Enter');
   await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
-  for (let i = 0; i < 12 && (await focused(page)) !== 'Skipping intros'; i++) {
+  for (let i = 0; i < 12 && (await focused(page)) !== 'Intros & credits'; i++) {
     await press(page, 'ArrowDown');
   }
-  await expect.poll(() => focused(page)).toBe('Skipping intros');
+  await expect.poll(() => focused(page)).toBe('Intros & credits');
   await press(page, 'Enter');
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Skipping intros');
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Intros & credits');
   if (await page.evaluate(() => Boolean(document.querySelector('.settings-nav .focused')))) {
     await press(page, 'ArrowRight');
   }
@@ -156,7 +156,7 @@ test("an ffmpeg without HEVC or E-AC-3 (Fedora's own) is found, and what it cost
   await expect.poll(() => focused(page)).toBe('Settings');
   await press(page, 'Enter');
   await press(page, 'ArrowDown');
-  for (let i = 0; i < 12 && (await focused(page)) !== 'Skipping intros'; i++) {
+  for (let i = 0; i < 12 && (await focused(page)) !== 'Intros & credits'; i++) {
     await press(page, 'ArrowDown');
   }
   await press(page, 'Enter');
@@ -190,12 +190,12 @@ test('Android: nothing offers ffmpeg or Skiptro, which an Android app cannot run
   await expect.poll(() => focused(page)).toBe('Settings');
   await press(page, 'Enter');
   await press(page, 'ArrowDown');
-  for (let i = 0; i < 6 && (await focused(page)) !== 'Skipping intros'; i++) {
+  for (let i = 0; i < 6 && (await focused(page)) !== 'Intros & credits'; i++) {
     await press(page, 'ArrowDown');
   }
   await press(page, 'Enter');
   const section = page.locator('.settings-content');
-  await expect(section.locator('h2')).toHaveText(['Skipping intros', 'How Skrin finds them']);
+  await expect(section.locator('h2')).toHaveText(['Intros & credits', 'How Skrin finds them']);
   await expect(section).toContainText('cannot listen to the episodes itself');
   await expect(section.locator('h3')).toHaveText(['Times shared by other viewers']);
   await expect(section.locator('.choice-label')).toContainText(['Look up TheIntroDB', 'Look up IntroDB']);

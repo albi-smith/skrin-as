@@ -33,7 +33,7 @@ async function screenSection(page: Page) {
   await page.getByRole('button', { name: 'Settings' }).first().click();
   await page.locator('.settings-nav button', { hasText: 'Picture & sound' }).first().click();
   await expect.poll(() => focusKey(page)).toMatch(/^settings-nav:/);
-  return page.locator('.settings-section', { hasText: 'Match the refresh rate' }).locator('.choice-row', {
+  return page.locator('.settings-section', { hasText: 'Match the screen to the video' }).locator('.choice-row', {
     has: page.locator('.choice-label', { hasText: /^3D$/ }),
   });
 }
@@ -43,7 +43,7 @@ test('the 3D row: Auto by default, chosen by keys alone, says what it read', asy
   await open(page, 'windows');
   const row = await screenSection(page);
   await expect(row).toBeVisible();
-  await expect(row.locator('.choice-hint')).toContainText('offers 1920×2205');
+  await expect(row.locator('.set-explain')).toContainText('offers 1920×2205');
   expect(await stored(page)).toBeNull();
 
   await press(page, 'ArrowRight');
@@ -64,7 +64,7 @@ test('the 3D row: Auto by default, chosen by keys alone, says what it read', asy
 test('the 3D row by mouse', async ({ page }) => {
   await open(page, 'windows');
   const row = await screenSection(page);
-  await expect(row.locator('.choice-hint')).toContainText('no frame-packing mode');
+  await expect(row.locator('.set-explain')).toContainText('no frame-packing mode');
   await row.getByRole('button', { name: 'Top and bottom' }).click();
   await expect.poll(() => stored(page)).toBe('tab');
   await row.getByRole('button', { name: 'Auto' }).click();

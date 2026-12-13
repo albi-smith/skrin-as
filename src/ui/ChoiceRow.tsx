@@ -7,43 +7,40 @@
  * choice is its own button in a row: Left and Right move along it, OK picks,
  * and the chosen one is marked.
  *
- * Under it, everything there is to say about it, in two short parts: what it
- * does, and when to choose otherwise. For a while the rest sat behind a "More
- * about this" button, and the rest was usually where the useful part was.
+ * In Settings a row is one line — the name, the choices in one thin outline —
+ * and what there is to say stands beside the selected row (`.set-explain`,
+ * ui.css; `useActiveRow`): what happens, what may be noticed, and behind
+ * More the exact and longer words. Elsewhere it is said under the choices.
  *
  * The choices are a row (focusGroups.ts): Up or Down into it lands on the
- * chosen one (owner, 2026-10-30). Landing on the nearest choice depended on
- * how wide the words are drawn, which differs with the system's font — Linux
- * and Windows went to different choices from the same place. In Settings
- * it lands on the leftmost instead (`LandLeftmost`; owner, 2026-11-01:
- * entering a section, or going Up and Down its rows, reads like a list from
- * the left); the setup pages keep the chosen one.
+ * chosen one (owner, 2026-10-30), so OK without moving changes nothing.
  */
-import { createContext, useContext, useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import FocusButton from './FocusButton';
-import { FocusProvider } from './FocusGroup';
+import FocusGroup, { FocusProvider } from './FocusGroup';
 import { useFocusGroup } from './focusGroups';
-
-/** Inside it, a row of choices is arrived at on its leftmost choice, not the chosen one. */
-const Leftmost = createContext(false);
-export function LandLeftmost({ children }: { children: ReactNode }) {
-  return <Leftmost.Provider value={true}>{children}</Leftmost.Provider>;
-}
 
 export interface Choice<V extends string> {
   value: V;
   label: string;
 }
 
-interface Props<V extends string> {
+interface Words {
+  /** What happens, in a sentence or two. */
+  note?: ReactNode;
+  /** What may be noticed, when to pick another. Quieter, under `note`. */
+  hint?: ReactNode;
+  /** The exact terms and the rest, behind More. */
+  more?: ReactNode;
+  /** What was found that this row is about: a device, a state. */
+  facts?: ReactNode;
+}
+
+interface Props<V extends string> extends Words {
   label: string;
   choices: Choice<V>[];
   value: V;
   onChange: (value: V) => void;
-  /** What it does, in a sentence or two. */
-  note?: ReactNode;
-  /** When to pick the other choice, and what it costs. Quieter, under `note`. */
-  hint?: ReactNode;
   /** More to choose, under the choices — the devices "only these" means. */
   children?: ReactNode;
 }
@@ -55,15 +52,84 @@ export default function ChoiceRow<V extends string>({
   onChange,
   note,
   hint,
+  more,
+  facts,
   children,
 }: Props<V>) {
+  const [open, setOpen] = useState(false);
   return (
     <div className="choice-row">
       <div className="choice-label">{label}</div>
-      <ChoiceOptions label={label} choices={choices} value={value} onChange={onChange} />
+      <ChoiceOptions label={label} choices={choices} value={value} onChange={onChange}>
+        {more && <MoreButton open={open} onToggle={() => setOpen(!open)} />}
+      </ChoiceOptions>
       {children}
+      <Explain title={label} note={note} hint={hint} more={open ? more : undefined} facts={facts} />
+    </div>
+  );
+}
+
+function MoreButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <FocusButton className="set-more" onSelect={onToggle}>
+      {open ? 'Less' : 'Read more'}
+    </FocusButton>
+  );
+}
+
+/** What is said about a row: beside it in Settings, under it elsewhere. */
+function Explain({ title, note, hint, more, facts }: Words & { title: ReactNode }) {
+  if (!note && !hint && !more && !facts) return null;
+  return (
+    <div className="set-explain">
+      <div className="set-title">{title}</div>
       {note && <p className="choice-note">{note}</p>}
       {hint && <p className="choice-hint">{hint}</p>}
+      {facts}
+      {more && <div className="set-explain-more">{more}</div>}
+    </div>
+  );
+}
+
+/**
+ * A row that is not a list of choices — buttons, a list, a field — drawn and
+ * explained as one. Its controls are one row to the keys.
+ */
+export function SetRow({
+  label,
+  sub,
+  title,
+  note,
+  hint,
+  more,
+  facts,
+  below,
+  className,
+  children,
+}: Words & {
+  label: ReactNode;
+  /** A second, quieter line under the name. */
+  sub?: ReactNode;
+  /** The explanation's heading, where `label` is not just words. */
+  title?: ReactNode;
+  /** Under the whole row: what a press brought up. */
+  below?: ReactNode;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`choice-row${className ? ` ${className}` : ''}`}>
+      <div className="set-name">
+        <div className="choice-label">{label}</div>
+        {sub && <span className="set-sub">{sub}</span>}
+      </div>
+      <FocusGroup kind="row" className="choice-options set-controls">
+        {children}
+        {more && <MoreButton open={open} onToggle={() => setOpen(!open)} />}
+      </FocusGroup>
+      {below && <div className="set-below">{below}</div>}
+      <Explain title={title ?? label} note={note} hint={hint} more={open ? more : undefined} facts={facts} />
     </div>
   );
 }
@@ -74,14 +140,14 @@ function ChoiceOptions<V extends string>({
   choices,
   value,
   onChange,
-}: Pick<Props<V>, 'label' | 'choices' | 'value' | 'onChange'>) {
+  children,
+}: Pick<Props<V>, 'label' | 'choices' | 'value' | 'onChange' | 'children'>) {
   // Labels repeat between rows ("Intros and credits"); an id per row does not.
   const id = useId();
   const keyOf = (v: V) => `choice:${id}:${v}`;
   // A question not answered yet (the first run's devices) lands on its first
   // choice. Left from the first choice still goes back to the list of sections.
-  const leftmost = useContext(Leftmost);
-  const chosen = !leftmost && choices.some((c) => c.value === value) ? value : choices[0]?.value;
+  const chosen = choices.some((c) => c.value === value) ? value : choices[0]?.value;
   const { ref, focusKey } = useFocusGroup('row', {
     current: chosen === undefined ? undefined : keyOf(chosen),
   });
@@ -89,24 +155,24 @@ function ChoiceOptions<V extends string>({
     <FocusProvider value={focusKey}>
       <div
         className="choice-options"
-        role="radiogroup"
-        aria-label={label}
         ref={ref}
         // Up and Down out of it measure from the choice the ring is on (focusGroups.ts).
         data-leave-from-ring=""
       >
-        {choices.map((choice) => (
-          <FocusButton
-            key={choice.value}
-            focusKey={keyOf(choice.value)}
-            className={`choice ${choice.value === value ? 'chosen' : ''}`}
-           
-            onSelect={() => onChange(choice.value)}
-          >
-            {choice.value === value && <span className="choice-tick">✓</span>}
-            {choice.label}
-          </FocusButton>
-        ))}
+        <div className="set-segment" role="radiogroup" aria-label={label}>
+          {choices.map((choice) => (
+            <FocusButton
+              key={choice.value}
+              focusKey={keyOf(choice.value)}
+              className={`choice ${choice.value === value ? 'chosen' : ''}`}
+              onSelect={() => onChange(choice.value)}
+            >
+              {choice.value === value && <span className="choice-tick">✓</span>}
+              {choice.label}
+            </FocusButton>
+          ))}
+        </div>
+        {children}
       </div>
     </FocusProvider>
   );

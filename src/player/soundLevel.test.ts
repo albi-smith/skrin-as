@@ -67,15 +67,15 @@ describe('parseByTitle', () => {
 
 describe('describeLevel', () => {
   it('says both halves', () => {
-    expect(describeLevel({ levelling: 'off', dialogue: false })).toBe('Sound as mixed, no levelling');
+    expect(describeLevel({ levelling: 'off', dialogue: false })).toBe('Speech as mixed, volume as mixed');
     expect(describeLevel({ levelling: 'most', dialogue: true })).toBe(
-      'Dialogue lifted, levelling most'
+      'Clearer speech, volume evened out most'
     );
   });
   it('does not call a track with no centre channel lifted', () => {
     const on = { levelling: 'more', dialogue: true } as const;
-    expect(describeLevel(on, 'mono')).toBe('Sound as mixed, levelling more');
-    expect(describeLevel(on, null)).toBe('Sound as mixed, levelling more');
-    expect(describeLevel(on, '5.1')).toMatch(/^Dialogue lifted/);
+    expect(describeLevel(on, 'mono')).toBe('Speech as mixed, volume evened out more');
+    expect(describeLevel(on, null)).toBe('Speech as mixed, volume evened out more');
+    expect(describeLevel(on, '5.1')).toMatch(/^Clearer speech/);
   });
 });

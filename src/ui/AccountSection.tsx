@@ -1,5 +1,5 @@
 /**
- * Settings → Keep track of what I watch: connecting SIMKL or Trakt, so what is finished in
+ * Settings → Watch history: connecting SIMKL or Trakt, so what is finished in
  * Skrin is added to the account.
  *
  * Both sign in the same way — a code and a QR code here, approval on a phone —
@@ -381,8 +381,8 @@ function ResumeAcrossDevices({
     <ChoiceRow
       label="Continue where you stopped on another device"
       choices={[
-        { value: 'on', label: 'On' },
         { value: 'off', label: 'Off' },
+        { value: 'on', label: 'On' },
       ]}
       value={on ? 'on' : 'off'}
       onChange={(v) => {

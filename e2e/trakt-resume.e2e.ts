@@ -1,6 +1,6 @@
 /**
  * Trakt's resume point, by keyboard alone: connect Trakt in Settings →
- * Keep track of what I watch, see the "Continue where you stopped on another device" row, and
+ * Watch history, see the "Continue where you stopped on another device" row, and
  * find the film's page offering to resume (trakt_resume.rs). The mock hands
  * Example Film a 40 % point once Trakt is connected.
  */
@@ -13,7 +13,7 @@ function focused(page: Page): Promise<string | undefined> {
 
 const ROW = 'Continue where you stopped on another device';
 
-/** Home → Settings → Keep track of what I watch → Connect Trakt → Connected; the ring on the row. */
+/** Home → Settings → Watch history → Connect Trakt → Connected; the ring on the row. */
 async function connectTrakt(page: Page): Promise<void> {
   await page.goto('/');
   await expect.poll(() => focused(page)).toContain('Play');
@@ -22,9 +22,9 @@ async function connectTrakt(page: Page): Promise<void> {
   await expect.poll(() => focused(page)).toBe('Settings');
   await press(page, 'Enter');
   await press(page, 'ArrowDown');
-  for (let i = 0; i < 8 && (await focused(page)) !== 'Keep track of what I watch'; i++) await press(page, 'ArrowDown');
+  for (let i = 0; i < 8 && (await focused(page)) !== 'Watch history'; i++) await press(page, 'ArrowDown');
   await press(page, 'Enter');
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Keep track of what I watch');
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Watch history');
   await press(page, 'ArrowRight');
   for (let i = 0; i < 20 && (await focused(page)) !== 'Connect Trakt'; i++) await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Connect Trakt');
@@ -82,7 +82,7 @@ test('Trakt connected: the film resumes at the share another device stopped at',
   await connectTrakt(page);
   await toRow(page);
   const row = rowOf(page);
-  await expect(row.locator('.choice')).toHaveText(['✓On', 'Off']);
+  await expect(row.locator('.choice')).toHaveText(['Off', '✓On']);
   await expect(row.locator('.choice.chosen')).toHaveText('✓On');
 
   await openFilm(page, true);
@@ -94,7 +94,7 @@ test('Trakt connected: the film resumes at the share another device stopped at',
 test('Trakt connected, resume switched Off: the film just plays', async ({ page }) => {
   await connectTrakt(page);
   await toRow(page);
-  await press(page, 'ArrowRight');
+  await press(page, 'ArrowLeft');
   await expect.poll(() => focused(page)).toBe('Off');
   await press(page, 'Enter');
   await expect(rowOf(page).locator('.choice.chosen')).toHaveText('✓Off');

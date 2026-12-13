@@ -297,7 +297,7 @@ export function screens3DRead(
     if (now) return `${d.name} is in ${now.width}×${now.height}: 3D films are frame packed.`;
     const offered = packedModeOffered(d.modes);
     if (offered) {
-      return `${d.name} offers ${offered.width}×${offered.height}: Skrin switches to it for a 3D film played full screen, unless Resolution is set to Never change it.`;
+      return `${d.name} offers ${offered.width}×${offered.height}: Skrin switches to it for a 3D film played full screen, unless Screen resolution is set to Keep it.`;
     }
     return `${d.name} has no frame-packing mode (1920×2205 or 1280×1470).`;
   });

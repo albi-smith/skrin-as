@@ -192,7 +192,7 @@ describe('the notices when the sound will not open', () => {
 
   it('gives Windows the spatial-sound advice, and names any other system plainly', () => {
     expect(noSoundNotice('Windows')).toContain('Windows spatial sound');
-    expect(noSoundNotice('Windows')).toContain('"Send sound straight to the receiver"');
+    expect(noSoundNotice('Windows')).toContain('"Original sound to the receiver"');
     expect(noSoundNotice('Linux')).toBe('No sound: Linux would not open the audio device.');
   });
 });

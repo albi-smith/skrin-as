@@ -15,7 +15,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-/// The switch (Settings, Keep track of what I watch): 'on', else off.
+/// The switch (Settings, Watch history): 'on', else off.
 pub const SETTING: &str = "discord_presence";
 /// Skrin's Discord application. A public number, not a secret.
 const CLIENT_ID: &str = "1578914355364241578";

@@ -26,6 +26,7 @@ const LIMITS = { text: 8, colour: 21, corner: 4, gap: 8 };
  * why]; keep it as short as it is.
  */
 const EXCEPTIONS = [
+  [/^\.sub-sample/, /^(color|background|text-shadow|-webkit-text-stroke)$/, 'a made-up video picture with a subtitle on it: the colours a video and its subtitles have'],
   [/^(html|:root(\[data-(player|tv)='on'\])?(:not\(\[data-tv='on'\]\))?)$/, /^font-size$/, 'the root size: the knob every size hangs from'],
   [/^\.(stats-panel\.stats-wide|sw-)/, /^(font-size|border-radius|(row-|column-)?gap)$/, 'the player’s live figures are sized from the screen, everything inside in em of that one size'],
   [/^\.detail-score-source\.(imdb|rt|tmdb)$/, /^(background|color)$/, 'a score is known by its source’s own colour'],

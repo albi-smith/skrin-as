@@ -137,7 +137,7 @@ export function checkPicture(f: OutputFacts): Check | null {
       why: 'Classical resampling (spline36): no detail invented, none sharpened in.',
       fix:
         f.switches.resolution !== 'match'
-          ? 'If your TV or video processor upscales better, Settings → Picture & sound → Screen → Resolution → Match the video hands it the video at its own size.'
+          ? 'If your TV or video processor upscales better, Settings → Picture & sound → Screen → Screen resolution → As the video hands it the video at its own size.'
           : undefined,
     };
   }
@@ -231,7 +231,7 @@ export function checkHdr(f: OutputFacts): Check {
           why: `The screen can show HDR, but ${owner} has it switched off.`,
           fix: f.switches.hdr
             ? 'HDR waits for full screen while the video plays in a window (f). Settings → Playback → Start videos in full screen turns it on as a video starts.'
-            : `Settings → Picture & sound → Screen → Turn HDR on for HDR videos, or switch HDR on in ${
+            : `Settings → Picture & sound → Screen → Automatic HDR, or switch HDR on in ${
                 owner === 'Windows' ? 'Windows' : "the desktop's display settings"
               }.`,
         };
@@ -356,7 +356,7 @@ export function checkMotion(f: OutputFacts): Check | null {
       value,
       why,
       fix: !f.switches.refresh
-        ? 'Settings → Picture & sound → Screen → Match the refresh rate: this screen has an even mode at its current resolution.'
+        ? 'Settings → Picture & sound → Screen → Match the screen to the video: this screen has an even mode at its current resolution.'
         : !f.fullscreen
           ? 'Matching waits for full screen while the video plays in a window (f): a new refresh rate changes the whole desktop. Settings → Playback → Start videos in full screen matches it as a video starts.'
           : undefined,
@@ -419,7 +419,7 @@ export function checkColourDepth(f: OutputFacts): Check | null {
         '(more than HDMI 2.0 has), so the driver sends 8 bits with dithering.',
       fix: f.switches.refresh
         ? 'In the graphics driver’s settings, choose YCbCr 4:2:2 at 10 or 12 bits for this refresh rate.'
-        : 'Settings → Picture & sound → Screen → Match the refresh rate: at 23.976 Hz the cable has room for 10-bit ' +
+        : 'Settings → Picture & sound → Screen → Match the screen to the video: at 23.976 Hz the cable has room for 10-bit ' +
           '(then set 10 or 12 bpc in the graphics driver’s settings). Or choose YCbCr 4:2:2 at 10/12-bit.',
     };
   }
@@ -523,7 +523,7 @@ function soundVerdict(f: OutputFacts): Check | null {
       verdict: 'limited',
       value: `decoded by Skrin${folded ? `, folded from ${a.inChannels} to ${out} channels` : ''}`,
       why: `Windows does not let programs take exclusive control of ${a.device?.name ?? 'the device'}, which sending ${CODEC_NAME[stream!] ?? stream} untouched needs, so any Atmos or DTS:X height sound is lost.`,
-      fix: `Windows Settings → System → Sound → More sound settings → Playback → this device → Properties → Advanced → tick “Allow applications to take exclusive control of this device”, then start the film again${a.direct ? '' : ', with Settings → Picture & sound → Sound → Send sound straight to the receiver on for this device'}.`,
+      fix: `Windows Settings → System → Sound → More sound settings → Playback → this device → Properties → Advanced → tick “Allow applications to take exclusive control of this device”, then start the film again${a.direct ? '' : ', with Settings → Picture & sound → Sound → Original sound to the receiver on for this device'}.`,
     };
   }
   if (couldPass && !a.direct) {
@@ -532,7 +532,7 @@ function soundVerdict(f: OutputFacts): Check | null {
       verdict: 'limited',
       value: `decoded by Skrin${folded ? `, folded from ${a.inChannels} to ${out} channels` : ''}`,
       why: `${a.device?.name ?? 'The device'} takes ${CODEC_NAME[stream!] ?? stream} untouched, but the sound goes through ${system}, so any Atmos or DTS:X height sound is lost.`,
-      fix: 'Settings → Picture & sound → Sound → Send sound straight to the receiver.',
+      fix: 'Settings → Picture & sound → Sound → Original sound to the receiver.',
     };
   }
   if (folded) {
@@ -547,7 +547,7 @@ function soundVerdict(f: OutputFacts): Check | null {
           : `${system}’s speaker setup for this device has fewer channels than the soundtrack.`,
       fix: a.direct
         ? undefined
-        : `Settings → Picture & sound → Sound → Send sound straight to the receiver, or set the speaker setup in ${system}.`,
+        : `Settings → Picture & sound → Sound → Original sound to the receiver, or set the speaker setup in ${system}.`,
     };
   }
   // Handed to a sound server that did not say what it plays to: what reaches

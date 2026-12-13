@@ -7,7 +7,7 @@ Motion: judders, 24 fps on 59.972 Hz
     The screen’s refresh rate does not divide evenly by the video’s, so pans judder. This screen offers an even rate only at 1920×1080, and Skrin will not lower the resolution to get it.
 Colour depth: ✓ 10-bit RGB to the screen
 ! Sound: folded from 6 to 2 channels
-    Windows’s speaker setup for this device has fewer channels than the soundtrack. Fix: Settings → Picture & sound → Sound → Send sound straight to the receiver, or set the speaker setup in Windows.
+    Windows’s speaker setup for this device has fewer channels than the soundtrack. Fix: Settings → Picture & sound → Sound → Original sound to the receiver, or set the speaker setup in Windows.
 
 ## Source
 Resolution: 3840 × 2160

@@ -17,15 +17,15 @@ const TWO = {
 const focusedText = (page: Page) =>
   page.evaluate(() => document.querySelector('.focused')?.textContent?.trim() ?? '');
 
-/** Settings → Keep track of what I watch; Settings may open there again, where it was left. */
+/** Settings → Watch history; Settings may open there again, where it was left. */
 async function openTracking(page: Page, way: Way): Promise<void> {
-  const heading = page.locator('.settings-section h2', { hasText: 'Keep track of what I watch' });
+  const heading = page.locator('.settings-section h2', { hasText: 'Watch history' });
   await expect(page.locator('.settings-nav')).toBeVisible();
   if (await heading.count()) return;
-  await settingsSection(page, way, 'tracking', 'Keep track of what I watch');
+  await settingsSection(page, way, 'tracking', 'Watch history');
 }
 
-/** From Home to Settings → Keep track of what I watch, then onto Connect SIMKL. */
+/** From Home to Settings → Watch history, then onto Connect SIMKL. */
 async function toConnect(page: Page, way: Way): Promise<void> {
   if (way === 'mouse') await page.locator('.top-nav button', { hasText: /^Settings/ }).first().click();
   else {

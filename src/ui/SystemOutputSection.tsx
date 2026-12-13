@@ -74,10 +74,10 @@ export default function SystemOutputSection({
       </p>
       {last && <p className="settings-intro">{last}</p>}
       <ChoiceRow<Match>
-        label="Match the screen to the film"
+        label="Match the screen to the video"
         choices={[
-          { value: 'on', label: 'On' },
           { value: 'off', label: 'Off' },
+          { value: 'on', label: 'On' },
         ]}
         value={match}
         onChange={choose}

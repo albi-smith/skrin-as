@@ -19,7 +19,9 @@ import { scanTrouble, unreachableFolders } from './scanTrouble';
 import { scanStageWords, scanWords } from '../library/scanWords';
 import LanguageSection from './LanguageSection';
 import DetailsLanguageRow from './DetailsLanguageRow';
-import ChoiceRow, { LandLeftmost } from './ChoiceRow';
+import ChoiceRow from './ChoiceRow';
+import { useActiveRow } from './activeRow';
+import UpgradeList from './UpgradeList';
 import { getVersion } from '@tauri-apps/api/app';
 import { availableUpdate, UPDATE_CHECK_KEY, type Release } from './updates';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -485,6 +487,8 @@ export default function Settings({
   // The letters are the TV layout's: leaving it with the box empty leaves the search.
   const shown: SectionId | 'search' =
     query.trim() || (searchOpen && tvMode) ? 'search' : section;
+  // The row holding the ring shows its words at the right.
+  useActiveRow(ref, shown);
   const openSearch = useCallback(() => {
     if (!tvMode) return;
     setSearchOpen(true);
@@ -1106,7 +1110,7 @@ export default function Settings({
 
                   {!scan && last && <p className="muted">Last scan: {summaryLine(last)}</p>}
                   {/* The report from the intro/credits pass at the end of the
-                      scan, here rather than under Skipping intros because this
+                      scan, here rather than under Intros & credits because this
                       is where people look after a scan. Problems are always
                       shown: a Skiptro that is no longer where it was set up is
                       exactly the failure this exists to stop being silent. */}
@@ -1219,7 +1223,7 @@ export default function Settings({
                     ]}
                     value={tvMode ? 'tv' : 'desk'}
                     onChange={(v) => setTvMode(v === 'tv')}
-                    note="On a TV, Skrin fills the whole screen, with bigger text and a margin that keeps clear of the edges some TVs cut off. At a desk it runs in a window and its text grows with the window."
+                    note="On a TV, Skrin fills the whole screen, with bigger text and a margin that keeps clear of the edges some TVs cut off. At a desk it runs in a window."
                     hint={
                       <>
                         Switch between them any time with <kbd>F11</kbd>, or{' '}
@@ -1240,7 +1244,8 @@ export default function Settings({
                   ]}
                   value={look.setting}
                   onChange={setLook}
-                  note="Light turns off blurs, shadows and the zoom on the highlighted picture, and scrolls without gliding, so a slow device keeps up. Everything stays where it is, and the outline round the highlighted picture stays. Auto picks Light on a device with two processor cores or fewer, 2 GB of memory or less, or a screen that drew slowly when Skrin opened."
+                  note="Light turns off blurs, shadows and the zoom on the highlighted picture, and scrolls without gliding, so a slow device keeps up."
+                  more="Everything stays where it is, and the outline round the highlighted picture stays. Auto picks Light on a device with two processor cores or fewer, 2 GB of memory or less, or a screen that drew slowly when Skrin opened."
                   hint={
                     look.setting !== 'auto'
                       ? undefined
@@ -1273,7 +1278,9 @@ export default function Settings({
                     setThemeMusic(v === 'on');
                     void setSetting(THEME_MUSIC_KEY, v).catch((e) => setError(userError(e)));
                   }}
-                  note="Plays a show's or film's own tune, softly, while its page is open: a theme.mp3 kept in its folder (theme-music or backdrops folders work too). Nothing is downloaded, and a title with no such file is silent."
+                  note="Plays a show's or film's own tune, softly, while its page is open."
+                  hint="Nothing is downloaded, and a title with no such file is silent."
+                  more="The tune is a theme.mp3 kept in the title's folder (theme-music or backdrops folders work too)."
                 />
                 <ChoiceRow
                   label="Still watching?"
@@ -1286,7 +1293,8 @@ export default function Settings({
                     setStillWatching(v === 'on');
                     void setSetting(STILL_WATCHING_KEY, v).catch((e) => setError(userError(e)));
                   }}
-                  note="After three episodes in a row that played on by themselves, with no key, mouse or remote pressed, Skrin asks before starting the next one, so a show does not run on to the end of the season for nobody."
+                  note="After three episodes in a row that played on by themselves, with nothing pressed, Skrin asks before starting the next one."
+                  hint="So a show does not run on to the end of the season for nobody."
                 />
                 <ChoiceRow<SomethingMode>
                   label="Play something"
@@ -1299,7 +1307,8 @@ export default function Settings({
                     setSomethingAt(v);
                     void setSetting(SOMETHING_MODE_KEY, v).catch((e) => setError(userError(e)));
                   }}
-                  note="What the Play something button (Ctrl+S on Home, a genre or a shelf) does. Ask first shows what Skrin picked, with Play, Another and Not now. Play at once starts the pick straight away, chosen the same way; Back leaves it."
+                  note="Ask first shows what Skrin picked, with Play, Another and Not now. Play at once starts the pick straight away."
+                  hint="For the Play something button (Ctrl+S on Home, a genre or a shelf)."
                 />
                 {/* Only where the picture is in Skrin's window (Windows):
                     TV mode is always full screen, and Linux's mpv window
@@ -1316,7 +1325,9 @@ export default function Settings({
                       setStartFullscreen(v === 'on');
                       void setSetting(START_FULLSCREEN_KEY, v).catch((e) => setError(userError(e)));
                     }}
-                    note="At a desk, a film, episode or video goes straight to full screen as it starts, so the screen's refresh rate and HDR are matched to it at once. Leaving the player puts the window back. Off, it starts in the window and F or a double click makes it full screen. TV mode is always full screen."
+                    note="At a desk, a video goes straight to full screen as it starts, so the screen's refresh rate and HDR are matched at once."
+                    hint="Off: it starts in the window, and F or a double click makes it full screen."
+                    more="Leaving the player puts the window back. TV mode is always full screen."
                   />
                 )}
                 {/* Only where the window can become one (capabilities
@@ -1334,7 +1345,9 @@ export default function Settings({
                       setMiniPlayer(v === 'on');
                       void setSetting(MINI_PLAYER_KEY, v).catch((e) => setError(userError(e)));
                     }}
-                    note="Minimising Skrin while something plays keeps it playing in a small window in the corner of the screen, on top of other windows. Drag it to move it, pull its edges to resize it, and press Restore, Back or Esc to put it back as it was. Off, minimising sends Skrin to the taskbar. Not in TV mode, which always fills the screen."
+                    note="Minimising Skrin while something plays keeps it playing in a small window in the corner, on top of other windows."
+                    hint="Off: minimising sends Skrin to the taskbar."
+                    more="Drag it to move it, pull its edges to resize it, and press Restore, Back or Esc to put it back as it was. Not in TV mode, which always fills the screen."
                   />
                 )}
                 {/* The one rendering switch in the app, and it exists only
@@ -1354,11 +1367,11 @@ export default function Settings({
                     setDisplaySync(v === 'display');
                     void setSetting(VIDEO_SYNC_KEY, v).catch((e) => setError(userError(e)));
                   }}
-                  note="Two ways of deciding when each frame is shown. Which is smoother depends on the screen: keep Match the sound unless playback stutters slightly every few seconds, then try Match the screen."
+                  note="Keep Match the sound unless playback stutters slightly every few seconds; then try Match the screen."
                   hint={
                     <>
                       Neither fixes the steady judder of a 24-frames-a-second film on a 60 Hz
-                      screen; Match the refresh rate in Picture &amp; sound does. Press{' '}
+                      screen; Match the screen to the video, in Picture &amp; sound, does. Press{' '}
                       <kbd>I</kbd> while something plays to see what you are getting.
                     </>
                   }
@@ -1371,6 +1384,7 @@ export default function Settings({
 
             {shown === 'picture' && (
               <>
+                <UpgradeList />
                 {/* Each part only where Skrin can do it (capabilities.ts):
                     a control that does nothing is worse than none. */}
                 {can?.display_switching && (
@@ -1402,9 +1416,9 @@ export default function Settings({
             {shown === 'intros' && (
               <>
                 <section className="settings-section">
-                  <h2>Skipping intros</h2>
+                  <h2>Intros &amp; credits</h2>
                   <ChoiceRow
-                    label="Intros and credits"
+                    label="Intros and end credits"
                     choices={[
                       { value: 'button', label: 'Show a Skip button' },
                       { value: 'auto', label: 'Skip them' },
@@ -1418,7 +1432,7 @@ export default function Settings({
                     hint="Works for episodes where Skrin knows where they are. How it finds out is below."
                   />
                   <ChoiceRow
-                    label="When the end credits are not known, offer the next episode"
+                    label="Next episode, credits unknown"
                     choices={CREDITS_TAIL_CHOICES.map((n) => ({
                       value: String(n),
                       label: n === 0 ? 'At the end' : `${n}s before`,
@@ -1429,7 +1443,7 @@ export default function Settings({
                       setCreditsTail(next);
                       void setSetting(CREDITS_TAIL_KEY, v).catch((e) => setError(userError(e)));
                     }}
-                    note="For an episode where nothing has found the end credits, Skrin guesses they are the last stretch and offers the next episode this long before the end."
+                    note="Where nothing has found the end credits, Skrin offers the next episode this long before the end."
                     hint="Where the credits are known, from detection or a chapter named for them, that is used instead. Never for movies, or for the last episode you have."
                   />
                 </section>
@@ -1465,8 +1479,9 @@ export default function Settings({
                         setAutoAnalyse(v === 'on');
                         void setSetting(AUTO_ANALYSE_KEY, v).catch((e) => setError(userError(e)));
                       }}
-                      note="Skrin listens to a season's episodes for the music they share: the theme tune near the start, the closing music near the end. It takes a few minutes per season, once."
-                      hint="The only source that measures end credits, and the only one that works on episodes Skrin could not identify. Needs ffmpeg (below). Turning it off keeps everything already found."
+                      note="Skrin listens to a season's episodes for the music they share: the theme tune near the start, the closing music near the end."
+                      hint="It takes a few minutes per season, once. Needs ffmpeg (below)."
+                      more="The only source that measures end credits, and the only one that works on episodes Skrin could not identify. Turning it off keeps everything already found."
                     />
                     <label className="settings-field">
                       <span>
@@ -1524,16 +1539,17 @@ export default function Settings({
                   <ChoiceRow
                     label="Look up TheIntroDB"
                     choices={[
-                      { value: 'on', label: 'On' },
                       { value: 'off', label: 'Off' },
+                      { value: 'on', label: 'On' },
                     ]}
                     value={introDb ? 'on' : 'off'}
                     onChange={(v) => {
                       setIntroDb(v === 'on');
                       void setSetting(INTRODB_ENABLED_KEY, v).catch((e) => setError(userError(e)));
                     }}
-                    note="Intro and credit times shared by other viewers, looked up the first time you play an episode. It answers straight away, without reading your files."
-                    hint="Popular shows are covered far better than rare ones. Skrin sends only which episode it is, keeps each answer for a month and never looks up your whole library at once. No account or key."
+                    note="Intro and credit times shared by other viewers, looked up the first time you play an episode."
+                    hint="Skrin sends only which episode it is. No account or key."
+                    more="It answers straight away, without reading your files. Popular shows are covered far better than rare ones. Each answer is kept for a month, and your whole library is never looked up at once."
                   />
                   {/* Attribution they request; it costs one line. */}
                   <p className="settings-hint">
@@ -1543,8 +1559,8 @@ export default function Settings({
                   <ChoiceRow
                     label="Look up IntroDB"
                     choices={[
-                      { value: 'on', label: 'On' },
                       { value: 'off', label: 'Off' },
+                      { value: 'on', label: 'On' },
                     ]}
                     value={introDbApp ? 'on' : 'off'}
                     onChange={(v) => {
@@ -1553,8 +1569,9 @@ export default function Settings({
                         setError(userError(e))
                       );
                     }}
-                    note="A second collection of times shared by viewers, and a separate service from TheIntroDB. It fills what TheIntroDB does not know, and it is the only source that knows where a film has a scene after its credits."
-                    hint="Skrin sends only which film or episode it is, by its IMDb number, keeps each answer for a month and never looks up your whole library at once. No account or key."
+                    note="A second, separate collection of times shared by viewers. It fills what TheIntroDB does not know."
+                    hint="Skrin sends only which film or episode it is, by its IMDb number. No account or key."
+                    more="It is the only source that knows where a film has a scene after its credits. Each answer is kept for a month, and your whole library is never looked up at once."
                   />
                   {/* The attribution they ask for, in their words. */}
                   <p className="settings-hint">
@@ -1742,21 +1759,24 @@ export default function Settings({
             {shown === 'subtitles' && (
               <>
                 <section className="settings-section">
-                  <h2>Language and subtitles</h2>
+                  <h2>Language</h2>
                   <LanguageSection onError={setError} />
                   <DetailsLanguageRow onError={setError} />
-                  <SubtitleStyleRows onError={setError} />
                   <ForcedSubtitleRows onError={setError} />
                   <AccessibleTrackRows onError={setError} />
+                  <OpenSubtitlesSection />
                 </section>
-                <OpenSubtitlesSection />
+                <section className="settings-section">
+                  <h2>How subtitles look</h2>
+                  <SubtitleStyleRows onError={setError} />
+                </section>
               </>
             )}
 
             {shown === 'tracking' && (
               <>
                 <section className="settings-section">
-                  <h2>Keep track of what I watch</h2>
+                  <h2>Watch history</h2>
                   <p className="settings-intro">
                     Skrin can add what you finish to a watch history online, on SIMKL or Trakt.
                     Both are optional, free, and work without each other.
@@ -1773,7 +1793,7 @@ export default function Settings({
             {shown === 'ratings' && (
               <>
                 <section className="settings-section">
-                  <h2>Posters and ratings</h2>
+                  <h2>Posters &amp; ratings</h2>
                   <p className="settings-intro">
                     {!BUILTIN_TMDB_KEY
                       ? 'Without a TMDB key, movies are identified through Wikidata: details and ' +
@@ -1900,8 +1920,8 @@ export default function Settings({
                   <ChoiceRow
                     label="Look for new versions"
                     choices={[
-                      { value: 'on', label: 'On' },
                       { value: 'off', label: 'Off' },
+                      { value: 'on', label: 'On' },
                     ]}
                     value={checkUpdates ? 'on' : 'off'}
                     onChange={(v) => {
@@ -2103,7 +2123,7 @@ function SectionContent({ landing, children }: { landing?: string; children: Rea
   return (
     <FocusProvider value={focusKey}>
       <div className="settings-content" ref={ref}>
-        <LandLeftmost>{children}</LandLeftmost>
+        {children}
       </div>
     </FocusProvider>
   );

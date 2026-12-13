@@ -40,7 +40,7 @@ test('typing finds a setting by what it does, and OK lands on its field', async 
   await press(page, 'Enter');
   await expect.poll(() => focused(page)).toBe('OMDb keyPosters & ratings');
   await press(page, 'Enter');
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Posters and ratings');
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Posters & ratings');
   await expect.poll(() => focused(page)).toBe('[Paste your OMDb key]');
   // The section it opened is the one the list marks, and the box is empty.
   await expect(page.locator('.settings-nav button.active')).toHaveText('Posters & ratings');
@@ -57,10 +57,10 @@ test('a choice is found by its name, and the ring lands on the one chosen', asyn
   await openSettings(page);
   await toSearchBox(page);
   await page.keyboard.type('skip them');
-  await expect(page.locator('.settings-search-result').first()).toContainText('Skipping intros · Skip them');
+  await expect(page.locator('.settings-search-result').first()).toContainText('Intros & credits · Skip them');
   await press(page, 'Enter');
   await press(page, 'Enter');
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Skipping intros');
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Intros & credits');
   // Not on "Skip them": on what is chosen now, so OK changes nothing by surprise.
   await expect.poll(() => focused(page)).toBe('✓Show a Skip button');
 });
@@ -171,7 +171,7 @@ test('a click on a match lands on it as OK does', async ({ page }) => {
   await page.locator('.settings-search-box input').click();
   await page.keyboard.type('trakt');
   await page.locator('.settings-search-result', { hasText: 'Continue where you stopped' }).click();
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Keep track of what I watch');
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Watch history');
   // Trakt is not connected in the mock, so its resume row is not drawn: the
   // ring goes to the section, never back to the list.
   await expect

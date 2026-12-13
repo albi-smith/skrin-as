@@ -37,8 +37,7 @@ test('the equipment notice: Choose when never asked, Use it too for only these',
   // Back lands on the button it left from, now asking the new question.
   await press(page, 'Escape');
   await expect.poll(() => focused(page)).toBe('Use it too');
-  await expect(page.locator('.home-notice').first()).toContainText('Something connected can do more');
-  await expect(page.locator('.home-notice li')).toHaveCount(1);
+  await expect(page.locator('.home-notice').first()).toContainText('A new screen can do more');
   await press(page, 'Enter');
   await expect
     .poll(() => api('getSetting', 'display_switch_refresh_devices'))
@@ -284,6 +283,9 @@ test('Android: OK on a text box puts it in the upper screen, clear of the keyboa
 }) => {
   // TV-FEEL.md, N10: the system's keyboard covered the box being typed in.
   await androidSettings(page, 'Language & subtitles');
+  // The OpenSubtitles form is asked for first; it puts the ring in its box.
+  for (let i = 0; i < 30 && (await focused(page)) !== 'Sign in…'; i++) await press(page, 'ArrowDown');
+  await press(page, 'Enter');
   await downToTextBox(page);
   await press(page, 'Shift+Enter');
   await expect.poll(async () => (await typingSpotOk(page)).ok).toBe(true);
@@ -300,7 +302,7 @@ test('the visible area shrinking while typing moves the box up out of the way', 
   for (let i = 0; i < 6 && (await focused(page)) !== 'Settings'; i++) await press(page, 'ArrowRight');
   await press(page, 'Enter');
   await press(page, 'ArrowDown');
-  for (let i = 0; i < 8 && (await focused(page)) !== 'Skipping intros'; i++) await press(page, 'ArrowDown');
+  for (let i = 0; i < 8 && (await focused(page)) !== 'Intros & credits'; i++) await press(page, 'ArrowDown');
   await press(page, 'Enter');
   await press(page, 'ArrowRight');
   await downToTextBox(page);

@@ -1,5 +1,5 @@
 /**
- * Settings → Keep track of what I watch: the Discord status switch
+ * Settings → Watch history: the Discord status switch
  * (discord.rs). Off unless chosen. Not on Android, where there is no local
  * Discord to talk to (Settings leaves it out).
  */
@@ -27,8 +27,8 @@ export default function DiscordSection({ onError }: { onError: (message: string)
       <ChoiceRow
         label="Show what I am watching on Discord"
         choices={[
-          { value: 'on', label: 'On' },
           { value: 'off', label: 'Off' },
+          { value: 'on', label: 'On' },
         ]}
         value={on ? 'on' : 'off'}
         onChange={(v) => {

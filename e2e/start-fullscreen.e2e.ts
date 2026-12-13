@@ -68,8 +68,8 @@ test('the setting: in Playback on Windows, off by default, chosen by remote and 
 
   // The refresh-rate setting says matching waits for full screen in a window.
   await page.locator('.settings-nav button', { hasText: 'Picture' }).first().click();
-  await expect(page.locator('.choice-row', { hasText: 'Match the refresh rate' })).toContainText(
-    'matching waits until it goes full screen'
+  await expect(page.locator('.choice-row', { hasText: 'Match the screen to the video' })).toContainText(
+    'this waits until the video goes full screen'
   );
 
   // Linux: mpv's own window opens full screen anyway, so there is no such setting.

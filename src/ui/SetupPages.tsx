@@ -73,7 +73,7 @@ export default function SetupPages({ onClose }: Props) {
       },
       {
         id: 'intros',
-        title: 'Skipping intros',
+        title: 'Intros & credits',
         body: <IntrosSetup />,
       },
       // By what someone wants, as Settings is (settingsSections.ts): the
@@ -101,7 +101,7 @@ export default function SetupPages({ onClose }: Props) {
               For a film that does not come with the subtitles you want, Skrin can look online.
               It works without an account (5 downloads a day); a free account allows 20 a day.
             </p>
-            <OpenSubtitlesSection />
+            <OpenSubtitlesSection setup />
           </>
         ),
       },

@@ -1,6 +1,6 @@
 /**
  * The Discord status switch (GitHub #37; discord.rs): off unless chosen, in
- * Settings → Keep track of what I watch, by keys and mouse. While it is on the
+ * Settings → Watch history, by keys and mouse. While it is on the
  * player says where it is in a library file, again on pause, and clears it on
  * the way out; off, nothing is said at all. Not on Android.
  */
@@ -22,7 +22,7 @@ const stored = (page: Page) =>
 
 async function tracking(page: Page) {
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.locator('.settings-nav button', { hasText: 'Keep track of what I watch' }).first().click();
+  await page.locator('.settings-nav button', { hasText: 'Watch history' }).first().click();
   await expect.poll(() => focusKey(page)).toMatch(/^settings-nav:/);
   return page.locator('.settings-section', { hasText: 'Show what I am watching on Discord' });
 }
@@ -42,11 +42,11 @@ test('off by default; switched on and off by keys alone', async ({ page }) => {
     await press(page, 'ArrowDown');
   }
   await expect(section.locator('.focused')).toHaveCount(1);
-  if ((await focused(page)) !== 'On') await press(page, 'ArrowLeft');
+  if ((await focused(page)) !== 'On') await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe('On');
   await press(page, 'Enter');
   await expect.poll(() => stored(page)).toBe('on');
-  await press(page, 'ArrowRight');
+  await press(page, 'ArrowLeft');
   await press(page, 'Enter');
   await expect.poll(() => stored(page)).toBe('off');
   // Switching off takes the status down.
@@ -107,7 +107,7 @@ test('Android: no switch', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => focused(page), { timeout: 30_000 }).toContain('Play');
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.locator('.settings-nav button', { hasText: 'Keep track of what I watch' }).first().click();
+  await page.locator('.settings-nav button', { hasText: 'Watch history' }).first().click();
   await expect(page.locator('.settings-section', { hasText: 'Bring in what you watched' }).first()).toBeVisible();
   await expect(page.getByText('Show what I am watching on Discord')).toHaveCount(0);
 });

@@ -14,7 +14,7 @@
  *   the day's sign-in runs out.
  */
 import { useCallback, useEffect, useState } from 'react';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
@@ -67,9 +67,22 @@ export function SubtitleStyleRows({ onError }: { onError: (message: string) => v
     void saveSubStyle(screen.id, next).catch((e) => onError(userError(e)));
   };
   const where = screen.name ? `on ${screen.name}` : 'on this screen';
+  // A made-up line drawn as these settings would draw it.
+  const scale = SUB_SIZES.find((x) => x.id === style.size)?.scale ?? 1;
+  const sample = (
+    <div className="sub-sample" aria-hidden="true">
+      <span
+        className={`${style.box ? 'boxed' : ''} ${style.outline} ${style.shadow ? 'shadow' : ''} ${style.colour}`}
+        style={{ fontSize: `${scale}rem` }}
+      >
+        The ferry leaves at seven.
+      </span>
+    </div>
+  );
   const box = (
     <ChoiceRow
       label="Dark box behind subtitles"
+      facts={desktop ? sample : undefined}
       choices={[
         { value: 'off', label: 'Off' },
         { value: 'on', label: 'On' },
@@ -99,7 +112,9 @@ export function SubtitleStyleRows({ onError }: { onError: (message: string) => v
         choices={SUB_SIZES.map((s) => ({ value: s.id, label: s.label }))}
         value={style.size}
         onChange={(v) => change({ ...style, size: v as SubSize })}
-        note={`How big subtitles are drawn ${where} — for the distance you sit from it and the eyes watching. Each screen keeps its own; the player's Audio & subtitles panel changes it too.`}
+        facts={sample}
+        note={`How big subtitles are drawn ${where}, for the distance you sit from it and the eyes watching.`}
+        more="Each screen keeps its own; the player's Audio & subtitles panel changes it too."
         hint="Picture subtitles (Blu-ray, DVD) are drawn pictures: they only change size. Subtitles with their own styling keep their look."
       />
       {box}
@@ -107,6 +122,7 @@ export function SubtitleStyleRows({ onError }: { onError: (message: string) => v
           for eyes and distance, never a look. No font, on purpose. */}
       <ChoiceRow
         label="Subtitle colour"
+        facts={sample}
         choices={[
           { value: 'white', label: 'White' },
           { value: 'yellow', label: 'Yellow' },
@@ -118,6 +134,7 @@ export function SubtitleStyleRows({ onError }: { onError: (message: string) => v
       />
       <ChoiceRow
         label="Outline round the letters"
+        facts={sample}
         choices={[
           { value: 'normal', label: 'Normal' },
           { value: 'strong', label: 'Strong' },
@@ -128,6 +145,7 @@ export function SubtitleStyleRows({ onError }: { onError: (message: string) => v
       />
       <ChoiceRow
         label="Shadow behind the letters"
+        facts={sample}
         choices={[
           { value: 'off', label: 'Off' },
           { value: 'on', label: 'On' },
@@ -173,11 +191,12 @@ export function AccessibleTrackRows({ onError }: { onError: (message: string) =>
           setDescription(v === 'on');
           save(DESCRIPTION_KEY, v === 'on');
         }}
-        note="A narrator saying what happens on screen, for people who cannot see it. Chosen in the audio language you watch in, where the file has such a track — marked as one, or named Audio Description."
-        hint="Off leaves it out even where a file opens with it. A choice made in the player is kept for that title."
+        note="A narrator saying what happens on screen, for people who cannot see it."
+        hint="Off leaves it out even where a file opens with it."
+        more="Chosen in the audio language you watch in, where the file has such a track: marked as one, or named Audio Description. A choice made in the player is kept for that title."
       />
       <ChoiceRow
-        label="Subtitles for the deaf and hard of hearing"
+        label="For the deaf and hard of hearing"
         choices={[
           { value: 'off', label: 'Plain ones first' },
           { value: 'on', label: 'These first' },
@@ -188,7 +207,7 @@ export function AccessibleTrackRows({ onError }: { onError: (message: string) =>
           save(SDH_KEY, v === 'on');
         }}
         note="Subtitles that also say who is speaking and what can be heard — [door slams], music. Where a file has both kinds in your language, these are chosen first."
-        hint="Marked SDH or CC by the file or in its name."
+        hint="Known as SDH or CC, marked so by the file or in its name."
       />
     </>
   );
@@ -213,20 +232,20 @@ export function ForcedSubtitleRows({ onError }: { onError: (message: string) => 
       <ChoiceRow
         label="Forced subtitles"
         choices={[
-          { value: 'on', label: 'Show them' },
           { value: 'off', label: 'Off' },
+          { value: 'on', label: 'Show them' },
         ]}
         value={show ? 'on' : 'off'}
         onChange={(v) => {
           setShow(v === 'on');
           void setSetting(FORCED_KEY, v).catch((e) => onError(userError(e)));
         }}
-        note="Forced subtitles are the few lines for what is said in another language — an alien, a phone call abroad. They show in the language being spoken, even with subtitles off, as on a disc."
+        note="The few lines for what is said in another language: an alien, a phone call abroad. Shown even with subtitles off, as on a disc."
         hint="When the file has a forced track. Full subtitles, when they are on, cover those lines anyway."
       />
       {available && (
         <ChoiceRow
-          label="When a file has no forced subtitles, find them online"
+          label="Find forced subtitles online"
           choices={[
             { value: 'off', label: 'Off' },
             { value: 'on', label: 'On' },
@@ -236,8 +255,9 @@ export function ForcedSubtitleRows({ onError }: { onError: (message: string) => 
             setFetch(v === 'on');
             void setSetting(AUTO_FORCED_KEY, v).catch((e) => onError(userError(e)));
           }}
-          note="Skrin asks OpenSubtitles for forced subtitles as a film or episode starts, if the file has none, and shows them. A file is asked about once; what is found is kept."
-          hint="Each one found uses one of the day's OpenSubtitles downloads (5 without an account, 20 with one — see below). Most films have no forced parts, and those cost nothing."
+          note="As a video starts with no forced subtitles in the file, Skrin asks OpenSubtitles for them."
+          hint="Each one found uses one of the day's downloads: 5 without an account, 20 with one."
+          more="A file is asked about once; what is found is kept. Most films have no forced parts, and those cost nothing."
         />
       )}
     </>
@@ -246,14 +266,19 @@ export function ForcedSubtitleRows({ onError }: { onError: (message: string) => 
 
 const SIGN_OUT_KEY = 'opensubtitles-sign-out';
 const SIGN_IN_KEY = 'opensubtitles-sign-in';
+const USERNAME_KEY = 'opensubtitles-username';
 
-export function OpenSubtitlesSection() {
+/** `setup`: on the first run's page, under a heading and with the form there. */
+export function OpenSubtitlesSection({ setup = false }: { setup?: boolean }) {
   const can = useCapabilities();
   const [status, setStatus] = useState<SubtitleStatus | null>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The form is asked for: most people never sign in.
+  const [open, setOpen] = useState(false);
+  const shown = setup || open;
 
   const refresh = useCallback(() => {
     subtitleStatus()
@@ -296,98 +321,106 @@ export function OpenSubtitlesSection() {
   const signedIn = Boolean(status?.available && status.user);
   useClaim(SIGN_OUT_KEY, signedIn);
   useClaim(SIGN_IN_KEY, Boolean(status?.available) && !signedIn);
+  useClaim(USERNAME_KEY, open && !signedIn);
 
   if (!status) return null;
-  const allowance =
+  const left =
     status.remaining !== null
-      ? `${status.remaining} download${status.remaining === 1 ? '' : 's'} left today.`
+      ? `${status.remaining} download${status.remaining === 1 ? '' : 's'} left today`
       : null;
+  const sub = !status.available
+    ? 'This copy of Skrin was built without an OpenSubtitles app key, so it cannot search.'
+    : status.user
+      ? `Signed in as ${status.user}.${left ? ` ${left}.` : ''}`
+      : `Without an account: ${left ?? '5 downloads a day'}. With a free one, 20 a day.`;
 
-  return (
+  const row = (
+    <SetRow
+      label="OpenSubtitles"
+      sub={sub}
+      note="Where Find subtitles online in the player looks, and where forced subtitles come from when Skrin is set to find them."
+      hint={
+        <>
+          {/* Windows encrypts it to the user (DPAPI); elsewhere it sits in Skrin's
+              data folder, which only the user's account can open (util.rs →
+              keep_private). Said as it is (CLAUDE.md → OpenSubtitles). */}
+          {can?.system === 'Windows' || !can
+            ? 'Skrin keeps the password encrypted to your Windows user'
+            : 'Skrin keeps the password in its own data folder, which only your account can open,'}{' '}
+          and sends it only to OpenSubtitles, to sign in again each day.
+        </>
+      }
+      more="OpenSubtitles has no way to approve Skrin from a phone, so the password is typed here."
+      // Attribution they ask for.
+      facts={<p className="choice-hint">Subtitles from OpenSubtitles.com.</p>}
+      below={
+        status.available &&
+        !status.user &&
+        (shown || error) && (
+          <>
+            {error && <p className="settings-warn">{error}</p>}
+            <label className="settings-field">
+              <span>OpenSubtitles username</span>
+              <FocusInput
+                focusKey={USERNAME_KEY}
+                className="settings-input"
+                value={username}
+                onChange={setUsername}
+                placeholder="The username, not the email address"
+              />
+            </label>
+            <label className="settings-field">
+              <span>Password</span>
+              {/* Masked: this screen is often on a TV in a room with people. */}
+              <FocusInput
+                className="settings-input"
+                value={password}
+                onChange={setPassword}
+                type="password"
+                placeholder="Your OpenSubtitles password"
+              />
+            </label>
+            <FocusGroup kind="row" className="settings-row">
+              <FocusButton
+                className="btn-primary"
+                onSelect={() => void signIn()}
+                disabled={busy || !username.trim() || !password}
+              >
+                Sign in
+              </FocusButton>
+            </FocusGroup>
+          </>
+        )
+      }
+    >
+      {status.available && status.user && (
+        <ConfirmButton
+          className="btn-secondary"
+          confirmLabel="Sign out of OpenSubtitles"
+          onConfirm={() => void signOut()}
+          disabled={busy}
+          focusKey={SIGN_OUT_KEY}
+        >
+          Sign out
+        </ConfirmButton>
+      )}
+      {!setup && status.available && !status.user && (
+        <FocusButton
+          className="btn-secondary"
+          focusKey={SIGN_IN_KEY}
+          onSelect={() => setOpen((o) => !o)}
+        >
+          {open ? 'Not now' : 'Sign in…'}
+        </FocusButton>
+      )}
+    </SetRow>
+  );
+  return setup ? (
     <section className="settings-section">
       <h2>OpenSubtitles</h2>
-      <p className="settings-intro">
-        Where &ldquo;Find subtitles online&rdquo; in the player looks, and forced subtitles come
-        from when Skrin is set to find them. It works without an account — 5 downloads a day —
-        and with a free OpenSubtitles account, 20.
-      </p>
-      {error && <p className="settings-warn">{error}</p>}
-
-      {!status.available && (
-        <p className="settings-hint">
-          This copy of Skrin was built without an OpenSubtitles app key, so it cannot search.
-        </p>
-      )}
-
-      {status.available && status.user && (
-        <>
-          <p className="settings-hint">
-            Signed in as <strong>{status.user}</strong>. {allowance}
-          </p>
-          <FocusGroup kind="row" className="settings-row">
-            <ConfirmButton
-             
-              className="btn-secondary"
-              confirmLabel="Sign out of OpenSubtitles"
-              onConfirm={() => void signOut()}
-              disabled={busy}
-              focusKey={SIGN_OUT_KEY}
-            >
-              Sign out
-            </ConfirmButton>
-          </FocusGroup>
-        </>
-      )}
-
-      {status.available && !status.user && (
-        <>
-          {allowance && <p className="settings-hint">Without an account: {allowance}</p>}
-          <label className="settings-field">
-            <span>OpenSubtitles username</span>
-            <FocusInput
-              className="settings-input"
-              value={username}
-              onChange={setUsername}
-              placeholder="The username, not the email address"
-            />
-          </label>
-          <label className="settings-field">
-            <span>Password</span>
-            {/* Masked: this screen is often on a TV in a room with people. */}
-            <FocusInput
-              className="settings-input"
-              value={password}
-              onChange={setPassword}
-              type="password"
-              placeholder="Your OpenSubtitles password"
-            />
-          </label>
-          <FocusGroup kind="row" className="settings-row">
-            <FocusButton
-             
-              className="btn-primary"
-              focusKey={SIGN_IN_KEY}
-              onSelect={() => void signIn()}
-              disabled={busy || !username.trim() || !password}
-            >
-              Sign in
-            </FocusButton>
-          </FocusGroup>
-          <p className="settings-hint">
-            OpenSubtitles has no way to approve Skrin from a phone, so the password is typed
-            here.{' '}
-            {/* Windows encrypts it to the user (DPAPI); elsewhere it sits in Skrin's
-                data folder, which only the user's account can open (util.rs →
-                keep_private). Said as it is (CLAUDE.md → OpenSubtitles). */}
-            {can?.system === 'Windows' || !can
-              ? 'Skrin keeps it encrypted to your Windows user'
-              : 'Skrin keeps it in its own data folder, which only your account can open,'}{' '}
-            and sends it only to OpenSubtitles, to sign in again each day.
-          </p>
-        </>
-      )}
-      {/* Attribution they ask for. */}
-      <p className="settings-hint">Subtitles from OpenSubtitles.com.</p>
+      {row}
     </section>
+  ) : (
+    row
   );
 }

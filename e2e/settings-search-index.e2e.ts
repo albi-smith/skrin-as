@@ -23,6 +23,8 @@ const NOT_SETTINGS: Record<string, string> = {
   'How Skrin finds them': 'heading over the intro lookups',
   'Skrin listens for them': 'heading over Detect intros and credits',
   'Times shared by other viewers': 'heading over Look up TheIntroDB and Look up IntroDB',
+  Language: 'heading over the language rows',
+  'How subtitles look': 'heading over the subtitle look rows',
   // Lists of what is there, not settings.
   'Seen before, not connected now': 'Your equipment’s list of devices',
   'Here more than once': 'the library’s duplicate files',

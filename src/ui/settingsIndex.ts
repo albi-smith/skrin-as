@@ -152,20 +152,20 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // Picture & sound
   {
     section: 'picture',
-    label: 'Match the refresh rate',
-    about: 'screen Hz 23.976 24p judder display mode switching',
+    label: 'Match the screen to the video',
+    about: 'refresh rate matching screen Hz 23.976 24p judder display mode switching',
     when: (can) => can.display_switching,
   },
   {
     section: 'picture',
-    label: 'Resolution',
-    about: 'screen 4K 1080p display mode switching',
+    label: 'Screen resolution',
+    about: 'resolution never change it match the video screen 4K 1080p display mode switching',
     when: (can) => can.display_switching,
   },
   {
     section: 'picture',
-    label: 'Turn HDR on for HDR videos',
-    about: 'screen HDR10 Dolby Vision high dynamic range',
+    label: 'Automatic HDR',
+    about: 'turn HDR on for HDR videos screen HDR10 Dolby Vision high dynamic range',
     when: (can) => can.display_switching,
   },
   {
@@ -178,14 +178,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     section: 'picture',
-    label: 'Send sound straight to the receiver',
-    about: 'passthrough bitstream AV receiver Dolby Atmos DTS TrueHD amplifier',
+    label: 'Original sound to the receiver',
+    about: 'send sound straight to the receiver passthrough bitstream AV receiver Dolby Atmos DTS TrueHD amplifier',
     when: (can) => can.equipment_detection && can.audio_direct,
   },
   {
     section: 'picture',
-    label: 'Sound device',
-    about: 'audio output speakers HDMI',
+    label: 'Play sound on',
+    about: 'sound device audio output speakers HDMI',
     when: (can) => can.equipment_detection && can.audio_direct,
   },
   {
@@ -196,20 +196,20 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     section: 'picture',
-    label: 'Volume levelling',
-    about: 'loudness normalise night mode quiet loud explosions whisper compress dynamic range',
+    label: 'Even out the volume',
+    about: 'volume levelling loudness normalise night mode quiet loud explosions whisper compress dynamic range',
     when: (can) => can.equipment_detection && can.audio_direct,
   },
   {
     section: 'picture',
-    label: 'Dialogue lift',
-    about: 'dialogue boost speech clear voices centre center channel hard to hear',
+    label: 'Clearer speech',
+    about: 'dialogue lift dialogue boost speech clear voices centre center channel hard to hear',
     when: (can) => can.equipment_detection && can.audio_direct,
   },
   {
     section: 'picture',
-    label: 'Match the screen to the film',
-    about: 'refresh rate resolution display',
+    label: 'Match the screen to the video',
+    about: 'match the screen to the film refresh rate resolution display',
     when: (can) => can.system_output,
   },
   {
@@ -236,7 +236,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     section: 'subtitles',
     label: 'Forced subtitles',
     about: 'foreign parts signs alien language',
-    values: ['Show them', 'Off'],
+    values: ['Off', 'Show them'],
   },
   {
     section: 'subtitles',
@@ -246,8 +246,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     section: 'subtitles',
-    label: 'Subtitles for the deaf and hard of hearing',
-    about: 'accessibility SDH CC closed captions hearing impaired deaf',
+    label: 'For the deaf and hard of hearing',
+    about: 'subtitles accessibility SDH CC closed captions hearing impaired deaf',
     values: ['Plain ones first', 'These first'],
   },
   {
@@ -287,8 +287,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     section: 'subtitles',
     label: 'Find forced subtitles online',
-    find: 'When a file has no forced subtitles, find them online',
-    about: 'OpenSubtitles download automatically',
+    about: 'when a file has no forced subtitles find them online OpenSubtitles download automatically',
   },
   {
     section: 'subtitles',
@@ -296,17 +295,17 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     about: 'subtitles online sign in account user name password downloads a day',
   },
 
-  // Skipping intros
+  // Intros & credits
   {
     section: 'intros',
-    label: 'Intros and credits',
-    about: 'skip intro skip button automatically end credits recap',
+    label: 'Intros and end credits',
+    about: 'skipping intros skip intro skip button automatically end credits recap',
     values: ['Show a Skip button', 'Skip them'],
   },
   {
     section: 'intros',
-    label: 'When the end credits are not known, offer the next episode',
-    about: 'up next next episode credits seconds before',
+    label: 'Next episode, credits unknown',
+    about: 'when the end credits are not known offer the next episode up next next episode credits seconds before',
     values: ['At the end'],
   },
   {
@@ -326,13 +325,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     section: 'intros',
     label: 'Look up TheIntroDB',
     about: 'times shared by other viewers intro database online',
-    values: ['On', 'Off'],
+    values: ['Off', 'On'],
   },
   {
     section: 'intros',
     label: 'Look up IntroDB',
     about: 'times shared by other viewers scene after the credits online',
-    values: ['On', 'Off'],
+    values: ['Off', 'On'],
   },
   {
     section: 'intros',
@@ -348,7 +347,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     when: programs,
   },
 
-  // Keep track of what I watch
+  // Watch history
   {
     section: 'tracking',
     label: 'SIMKL',
@@ -380,7 +379,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     section: 'ratings',
     label: 'TMDB key',
-    find: 'Posters and ratings',
+    find: 'Posters & ratings',
     about: 'posters descriptions artwork backdrops cast API key The Movie Database',
   },
   {
@@ -388,7 +387,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     label: 'OMDb key',
     about: 'Rotten Tomatoes scores ratings API key',
   },
-  { section: 'ratings', label: 'IMDb ratings', find: 'Posters and ratings', about: 'score' },
+  { section: 'ratings', label: 'IMDb ratings', find: 'Posters & ratings', about: 'score' },
 
   // Privacy
   {
@@ -396,7 +395,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     label: 'Keep everything on this computer',
     about:
       'offline private mode no internet no lookups nothing sent local only IMDb list of titles match names here',
-    values: ['On', 'Off'],
+    values: ['Off', 'On'],
   },
   {
     section: 'privacy',
@@ -409,7 +408,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     label: 'Send Skrin’s lookups through a proxy',
     find: 'Proxy',
     about: 'proxy VPN Tor SOCKS5 HTTP address hide IP private',
-    values: ['On', 'Off'],
+    values: ['Off', 'On'],
   },
   {
     section: 'privacy',
@@ -428,7 +427,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     section: 'advanced',
     label: 'Look for new versions',
     about: 'updates new version GitHub',
-    values: ['On', 'Off'],
+    values: ['Off', 'On'],
   },
   {
     section: 'advanced',

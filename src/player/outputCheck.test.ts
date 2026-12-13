@@ -74,12 +74,12 @@ describe('outputCheck', () => {
     expect(c['Picture size']?.verdict).toBe('native');
     expect(c.HDR?.verdict).toBe('native');
     expect(c.Motion).toMatchObject({ verdict: 'limited', value: 'judders, 23.976 fps on 60 Hz' });
-    expect(c.Motion?.fix).toMatch(/Match the refresh rate/);
+    expect(c.Motion?.fix).toMatch(/Match the screen to the video/);
     expect(c['Colour depth']).toMatchObject({ verdict: 'limited', value: 'HDR squeezed to 8-bit RGB' });
     expect(c['Colour depth']?.why).toMatch(/cable cannot carry 10-bit/);
     expect(c['Colour depth']?.fix).toMatch(/23\.976 Hz the cable has room for 10-bit/);
     expect(c.Sound).toMatchObject({ verdict: 'limited' });
-    expect(c.Sound?.fix).toMatch(/straight to the receiver/);
+    expect(c.Sound?.fix).toMatch(/Original sound to the receiver/);
   });
 
   it('says matching waits for full screen while the film is in a window (GitHub #42)', () => {
@@ -120,7 +120,7 @@ describe('outputCheck', () => {
     );
     expect(c['Picture size']).toMatchObject({ verdict: 'info' });
     expect(c['Picture size']?.value).toMatch(/1080p video scaled up ×2\.00/);
-    expect(c['Picture size']?.fix).toMatch(/Match the video/);
+    expect(c['Picture size']?.fix).toMatch(/As the video/);
   });
 
   it('calls a 4K film on a 1080p desktop shrunk, and points at Auto', () => {
@@ -177,7 +177,7 @@ describe('outputCheck', () => {
       outputCheck({ ...base, hdrOut: 'sdr', screen: { ...base.screen!, hdr: 'off' } })
     );
     expect(off.HDR).toMatchObject({ verdict: 'limited' });
-    expect(off.HDR?.fix).toMatch(/Turn HDR on for HDR videos/);
+    expect(off.HDR?.fix).toMatch(/Automatic HDR/);
   });
 
   it('blames the graphics driver, not the screen, when HDR is on and the video still left as SDR', () => {
@@ -497,7 +497,7 @@ describe('outputCheck: what the switch asked for and got', () => {
   });
 });
 
-// TV PC (2026-11-14): "Send sound straight to the receiver" on, but Windows'
+// TV PC (2026-11-14): "Original sound to the receiver" on, but Windows'
 // exclusive control switched off for the receiver — the panel said nothing.
 describe('outputCheck sound: Windows blocks exclusive control', () => {
   it('says the block and where to lift it, not that the device cannot take it', () => {

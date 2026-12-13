@@ -3,7 +3,7 @@
 //!
 //! On Linux, sound normally goes through PipeWire (or PulseAudio), which
 //! keeps each card's devices open while anything plays and for a few seconds
-//! after. "Send sound straight to the receiver" has mpv open the HDMI device
+//! after. "Original sound to the receiver" has mpv open the HDMI device
 //! itself (`alsa/hdmi:…`), the Linux counterpart of WASAPI's exclusive mode —
 //! which fails as "busy" for as long as the sound server holds it.
 //!

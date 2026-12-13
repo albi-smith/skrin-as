@@ -92,7 +92,7 @@ function DeviceRow({ choices, current, choose }: SoundDeviceRow) {
         className="track-device"
         current={deviceKey(current?.id ?? null)}
       >
-        <h3 className="track-heading">Sound device</h3>
+        <h3 className="track-heading">Play sound on</h3>
         {choices.map((c) => (
           <FocusButton
             key={c.mpv}
@@ -132,7 +132,7 @@ function LevelRows({
   if (notApplied === 'passthrough') {
     return (
       <p className="track-note track-level-off">
-        Levelling and the dialogue lift are off for this track: it goes to the receiver untouched,
+        Even out the volume and Clearer speech are off for this track: it goes to the receiver untouched,
         and they work only on sound Skrin decodes.
       </p>
     );
@@ -140,13 +140,13 @@ function LevelRows({
   return (
     <>
       <FocusGroup kind="row" className="track-delay track-level track-level-steps" current={levelKey(level.levelling)}>
-        <span className="track-delay-label">Levelling</span>
+        <span className="track-delay-label">Even volume</span>
         {LEVELLINGS.map((l) => (
           <FocusButton
             key={l.id}
             focusKey={levelKey(l.id)}
             className={`track-option ${level.levelling === l.id ? 'active' : ''}`}
-            label={`Levelling: ${l.label}`}
+            label={`Even out the volume: ${l.label}`}
             onSelect={() => changeLevel({ ...level, levelling: l.id })}
           >
             {level.levelling === l.id && <Icon name="check" />}
@@ -156,20 +156,20 @@ function LevelRows({
       </FocusGroup>
       {canLift && (
         <div className="track-delay track-level">
-          <span className="track-delay-label">Dialogue</span>
+          <span className="track-delay-label">Clearer speech</span>
           <FocusButton
             className={`track-option ${level.dialogue ? 'active' : ''}`}
-            label={level.dialogue ? 'Dialogue lift: on' : 'Dialogue lift: off'}
+            label={level.dialogue ? 'Clearer speech: on' : 'Clearer speech: off'}
             onSelect={() => changeLevel({ ...level, dialogue: !level.dialogue })}
           >
             {level.dialogue && <Icon name="check" />}
-            {level.dialogue ? 'Lifted' : 'As mixed'}
+            {level.dialogue ? 'On' : 'Off'}
           </FocusButton>
         </div>
       )}
       <p className="track-note">
-        Levelling brings quiet scenes up and loud ones down
-        {canLift ? '; the dialogue lift raises the centre channel, where the speech is' : ''}.
+        Even volume brings quiet scenes up and loud ones down
+        {canLift ? '; clearer speech raises the centre channel, where the speech is' : ''}.
         Kept for this title.
       </p>
     </>

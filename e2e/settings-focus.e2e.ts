@@ -30,12 +30,12 @@ async function onSection(page: Page, name: string): Promise<void> {
 const place = (page: Page) =>
   page.evaluate(() => {
     const f = document.querySelector('.focused');
-    const row = f?.closest('.choice-options');
+    const row = f?.closest('.set-segment');
     const items = row ? Array.from(row.children) : [];
     return { at: items.indexOf(f!), chosen: items.findIndex((c) => c.classList.contains('chosen')) };
   });
 
-test('a section is entered on its first row’s leftmost choice, and Up and Down land leftmost', async ({ page }) => {
+test('a section is entered on its first row’s current choice, and Up and Down land on the current one', async ({ page }) => {
   await settings(page);
   await onSection(page, 'Playback');
   // The first two rows answered with a choice that is not the leftmost.
@@ -48,13 +48,46 @@ test('a section is entered on its first row’s leftmost choice, and Up and Down
   await onSection(page, 'Advanced');
   await onSection(page, 'Playback');
   await press(page, 'ArrowRight');
+  expect(await place(page)).toEqual({ at: 1, chosen: 1 });
+  await press(page, 'ArrowLeft');
   expect(await place(page)).toEqual({ at: 0, chosen: 1 });
-  await press(page, 'ArrowRight');
-  expect((await place(page)).at).toBe(1);
+  // Arrows only move: OK is what applies.
   await press(page, 'ArrowDown');
-  expect(await place(page)).toEqual({ at: 0, chosen: 1 });
+  expect(await place(page)).toEqual({ at: 1, chosen: 1 });
   await press(page, 'ArrowUp');
-  expect(await place(page)).toEqual({ at: 0, chosen: 1 });
+  expect(await place(page)).toEqual({ at: 1, chosen: 1 });
+});
+
+test('the words beside the list are those of the row holding the ring, and More opens the rest', async ({ page }) => {
+  await settings(page);
+  await onSection(page, 'Picture & sound');
+  await press(page, 'ArrowRight');
+  const shown = page.locator('.settings-content .set-explain:visible');
+  await expect(shown).toHaveCount(1);
+  await expect(shown.locator('.set-title')).toHaveText('Match the screen to the video');
+  await press(page, 'ArrowDown');
+  await expect(shown.locator('.set-title')).toHaveText('Screen resolution');
+  // Right along the row to Read more; OK shows the rest, and again hides it.
+  for (let i = 0; i < 4 && (await focused(page)) !== 'Read more'; i++) await press(page, 'ArrowRight');
+  expect(await focused(page)).toBe('Read more');
+  await press(page, 'Enter');
+  await expect(shown.locator('.set-explain-more')).toBeVisible();
+  expect(await focused(page)).toBe('Less');
+  await press(page, 'Enter');
+  await expect(page.locator('.set-explain-more')).toHaveCount(0);
+});
+
+test('in a narrow window the words open under the setting', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 650 });
+  await settings(page);
+  await onSection(page, 'Picture & sound');
+  await press(page, 'ArrowRight');
+  await settled(page);
+  const row = page.locator('.settings-content .choice-row[data-active]');
+  const options = (await row.locator('.choice-options').first().boundingBox())!;
+  const words = (await row.locator('.set-explain').boundingBox())!;
+  expect(words.y).toBeGreaterThanOrEqual(options.y + options.height - 1);
+  expect(words.x + words.width).toBeLessThanOrEqual(1000);
 });
 
 test('Settings scrolls by the page rule: the focused row a bit above the middle', async ({ page }) => {
@@ -80,6 +113,9 @@ test('Settings scrolls by the page rule: the focused row a bit above the middle'
       const heading = firstOfSection ? section?.querySelector('h2')?.getBoundingClientRect().top : null;
       const bar = document.querySelector('[data-sticky-top]')!.getBoundingClientRect().bottom;
       return {
+        // A device under Your equipment is a card: its name and what it
+        // takes stand above the button, so the card is what lines up.
+        card: !!f.closest('.equipment-item'),
         top: row.top,
         heading: heading ?? null,
         bar,
@@ -89,7 +125,7 @@ test('Settings scrolls by the page rule: the focused row a bit above the middle'
       };
     });
     // Once the page has had to scroll, and before it runs out at its end.
-    if (m.scroll <= 0 || m.end) continue;
+    if (m.scroll <= 0 || m.end || m.card) continue;
     checked++;
     expect(m.top, `Down ${i + 1}: under the bar`).toBeGreaterThanOrEqual(m.bar);
     // A third of the way down, as on Movies; a little lower where the row's
@@ -148,7 +184,7 @@ test('Left to the list keeps the section where it was; Right comes back to the s
 // fields empty, it says which one to fill.
 test('Bring it in is reached by keys with empty fields, and says which field to fill', async ({ page }) => {
   await settings(page);
-  await onSection(page, 'Keep track of what I watch');
+  await onSection(page, 'Watch history');
   await press(page, 'ArrowRight');
   for (let i = 0; i < 30 && (await focused(page)) !== 'Bring it in'; i++) await press(page, 'ArrowDown');
   expect(await focused(page)).toBe('Bring it in');

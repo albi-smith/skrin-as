@@ -186,7 +186,7 @@ export function FactLine({ rows, fileAction }: { rows: BadgeRow[]; fileAction?: 
       {sayNoFfmpeg && (
         <p className="media-badges-note">
           The picture and sound details appear here once Skrin can find ffmpeg. Settings, under
-          Skipping intros, says how.
+          Intros & credits, says how.
         </p>
       )}
       <div className="media-line">

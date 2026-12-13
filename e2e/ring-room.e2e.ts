@@ -27,7 +27,7 @@ async function walk(page: Page, keys: string[]): Promise<string[]> {
 test('a setup page: the ring on each choice leaves the captions readable', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });
   await page.addInitScript(() => localStorage.setItem('kinemaMockEmpty', '1'));
-  await firstRunToSetupPage(page, 'windows', 'Skipping intros');
+  await firstRunToSetupPage(page, 'windows', 'Intros & credits');
   await expect.poll(() => focused(page)).toBe('✓Show a Skip button');
   expect(await walk(page, ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowUp', 'ArrowRight'])).toEqual([]);
 });

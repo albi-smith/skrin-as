@@ -31,7 +31,8 @@ export function controlFor(root: Element, text: string): Element | null {
   const want = squash(text);
   const named = [
     ...root.querySelectorAll('h2, h3, .choice-label, .settings-field > span, button'),
-  ];
+    // A row's explanation repeats its name: not where the name is looked for.
+  ].filter((el) => !el.closest('.set-explain'));
   const label =
     named.find((el) => textOf(el) === want) ?? named.find((el) => textOf(el).startsWith(want));
   if (!label) return null;

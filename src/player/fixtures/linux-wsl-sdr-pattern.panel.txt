@@ -1,6 +1,6 @@
 ## Output check
 Picture size: 1080p video scaled up ×1.33 by Skrin
-    Classical resampling (spline36): no detail invented, none sharpened in. Fix: If your TV or video processor upscales better, Settings → Picture & sound → Screen → Resolution → Match the video hands it the video at its own size.
+    Classical resampling (spline36): no detail invented, none sharpened in. Fix: If your TV or video processor upscales better, Settings → Picture & sound → Screen → Screen resolution → As the video hands it the video at its own size.
 HDR: ✓ SDR film, shown as SDR
 Motion: judders, 24 fps on 60 Hz
     The screen’s refresh rate does not divide evenly by the video’s, so pans judder. This screen has no mode that fits the video.

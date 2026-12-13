@@ -30,12 +30,12 @@ test('Settings → Privacy lists what leaves the computer, and goes to the switc
   if (await page.evaluate(() => Boolean(document.querySelector('.settings-nav .focused')))) {
     await press(page, 'ArrowRight');
   }
-  for (let i = 0; i < 12 && (await focused(page)) !== 'Go to Skipping intros'; i++) {
+  for (let i = 0; i < 12 && (await focused(page)) !== 'Go to Intros & credits'; i++) {
     await press(page, 'ArrowDown');
   }
-  await expect.poll(() => focused(page)).toBe('Go to Skipping intros');
+  await expect.poll(() => focused(page)).toBe('Go to Intros & credits');
   await press(page, 'Enter');
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Skipping intros');
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Intros & credits');
   // In the section, not back on the list beside it.
   await expect
     .poll(() => page.evaluate(() => Boolean(document.querySelector('.settings-content .focused'))))

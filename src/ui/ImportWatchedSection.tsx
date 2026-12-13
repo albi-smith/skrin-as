@@ -1,5 +1,5 @@
 /**
- * Settings → Keep track of what I watch → Bring in what you watched elsewhere:
+ * Settings → Watch history → Bring in what you watched elsewhere:
  * Kodi's database, a Jellyfin, Emby or Plex server, or a Trakt export file.
  *
  * Read once, when pressed. A server's key is used for that reading and kept

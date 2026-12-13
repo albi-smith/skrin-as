@@ -1,6 +1,6 @@
 /**
  * A picture-and-sound setting with its three answers — off, every device
- * that can, only these — and, for "only these", the devices it means
+ * that can, chosen ones — and, for the chosen ones, the devices it means
  * (`devicePolicy.ts`).
  *
  * The list is every device the equipment check has seen, connected or not,
@@ -26,16 +26,31 @@ export interface DeviceOption {
 
 interface Props {
   label: string;
-  /** "Every device that can", "Every screen". */
+  /** "Every device that can", "Every screen that can". */
   allLabel: string;
+  /** "Chosen screens", "Chosen devices". */
+  chosenLabel: string;
   policy: DevicePolicy;
   devices: DeviceOption[];
   onChange: (next: DevicePolicy) => void;
   note?: ReactNode;
   hint?: ReactNode;
+  more?: ReactNode;
+  facts?: ReactNode;
 }
 
-export default function DeviceChoice({ label, allLabel, policy, devices, onChange, note, hint }: Props) {
+export default function DeviceChoice({
+  label,
+  allLabel,
+  chosenLabel,
+  policy,
+  devices,
+  onChange,
+  note,
+  hint,
+  more,
+  facts,
+}: Props) {
   const choose = (next: Policy) => {
     if (next === 'these' && policy.devices.length === 0) {
       const here = devices.filter((d) => d.connected && d.able).map((d) => d.id);
@@ -57,12 +72,14 @@ export default function DeviceChoice({ label, allLabel, policy, devices, onChang
       choices={[
         { value: 'off', label: 'Off' },
         { value: 'all', label: allLabel },
-        { value: 'these', label: 'Only these' },
+        { value: 'these', label: chosenLabel },
       ]}
       value={policy.policy}
       onChange={choose}
       note={note}
       hint={hint}
+      more={more}
+      facts={facts}
     >
       {policy.policy === 'these' && (
         <div className="device-choice">

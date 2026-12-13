@@ -114,7 +114,7 @@ test('first run: where to watch, a folder, then the setup pages, all by remote',
   await press(page, 'Enter');
 
   // Intros and credits: the current answers shown, the ring on the first.
-  await expect(page.locator('.setup-pages h1')).toHaveText('Skipping intros');
+  await expect(page.locator('.setup-pages h1')).toHaveText('Intros & credits');
   await expect.poll(() => focused(page)).toBe('✓Show a Skip button');
   // Skiptro is not on this PC: one line, nothing to press.
   await expect(page.locator('.setup-page')).toContainText('Already use Skiptro');
@@ -133,7 +133,7 @@ test('first run: where to watch, a folder, then the setup pages, all by remote',
   await expect.poll(() => focused(page)).toBe('✓Every receiver');
   await press(page, 'ArrowUp');
   await press(page, 'Enter');
-  await expect(page.locator('.setup-pages h1')).toHaveText('Skipping intros');
+  await expect(page.locator('.setup-pages h1')).toHaveText('Intros & credits');
 
   await press(page, 'ArrowUp');
   await expect.poll(() => focused(page)).toBe('Next');
@@ -209,7 +209,7 @@ for (const system of ['android', 'windows'] as const) {
       if (s === 'android') localStorage.setItem('kinemaMockSystem', 'android');
       localStorage.setItem('kinemaMockEmpty', '1');
     }, system);
-    await firstRunToSetupPage(page, system, 'Skipping intros');
+    await firstRunToSetupPage(page, system, 'Intros & credits');
     const asked = () =>
       page.evaluate(() => (window as unknown as { __screenHold?: boolean[] }).__screenHold ?? []);
     const setting = () =>
@@ -334,7 +334,7 @@ test('Android: Picture & sound is one switch, on, and says what the system does'
 
   // Off, by remote, is stored.
   await press(page, 'ArrowRight');
-  for (let i = 0; i < 4 && (await focused(page)) !== 'Off'; i++) await press(page, 'ArrowRight');
+  for (let i = 0; i < 4 && (await focused(page)) !== 'Off'; i++) await press(page, 'ArrowLeft');
   await expect.poll(() => focused(page)).toBe('Off');
   await press(page, 'Enter');
   await expect
@@ -405,7 +405,7 @@ test('Android: always the TV layout, never asked', async ({ page }) => {
   await expect(page.locator('.first-run-roots li')).toHaveCount(1);
   for (let i = 0; i < 5 && (await focused(page)) !== 'Scan my library'; i++) await press(page, 'ArrowDown');
   await press(page, 'Enter');
-  await expect(page.locator('.setup-pages h1')).toHaveText('Skipping intros');
+  await expect(page.locator('.setup-pages h1')).toHaveText('Intros & credits');
   await expect(page.locator('.setup-progress')).toContainText('1 of 4');
   await press(page, 'ArrowUp');
   // Nothing chosen, and the way on still says Next: it accepts what is shown.

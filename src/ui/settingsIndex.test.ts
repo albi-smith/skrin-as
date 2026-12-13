@@ -56,9 +56,9 @@ describe('Settings search', () => {
 
   it('says which choice matched', () => {
     const [first] = searchSettings('skip them', desktop);
-    expect(first.entry.label).toBe('Intros and credits');
+    expect(first.entry.label).toBe('Intros and end credits');
     expect(first.value).toBe('Skip them');
-    expect(first.sectionName).toBe('Skipping intros');
+    expect(first.sectionName).toBe('Intros & credits');
   });
 
   it('finds the version by "version" and "about" (GitHub #27)', () => {
@@ -71,7 +71,7 @@ describe('Settings search', () => {
     expect(searchSettings('ffmpeg', desktop).map((m) => m.entry.label)).toContain('Where ffmpeg is');
     expect(searchSettings('ffmpeg', android)).toEqual([]);
     expect(searchSettings('refresh rate', android).map((m) => m.entry.label)).not.toContain(
-      'Match the refresh rate'
+      'Match the screen to the video'
     );
   });
 

@@ -57,9 +57,13 @@ export async function readPolicy(key: string): Promise<DevicePolicy> {
   return parsePolicy(value, list);
 }
 
+/** Said when a switch's answer changes, so what is offered can be read again. */
+export const POLICY_EVENT = 'skrin:device-policy';
+
 export async function savePolicy(key: string, p: DevicePolicy): Promise<void> {
   await setSetting(devicesKey(key), JSON.stringify(p.devices));
   await setSetting(key, p.policy === 'all' ? 'on' : p.policy);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(POLICY_EVENT));
 }
 
 /** `p` with `id` added to its list, and set to "only these" if it was off. */

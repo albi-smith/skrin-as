@@ -52,7 +52,7 @@
       "hosts": ["api.theintrodb.org"],
       "sends": "The TMDB number of what you are playing, with the season and episode for a show.",
       "when": "When you play an episode or film whose intro or credits are not known, at most once a month for each.",
-      "stop": "Look up TheIntroDB, in Settings, Skipping intros.",
+      "stop": "Look up TheIntroDB, in Settings, Intros & credits.",
       "section": "intros",
       "state": "theintrodb"
     },
@@ -62,7 +62,7 @@
       "hosts": ["api.introdb.app"],
       "sends": "The IMDb number of what you are playing, with the season and episode for a show.",
       "when": "When you play something whose intro or credits are still not known, at most once a month for each.",
-      "stop": "Look up IntroDB, in Settings, Skipping intros.",
+      "stop": "Look up IntroDB, in Settings, Intros & credits.",
       "section": "intros",
       "state": "introdb_app"
     },
@@ -82,7 +82,7 @@
       "hosts": ["api.simkl.com"],
       "sends": "The films and episodes you finish (their numbers and when), and at connect what you had already watched. Nothing is read back.",
       "when": "Only while SIMKL is connected.",
-      "stop": "Disconnect, in Settings, Keep track of what I watch.",
+      "stop": "Disconnect, in Settings, Watch history.",
       "section": "tracking",
       "state": "simkl"
     },
@@ -92,7 +92,7 @@
       "hosts": ["api.trakt.tv"],
       "sends": "The films and episodes you finish, at connect what the account lacks, and where you stopped something part-way. Where you stopped elsewhere is read back to resume here.",
       "when": "Only while Trakt is connected; resume points when a title's page or Home's Continue row is shown.",
-      "stop": "Disconnect, in Settings, Keep track of what I watch. The switch “Continue where you stopped on another device” is there too.",
+      "stop": "Disconnect, in Settings, Watch history. The switch “Continue where you stopped on another device” is there too.",
       "section": "tracking",
       "state": "trakt"
     },
@@ -102,7 +102,7 @@
       "hosts": [],
       "sends": "To the Discord program on this computer, which passes it on to Discord and shows it on your profile: the title of the film or show playing, an episode's number and name, whether it is paused, when it will end, and the address of its TMDB poster. Never for your own videos or files Skrin has not matched. Discord sends it itself, so Skrin's proxy does not apply to it.",
       "when": "Only while something plays and “Show what I am watching on Discord” is on; it is off unless you switch it on.",
-      "stop": "Show what I am watching on Discord, in Settings, Keep track of what I watch.",
+      "stop": "Show what I am watching on Discord, in Settings, Watch history.",
       "section": "tracking",
       "state": "discord",
       "only": "windowed"
@@ -113,7 +113,7 @@
       "hosts": [],
       "sends": "The key or token you type, to the address you type, asking for your watched films and episodes and their ids. The server is yours; nothing goes anywhere else, and the key is not kept.",
       "when": "Only when you press Bring it in.",
-      "stop": "Do not press Bring it in, in Settings, Keep track of what I watch. Keep everything on this computer leaves it possible: the server is yours.",
+      "stop": "Do not press Bring it in, in Settings, Watch history. Keep everything on this computer leaves it possible: the server is yours.",
       "section": "tracking",
       "offline": "stays"
     },

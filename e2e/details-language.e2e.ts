@@ -56,7 +56,7 @@ test('details language: chosen by remote, and the library follows it', async ({ 
   expect(await focused(page)).toBe('Language & subtitles');
   // OK opens the section; Right goes into it.
   await press(page, 'Enter');
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Language and subtitles');
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Language');
   await press(page, 'ArrowRight');
 
   // Down the section to the row, then along it to More languages.

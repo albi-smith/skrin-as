@@ -175,8 +175,8 @@ export function describeLevel(level: SoundLevel, layout?: string | null): string
     level = { ...level, dialogue: false };
   }
   const label = LEVELLINGS.find((x) => x.id === level.levelling)?.label.toLowerCase() ?? 'off';
-  const levelling = level.levelling === 'off' ? 'no levelling' : `levelling ${label}`;
-  return level.dialogue ? `Dialogue lifted, ${levelling}` : `Sound as mixed, ${levelling}`;
+  const levelling = level.levelling === 'off' ? 'volume as mixed' : `volume evened out ${label}`;
+  return level.dialogue ? `Clearer speech, ${levelling}` : `Speech as mixed, ${levelling}`;
 }
 
 /**
