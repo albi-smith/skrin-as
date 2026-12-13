@@ -33,9 +33,11 @@ export default function LibrarySide({
       className={`side-row${key === chosen ? ' chosen' : ''}`}
       onSelect={onSelect}
     >
-      <Icon name={icon} />
+      <Icon
+        name={key === chosen ? 'check' : icon}
+        className={key === chosen ? 'side-check' : undefined}
+      />
       <span className="side-name">{name}</span>
-      {key === chosen && <Icon name="check" className="side-check" />}
       {count !== null && <span className="side-count">{count}</span>}
     </FocusButton>
   );

@@ -60,7 +60,7 @@ async function openEvening(page: Page): Promise<void> {
   await press(page, 'Enter');
   await expect(page.locator('.playlist-page')).toBeVisible();
   await expect(page.locator('.playlist-row')).toHaveCount(4);
-  await expect.poll(() => focused(page)).toBe('▶ Play');
+  await expect.poll(() => focused(page)).toBe('Play');
 }
 
 async function backTo(page: Page, selector: string): Promise<void> {
@@ -105,8 +105,8 @@ test('shuffle and repeat on the playlist page, by remote, kept for the playlist'
 
   // Play takes the shuffled round's first (the mock's round is the playlist
   // backwards), not the playlist's own first item.
-  for (let i = 0; i < 4 && (await focused(page)) !== '▶ Play'; i++) await press(page, 'ArrowLeft');
-  await expect.poll(() => focused(page)).toBe('▶ Play');
+  for (let i = 0; i < 4 && (await focused(page)) !== 'Play'; i++) await press(page, 'ArrowLeft');
+  await expect.poll(() => focused(page)).toBe('Play');
   await press(page, 'Enter');
   await expect.poll(() => mpvPath(page)).toContain('S01E01');
 

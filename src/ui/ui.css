@@ -360,8 +360,7 @@ html {
   background: linear-gradient(90deg, color-mix(in srgb, var(--white) 42%, transparent), color-mix(in srgb, var(--white) 20%, transparent) 60%, transparent);
 }
 
-/* One line, never wrapping: a second line would be hidden from a remote. A
-   notice's buttons drop under its words where the window is narrow. */
+/* One line, never wrapping: a second line would be hidden from a remote. */
 .home-notice-line {
   display: flex;
   align-items: flex-start;
@@ -370,7 +369,6 @@ html {
 .home-notice {
   display: flex;
   flex: 0 1 auto;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--gap-3) var(--gap-4);
   min-width: 0;
@@ -384,6 +382,9 @@ html {
 
 .home-notice-dot {
   flex: none;
+  /* Beside the heading, however many lines follow it. */
+  align-self: flex-start;
+  margin-top: 0.4375rem;
   width: 0.5625rem;
   height: 0.5625rem;
   border-radius: 50%;
@@ -391,7 +392,8 @@ html {
 }
 
 .home-notice-text {
-  flex: 0 1 26rem;
+  flex: 0 1 auto;
+  max-width: 26rem;
   min-width: 0;
   font-size: var(--text-small);
   line-height: 1.35;
@@ -419,6 +421,20 @@ html {
   align-items: center;
   gap: var(--gap-4);
   margin-left: var(--gap-3);
+}
+
+/* Where notices share a window too narrow for one line each, a notice's
+   buttons go under its words. */
+@media (max-width: 86rem) {
+  .home-notice-line:has(> .home-notice + .home-notice) > .home-notice {
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content);
+  }
+
+  .home-notice-line:has(> .home-notice + .home-notice) .home-notice-actions {
+    grid-column: 2;
+    margin-left: 0;
+  }
 }
 
 .notice-pill,
@@ -4406,8 +4422,13 @@ kbd {
   margin-top: 1.25rem;
 }
 
+.videos-group-head {
+  justify-content: flex-end;
+}
+
+/* The name at the left, the buttons at the right edge of the tiles. */
 .videos-group-head .section-heading {
-  margin: 0;
+  margin: 0 auto 0 0;
 }
 
 .videos-tiles .video-tile {

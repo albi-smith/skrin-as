@@ -15,6 +15,8 @@ import { Landing } from './Landing';
 import Art from './Art';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
+import DiscButton from './DiscButton';
+import Icon from './Icon';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { useNavGroup } from './focusGroups';
 import FocusInput from './FocusInput';
@@ -354,40 +356,46 @@ export function PlaylistPage({
           ) : (
             <>
               {start && (
-                <FocusButton focusKey={PLAY_KEY} className="btn-primary" onSelect={play}>
-                  {start.item_id === list?.current_item ? `▶ Carry on: ${entryLabel(start)}` : '▶ Play'}
+                <FocusButton focusKey={PLAY_KEY} className="btn-primary detail-play" onSelect={play}>
+                  <Icon name="play" />
+                  {start.item_id === list?.current_item ? `Carry on: ${entryLabel(start)}` : 'Play'}
                 </FocusButton>
               )}
               {list && entries && entries.length > 1 && (
-                <FocusButton
-                  className={`btn-secondary ${list.shuffle ? 'active' : ''}`}
+                <DiscButton
+                  icon="shuffle"
+                  on={list.shuffle}
                   onSelect={() => setMode({ shuffle: !list.shuffle, repeat: list.repeat })}
                 >
                   {`Shuffle: ${list.shuffle ? 'On' : 'Off'}`}
-                </FocusButton>
+                </DiscButton>
               )}
               {list && entries && entries.length > 0 && (
-                <FocusButton
-                  className={`btn-secondary ${list.repeat ? 'active' : ''}`}
+                <DiscButton
+                  icon="repeat"
+                  on={list.repeat}
                   onSelect={() => setMode({ shuffle: list.shuffle, repeat: !list.repeat })}
                 >
                   {`Repeat: ${list.repeat ? 'On' : 'Off'}`}
-                </FocusButton>
+                </DiscButton>
               )}
-              <FocusButton focusKey={RENAME_KEY} className="btn-secondary" onSelect={() => setRenaming(list?.name ?? '')}>
+              <DiscButton icon="pencil" focusKey={RENAME_KEY} onSelect={() => setRenaming(list?.name ?? '')}>
                 Rename
-              </FocusButton>
+              </DiscButton>
               {can?.folder_picker && entries && entries.length > 0 && (
-                <FocusButton className="btn-secondary" onSelect={exportList}>
+                <DiscButton icon="outside" onSelect={exportList}>
                   Export .m3u…
-                </FocusButton>
+                </DiscButton>
               )}
               <ConfirmButton
-                className="btn-secondary"
+                className="disc-button"
                 confirmLabel="Delete the playlist?"
                 onConfirm={() => void deletePlaylist(id).then(() => { onChanged(); onDeleted(); }).catch((e) => setNote(userError(e)))}
               >
-                Delete
+                <span className="disc">
+                  <Icon name="bin" />
+                </span>
+                <span className="disc-words">Delete</span>
               </ConfirmButton>
             </>
           )}
