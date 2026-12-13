@@ -18,8 +18,14 @@
  * is granted instead. Subtitle and .nfo files beside the films need All files
  * access on Android 11 and later — offered here, never required: the films
  * play without it (owner, 2026-10-04).
+ *
+ * `inline`: the same browser as the right half of first start (FirstStart.tsx),
+ * on every system: not a window over the page, and Back from its drives hands
+ * the ring back to the list beside it. On a desktop its drives are the
+ * backend's (places.rs, as Library → Folders has them), with a typed network
+ * address and the system's own folder window as two more rows.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { ALL_ARROWS, useNavGroup } from './focusGroups';
 import { navFocus } from './focusStore';
@@ -27,12 +33,17 @@ import FocusButton from './FocusButton';
 import NetworkPlaces, { type NetStep } from './NetworkPlaces';
 import { userError } from './errors';
 import { useCapabilities } from '../capabilities';
+import { open } from '@tauri-apps/plugin-dialog';
+import FocusInput from './FocusInput';
+import Icon from './Icon';
 import {
   allowAllFiles,
+  folderPlaces,
   listFolders,
   requestStorageAccess,
   storageAccess,
   storagePlaces,
+  typedAddress,
   type Access,
   type FolderRequest,
   type Listing,
@@ -41,6 +52,9 @@ import {
 
 const USE_KEY = 'folder-use';
 const RETRY_KEY = 'folder-retry';
+const TYPE_KEY = 'folder-type';
+const ADDRESS_KEY = 'folder-address';
+export const PANE_KEY = 'folder-pane';
 const itemKey = (i: number) => `folder-item-${i}`;
 
 /** Where the browser is: a drive, and the folders below it. */
@@ -54,10 +68,29 @@ const join = (spot: Spot) => [spot.place.path, ...spot.trail].join('/');
 
 const videos = (n: number) => (n === 1 ? '1 video' : `${n} videos`);
 
-export default function FolderBrowser({ request }: { request: FolderRequest }) {
+export interface InlineBrowser {
+  /** The heading: "Choose your TV shows folder". */
+  heading: string;
+  /** What to choose, under where the browser is. */
+  intro: string;
+  /** Over the drives: folders already chosen. */
+  above?: ReactNode;
+}
+
+export default function FolderBrowser({
+  request,
+  inline,
+}: {
+  request: FolderRequest;
+  inline?: InlineBrowser;
+}) {
   // A dialog: the arrows cannot wander onto the page behind, and the ring
-  // goes back where it was on the way out (focusStore.ts).
-  const { ref, focusKey } = useNavGroup({ kind: 'column', hold: ALL_ARROWS, modal: true });
+  // goes back where it was on the way out (focusStore.ts). Inline it is one
+  // half of a page.
+  const { ref, focusKey } = useNavGroup(
+    inline ? { kind: 'column', remember: true, hold: ['up', 'down'] } : { kind: 'column', hold: ALL_ARROWS, modal: true },
+    inline ? { focusKey: PANE_KEY } : {}
+  );
   const [access, setAccess] = useState<Access | null>(null);
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -65,7 +98,12 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
   const [error, setError] = useState<string | null>(null);
   /** In the network part, and where in it; null among the drives. */
   const [net, setNet] = useState<NetStep | null>(null);
-  const networkShares = useCapabilities()?.network_shares ?? false;
+  const caps = useCapabilities();
+  const networkShares = caps?.network_shares ?? false;
+  /** A system with a folder window of its own (Windows, Linux): no permission
+   * to ask, and the drives come from the backend. */
+  const desktop = caps?.folder_picker !== false;
+  const [typed, setTyped] = useState<string | null>(null);
   /** Where the ring goes once the next level is shown. */
   const landOn = useRef<string | null>(null);
 
@@ -74,12 +112,20 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
   const loadPlaces = useCallback(async () => {
     setError(null);
     try {
-      setPlaces(await storagePlaces());
+      setPlaces(
+        desktop
+          ? (await folderPlaces()).map((p) => ({
+              path: p.path,
+              name: p.name,
+              removable: p.kind === 'removable',
+            }))
+          : await storagePlaces()
+      );
     } catch (e) {
       setError(userError(e));
       setPlaces([]);
     }
-  }, []);
+  }, [desktop]);
 
   // Permission first, in Android's own dialog; then the drives.
   const ask = useCallback(async () => {
@@ -94,6 +140,11 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
   }, [loadPlaces]);
 
   useEffect(() => {
+    if (desktop) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void loadPlaces();
+      return;
+    }
     void (async () => {
       try {
         const now = await storageAccess();
@@ -107,7 +158,7 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
         setError(userError(e));
       }
     })();
-  }, [ask, loadPlaces]);
+  }, [ask, loadPlaces, desktop]);
 
   // Android's answer can reach us a moment after the dialog closes: while the
   // permission still reads as not given, look again when the app comes back
@@ -195,7 +246,10 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
 
   const up = useCallback(() => {
     if (!spot) {
-      if (net?.step === 'servers') {
+      if (typed !== null) {
+        setTyped(null);
+        void navFocus(TYPE_KEY);
+      } else if (net?.step === 'servers') {
         backFromNet.current = true;
         setNet(null);
       } else if (net) {
@@ -213,7 +267,7 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
     }
     landOn.current = spot.trail.length > 0 ? spot.trail[spot.trail.length - 1] : spot.place.name;
     go(spot.trail.length > 0 ? { ...spot, trail: spot.trail.slice(0, -1) } : null);
-  }, [spot, net, finish, go]);
+  }, [spot, net, finish, go, typed]);
 
   // Back goes up a level. Capture phase, like the Leave dialog: the page
   // behind must never see the press. In a text box Backspace deletes.
@@ -250,6 +304,29 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
   // The network's typing steps sit at the top, clear of the system's keyboard.
   const typing = !spot && (net?.step === 'address' || net?.step === 'sign-in' || net?.step === 'shares');
 
+  const openTyped = () => {
+    const path = typedAddress(typed ?? '');
+    if (!path) return;
+    setTyped(null);
+    go({ place: { path, name: path, removable: false }, trail: [] });
+  };
+
+  const systemWindow = async () => {
+    try {
+      const chosen = await open({
+        directory: true,
+        multiple: false,
+        title: `Choose your ${request.what} folder`,
+      });
+      if (typeof chosen === 'string') finish(chosen);
+    } catch (e) {
+      setError(userError(e));
+    }
+  };
+
+  /** What Use names: the folder shown, a drive by its own name. */
+  const shown = spot ? (spot.trail[spot.trail.length - 1] ?? spot.place.name) : '';
+
   const where = spot
     ? [spot.place.name, ...spot.trail].join(' › ')
     : net
@@ -258,26 +335,23 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
         : 'Network drives'
       : null;
 
-  return (
-    <FocusProvider value={focusKey}>
-      <div
-        className={`leave-backdrop ${typing ? 'typing' : ''}`.trim()}
-        onClick={() => finish(null)}
-      >
-        <div
-          className="folder-browser"
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-label={`Choose your ${request.what} folder`}
-        >
-          <h2>Choose your {request.what} folder</h2>
+  const body = (
+        <>
+          {inline ? (
+            <h2>{inline.heading}</h2>
+          ) : (
+            <h2>Choose your {request.what} folder</h2>
+          )}
           <p className="folder-where">
             {where ??
-              (networkShares
-                ? 'A USB drive, this device’s own storage, or a network drive'
-                : 'A USB drive, or this device’s own storage')}
+              (desktop
+                ? 'This PC’s drives'
+                : networkShares
+                  ? 'A USB drive, this device’s own storage, or a network drive'
+                  : 'A USB drive, or this device’s own storage')}
           </p>
+          {inline && <p className="folder-intro">{inline.intro}</p>}
+          {inline && !spot && !net && inline.above}
 
           {/* A row arriving on Use this folder: one press up from the list. */}
           <FocusGroup kind="row" className="folder-actions" current={spot ? USE_KEY : undefined}>
@@ -288,9 +362,10 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
                   className="btn-primary"
                   onSelect={() => finish(join(spot))}
                 >
-                  Use this folder
+                  {inline ? `Use “${shown}”` : 'Use this folder'}
                 </FocusButton>
                 <FocusButton className="btn-secondary" onSelect={up}>
+                  {inline && <Icon name="up" />}
                   Up a folder
                 </FocusButton>
               </>
@@ -301,9 +376,11 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
                 Back
               </FocusButton>
             )}
-            <FocusButton className="btn-secondary" onSelect={() => finish(null)}>
-              Cancel
-            </FocusButton>
+            {!inline && (
+              <FocusButton className="btn-secondary" onSelect={() => finish(null)}>
+                Cancel
+              </FocusButton>
+            )}
             {listing && listing.videos > 0 && (
               <span className="muted">{videos(listing.videos)} here</span>
             )}
@@ -348,9 +425,10 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
                       className="folder-item"
                       onSelect={() => go({ place, trail: [] })}
                     >
+                      {inline && <Icon name="folder" />}
                       <span className="folder-name">{place.name}</span>
                       <span className="muted">
-                        {place.removable ? 'USB drive or card' : 'This device'}
+                        {place.removable ? 'USB drive or card' : desktop ? '' : 'This device'}
                       </span>
                     </FocusButton>
                   </li>
@@ -367,8 +445,47 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
                     </FocusButton>
                   </li>
                 )}
+                {desktop && (
+                  <>
+                    <li>
+                      <FocusButton
+                        focusKey={TYPE_KEY}
+                        className="folder-item"
+                        onSelect={() => {
+                          setTyped(typed ?? '');
+                          setTimeout(() => void navFocus(ADDRESS_KEY), 0);
+                        }}
+                      >
+                        {inline && <Icon name="folder" />}
+                        <span className="folder-name">A network folder</span>
+                        <span className="muted">Type its address</span>
+                      </FocusButton>
+                    </li>
+                    <li>
+                      <FocusButton className="folder-item" onSelect={() => void systemWindow()}>
+                        {inline && <Icon name="outside" />}
+                        <span className="folder-name">Choose in the {caps?.system} folder window…</span>
+                      </FocusButton>
+                    </li>
+                  </>
+                )}
               </ul>
-              {!places.some((p) => p.removable) && (
+              {typed !== null && (
+                <FocusGroup kind="row" className="folder-actions">
+                  <FocusInput
+                    focusKey={ADDRESS_KEY}
+                    className="settings-input"
+                    value={typed}
+                    onChange={setTyped}
+                    onEnter={openTyped}
+                    placeholder={caps?.system === 'Windows' ? '\\\\nas\\films' : '/mnt/films'}
+                  />
+                  <FocusButton className="btn-secondary" onSelect={openTyped}>
+                    Open
+                  </FocusButton>
+                </FocusGroup>
+              )}
+              {!desktop && !places.some((p) => p.removable) && (
                 <div className="folder-note">
                   <p className="muted">No USB drive found. Plug one in, then look again.</p>
                   <FocusButton
@@ -417,6 +534,7 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
                     className="folder-item"
                     onSelect={() => go({ ...spot, trail: [...spot.trail, name] })}
                   >
+                    {inline && <Icon name="folder" />}
                     <span className="folder-name">{name}</span>
                   </FocusButton>
                 </li>
@@ -425,15 +543,44 @@ export default function FolderBrowser({ request }: { request: FolderRequest }) {
             </ul>
           )}
 
-          <p className="muted folder-hint">
-            {spot
-              ? 'Press Back to go up a folder.'
-              : net
-                ? 'Press Back to go back.'
-                : 'Press Back to close without choosing.'}
-          </p>
+          {!inline && (
+            <p className="muted folder-hint">
+              {spot
+                ? 'Press Back to go up a folder.'
+                : net
+                  ? 'Press Back to go back.'
+                  : 'Press Back to close without choosing.'}
+            </p>
+          )}
+        </>
+  );
+
+  return (
+    <FocusProvider value={focusKey}>
+      {inline ? (
+        <section
+          className="folder-pane"
+          ref={ref}
+          aria-label={`Choose your ${request.what} folder`}
+        >
+          {body}
+        </section>
+      ) : (
+        <div
+          className={`leave-backdrop ${typing ? 'typing' : ''}`.trim()}
+          onClick={() => finish(null)}
+        >
+          <div
+            className="folder-browser"
+            ref={ref}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label={`Choose your ${request.what} folder`}
+          >
+            {body}
+          </div>
         </div>
-      </div>
+      )}
     </FocusProvider>
   );
 }

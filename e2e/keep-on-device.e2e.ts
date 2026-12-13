@@ -1,6 +1,6 @@
 /**
  * "Keep everything on this computer" (net.rs gate, PRIVATE-MODE.md §2), by
- * keyboard alone: the first run's quiet line and its page (Use it / Back),
+ * keyboard alone: first start's box,
  * and Settings → Privacy's switch, found by the search box, with every
  * service row saying it is off, IMDb's two files with their own switches,
  * the remove press that asks first, and the way back online.
@@ -23,39 +23,29 @@ function setting(page: Page, key: string): Promise<string | null> {
   }, key);
 }
 
-test('first run: the quiet line opens its page; Back returns, Use it switches the mode on', async ({ page }) => {
+test('first start: "Send nothing about my videos" switches the mode on and off', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kinemaMockEmpty', '1'));
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('A TV, from the sofa');
-
-  // Above the first question: a line, not a step.
-  await press(page, 'ArrowUp');
-  await expect.poll(() => focused(page)).toBe('Keep everything on this computer');
+  await expect.poll(() => focused(page)).toContain('On a TV');
   await press(page, 'Enter');
-  const keepPage = page.locator('.first-run-keep-page');
-  await expect(keepPage.locator('h2')).toHaveText('Keep everything on this computer');
-  await expect(keepPage).toContainText('76 MB kept');
-  await expect(keepPage).toContainText('nothing about your library is sent');
-  await expect.poll(() => focused(page)).toBe('Use it');
-
-  // Back: nothing changed, the ring on the line again.
-  await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Back');
-  await press(page, 'Enter');
-  await expect(keepPage).toHaveCount(0);
-  await expect.poll(() => focused(page)).toBe('Keep everything on this computer');
+  await expect.poll(() => focused(page)).toBe('Videos');
+  // Out of the folder browser to the page's own column, and down to the box.
+  await press(page, 'ArrowLeft');
+  const box = 'Send nothing about my videos. There will be no posters or descriptions.';
+  for (let i = 0; i < 12 && (await focused(page)) !== box; i++) await press(page, 'ArrowDown');
+  await expect.poll(() => focused(page)).toBe(box);
   expect(await setting(page, 'keep_on_device')).toBeNull();
 
-  // Use it: on, the list allowed, and the line says so.
-  await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('Use it');
+  // On: the list allowed too, and what that means is said under it.
   await press(page, 'Enter');
   await expect.poll(() => setting(page, 'keep_on_device')).toBe('1');
   expect(await setting(page, 'imdb_titles_allowed')).toBe('1');
-  await expect.poll(() => focused(page)).toBe('Keep everything on this computer: on');
-  // The rest of the first run is as before, one press down.
-  await press(page, 'ArrowDown');
-  await expect.poll(() => focused(page)).toBe('A TV, from the sofa');
+  await expect(page.locator('.fs-note')).toContainText('76 MB kept');
+  await expect.poll(() => focused(page)).toBe(box);
+
+  await press(page, 'Enter');
+  await expect.poll(() => setting(page, 'keep_on_device')).toBe('0');
+  await expect(page.locator('.fs-note')).toHaveCount(0);
 });
 
 async function openKeep(page: Page): Promise<void> {

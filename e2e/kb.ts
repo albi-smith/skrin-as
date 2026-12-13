@@ -156,43 +156,38 @@ export async function open(page: Page, system: 'windows' | 'linux'): Promise<voi
   await expect.poll(() => focused(page), { timeout: 30_000 }).toContain('Play');
 }
 
+/** First start's first card (the ring's label is its words together). */
+export const ON_A_TV = 'On a TVFull screen, with larger text to read from the sofa.';
+
 /**
- * Through the first run by remote, with one folder, to the setup page titled
- * `title` — passing the pages before it with their way on. Switches for the
- * mock go in an init script first.
+ * First start by remote, from its first page to one Movies folder chosen: the
+ * ring ends on the next kind, TV shows.
  */
-export async function firstRunToSetupPage(
-  page: Page,
-  system: 'android' | 'windows',
-  title: string
-): Promise<void> {
+export async function chooseFirstFolder(page: Page, system: 'android' | 'windows'): Promise<void> {
   await page.goto('/');
   if (system === 'windows') {
-    await expect.poll(() => focused(page)).toBe('A TV, from the sofa');
+    await expect.poll(() => focused(page)).toBe(ON_A_TV);
     await press(page, 'Enter');
-    await press(page, 'ArrowDown');
-  }
-  await expect.poll(() => focused(page)).toBe('Add movies folder');
-  await press(page, 'Enter');
-  if (system === 'android') {
+    await expect.poll(() => focused(page)).toBe('Videos');
+    await press(page, 'Enter');
+    await expect.poll(() => focused(page)).toBe('Phone');
+  } else {
     await expect.poll(() => focused(page)).toBe('USB driveUSB drive or card');
     await press(page, 'Enter');
-    await press(page, 'ArrowUp');
-    await expect.poll(() => focused(page)).toBe('Use this folder');
-    await press(page, 'Enter');
   }
-  await expect(page.locator('.first-run-roots li')).toHaveCount(1);
-  for (let i = 0; i < 5 && (await focused(page)) !== 'Scan my library'; i++) await press(page, 'ArrowDown');
+  await press(page, 'ArrowUp');
+  await expect.poll(() => focused(page)).toContain('Use “');
   await press(page, 'Enter');
-  for (let i = 0; i < 6 && (await page.locator('.setup-pages h1').textContent()) !== title; i++) {
-    await expect.poll(() => focused(page)).not.toBeUndefined();
-    for (let j = 0; j < 4 && (await focused(page)) !== 'Next'; j++) {
-      await press(page, 'ArrowUp');
-    }
-    await press(page, 'Enter');
-    await drawn(page);
-  }
-  await expect(page.locator('.setup-pages h1')).toHaveText(title);
+  await expect.poll(() => focused(page)).toContain('TV shows');
+}
+
+/** As above and on: Scan, to the last page, over the scan. */
+export async function firstStartToScan(page: Page, system: 'android' | 'windows'): Promise<void> {
+  await chooseFirstFolder(page, system);
+  for (let i = 0; i < 4 && (await focused(page)) !== 'Scan my library'; i++) await press(page, 'ArrowDown');
+  await expect.poll(() => focused(page)).toBe('Scan my library');
+  await press(page, 'Enter');
+  await expect(page.locator('.first-start')).toHaveAttribute('data-step', 'found');
 }
 
 export async function androidSettings(page: Page, section: string): Promise<void> {

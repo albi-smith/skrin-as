@@ -19,7 +19,7 @@ import DiscButton from './DiscButton';
 import Icon from './Icon';
 import FocusButton from './FocusButton';
 import Settings, { type SettingsTarget } from './Settings';
-import { SETUP_PAGES_KEY } from './SetupPages';
+import { SETUP_PAGES_KEY, type FirstStartStep } from './FirstStart';
 import { currentFocusKey, returnFocusTo } from './focus';
 import { backKeeping, current, forward, navigate, open, replace, type Entry } from './history';
 import { TAB_EVENT } from './gamepad';
@@ -262,8 +262,9 @@ export default function Browse() {
   const ffmpegJustInstalled = ffmpegInstalled(useFfmpegInstall().report);
   /** A newer Skrin, for the dot on Settings. */
   const [hasUpdate, setHasUpdate] = useState(false);
-  /** The setup pages are up on Home (SetupPages.tsx). */
-  const [setupOpen, setSetupOpen] = useState(false);
+  /** First start is up on Home (FirstStart.tsx), from this page. */
+  const [setupStep, setSetupStep] = useState<FirstStartStep | null>(null);
+  const setupOpen = setupStep !== null;
   /** Whether a launch has looked for setup pages left unfinished. */
   const setupLooked = useRef(false);
 
@@ -435,7 +436,7 @@ export default function Browse() {
       const videoRoots = new Set(folders.filter((r) => r.kind === 'videos').map((r) => r.id));
       const ownFolders = rules ? folders.filter((r) => rootAllowed(r.id, rules, videoRoots)) : folders;
       setRoots((shown) => keepSame(shown, ownFolders, (r) => r.id));
-      if (setupState === 'open') setSetupOpen(true);
+      if (setupState === 'open') setSetupStep('found');
       // A title with no files left is not watchable — unlinking a wrong match
       // leaves the cached title row behind, and it should not show up as a
       // card that plays nothing.
@@ -543,23 +544,25 @@ export default function Browse() {
       .catch((e: unknown) => setError(userError(e)));
   }, [scanErrors, load]);
 
-  const openSetup = useCallback(() => {
-    setSetupOpen(true);
+  const openSetup = useCallback((step: FirstStartStep) => {
+    setSetupStep(step);
     void setSetting(SETUP_PAGES_KEY, 'open').catch((e) => console.warn('setup pages:', e));
   }, []);
 
   const closeSetup = useCallback(() => {
-    setSetupOpen(false);
+    setSetupStep(null);
     void setSetting(SETUP_PAGES_KEY, 'done').catch((e) => console.warn('setup pages:', e));
   }, []);
 
   /**
-   * The first-run panel's Scan: the setup pages go up at once and the scan
-   * runs behind them. A failure is said the way a startup scan's is, since
-   * the panel that asked has gone by the time it ends.
+   * First start's Scan: its last page goes up at once and the scan runs under
+   * it. A failure is said the way a startup scan's is, since the page that
+   * asked has gone by the time it ends. The list is read as the scan goes, so
+   * what is found can be watched at once.
    */
   const firstScan = useCallback(() => {
-    openSetup();
+    openSetup('found');
+    const reading = window.setInterval(() => void load(), 4000);
     void runScanPipeline()
       .then((outcome) => {
         if (outcome.status === 'failed') {
@@ -576,7 +579,10 @@ export default function Browse() {
         }
       })
       .catch((e) => console.warn('first scan:', e))
-      .finally(() => void load());
+      .finally(() => {
+        window.clearInterval(reading);
+        void load();
+      });
   }, [load, openSetup]);
 
   /**
@@ -1080,8 +1086,9 @@ export default function Browse() {
             onAddFolder={() => openView({ name: 'settings', section: 'folders' })}
             onOpenPlaylist={(id) => openView({ name: 'playlist', id })}
             onOpenCollection={(id) => openView({ name: 'collection', id })}
-            setupOpen={setupOpen}
+            setupStep={setupStep}
             onSetupClosed={closeSetup}
+            onSettings={() => openView({ name: 'settings' })}
             reviewCount={child ? 0 : reviewCount}
             onReview={() => openView({ name: 'settings', section: 'review' })}
             keyRejected={keyRejected}
@@ -1229,7 +1236,7 @@ export default function Browse() {
           <Settings
             openSection={view.section}
             onRunSetup={() => {
-              openSetup();
+              openSetup('look');
               setStack(navigate<View>({ name: 'home' }, { name: 'home' }, true));
             }}
           />

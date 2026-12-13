@@ -294,7 +294,7 @@ export default function Settings({
   onRunSetup,
 }: {
   openSection?: SettingsTarget;
-  /** Back to Home, with the setup pages up (SetupPages.tsx). */
+  /** Back to Home, with first start up (FirstStart.tsx). */
   onRunSetup: () => void;
 }) {
   const { ref, focusKey } = useNavGroup(

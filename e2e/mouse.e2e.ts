@@ -277,11 +277,11 @@ test('Android: Skrin’s own folder browser by mouse', async ({ page }) => {
     localStorage.setItem('kinemaMockEmpty', '1');
   });
   await page.goto('/');
-  const browser = page.locator('.folder-browser');
+  const browser = page.locator('.folder-pane');
   const where = page.locator('.folder-where');
 
-  await page.getByRole('button', { name: 'Add TV folder' }).click();
-  await expect(browser.locator('h2')).toHaveText('Choose your TV folder');
+  await page.locator('.fs-slot', { hasText: 'TV shows' }).click();
+  await expect(browser.locator('h2')).toHaveText('Choose your TV shows folder');
   await browser.getByRole('button', { name: /USB drive/ }).first().click();
   await browser.getByRole('button', { name: 'TV', exact: true }).click();
   await browser.getByRole('button', { name: 'Example Show' }).click();
@@ -289,18 +289,16 @@ test('Android: Skrin’s own folder browser by mouse', async ({ page }) => {
   // Up a folder is the mouse's Back.
   await browser.getByRole('button', { name: 'Up a folder' }).click();
   await expect(where).toHaveText('USB drive › TV');
-  await browser.getByRole('button', { name: 'Use this folder' }).click();
-  await expect(browser).toHaveCount(0);
-  await expect(page.locator('.root-path')).toHaveText('/storage/1A2B-3C4D/TV');
+  await browser.getByRole('button', { name: 'Use “TV”' }).click();
+  await expect(page.locator('.fs-slot', { hasText: 'TV shows' })).toContainText(
+    '/storage/1A2B-3C4D/TV'
+  );
 
-  // Cancel, and a click beside the panel, both close without choosing.
-  await page.getByRole('button', { name: 'Add movies folder' }).click();
-  await browser.getByRole('button', { name: 'Cancel' }).click();
-  await expect(browser).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add movies folder' }).click();
-  await page.mouse.click(5, 5);
-  await expect(browser).toHaveCount(0);
-  await expect(page.locator('.first-run-roots li')).toHaveCount(1);
+  // Opened again: what was chosen is listed, with its Remove.
+  await page.locator('.fs-slot', { hasText: 'TV shows' }).click();
+  await expect(browser.locator('.root-path')).toHaveText('/storage/1A2B-3C4D/TV');
+  await browser.getByRole('button', { name: /^Remove/ }).click();
+  await expect(browser.locator('.root-path')).toHaveCount(0);
 });
 
 test('Android: a network drive by mouse, signed in to with clicks and typing', async ({ page }) => {
@@ -310,10 +308,9 @@ test('Android: a network drive by mouse, signed in to with clicks and typing', a
     localStorage.setItem('kinemaMockEmpty', '1');
   });
   await page.goto('/');
-  const browser = page.locator('.folder-browser');
+  const browser = page.locator('.folder-pane');
   const where = page.locator('.folder-where');
 
-  await page.getByRole('button', { name: 'Add movies folder' }).click();
   await browser.getByRole('button', { name: /Network drives/ }).click();
   await expect(where).toHaveText('Network drives');
   // Back, for a mouse, as Up a folder is among folders.
@@ -329,9 +326,8 @@ test('Android: a network drive by mouse, signed in to with clicks and typing', a
   await browser.getByRole('button', { name: 'tv', exact: true }).click();
   await expect(where).toHaveText('tv on Living room NAS');
   await browser.getByRole('button', { name: 'Example Show' }).click();
-  await browser.getByRole('button', { name: 'Use this folder' }).click();
-  await expect(browser).toHaveCount(0);
-  await expect(page.locator('.root-path')).toHaveText('smb://nas/tv/Example Show');
+  await browser.getByRole('button', { name: 'Use “Example Show”' }).click();
+  await expect(page.locator('.fs-slot').first()).toContainText('smb://nas/tv/Example Show');
 });
 
 // LOCAL-MEDIA.md phase 3 by mouse: kept without a match, renamed, and sent

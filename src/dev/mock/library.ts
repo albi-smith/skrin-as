@@ -488,7 +488,7 @@ export const libraryHandlers: Record<string, Handler> = {
   }),
   add_library_root: (a) => {
     // A library that has its folder already gains another (Library → Folders).
-    if (emptyLibrary.hasRoot && !EMPTY) {
+    if (emptyLibrary.hasRoot) {
       const id = 20 + addedRoots.length;
       addedRoots.push({
         id,
@@ -501,6 +501,7 @@ export const libraryHandlers: Record<string, Handler> = {
     }
     emptyLibrary.hasRoot = true;
     emptyLibrary.path = String(a.path ?? emptyLibrary.path);
+    mockRootKind.kind = String(a.kind ?? mockRootKind.kind) as typeof mockRootKind.kind;
     return 1;
   },
   // `kinemaMockMerge=1`: the picked folder holds two TV folders already added.

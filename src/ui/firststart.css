@@ -1,0 +1,522 @@
+/* First start (FirstStart.tsx), as drawn: start-1a to c. */
+
+/* Its pages have their own head. */
+:root[data-first-start] .top-nav {
+  display: none;
+}
+
+.first-start {
+  position: relative;
+  min-height: 100vh;
+  padding: 0 var(--gutter) 2rem;
+  isolation: isolate;
+}
+
+/* The warm light from below, as drawn. */
+.first-start::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 50% 118%, rgba(255, 110, 30, 0.24), transparent 70%),
+    radial-gradient(50% 60% at 84% -10%, rgba(255, 210, 160, 0.09), transparent 70%);
+}
+
+.fs-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(1.5rem + var(--safe-top)) 0 0;
+}
+
+.fs-way {
+  display: flex;
+  gap: 2.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+  font-size: var(--text-body);
+  color: var(--quiet);
+}
+
+.fs-way li {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: 0.3125rem 0 0.4375rem;
+  border-bottom: 3px solid transparent;
+}
+
+.fs-way .on {
+  color: var(--white);
+  border-color: var(--accent);
+}
+
+.fs-way .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--accent);
+  stroke-width: 3;
+}
+
+.first-start h1 {
+  margin: 0;
+  font-size: var(--text-h1);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+.fs-lead {
+  margin: 0.75rem 0 0;
+  font-size: var(--text-lead);
+  line-height: 1.5;
+}
+
+/* ---- how it looks ---- */
+.fs-look {
+  width: min(73.75rem, 100%);
+  margin: clamp(1.5rem, 6vh, 4.125rem) auto 0;
+  text-align: center;
+}
+
+.fs-look h1 {
+  font-size: var(--text-huge);
+}
+
+.fs-look h2 {
+  margin: clamp(1rem, 4vh, 2.75rem) 0 1.75rem;
+  font-size: 1.625rem;
+}
+
+.fs-seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.125rem;
+  text-align: left;
+}
+
+.fs-seat {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner-large);
+  background: var(--shade-3);
+  color: var(--white);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fs-seat.focused {
+  outline: 4px solid var(--white);
+  outline-offset: 4px;
+  border-color: transparent;
+}
+
+.fs-seat svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 46vh;
+}
+
+.fs-seat-words {
+  display: block;
+  padding: 1.25rem 1.75rem 1.5rem;
+}
+
+.fs-seat-words b {
+  display: block;
+  font-size: var(--text-h3);
+}
+
+.fs-seat-words span {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
+.fs-later {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--gap-2);
+  margin-top: clamp(1rem, 4vh, 2.5rem);
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+/* A link among words. */
+.fs-link {
+  width: fit-content;
+  padding: 0.125rem 0.25rem;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: none;
+  color: var(--white);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.fs-link.focused {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+}
+
+/* ---- where the videos are ---- */
+.fs-videos {
+  display: grid;
+  grid-template-columns: 32.5rem minmax(0, 1fr);
+  gap: 6.25rem;
+  width: min(87.5rem, 100%);
+  margin: clamp(1.25rem, 7vh, 5.25rem) auto 0;
+  align-items: stretch;
+}
+
+.fs-slots {
+  display: grid;
+  gap: var(--gap-3);
+  margin-top: 1.625rem;
+}
+
+.fs-slot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4.625rem;
+  margin: 0 -1rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--corner-medium);
+  background: none;
+  color: var(--white);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fs-slot.choosing {
+  background: var(--fill-2);
+}
+
+.fs-slot.focused {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+  background: var(--fill-2);
+}
+
+.fs-slot .icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.fs-slot-words {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+
+.fs-slot-words b {
+  display: block;
+  font-size: var(--text-body);
+}
+
+.fs-slot-words span {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--quiet);
+}
+
+.fs-slot .fs-slot-check {
+  color: var(--accent);
+}
+
+.fs-scan {
+  display: flex;
+  padding: 0.5rem 0;
+  margin-top: 1.5rem;
+}
+
+.fs-sent,
+.fs-key {
+  margin-top: 1.5rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.fs-sent p,
+.fs-key p {
+  margin: 0;
+  color: var(--quiet);
+}
+
+.fs-sent-acts {
+  display: grid;
+  justify-items: start;
+  gap: var(--gap-4);
+  margin-top: 0.75rem;
+}
+
+.fs-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: none;
+  color: var(--white);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fs-check.focused {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+}
+
+.fs-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  border: 2px solid var(--quiet);
+  border-radius: var(--corner-small);
+}
+
+.fs-box .icon {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 3;
+}
+
+.fs-right {
+  min-width: 0;
+  padding-left: 3.75rem;
+  border-left: 1px solid var(--line);
+}
+
+.fs-hint {
+  color: var(--quiet);
+}
+
+.fs-chosen {
+  margin-bottom: 1rem;
+}
+
+.fs-chosen-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-4);
+  padding: 0.25rem 0;
+  font-size: var(--text-small);
+}
+
+.fs-chosen-row .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
+}
+
+/* The browser as the page (FolderBrowser.tsx inline): plain rows, as drawn. */
+.folder-pane h2 {
+  margin: 0 0 1rem;
+  font-size: 1.4375rem;
+}
+
+.folder-pane .folder-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-3);
+}
+
+.folder-pane .folder-actions .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.folder-pane .folder-list {
+  gap: var(--gap-2);
+  padding: 0;
+}
+
+.folder-pane .folder-item {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.9375rem;
+  min-height: 3.25rem;
+  margin: 0 -1rem;
+  width: calc(100% + 2rem);
+  background: none;
+  text-align: left;
+}
+
+.folder-pane .folder-item:hover {
+  background: var(--fill-2);
+}
+
+.folder-pane .folder-item.focused {
+  background: var(--white);
+}
+
+.folder-pane .folder-item .icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.folder-pane .folder-item .muted {
+  margin-left: auto;
+}
+
+.folder-pane .folder-item.focused .muted {
+  color: inherit;
+}
+
+/* ---- the equipment, over the scan ---- */
+.fs-found {
+  width: min(70rem, 100%);
+  margin: clamp(1.25rem, 5vh, 4rem) auto 0;
+}
+
+.fs-found .fs-lead {
+  margin: 0.375rem 0 0;
+}
+
+.fs-names {
+  margin: 0.25rem 0 1rem;
+  font-size: var(--text-small);
+  color: var(--quiet);
+}
+
+.fs-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-points li {
+  display: grid;
+  grid-template-columns: 2.125rem 1fr;
+  gap: 1rem;
+  padding: clamp(0.5rem, 1.5vh, 1rem) 0;
+}
+
+.fs-points .icon {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+
+.fs-points b {
+  display: block;
+  font-size: var(--text-lead);
+  font-weight: 600;
+}
+
+.fs-points span {
+  display: block;
+  margin-top: 0.125rem;
+  line-height: 1.45;
+  color: var(--quiet);
+}
+
+.fs-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.125rem;
+  margin-top: 1.5rem;
+  padding: 0.375rem 0;
+}
+
+.fs-choices {
+  margin-top: 1.25rem;
+}
+
+.fs-scanning {
+  margin-top: clamp(1.25rem, 6vh, 5.25rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-small);
+}
+
+.fs-scanning-head {
+  display: flex;
+  align-items: center;
+  gap: 1.375rem;
+}
+
+.fs-bar {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--corner-round);
+  background: var(--fill-3);
+}
+
+.fs-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.fs-covers {
+  display: flex;
+  gap: 0.875rem;
+  margin-top: 1rem;
+}
+
+.fs-covers > * {
+  width: 4.875rem;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--corner-small);
+}
+
+.fs-scanning p {
+  margin: 0.875rem 0 0;
+  color: var(--quiet);
+}
+
+/* A narrow window: one column. */
+@media (max-width: 75rem) {
+  .fs-videos {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+  .fs-right {
+    padding-left: 2.5rem;
+  }
+  .fs-way {
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 52rem) {
+  .fs-videos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fs-right {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .fs-seats {
+    grid-template-columns: 1fr;
+  }
+}

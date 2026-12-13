@@ -13,7 +13,7 @@
  * make the pictures the same every run.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { drawn, firstRunToSetupPage, focused, openPosterStep, press, ringCovers, settled } from './kb';
+import { drawn, firstStartToScan, focused, openPosterStep, press, ringCovers, settled } from './kb';
 
 type Look = 'full' | 'light';
 
@@ -111,18 +111,18 @@ for (const look of ['full', 'light'] as const) {
 
     // The ring with text right beside it (owner, 2026-11-01): a choice row
     // with its caption below, and Cancel under the Poster dialog's line.
-    test('a setup page, the ring on a choice', async ({ page }) => {
+    test('first start, the ring on Yes', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'));
       await page.addInitScript((l) => {
         localStorage.removeItem('kinemaMockSystem');
         localStorage.setItem('kinemaMockLook', l);
         localStorage.setItem('kinemaMockEmpty', '1');
       }, look);
-      await firstRunToSetupPage(page, 'windows', 'Intros & credits');
-      await expect.poll(() => focused(page)).toBe('Show a Skip button');
+      await firstStartToScan(page, 'windows');
+      await expect.poll(() => focused(page)).toBe('Yes, use them');
       expect(await ringCovers(page)).toEqual([]);
       await still(page);
-      await expect(page).toHaveScreenshot(`setup-ring-${look}.png`, SHOT);
+      await expect(page).toHaveScreenshot(`first-start-found-${look}.png`, SHOT);
     });
 
     test('the poster step, the ring on Cancel', async ({ page }) => {
@@ -159,7 +159,7 @@ for (const look of ['full', 'light'] as const) {
 
     test('first run', async ({ page }) => {
       await start(page, look, () => localStorage.setItem('kinemaMockEmpty', '1'));
-      await expect(page.locator('.first-run')).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('.first-start')).toBeVisible({ timeout: 30_000 });
       await still(page);
       await expect(page).toHaveScreenshot(`first-run-${look}.png`, SHOT);
     });

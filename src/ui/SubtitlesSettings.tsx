@@ -268,8 +268,8 @@ const SIGN_OUT_KEY = 'opensubtitles-sign-out';
 const SIGN_IN_KEY = 'opensubtitles-sign-in';
 const USERNAME_KEY = 'opensubtitles-username';
 
-/** `setup`: on the first run's page, under a heading and with the form there. */
-export function OpenSubtitlesSection({ setup = false }: { setup?: boolean }) {
+
+export function OpenSubtitlesSection() {
   const can = useCapabilities();
   const [status, setStatus] = useState<SubtitleStatus | null>(null);
   const [username, setUsername] = useState('');
@@ -278,7 +278,6 @@ export function OpenSubtitlesSection({ setup = false }: { setup?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   // The form is asked for: most people never sign in.
   const [open, setOpen] = useState(false);
-  const shown = setup || open;
 
   const refresh = useCallback(() => {
     subtitleStatus()
@@ -356,7 +355,7 @@ export function OpenSubtitlesSection({ setup = false }: { setup?: boolean }) {
       below={
         status.available &&
         !status.user &&
-        (shown || error) && (
+        (open || error) && (
           <>
             {error && <p className="settings-warn">{error}</p>}
             <label className="settings-field">
@@ -404,7 +403,7 @@ export function OpenSubtitlesSection({ setup = false }: { setup?: boolean }) {
           Sign out
         </ConfirmButton>
       )}
-      {!setup && status.available && !status.user && (
+      {status.available && !status.user && (
         <FocusButton
           className="btn-secondary"
           focusKey={SIGN_IN_KEY}
@@ -415,12 +414,5 @@ export function OpenSubtitlesSection({ setup = false }: { setup?: boolean }) {
       )}
     </SetRow>
   );
-  return setup ? (
-    <section className="settings-section">
-      <h2>OpenSubtitles</h2>
-      {row}
-    </section>
-  ) : (
-    row
-  );
+  return row;
 }

@@ -5,7 +5,7 @@
  * (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { press, focused, open, firstRunToSetupPage } from './kb';
+import { press, focused, open } from './kb';
 
 /** Home's ffmpeg notice, its button under the ring: Down to the notices, then along. */
 async function toFfmpegNotice(page: Page, button: string): Promise<void> {
@@ -117,27 +117,6 @@ test('Windows: Settings installs ffmpeg, and its status turns green', async ({ p
   // ring is still in the section.
   await expect(section).not.toContainText('Install ffmpeg');
   await expect.poll(() => focused(page)).toBeTruthy();
-});
-
-test('first run, Details and ratings: ffmpeg installs from the setup page by remote', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('kinemaMockEmpty', '1');
-    // Watch history and subtitles with nothing to press, so their way on is under the ring.
-    localStorage.setItem('kinemaMockNoAccountApps', '1');
-  });
-  await firstRunToSetupPage(page, 'windows', 'Details and ratings');
-  await expect.poll(() => focused(page)).toBe('Install ffmpeg');
-  await expect(page.locator('.setup-page')).toContainText('about 110 MB');
-  await press(page, 'Enter');
-  await expect(page.locator('.setup-page .settings-ok').first()).toContainText('Found ffmpeg at', {
-    timeout: 10_000,
-  });
-  await expect(page.locator('.setup-page')).toContainText('ffmpeg is installed');
-  // The button went with the question it answered; the ring moved on to the
-  // next control on the page (the path field), not nowhere.
-  await expect
-    .poll(() => page.evaluate(() => Boolean(document.querySelector('.setup-page .focused'))))
-    .toBe(true);
 });
 
 test("an ffmpeg without HEVC or E-AC-3 (Fedora's own) is found, and what it costs is said", async ({

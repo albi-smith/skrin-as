@@ -1,6 +1,6 @@
 /**
  * The one-press ffmpeg install, as the three places that offer it show it
- * (ExtrasSetup.tsx, HomeNotices.tsx, Settings.tsx): a button and a line of
+ * (HomeNotices.tsx, Settings.tsx): a button and a line of
  * what is happening. The state is shared (ffmpegInstallState.ts), so whichever
  * place pressed it, each shows the same install.
  *

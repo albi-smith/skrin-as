@@ -164,9 +164,7 @@ test('Android: a folder on a network drive, signed in to and chosen by remote', 
     localStorage.setItem('kinemaMockEmpty', '1');
   });
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('Add movies folder');
-  await press(page, 'Enter');
-  const browser = page.locator('.folder-browser');
+  const browser = page.locator('.folder-pane');
   await expect(browser.locator('.folder-where')).toContainText('or a network drive');
 
   // Network drives, after the drives.
@@ -219,13 +217,15 @@ test('Android: a folder on a network drive, signed in to and chosen by remote', 
   await expect.poll(() => focused(page)).toBe('A film (2001)');
 
   await press(page, 'ArrowUp');
-  await expect.poll(() => focused(page)).toBe('Use this folder');
+  await expect.poll(() => focused(page)).toContain('Use “films');
   await press(page, 'Enter');
   await expect(browser).toHaveCount(0);
-  await expect(page.locator('.root-path')).toHaveText('smb://nas/films');
+  await expect(page.locator('.fs-slot').first()).toContainText('smb://nas/films');
 
-  // Opened again: Back from the servers lands on Network drives.
+  // The next kind's browser: Back from the servers lands on Network drives.
+  await expect.poll(() => focused(page)).toContain('TV shows');
   await press(page, 'Enter');
+  await expect.poll(() => focused(page)).toBe('USB driveUSB drive or card');
   for (let i = 0; i < 4 && !(await focused(page))?.startsWith('Network drives'); i++) {
     await press(page, 'ArrowDown');
   }
@@ -243,9 +243,8 @@ test('Android: a NAS that does not announce itself, typed, and its share named',
     localStorage.setItem('kinemaMockShareLogin', '1');
   });
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('Add movies folder');
-  await press(page, 'Enter');
-  const browser = page.locator('.folder-browser');
+  const browser = page.locator('.folder-pane');
+  await expect.poll(() => focused(page)).toBe('USB driveUSB drive or card');
   for (let i = 0; i < 4 && !(await focused(page))?.startsWith('Network drives'); i++) {
     await press(page, 'ArrowDown');
   }
@@ -281,9 +280,8 @@ test('Android: a computer that shares no folder says so, and a typed path is exp
     localStorage.setItem('kinemaMockEmpty', '1');
   });
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('Add movies folder');
-  await press(page, 'Enter');
-  const browser = page.locator('.folder-browser');
+  const browser = page.locator('.folder-pane');
+  await expect.poll(() => focused(page)).toBe('USB driveUSB drive or card');
   for (let i = 0; i < 4 && !(await focused(page))?.startsWith('Network drives'); i++) {
     await press(page, 'ArrowDown');
   }
@@ -329,19 +327,16 @@ test('Android: OK opens the keyboard, its Enter moves on, and Connect waits to b
     localStorage.setItem('kinemaMockEmpty', '1');
   });
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('Add movies folder');
-  await press(page, 'Enter');
+  await expect.poll(() => focused(page)).toBe('USB driveUSB drive or card');
   for (let i = 0; i < 4 && !(await focused(page))?.startsWith('Network drives'); i++) {
     await press(page, 'ArrowDown');
   }
   await press(page, 'Enter');
   await expect.poll(() => focused(page)).toBe('Living room NASnas');
   await press(page, 'Enter');
-  const browser = page.locator('.folder-browser');
+  const browser = page.locator('.folder-pane');
   const name = browser.locator('input').first();
   const password = browser.locator('.folder-password input');
-  // The form at the top, clear of the system's keyboard.
-  await expect(page.locator('.leave-backdrop')).toHaveClass(/typing/);
   // Arriving holds the keyboard back; the remote's OK opens it, and only that.
   await expect(name).toHaveAttribute('inputmode', 'none');
   await press(page, 'Shift+Enter');
@@ -427,19 +422,27 @@ for (const system of ['android', 'windows'] as const) {
   });
 }
 
-/** The first run, up to the point of picking a TV folder that holds two already added. */
+/** First start, up to picking a folder that holds two already added. */
 async function pickFolderHoldingFolders(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
     localStorage.setItem('kinemaMockEmpty', '1');
     localStorage.setItem('kinemaMockMerge', '1');
   });
   await page.goto('/');
-  await expect.poll(() => focused(page)).toBe('A TV, from the sofa');
+  await expect.poll(() => focused(page)).toContain('On a TV');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
-  await expect.poll(() => focused(page)).toBe('Add movies folder');
-  await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Add TV folder');
+  await expect.poll(() => focused(page)).toBe('Videos');
+  // Out of the browser to the kinds: TV shows.
+  await press(page, 'ArrowLeft');
+  for (let i = 0; i < 3 && !(await focused(page))?.startsWith('TV shows'); i++) {
+    await press(page, 'ArrowDown');
+  }
+  await press(page, 'Enter');
+  await expect(page.locator('.folder-pane h2')).toHaveText('Choose your TV shows folder');
+  await expect.poll(() => focused(page)).toBe('Videos');
+  await press(page, 'Enter');
+  await expect.poll(() => focused(page)).toBe('Phone');
+  await press(page, 'ArrowUp');
   await press(page, 'Enter');
   // The offer names what would be merged, and the ring is on the button that does it.
   await expect(page.locator('.merge-offer')).toContainText('2 library folders');
@@ -450,7 +453,7 @@ test('a folder that holds folders already added: merged by remote', async ({ pag
   await pickFolderHoldingFolders(page);
   await press(page, 'Enter');
   await expect(page.locator('.merge-offer')).toHaveCount(0);
-  await expect(page.locator('.first-run-roots li')).toHaveCount(1);
+  await expect(page.locator('.fs-slot .fs-slot-check')).toHaveCount(1);
 });
 
 test('a folder that holds folders already added: Not now leaves everything as it was', async ({ page }) => {
@@ -459,7 +462,7 @@ test('a folder that holds folders already added: Not now leaves everything as it
   await expect.poll(() => focused(page)).toBe('Not now');
   await press(page, 'Enter');
   await expect(page.locator('.merge-offer')).toHaveCount(0);
-  await expect(page.locator('.first-run-roots li')).toHaveCount(0);
+  await expect(page.locator('.fs-slot .fs-slot-check')).toHaveCount(0);
 });
 
 test('Android: Home shows a new version beside the titles to review, as a computer does', async ({ page }) => {

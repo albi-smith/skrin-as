@@ -153,6 +153,20 @@ const DRAWN = {
       <path d="M6 4.5h12M12 11.5v5M9.5 14h5" />
     </>
   ),
+  right: <path d="M9.5 6l6 6-6 6" />,
+  home: <path d="M4 11.5L12 5l8 6.5M6.5 10v9h11v-9" />,
+  lock: (
+    <>
+      <rect x="5.5" y="10.5" width="13" height="9" rx="2" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof DRAWN;

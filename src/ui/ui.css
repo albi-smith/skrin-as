@@ -1798,12 +1798,8 @@ html {
   color: var(--quiet);
 }
 
-/* ---- first run -----------------------------------------------------------
- * Reuses the settings tokens (.settings-row, .settings-field, .settings-input,
- * .root-kind) on purpose: this panel and the Library section of Settings are
- * the same two controls, and a user who meets them here should recognise them
- * there. Only the framing — numbered steps and a wider measure — is new.
- */
+/* ---- Home with nothing on it yet (Home.tsx): the first scan, and the lines
+   that stand in for the rows. */
 .first-run {
   max-width: 46rem;
   padding: 3.5rem var(--gutter) 3.75rem;
@@ -1814,128 +1810,6 @@ html {
   font-size: var(--text-h2);
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-.first-run-lede {
-  margin: 0 0 2.5rem;
-  font-size: var(--text-body);
-  line-height: 1.55;
-  color: var(--quiet);
-}
-
-.first-run-step {
-  margin-bottom: 2.25rem;
-}
-
-.first-run-step h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-4);
-  margin: 0 0 0.5rem;
-  font-size: var(--text-lead);
-  font-weight: 700;
-}
-
-.first-run-step p {
-  margin: 0 0 0.875rem;
-  font-size: var(--text-small);
-  line-height: 1.55;
-  max-width: 38rem;
-}
-
-/* The step number. A circle rather than "1." so the eye can count the steps
-   without reading them, which is the whole job of numbering them at all. */
-.first-run-num {
-  color: var(--page);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 1.625rem;
-  height: 1.625rem;
-  border-radius: var(--corner-round);
-  background: var(--accent);
-  font-size: var(--text-small);
-  font-weight: 700;
-}
-
-/* "Keep everything on this computer": a quiet line under the lede, not a
-   step. Text, not a button's block, until it is focused. */
-.first-run-keep {
-  margin: -1.75rem 0 2.25rem;
-}
-
-.first-run-keep .btn-link {
-  padding: 0.25rem 0.125rem;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-body);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  opacity: 0.75;
-  cursor: pointer;
-}
-
-.first-run-keep .btn-link:hover,
-.first-run-keep .btn-link.focused {
-  opacity: 1;
-}
-
-.first-run-keep .btn-link.focused {
-  outline: var(--ring);
-  outline-offset: var(--ring-gap);
-  box-shadow: 0 0 0 var(--ring-gap) var(--page);
-}
-
-.first-run-optional {
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--corner-round);
-  background: var(--fill-2);
-  font-size: var(--text-note);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--quiet);
-}
-
-.first-run-roots {
-  list-style: none;
-  margin: 0.25rem 0 0;
-  padding: 0;
-}
-
-/* The setup pages (SetupPages.tsx): the first run's framing, one subject a
-   page, with where you are and what the scan is doing above it. */
-.setup-progress {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-2) var(--gap-6);
-  margin-bottom: 0.75rem;
-  font-size: var(--text-small);
-}
-
-.setup-nav {
-  margin-bottom: 1.75rem;
-  padding-top: var(--ring-room);
-}
-
-.setup-later {
-  font-size: var(--text-small);
-}
-
-.first-run-roots .settings-remove {
-  margin-left: auto;
-}
-
-.first-run-roots li {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-4);
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--text-small);
 }
 
 .center {
@@ -5387,7 +5261,7 @@ kbd {
     .episode-row.watched .episode-name, .device-choice-detail,
     .volume-control.receiver .volume-value, .chapter-time, .stats-why, .stats-graph-head,
     .stats-group.wide-labels .stats-label, .episode-option-number, .episode-option-meta,
-    .first-run-keep .btn-link, .profile-pick-name
+    .profile-pick-name
   ) {
   opacity: 1;
 }

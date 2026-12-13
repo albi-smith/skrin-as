@@ -1692,7 +1692,7 @@ export const MOCK_FFMPEG_PATH =
  * and which (the picker's, or the one chosen in Skrin's own browser). */
 export const emptyLibrary = { hasRoot: !EMPTY, scanned: false, path: 'C:\\fixture' };
 /** The mock's own library folder's kind, which Settings can change (GitHub #26). */
-export const mockRootKind: { kind: 'movies' | 'tv' } = { kind: 'tv' };
+export const mockRootKind: { kind: 'movies' | 'tv' | 'videos' } = { kind: 'tv' };
 
 /**
  * Android's drives for Skrin's own folder browser (`kinemaMockSystem=android`):

@@ -6,7 +6,7 @@
  * `ringCovers` (kb.ts) lists the text the ring is drawn over.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { firstRunToSetupPage, focused, open, openPosterStep, press, ringCovers, settled, tvMode } from './kb';
+import { firstStartToScan, focused, open, openPosterStep, press, ringCovers, settled, tvMode } from './kb';
 
 /** Every press of `keys`, the ring checked after each; returns what it covered, by control. */
 async function walk(page: Page, keys: string[]): Promise<string[]> {
@@ -24,12 +24,12 @@ async function walk(page: Page, keys: string[]): Promise<string[]> {
   return found;
 }
 
-test('a setup page: the ring on each choice leaves the captions readable', async ({ page }) => {
+test('first start: the ring on each choice leaves the words beside it readable', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });
   await page.addInitScript(() => localStorage.setItem('kinemaMockEmpty', '1'));
-  await firstRunToSetupPage(page, 'windows', 'Intros & credits');
-  await expect.poll(() => focused(page)).toBe('Show a Skip button');
-  expect(await walk(page, ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowUp', 'ArrowRight'])).toEqual([]);
+  await firstStartToScan(page, 'windows');
+  await expect.poll(() => focused(page)).toBe('Yes, use them');
+  expect(await walk(page, ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft'])).toEqual([]);
 });
 
 for (const tv of [true, false]) {

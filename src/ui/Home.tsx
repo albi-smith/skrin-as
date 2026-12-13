@@ -13,8 +13,7 @@ import Rail from './Rail';
 import ContinueRail from './ContinueRail';
 import { PlaylistsRail } from './PlaylistsPages';
 import FocusButton from './FocusButton';
-import FirstRun from './FirstRun';
-import SetupPages from './SetupPages';
+import FirstStart, { type FirstStartStep } from './FirstStart';
 import HomeNotices from './HomeNotices';
 import type { ScanTrouble } from './scanTrouble';
 import type { Upgrade } from './qualityNotice';
@@ -58,7 +57,7 @@ interface Props {
   onSeeAll: (heading: string, titles: Title[]) => void;
   /** Play something, from the whole library (somethingPick.ts). */
   onPlaySomething: () => void;
-  /** Start the first scan, from the first-run panel. */
+  /** Start the first scan, from first start. */
   onFirstScan: () => void;
   /** A Videos folder with something in it: a library, if not of titles. */
   hasVideos?: boolean;
@@ -70,9 +69,10 @@ interface Props {
   onOpenPlaylist: (id: number) => void;
   /** A kept smart collection's page (CollectionPage.tsx). */
   onOpenCollection: (id: string) => void;
-  /** The setup pages are up, in front of everything else here. */
-  setupOpen: boolean;
+  /** First start's page to show, in front of everything else here. */
+  setupStep: FirstStartStep | null;
   onSetupClosed: () => void;
+  onSettings: () => void;
   reviewCount: number;
   onReview: () => void;
   keyRejected: boolean;
@@ -108,24 +108,29 @@ const MIN_PER_GENRE = 4;
 export const HERO_PLAY_FOCUS_KEY = 'hero-play';
 
 /**
- * Home, or what stands in for it: the setup pages, the first run, the first
- * scan. Apart from the rows below because a focus container measures its
+ * Home, or what stands in for it: first start, or the first scan. Apart from the rows below because a focus container measures its
  * element once, when it mounts: Home's used to mount on an empty library with
  * no element (the console's "Component added without a node reference"), and
  * kept no place on the screen once the titles came.
  */
 export default function Home(props: Props) {
-  const { titles, loaded, hasVideos = false, setupOpen, onSetupClosed, onFirstScan } = props;
+  const { titles, loaded, hasVideos = false, setupStep, onSetupClosed, onFirstScan } = props;
+  const { onSettings } = props;
   const { folders = { count: 0, files: 0 }, reviewCount, onReview, onAddFolder } = props;
   const scan = useScanStatus();
   const child = useIsChild();
 
   // Until finished or left, however soon the first scan fills the library
   // behind them: titles arriving must not take the questions away mid-answer.
-  if (setupOpen) {
+  if (setupStep) {
     return (
       <FocusScreen key="setup">
-        <SetupPages onClose={onSetupClosed} />
+        <FirstStart
+          start={setupStep}
+          onScan={onFirstScan}
+          onDone={onSetupClosed}
+          onSettings={onSettings}
+        />
       </FocusScreen>
     );
   }
@@ -186,7 +191,12 @@ export default function Home(props: Props) {
     }
     return (
       <FocusScreen key="first-run">
-        <FirstRun onScan={onFirstScan} />
+        <FirstStart
+          start="look"
+          onScan={onFirstScan}
+          onDone={onSetupClosed}
+          onSettings={onSettings}
+        />
       </FocusScreen>
     );
   }
@@ -291,7 +301,7 @@ function HomeRows({
   onPlaySomething,
   onOpenPlaylist,
   onOpenCollection,
-  setupOpen,
+  setupStep,
   reviewCount,
   onReview,
   keyRejected,
@@ -430,7 +440,7 @@ function HomeRows({
   };
 
   // Where Home lands: Play, until the person does something.
-  useLanding(hero && !setupOpen ? HERO_PLAY_FOCUS_KEY : null);
+  useLanding(hero && !setupStep ? HERO_PLAY_FOCUS_KEY : null);
 
   return (
     <FocusProvider value={focusKey}>
