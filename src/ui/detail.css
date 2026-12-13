@@ -316,8 +316,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--gap-4) var(--gap-6);
+  gap: var(--gap-4) var(--gap-3);
   margin-top: 1.25rem;
+}
+.detail-play-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-3);
+  margin-right: 0.5rem;
+}
+.detail-ends {
+  color: var(--quiet);
+  font-size: var(--text-small);
 }
 .detail-actions .detail-play {
   display: inline-flex;
@@ -335,7 +346,7 @@
   gap: var(--gap-3);
   /* One width each, so the discs stand the same distance apart whatever they
      are called; a long caption takes a second line. */
-  width: 8.5rem;
+  width: 7.5rem;
   text-wrap: balance;
   padding: 0;
   border: 0;
@@ -381,6 +392,12 @@
 .disc-button.on .disc {
   background: var(--white);
   color: var(--page);
+}
+/* On My list is a tick in the see-through circle, not a lit button: it says
+   what is so, and Play stays the one white thing. */
+.disc-button.mylist.on:not(:hover, .focused) .disc {
+  background: var(--shade-1);
+  color: var(--white);
 }
 .disc-button.focused .disc {
   outline: var(--ring);
@@ -467,12 +484,6 @@
   gap: var(--gap-4);
   margin: 1.75rem 0 1rem;
 }
-.season-poster {
-  width: 2.5rem;
-  aspect-ratio: 2 / 3;
-  border-radius: var(--corner-small);
-  object-fit: cover;
-}
 /* A long show's seasons wrap onto a second line rather than run off the page,
    where a mouse could not reach them (GitHub #12). */
 .season-tabs {
@@ -534,7 +545,9 @@
 }
 .episode-main {
   display: flex;
-  flex: 1;
+  /* One width for every row, the marks just after the words, not at the far
+     edge of a wide window. */
+  flex: 0 1 68rem;
   align-items: center;
   gap: var(--gap-6);
   min-width: 0;
@@ -592,7 +605,7 @@
   font-weight: 400;
 }
 .episode-overview {
-  max-width: 52rem;
+  max-width: 44rem;
   margin: 0;
   color: var(--text);
   font-size: var(--text-small);
@@ -677,9 +690,10 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2rem;
-  height: 2.5rem;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
+  border-radius: var(--corner-round);
 }
 .watched-toggle.on {
   color: var(--white);
@@ -838,4 +852,10 @@ button.cast-member {
 /* A poster to choose, the one shown now with a tick. */
 .poster-choice.chosen .poster-choice-words {
   font-weight: 700;
+}
+
+/* The tick and the plus, as round targets of their own. */
+.episode-row .watched-toggle,
+.episode-row .episode-add {
+  border: 1.5px solid var(--line);
 }

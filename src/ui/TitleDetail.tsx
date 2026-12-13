@@ -653,12 +653,6 @@ export default function TitleDetailView({
   /** The system's own country's age rating, or nothing (ageRating.ts). */
   const country = useSystemCountry();
   const rating = localRating(detail?.about.certifications, country);
-  /** The poster of the season on screen, when TMDB has one. */
-  const seasonPoster =
-    title.kind === 'series' && season !== null
-      ? detail?.about.season_posters.find((p) => p.season === season)
-      : undefined;
-
   const pictureChosen = useCallback(
     (kind: 'poster' | 'backdrop', path: string) =>
       setChosenArt((art) => ({ ...art, [kind]: path })),
@@ -798,7 +792,8 @@ export default function TitleDetailView({
   const facts = [
     year,
     runtimeLabel(title.runtime_mins),
-    endsAt ? `Ends at ${endsAt}` : null,
+    // A show's is the episode's, said under Play where it belongs.
+    endsAt && !series ? `Ends at ${endsAt}` : null,
     series ? countOf(ownedCount, 'episode') : null,
     series && watchedCount > 0 ? `${watchedCount} watched` : null,
     series && detail ? showStatusLine(detail.about, todayString()) : null,
@@ -914,14 +909,17 @@ export default function TitleDetailView({
                     a series is whichever episode happens to be biggest. Play
                     means "carry on with this show", and says which episode. */}
                 {primary && (
-                  <FocusButton
-                    focusKey={DETAIL_PLAY_KEY}
-                    className="btn-primary detail-play"
-                    onSelect={() => onPlayFile(primary)}
-                  >
-                    <Icon name="play" />
-                    {playWords}
-                  </FocusButton>
+                  <div className="detail-play-col">
+                    <FocusButton
+                      focusKey={DETAIL_PLAY_KEY}
+                      className="btn-primary detail-play"
+                      onSelect={() => onPlayFile(primary)}
+                    >
+                      <Icon name="play" />
+                      {playWords}
+                    </FocusButton>
+                    {endsAt && series && <span className="detail-ends">Episode ends at {endsAt}</span>}
+                  </div>
                 )}
                 {primary && tracks && (
                   <DiscButton
@@ -940,6 +938,7 @@ export default function TitleDetailView({
                   focusKey={DETAIL_LIST_KEY}
                   icon={listed ? 'check' : 'plus'}
                   on={listed}
+                  className="mylist"
                   onSelect={() => void toggleMyList(title.id)}
                 >
                   {listed ? 'On My list' : 'My list'}
@@ -1071,16 +1070,6 @@ export default function TitleDetailView({
                 passOver={oneSeason ? PASS_DOWN : undefined}
                 className="season-bar"
               >
-                {seasonPoster && (
-                  <Art
-                    className="season-poster"
-                    screenRem={5}
-                    local={seasonPoster.poster_path}
-                    remote={seasonPoster.poster_url}
-                    lazy
-                    fallback={<div className="season-poster" />}
-                  />
-                )}
                 {seasons.length > 1 && (
                   <div className="season-tabs">
                     {seasons.map((s) => (
@@ -1128,8 +1117,7 @@ export default function TitleDetailView({
                       label={seasonSubs.label}
                       onSelect={seasonSubs.onPress}
                     >
-                      {/* The season stands beside it, chosen; read out it is said. */}
-                      {seasonSubs.label.replace(` for ${seasonWords}`, '')}
+                      {seasonSubs.label}
                     </FocusButton>
                   ))}
               </FocusGroup>

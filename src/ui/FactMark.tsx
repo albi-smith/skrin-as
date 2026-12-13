@@ -133,10 +133,10 @@ export function BoxMark({ mark }: { mark: Mark }) {
     }
     case 'stereo':
       return (
-        <span className="mk-stack mk-two">
-          <b>3D</b>
-          <span>{mark.detail}</span>
-        </span>
+        <>
+          <b className="mk-3d">3D</b>
+          <span className="mk-word">{mark.detail}</span>
+        </>
       );
     default:
       return <b className="mk-plain">{mark.kind === 'written' ? mark.name : ''}</b>;

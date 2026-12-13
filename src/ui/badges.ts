@@ -428,7 +428,7 @@ export function buildBadges(
     const stereo = stereoOf(facts);
     if (stereo) {
       const value = stereoLayoutLabel(stereo, leftEye(stereo, video));
-      picture.push({ label: '3D', value, marks: [{ kind: 'stereo', detail: value.replace(' · ', ', ') }] });
+      picture.push({ label: '3D', value, marks: [{ kind: 'stereo', detail: value.split(' · ')[0].replace('Top and bottom', 'Top-bottom').replace('3D Blu-ray (MVC)', 'Blu-ray') }] });
     }
     const codec = badgeCodec(video.codec);
     const chroma = chromaLabel(video.chroma);

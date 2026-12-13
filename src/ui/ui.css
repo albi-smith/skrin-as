@@ -969,6 +969,17 @@ html {
   height: 1rem;
 }
 
+/* Across a room. */
+:root[data-tv='on'] .card-watched {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+
+:root[data-tv='on'] .card-watched .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* Part-way through a film: the same bar Continue watching draws. */
 .card-progress {
   position: absolute;
@@ -1744,6 +1755,16 @@ html {
   height: 3px;
   border-radius: var(--corner-round);
   background: var(--accent);
+}
+
+:root[data-tv='on'] .letter-rail-letter {
+  flex-basis: 1.75rem;
+  font-size: 1.4375rem;
+}
+
+/* Where the ring's place in the grid is: a filled chip from the sofa. */
+:root[data-tv='on'] .letter-rail-letter.here:not(.focused) {
+  background: var(--chosen);
 }
 
 .letter-rail-letter:hover {
@@ -4126,8 +4147,8 @@ kbd {
   position: absolute;
   top: 0;
   left: 0.5rem;
-  width: 1rem;
-  height: 1.5rem;
+  width: 0.75rem;
+  height: 1.125rem;
   background: var(--accent);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
   filter: drop-shadow(0 1px 3px var(--shade-1));
