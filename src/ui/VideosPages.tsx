@@ -1,27 +1,17 @@
 /**
- * The Library tab and a Videos folder's page (LOCAL-MEDIA.md phase 2 and
- * decision 1).
- *
- * The Library page holds Playlists (PlaylistsPages.tsx) and Folders on top,
- * as a small row of plain buttons, then one tile per Videos folder with four
- * pictures from inside it (GitHub #31: the two were tiles among the folders,
- * and read as folders). The top bar never grows again. Folders
- * depends on the layout (owner, 2026-10-18): in the TV layout it is Skrin's
- * own browser (FoldersPage.tsx), as a sofa has no Explorer; at a desk it is
- * "Add a folder" — the system's folder window at once, then the same
- * questions (AddFolder.tsx) — as a mouse expects. A Videos folder's
- * page shows its files as they lie on disk: its own files first, then one group
- * per sub-folder, each with Play all, which plays through the group by the same
- * previous/next steps an episode uses (`videos::adjacent`).
- *
- * A folder tile's pictures are frames from four files spread through it
- * (`folder_pictures`), two by two; fewer shown as they are, none as the plain
- * tile with its name. Each tile's picture is a frame from the file (`videos.rs`), asked for one at
- * a time once the page is up, the tiles on screen first (`frameQueue.ts`); until then, and wherever none can be taken (on
- * Android always), a plain picture.
+ * A Videos folder's content (LOCAL-MEDIA.md phase 2), shown at the right of
+ * the Library's list (LibraryShell.tsx): its files as they lie on disk, its
+ * own first, then one group per sub-folder, each with Play all, which plays
+ * through the group by the same previous/next steps an episode uses
+ * (`videos::adjacent`), and Add to playlist. Each tile's picture is a frame
+ * from the file (`videos.rs`), asked for one at a time once the page is up,
+ * the tiles on screen first (`frameQueue.ts`); until then, and wherever none
+ * can be taken (on Android always), a plain picture.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import AddFolder from './AddFolder';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import DiscButton from './DiscButton';
+import { Landing } from './Landing';
+import { runtimeLabel } from './aboutTitle';
 import FocusButton from './FocusButton';
 import { FilterBar, FilterButton, NothingMatches, matches, usePageFilter } from './pageFilter';
 import Art from './Art';
@@ -32,250 +22,42 @@ import type { NewItem } from '../library/playlists';
 import TileGrid from './TileGrid';
 import LetterRail from './LetterRail';
 import { LETTERS_FROM, lettersIn } from './letterJump';
-import { navFocus, useLanding } from './focusStore';
+import { navFocus } from './focusStore';
 import { useNavGroup } from './focusGroups';
-import { userError } from './errors';
-import { count } from './format';
-import { useTvMode } from './tv';
-import { chooseFolder } from '../library/folders';
 import { framesOnScreen, onFrame, wantFrames } from '../library/frameQueue';
-import { runScanPipeline } from '../library/pipeline';
 import type { LibraryRoot } from '../library/api';
 import type { PlaybackTarget } from '../player/api';
 import {
-  folderPictures,
   groupVideos,
   listVideos,
   playAllStart,
   videoDate,
   videoName,
-  videosRoots,
   videoTarget,
-  type FolderPicture,
   type VideoItem,
 } from '../library/videos';
 
-const LIBRARY_FOCUS_KEY = 'library-page';
 const VIDEOS_FOCUS_KEY = 'videos-page';
-
-export function LibraryPage({
-  roots,
-  onOpen,
-  onFolders,
-  onPlaylists,
-  onSettings,
-  onLibraryChanged,
-}: {
-  roots: LibraryRoot[];
-  onOpen: (root: LibraryRoot) => void;
-  onFolders: () => void;
-  onPlaylists: () => void;
-  onSettings: () => void;
-  onLibraryChanged: () => void;
-}) {
-  const { ref, focusKey } = useNavGroup({ kind: 'column' }, { focusKey: LIBRARY_FOCUS_KEY });
-  // Typing narrows the page (pageFilter.ts, round 14 D1).
-  const filter = usePageFilter();
-  const folders = videosRoots(roots).filter((root) => matches(root.name ?? root.path, filter.text));
-  useLanding(folders[0] ? `library:${folders[0].id}` : 'library:folders');
-
-  const tv = useTvMode();
-  /** The folder the system's window gave, while its questions are asked. */
-  const [picked, setPicked] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const pick = () => {
-    setNote(null);
-    setError(null);
-    chooseFolder('the library')
-      .then((path) => path && setPicked(path))
-      .catch((e: unknown) => setError(userError(e)));
-  };
-
-  // Back on the folder tile when the questions go away, as the page is
-  // drawn without them (the tile is registered by then).
-  const asking = picked !== null;
-  const wasAsking = useRef(false);
-  useLayoutEffect(() => {
-    if (wasAsking.current && !asking) navFocus('library:folders');
-    wasAsking.current = asking;
-  }, [asking]);
-  const cancel = () => setPicked(null);
-
-  /** Each Videos folder's tile pictures, by folder; frames fill in as they are taken. */
-  const [pictures, setPictures] = useState<Map<number, FolderPicture[]>>(() => new Map());
-  const rootsKey = folders.map((r) => `${r.id}:${r.file_count}`).join(',');
-  useEffect(() => {
-    let live = true;
-    folderPictures()
-      .then((list) => {
-        if (!live) return;
-        setPictures(new Map(list.map((f) => [f.root_id, f.pictures])));
-        wantFrames(list.flatMap((f) => f.pictures.filter((p) => p.frame === null).map((p) => p.file_id)));
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [rootsKey]);
-  useEffect(
-    () =>
-      onFrame((id, frame) =>
-        setPictures((all) => {
-          let changed = false;
-          const next = new Map(
-            [...all].map(([root, list]) => [
-              root,
-              list.map((p) => {
-                if (p.file_id !== id) return p;
-                changed = true;
-                return { ...p, frame };
-              }),
-            ])
-          );
-          return changed ? next : all;
-        })
-      ),
-    []
-  );
-
-  const added = (name: string) => {
-    setPicked(null);
-    setNote(`Added ${name} to the library. Scanning it now.`);
-    onLibraryChanged();
-    void runScanPipeline()
-      .then((outcome) => {
-        if (outcome.status === 'failed') setError(outcome.error);
-        else if (outcome.status === 'skipped')
-          setNote(`Added ${name}. A scan is already running; it is picked up by the next one.`);
-        else setNote(`Added ${name} to the library and scanned it.`);
-      })
-      .catch((e: unknown) => setError(userError(e)))
-      .finally(onLibraryChanged);
-  };
-
-  // Back while the questions are up only puts them away, as on Folders.
-  // Capture phase, so Browse does not also leave the page; in a text box
-  // Backspace deletes.
-  useEffect(() => {
-    if (!picked) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' && e.key !== 'Backspace' && e.key !== 'BrowserBack') return;
-      if (e.defaultPrevented) return;
-      const target = e.target as HTMLElement;
-      e.stopPropagation();
-      if (target.tagName === 'INPUT') {
-        if (e.key === 'Backspace') return;
-        e.preventDefault();
-        target.blur();
-        return;
-      }
-      e.preventDefault();
-      setPicked(null);
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [picked]);
-
-  return (
-    <FocusProvider value={focusKey}>
-      <div className="search library-page" ref={ref}>
-        <h2 className="grid-heading">Library</h2>
-        <FocusGroup kind="row" className="library-actions">
-          <FocusButton
-            focusKey="library:playlists"
-            className="btn-secondary library-action"
-            title="Films, episodes and videos in your order"
-            onSelect={onPlaylists}
-          >
-            Playlists
-          </FocusButton>
-          {tv ? (
-            <FocusButton
-              focusKey="library:folders"
-              className="btn-secondary library-action"
-              title="Drives, network, anything to play"
-              onSelect={onFolders}
-            >
-              Folders
-            </FocusButton>
-          ) : (
-            <FocusButton
-              focusKey="library:folders"
-              className="btn-secondary library-action"
-              title="Movies, TV shows or videos"
-              onSelect={pick}
-            >
-              Add a folder
-            </FocusButton>
-          )}
-          {videosRoots(roots).length > 0 && <FilterButton filter={filter} />}
-        </FocusGroup>
-        <FilterBar filter={filter} />
-        <TileGrid className="library-tiles" count={folders.length}>
-          {folders.map((root) => {
-            const shown = (pictures.get(root.id) ?? []).filter((p) => p.frame !== null);
-            return (
-              <FocusButton
-                key={root.id}
-                focusKey={`library:${root.id}`}
-                label={root.name ?? root.path}
-                className={`library-tile${shown.length ? ' library-tile-pictured' : ''}`}
-                onSelect={() => onOpen(root)}
-              >
-                {shown.length > 0 && (
-                  <span className={`library-tile-pics pics-${shown.length}`} aria-hidden>
-                    {shown.map((p) => (
-                      <Art
-                        key={p.file_id}
-                        local={p.frame}
-                        remote={null}
-                        lazy
-                        fallback={<span className="library-tile-pic-plain" />}
-                      />
-                    ))}
-                  </span>
-                )}
-                <span className="library-tile-name">{root.name ?? root.path}</span>
-                <span className="library-tile-meta">{count(root.file_count, 'video')}</span>
-              </FocusButton>
-            );
-          })}
-        </TileGrid>
-        {picked && <AddFolder key={picked} path={picked} onAdded={added} onCancel={cancel} />}
-        {note && <p className="settings-note">{note}</p>}
-        {error && <p className="leave-error">{error}</p>}
-        {folders.length === 0 && filter.text.trim() !== '' && <NothingMatches filter={filter} />}
-        {folders.length === 0 && filter.text.trim() === '' && (
-          <p className="muted library-empty">
-            Home videos, concerts, anything that is not a film or a show: add a Videos folder in
-            Settings → Library, and it appears here.
-          </p>
-        )}
-        <FocusGroup kind="row" className="settings-row">
-          <FocusButton focusKey="library:settings" className="btn-secondary" onSelect={onSettings}>
-            {folders.length === 0 ? 'Add a Videos folder' : 'Library folders'}
-          </FocusButton>
-        </FocusGroup>
-      </div>
-    </FocusProvider>
-  );
-}
 
 export function VideosPage({
   root,
   filesChanged = 0,
   onPlay,
-  onBack,
+  actions,
+  land,
+  enter,
 }: {
   root: LibraryRoot;
   /** Changes when a file was relinked or taken out (MissingFile.tsx): read the folder again. */
   filesChanged?: number;
   onPlay: (target: PlaybackTarget) => void;
-  onBack: () => void;
+  /** The Library's own buttons, beside Filter. */
+  actions?: ReactNode;
+  /** Land on the first video when the page arrives. */
+  land: boolean;
+  /** Changes when OK chose this folder in the list: the ring goes to its first video. */
+  enter?: number;
 }) {
-  const { ref, focusKey } = useNavGroup({ kind: 'column' }, { focusKey: VIDEOS_FOCUS_KEY });
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -344,18 +126,27 @@ export function VideosPage({
   /** The video in hand — focused or under the pointer — whose badges show. */
   const [shown, setShown] = useState<VideoItem | null>(null);
   const first = groups[0]?.items[0];
-  useLanding(videos !== null && first ? `video:${first.id}` : 'videos:back');
+  // Entered from the list at the left, the ring goes to the first video.
+  const { ref, focusKey } = useNavGroup(
+    { kind: 'column', current: first ? `video:${first.id}` : undefined },
+    { focusKey: VIDEOS_FOCUS_KEY }
+  );
+  const entered = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!enter || entered.current === enter || !first) return;
+    entered.current = enter;
+    navFocus(`video:${first.id}`);
+  }, [enter, first]);
 
   return (
     <FocusProvider value={focusKey}>
-      <div className={`search videos-page${letters.length > 1 ? ' has-letter-rail' : ''}`} ref={ref}>
+      <div className={`videos-page${letters.length > 1 ? ' has-letter-rail' : ''}`} ref={ref}>
+        {land && <Landing at={first ? `video:${first.id}` : null} />}
         <FocusGroup kind="row" className="grid-head">
-          <FocusButton focusKey="videos:back" className="back-button" onSelect={onBack}>
-            ← Back
-          </FocusButton>
           <h2 className="grid-heading">
-            {root.name ?? root.path} <span className="muted">{videos?.length ?? ''}</span>
+            {root.name ?? root.path} <span>{videos?.length ?? ''}</span>
           </h2>
+          {actions}
           {(videos?.length ?? 0) > 0 && <FilterButton filter={filter} />}
         </FocusGroup>
         <FilterBar filter={filter} />
@@ -383,19 +174,26 @@ export function VideosPage({
                 and left by its own box: + Playlist beside it lies between
                 two tiles, and the engines disagreed on which was nearer. */}
             <FocusGroup kind="row" current={`video-group:${group.dir}`} className="videos-group-head">
-              {(group.name || groups.length > 1) && <h3>{group.name || 'In this folder'}</h3>}
-              <FocusButton
+              {(group.name || groups.length > 1) && (
+                <h3 className="section-heading">
+                  {group.name || 'In this folder'} <span>{group.items.length}</span>
+                </h3>
+              )}
+              <DiscButton
+                icon="play"
                 focusKey={`video-group:${group.dir}`}
-                className="btn-secondary"
+                className="side"
                 onSelect={() => {
                   const start = playAllStart(group);
                   if (start) onPlay(videoTarget(start));
                 }}
               >
-                ▶ Play all
-              </FocusButton>
-              <FocusButton
-                className="btn-secondary"
+                Play all
+              </DiscButton>
+              <DiscButton
+                icon="plus"
+                className="side"
+                label="Add to playlist"
                 onSelect={() =>
                   setAdding({
                     what: group.name
@@ -407,8 +205,8 @@ export function VideosPage({
                   })
                 }
               >
-                + Playlist
-              </FocusButton>
+                Playlist
+              </DiscButton>
             </FocusGroup>
             <FocusGroup kind="row">
               <TileGrid className="videos-tiles" focusKey={`video-tiles:${group.dir}`} count={group.items.length}>
@@ -478,7 +276,12 @@ export function VideoTile({
         )}
         {video.completed && <span className="video-tile-watched" aria-label="Watched">✓</span>}
       </span>
-      <span className="video-tile-name">{videoName(video.file_name)}</span>
+      <span className="video-tile-head">
+        <span className="video-tile-name">{videoName(video.file_name)}</span>
+        {video.duration_secs !== null && video.duration_secs >= 60 && (
+          <span className="video-tile-time">{runtimeLabel(Math.round(video.duration_secs / 60))}</span>
+        )}
+      </span>
       {date && (
         <span className="video-tile-date">
           {/* As the other dates in Skrin are written (AccountSection). */}

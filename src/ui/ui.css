@@ -1622,7 +1622,8 @@ html {
 
 /* Jump by letter (LetterRail.tsx): fixed to the window's right edge, the
    page leaving it room. The letters share the height there is. */
-.search.has-letter-rail {
+.search.has-letter-rail,
+.videos-page.has-letter-rail {
   padding-right: calc(max(0px, var(--gutter) - 2.75rem) + 3.5rem);
 }
 
@@ -4127,18 +4128,147 @@ kbd {
   box-shadow: 0 0 0 0.5rem var(--shade-1);
 }
 
-/* ---- The Library page and a Videos folder (VideosPages.tsx) ---------------
-   Tiles are 16:9, as the frames on them are; buttons, so the focus ring and
-   the press are FocusButton's own. */
-.library-tiles,
-.videos-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-6);
-  margin: 1rem 0 1.5rem;
+/* ---- The Library (LibraryShell.tsx): the list at the left, what is in the
+   chosen row at the right. Tiles are 16:9, as the frames on them are; buttons,
+   so the focus ring and the press are FocusButton's own. */
+.library-page {
+  display: grid;
+  grid-template-columns: 18.5rem minmax(0, 1fr);
+  gap: var(--gap-7);
+  align-items: start;
+  padding-top: 0.5rem;
 }
 
-.library-tile,
+/* The list keeps its place while the content scrolls, and scrolls for itself
+   when it is longer than the window. */
+.library-side {
+  position: sticky;
+  top: calc(4.25rem + var(--safe-top));
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  max-height: calc(100vh - 6rem - 2 * var(--safe-top));
+  margin: calc(-1 * var(--ring-room));
+  padding: var(--ring-room);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.library-side .grid-heading {
+  margin: 0 0 0.25rem;
+}
+
+.side-label {
+  margin: 1rem 0 0.125rem 0.875rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--quiet);
+}
+
+.side-label-open {
+  align-self: flex-start;
+  margin-left: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.side-label-open.chosen {
+  background: var(--chosen);
+  color: var(--white);
+}
+
+.side-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap-4);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 0;
+  border-radius: var(--corner-medium);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-row:hover {
+  background: var(--fill-1);
+}
+
+.side-row.chosen {
+  background: var(--chosen);
+}
+
+.side-row.focused,
+.side-label-open.focused {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
+}
+
+.side-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-check {
+  color: var(--accent);
+}
+
+.side-count {
+  font-weight: 500;
+  color: var(--quiet);
+}
+
+.library-content {
+  min-width: 0;
+}
+
+.library-content .grid-head {
+  flex-wrap: wrap;
+}
+
+.library-content .grid-heading {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid-heading span {
+  margin-left: 0.5rem;
+  font-weight: 500;
+  color: var(--quiet);
+}
+
+@media (max-width: 1100px) {
+  .library-page {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: var(--gap-6);
+  }
+}
+
+.videos-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--gap-6) var(--card-gap);
+  margin: 0.75rem 0 1.5rem;
+}
+
+:root[data-tv='on'] .videos-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
 .video-tile {
   display: flex;
   flex-direction: column;
@@ -4155,97 +4285,28 @@ kbd {
   cursor: pointer;
 }
 
-.library-tile {
-  justify-content: flex-end;
-  width: var(--still);
-  height: calc(var(--still) * 9 / 16);
-  padding: 1rem;
-  border-radius: var(--corner-medium);
-  background: linear-gradient(135deg, var(--raised), var(--panel));
-  box-shadow: 0 4px 14px var(--shade-1);
-}
-
-.library-tile.focused,
 .video-tile.focused .video-tile-art {
   outline: var(--ring);
   outline-offset: var(--ring-gap);
   box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
-.library-tile-name {
-  font-size: var(--text-lead);
-  font-weight: 700;
-}
-
-/* Playlists and Add a folder (Folders in TV mode): a small row of plain
-   buttons above the folders, so they never read as folders (GitHub #31). */
-.library-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-4);
-  margin: 0.75rem 0 0;
-}
-
-/* A folder's tile: four frames from inside it, two by two; three as one tall
-   and two, two side by side, one alone. The name stays readable on a shade. */
-.library-tile {
-  position: relative;
-  overflow: hidden;
-}
-
-.library-tile-pics {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: var(--gap-1);
-  background: var(--black);
-}
-
-.library-tile-pics > * {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-}
-
-.library-tile-pics.pics-1 > * {
-  grid-column: 1 / span 2;
-  grid-row: 1 / span 2;
-}
-
-.library-tile-pics.pics-2 > * {
-  grid-row: 1 / span 2;
-}
-
-.library-tile-pics.pics-3 > :first-child {
-  grid-row: 1 / span 2;
-}
-
-.library-tile-pic-plain {
-  background: linear-gradient(135deg, var(--raised), var(--panel));
-}
-
-.library-tile-pictured::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, var(--shade-2), transparent 60%);
-}
-
-.library-tile-pictured .library-tile-name,
-.library-tile-pictured .library-tile-meta {
-  position: relative;
-  z-index: 1;
-  color: var(--white);
-  text-shadow: 0 1px 3px var(--shade-2);
-}
-
-.library-tile-meta,
 .video-tile-date {
   font-size: var(--text-small);
   color: var(--quiet);
+}
+
+.video-tile-head {
+  display: flex;
+  gap: var(--gap-4);
+  width: 100%;
+}
+
+.video-tile-time {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--quiet);
+  font-size: var(--text-small);
 }
 
 .library-empty {
@@ -4280,16 +4341,21 @@ kbd {
 
 .videos-group-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--gap-5);
+  gap: var(--gap-6);
+  margin-top: 1.25rem;
 }
 
-.videos-group-head h3 {
+.videos-group-head .section-heading {
   margin: 0;
-  font-size: var(--text-lead);
 }
 
-.video-tile {
+.videos-tiles .video-tile {
+  width: 100%;
+}
+
+.rail-track .video-tile {
   width: var(--still);
 }
 
@@ -4298,8 +4364,8 @@ kbd {
 .video-facts {
   position: sticky;
   bottom: 0;
-  margin: 1.5rem calc(-1 * var(--gutter)) -3.75rem;
-  padding: 0.75rem var(--gutter) 1rem;
+  margin: 1.5rem 0 -3.75rem;
+  padding: 0.75rem 1rem 1rem;
   background: var(--shade-3);
   border-top: 1px solid var(--line);
 }
@@ -4351,6 +4417,8 @@ kbd {
 }
 
 .video-tile-name {
+  flex: 1;
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -10,7 +10,8 @@
  * follow the playlist (useNeighbours.ts).
  */
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Landing } from './Landing';
 import Art from './Art';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
@@ -18,7 +19,7 @@ import FocusGroup, { FocusProvider } from './FocusGroup';
 import { useNavGroup } from './focusGroups';
 import FocusInput from './FocusInput';
 import TileGrid from './TileGrid';
-import { navFocus, useLanding } from './focusStore';
+import { navFocus } from './focusStore';
 import { count } from './format';
 import { userError } from './errors';
 import RailTrack from './RailTrack';
@@ -82,15 +83,30 @@ export function PlaylistTile({
 
 export function PlaylistsPage({
   onOpen,
-  onBack,
+  actions,
+  land,
+  enter,
+  naming: askName,
+  onChanged,
 }: {
   onOpen: (id: number) => void;
-  onBack: () => void;
+  /** The Library's own buttons, beside the heading. */
+  actions?: ReactNode;
+  land: boolean;
+  enter?: number;
+  /** Changes when New playlist was pressed at the top: the name box opens. */
+  naming?: number;
+  onChanged: () => void;
 }) {
-  const { ref, focusKey } = useNavGroup({ kind: 'column' }, { focusKey: PLAYLISTS_FOCUS_KEY });
   const can = useCapabilities();
   const [lists, setLists] = useState<PlaylistSummary[] | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
+  const asked = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!askName || asked.current === askName) return;
+    asked.current = askName;
+    setNaming('');
+  }, [askName]);
   const [note, setNote] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -101,7 +117,14 @@ export function PlaylistsPage({
   useEffect(load, [load]);
 
   const first = lists?.[0];
-  useLanding(first ? playlistTileKey(first.id) : NEW_KEY);
+  const landing = lists === null ? null : first ? playlistTileKey(first.id) : NEW_KEY;
+  const { ref, focusKey } = useNavGroup({ kind: 'column', current: landing ?? undefined }, { focusKey: PLAYLISTS_FOCUS_KEY });
+  const entered = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!enter || entered.current === enter || !landing) return;
+    entered.current = enter;
+    navFocus(landing);
+  }, [enter, landing]);
   // Into the field as it opens, not on every letter typed into it.
   const namingOpen = naming !== null;
   useLayoutEffect(() => {
@@ -112,6 +135,7 @@ export function PlaylistsPage({
     createPlaylist(name.trim() || 'Playlist')
       .then((id) => {
         setNaming(null);
+        onChanged();
         onOpen(id);
       })
       .catch((e) => setNote(userError(e)));
@@ -124,6 +148,7 @@ export function PlaylistsPage({
         return importPlaylist(path).then((result) => {
           setNote(importedMessage(result));
           load();
+          onChanged();
         });
       })
       .catch((e) => setNote(userError(e)));
@@ -131,12 +156,11 @@ export function PlaylistsPage({
 
   return (
     <FocusProvider value={focusKey}>
-      <div className="search playlists-page" ref={ref}>
+      <div className="playlists-page" ref={ref}>
+        {land && <Landing at={landing} />}
         <FocusGroup kind="row" className="grid-head">
-          <FocusButton className="back-button" onSelect={onBack}>
-            ← Back
-          </FocusButton>
           <h2 className="grid-heading">Playlists</h2>
+          {actions}
         </FocusGroup>
         <TileGrid className="videos-tiles" count={lists?.length ?? 0}>
           {lists?.map((list) => (
@@ -191,13 +215,21 @@ export function PlaylistsPage({
 export function PlaylistPage({
   id,
   onPlay,
-  onBack,
+  onDeleted,
+  onChanged,
+  actions,
+  land,
+  enter,
 }: {
   id: number;
   onPlay: (target: PlaybackTarget) => void;
-  onBack: () => void;
+  onDeleted: () => void;
+  /** The list's name or length may have changed. */
+  onChanged: () => void;
+  actions?: ReactNode;
+  land: boolean;
+  enter?: number;
 }) {
-  const { ref, focusKey } = useNavGroup({ kind: 'column' }, { focusKey: PLAYLIST_FOCUS_KEY });
   const can = useCapabilities();
   const [list, setList] = useState<PlaylistSummary | null>(null);
   const [entries, setEntries] = useState<PlaylistEntry[] | null>(null);
@@ -210,16 +242,24 @@ export function PlaylistPage({
         .then(([lists, items]) => {
           setList(lists.find((l) => l.id === id) ?? null);
           setEntries(items);
+          onChanged();
         })
         .catch((e) => setNote(userError(e))),
-    [id]
+    [id, onChanged]
   );
   useEffect(() => {
     void load();
   }, [load]);
 
   const start = entries && list ? startEntry(entries, list.current_item) : null;
-  useLanding(entries === null ? 'playlist:back' : start ? PLAY_KEY : 'playlist:back');
+  const landing = entries === null ? null : start ? PLAY_KEY : RENAME_KEY;
+  const { ref, focusKey } = useNavGroup({ kind: 'column', current: landing ?? undefined }, { focusKey: PLAYLIST_FOCUS_KEY });
+  const entered = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!enter || entered.current === enter || !landing) return;
+    entered.current = enter;
+    navFocus(landing);
+  }, [enter, landing]);
   const renamingOpen = renaming !== null;
   // Into the field as the form opens, back on Rename as it closes: both as the
   // change is drawn, when the field and the button are registered.
@@ -284,14 +324,13 @@ export function PlaylistPage({
 
   return (
     <FocusProvider value={focusKey}>
-      <div className="search playlist-page" ref={ref}>
+      <div className="playlist-page" ref={ref}>
+        {land && <Landing at={landing} />}
         <FocusGroup kind="row" className="grid-head">
-          <FocusButton focusKey="playlist:back" className="back-button" onSelect={onBack}>
-            ← Back
-          </FocusButton>
           <h2 className="grid-heading">
-            {list?.name ?? ''} <span className="muted">{entries?.length ?? ''}</span>
+            {list?.name ?? ''} <span>{entries?.length ?? ''}</span>
           </h2>
+          {actions}
         </FocusGroup>
 
         <FocusGroup kind="row" className="detail-actions playlist-actions" current={PLAY_KEY}>
@@ -346,7 +385,7 @@ export function PlaylistPage({
               <ConfirmButton
                 className="btn-secondary"
                 confirmLabel="Delete the playlist?"
-                onConfirm={() => void deletePlaylist(id).then(onBack).catch((e) => setNote(userError(e)))}
+                onConfirm={() => void deletePlaylist(id).then(() => { onChanged(); onDeleted(); }).catch((e) => setNote(userError(e)))}
               >
                 Delete
               </ConfirmButton>

@@ -70,8 +70,8 @@ import {
   videoTarget,
   type VideoItem,
 } from '../library/videos';
-import { LibraryPage, VideosPage, VideoTile } from './VideosPages';
-import { PlaylistPage, PlaylistsPage } from './PlaylistsPages';
+import { VideoTile } from './VideosPages';
+import LibraryShell, { type LibraryView } from './LibraryShell';
 import FoldersPage, { type FolderSpot } from './FoldersPage';
 import { launchRequest, listenForVideos, targetFor, type OpenRequest } from '../library/opened';
 import { keepSame } from './keepSame';
@@ -134,12 +134,9 @@ const NAV_ITEMS: [NavTarget, string][] = [
 type View =
   // `section` opens Settings on the review queue, or on the TMDB key field,
   // from the notices on Home.
-  | { name: 'home' | 'library' | 'search' | 'settings'; section?: SettingsTarget }
-  // One Videos folder, from a tile on the Library page.
-  | { name: 'videos'; root: LibraryRoot }
-  // Library → Playlists, and one playlist (PlaylistsPages.tsx).
-  | { name: 'playlists' }
-  | { name: 'playlist'; id: number }
+  | { name: 'home' | 'search' | 'settings'; section?: SettingsTarget }
+  // The Library tab: its list, a folder or a playlist (LibraryShell.tsx).
+  | LibraryView
   // Library → Folders, and where in it (FoldersPage.tsx).
   | { name: 'folders'; at: FolderSpot | null }
   | { name: 'detail'; title: Title }
@@ -1136,16 +1133,18 @@ export default function Browse() {
           />
         )}
 
-        {view.name === 'library' && (
-          <FocusScreen>
-          <LibraryPage
-            roots={roots}
-            onOpen={(root) => openView({ name: 'videos', root })}
-            onFolders={() => openView({ name: 'folders', at: null })}
-            onPlaylists={() => openView({ name: 'playlists' })}
-            onSettings={() => openView({ name: 'settings', section: 'videos' })}
-            onLibraryChanged={() => void load()}
-          />
+        {(view.name === 'library' || view.name === 'videos' || view.name === 'playlists' || view.name === 'playlist') && (
+          <FocusScreen key="library">
+            <LibraryShell
+              view={view}
+              roots={roots}
+              filesChanged={filesChanged}
+              onShow={(next) => setStack((s) => replace(s, next))}
+              onPlay={(target) => void startPlayback(target)}
+              onFolders={() => openView({ name: 'folders', at: null })}
+              onSettings={() => openView({ name: 'settings', section: 'videos' })}
+              onLibraryChanged={() => void load()}
+            />
           </FocusScreen>
         )}
 
@@ -1167,24 +1166,6 @@ export default function Browse() {
             onBack={goBack}
             onLibraryChanged={() => void load()}
           />
-          </FocusScreen>
-        )}
-
-        {view.name === 'playlists' && (
-          <FocusScreen>
-            <PlaylistsPage onOpen={(id) => openView({ name: 'playlist', id })} onBack={goBack} />
-          </FocusScreen>
-        )}
-
-        {view.name === 'playlist' && (
-          <FocusScreen key={`playlist:${view.id}`}>
-            <PlaylistPage id={view.id} onPlay={(target) => void startPlayback(target)} onBack={goBack} />
-          </FocusScreen>
-        )}
-
-        {view.name === 'videos' && (
-          <FocusScreen key={`videos:${view.root.id}`}>
-            <VideosPage root={view.root} filesChanged={filesChanged} onPlay={(target) => void startPlayback(target)} onBack={goBack} />
           </FocusScreen>
         )}
 

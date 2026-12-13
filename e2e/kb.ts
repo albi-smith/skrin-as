@@ -290,3 +290,13 @@ export async function openPosterStep(page: Page): Promise<Locator> {
   await expect(dialog.getByRole('heading', { name: 'Poster' })).toBeVisible();
   return dialog;
 }
+
+/** From the Library's list to one of the buttons at the top of its content. */
+export async function toLibraryButton(page: Page, name: string): Promise<void> {
+  const head = () => page.locator('.library-content .grid-head .focused').count();
+  if ((await page.locator('.library-content .focused').count()) === 0) await press(page, 'ArrowRight');
+  for (let i = 0; i < 5 && (await head()) === 0; i++) await press(page, 'ArrowUp');
+  for (let i = 0; i < 6 && !(await focused(page))?.startsWith(name); i++) await press(page, 'ArrowLeft');
+  for (let i = 0; i < 6 && !(await focused(page))?.startsWith(name); i++) await press(page, 'ArrowRight');
+  expect(await focused(page)).toMatch(new RegExp(`^${name}`));
+}

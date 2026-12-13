@@ -50,16 +50,13 @@ async function home(page: Page, day: keyof typeof DAYS, seeded: boolean): Promis
   await page.clock.setSystemTime(new Date(DAYS[day]));
 }
 
-/** Home → Library → Playlists → Evening: the ring on its Play. */
+/** Home → Library → Evening in the list: the ring on its Play. */
 async function openEvening(page: Page): Promise<void> {
   await press(page, 'ArrowUp', 2);
   await moveTo(page, 'ArrowRight', 'Library');
   await press(page, 'Enter');
   await expect(page.locator('.library-page')).toBeVisible();
-  await moveTo(page, 'ArrowUp', 'Playlists');
-  await press(page, 'Enter');
-  await expect(page.locator('.playlists-page')).toBeVisible();
-  await expect.poll(() => focused(page)).toMatch(/Evening/);
+  await moveTo(page, 'ArrowDown', 'Evening');
   await press(page, 'Enter');
   await expect(page.locator('.playlist-page')).toBeVisible();
   await expect(page.locator('.playlist-row')).toHaveCount(4);

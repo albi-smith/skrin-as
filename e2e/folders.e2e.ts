@@ -8,7 +8,7 @@
  * `folder_places`.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { press } from './kb';
+import { press, toLibraryButton } from './kb';
 
 function focused(page: Page): Promise<string | undefined> {
   return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim());
@@ -47,8 +47,7 @@ async function openFolders(page: Page): Promise<void> {
   await expect.poll(() => focused(page)).toContain('Play');
   await tvMode(page);
   await openLibrary(page);
-  await press(page, 'ArrowUp');
-  await moveTo(page, 'ArrowRight', 'Folders');
+  await toLibraryButton(page, 'Folders');
   await press(page, 'Enter');
   await expect(page.locator('.folders-page')).toBeVisible();
   await expect.poll(() => focused(page)).toMatch(/^Videos/);
@@ -125,10 +124,10 @@ test('a folder is added to the library as Videos, with a name', async ({ page })
   await expect(page.getByText('In the library: Live shows (Videos)')).toBeVisible();
   await expect(page.getByText('Added Live shows to the library and scanned it.')).toBeVisible();
 
-  // Its tile is on the Library page.
+  // It is in the Library's list.
   await press(page, 'Escape', 3);
   await expect(page.locator('.library-page')).toBeVisible();
-  await expect(page.locator('.library-tile', { hasText: 'Live shows' })).toBeVisible();
+  await expect(page.locator('.side-row', { hasText: 'Live shows' })).toBeVisible();
 });
 
 test('a typed network address opens, and is offered again', async ({ page }) => {
@@ -151,9 +150,9 @@ test('at a desk, Add a folder opens the system window and asks the same question
   await page.addInitScript(() => localStorage.setItem('kinemaMockPick', 'D:\\Concerts'));
   await page.goto('/');
   await openLibrary(page);
-  await expect(page.locator('.library-actions button', { hasText: /^Folders/ })).toHaveCount(0);
-  await press(page, 'ArrowUp');
-  await moveTo(page, 'ArrowRight', 'Add a folder');
+  const buttons = page.locator('.library-content .grid-head .disc-button');
+  await expect(buttons.filter({ hasText: /^Folders/ })).toHaveCount(0);
+  await toLibraryButton(page, 'Add a folder');
   await press(page, 'Enter');
   await expect(page.getByText('Add D:\\Concerts to the library as:')).toBeVisible();
   await expect.poll(() => focused(page)).toBe('Movies');
@@ -173,10 +172,10 @@ test('at a desk, Add a folder opens the system window and asks the same question
   await name.fill('Live shows');
   await press(page, 'Enter');
   await expect(page.getByText('Added Live shows to the library and scanned it.')).toBeVisible();
-  await expect(page.locator('.library-tile', { hasText: 'Live shows' })).toBeVisible();
+  await expect(page.locator('.side-row', { hasText: 'Live shows' })).toBeVisible();
 
   // The TV layout has Skrin's own browser there instead.
   await tvMode(page);
-  await expect(page.locator('.library-actions button', { hasText: /^Folders/ })).toBeVisible();
-  await expect(page.locator('.library-actions button', { hasText: 'Add a folder' })).toHaveCount(0);
+  await expect(buttons.filter({ hasText: /^Folders/ })).toBeVisible();
+  await expect(buttons.filter({ hasText: 'Add a folder' })).toHaveCount(0);
 });

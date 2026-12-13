@@ -84,21 +84,9 @@ test('on Home, typing opens Search with the letters in it', async ({ page }) => 
   await expect(page.locator('.search-input')).toBeFocused();
 });
 
-test('the Library page and a Videos folder narrow by name', async ({ page }) => {
+test('a Videos folder narrows by name', async ({ page }) => {
   await open(page, 'windows');
   await page.getByRole('button', { name: 'Library', exact: true }).first().click();
-  const tiles = page.locator('.library-tile');
-  await expect(tiles.first()).toBeVisible();
-  const names = await page.locator('.library-tile-name').allTextContents();
-  const first = names[0];
-  await page.keyboard.type(first.slice(0, 3).toLowerCase());
-  await expect.poll(() => page.locator('.library-tile-name').allTextContents()).toContain(first);
-  await page.keyboard.type('qqqq');
-  await expect(tiles).toHaveCount(0);
-  await press(page, 'Escape');
-  await expect(tiles).toHaveCount(names.length);
-
-  await tiles.first().click();
   await expect(page.locator('.videos-page')).toBeVisible();
   const videoTiles = page.locator('.videos-page [data-video]');
   await expect(videoTiles.first()).toBeVisible();

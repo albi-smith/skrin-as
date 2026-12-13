@@ -138,10 +138,10 @@ const DRAWN = {
 
 export type IconName = keyof typeof DRAWN;
 
-export default function Icon({ name }: { name: IconName }) {
+export default function Icon({ name, className }: { name: IconName; className?: string }) {
   return (
     <svg
-      className="icon"
+      className={className ? `icon ${className}` : 'icon'}
       viewBox="0 0 24 24"
       aria-hidden="true"
       fill="none"
