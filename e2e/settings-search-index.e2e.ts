@@ -36,6 +36,19 @@ const NOT_SETTINGS: Record<string, string> = {
   'API key': 'part of Bring in what you watched elsewhere',
   'Whose history': 'part of Bring in what you watched elsewhere',
   'Proxy address': 'part of Send Skrin’s lookups through a proxy',
+  'An optional program': 'heading over Skiptro',
+  // Rows that are a part of something search finds by its name.
+  'Posters and backgrounds': 'part of Storage',
+  'Previews on this device': 'part of Seek previews',
+  // Settings → Home: the rows of Home, found by Home itself.
+  'Continue watching': 'a row of Home',
+  'My list': 'a row of Home',
+  Playlists: 'a row of Home',
+  'Your collections': 'a row of Home',
+  'Recently added': 'a row of Home',
+  'TV shows and Movies': 'a row of Home',
+  'Picture and sound collections (4K, Dolby Vision…)': 'a row of Home',
+  Genres: 'a row of Home',
   // Developer tools: made for a mouse, for working on Skrin itself.
   'SIMKL app ID': 'developer tools',
   'Trakt client ID': 'developer tools',
@@ -111,7 +124,7 @@ function problems(page: Page, section: string): Promise<string[]> {
           )
         ) || others.some((n) => text === n || text.startsWith(`${n} (`));
       for (const el of Array.from(
-        root.querySelectorAll('h2, h3, .choice-label, .settings-field > span')
+        root.querySelectorAll('h2, h3, .choice-label:not(:has(.profile-row-who)):not(.backup-row .choice-label), .settings-field > span')
       )) {
         const text = squash(el.textContent ?? '');
         if (text && !named(text))

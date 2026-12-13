@@ -1948,13 +1948,15 @@ html {
  * the position that needs it.
  */
 .settings {
-  padding: 1.25rem var(--gutter) 3.75rem;
+  /* Room under the last control, so reading on to the page's end takes it
+     past the bar or leaves it clear. */
+  padding: 1.25rem var(--gutter) 6rem;
 }
 
 /* The section list down the side, the open section beside it. */
 .settings-layout {
   display: grid;
-  grid-template-columns: 14rem minmax(0, 62rem);
+  grid-template-columns: 14.75rem minmax(0, 66rem);
   gap: var(--gap-8);
   align-items: start;
 }
@@ -1967,7 +1969,7 @@ html {
 /* Room at the right for the selected setting's words. */
 @media (min-width: 1251px) {
   .settings-layout {
-    padding-right: 19.5rem;
+    padding-right: 24.75rem;
   }
 }
 
@@ -2014,7 +2016,26 @@ html {
 
 /* Settings' search box, above the sections, and its matches beside them. */
 .settings-search-box {
-  margin-bottom: 0.5rem;
+  position: relative;
+  margin-bottom: 0.875rem;
+}
+
+.settings-search-box > .icon {
+  position: absolute;
+  top: 50%;
+  left: 0.875rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--quiet);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.settings-search-box .settings-input {
+  height: 2.875rem;
+  padding-left: 2.875rem;
+  border-color: var(--line);
+  background: none;
 }
 
 .settings-search-results {
@@ -2302,7 +2323,10 @@ html {
 }
 
 .choice-tick {
-  font-size: var(--text-note);
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke-width: 3;
 }
 
 .set-sub {
@@ -2327,10 +2351,26 @@ html {
 /* ---- Settings: one line a setting, its words beside the list ---------------
    (settings-1, round 19). The row holding the ring has its words at the
    right (activeRow.ts); in a narrow window they open under it. */
+.settings {
+  --name-col: 18.75rem;
+}
+
+.settings .settings-content:is([data-section='picture']) {
+  --name-col: 21.75rem;
+}
+
+.settings .settings-content:is([data-section='subtitles']) {
+  --name-col: 14rem;
+}
+
+.settings .settings-content:is([data-section='intros']) {
+  --name-col: 17rem;
+}
+
 .settings .choice-row {
   display: grid;
-  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
-  column-gap: var(--gap-4);
+  grid-template-columns: minmax(10rem, var(--name-col)) minmax(0, 1fr);
+  column-gap: var(--gap-5);
   align-items: center;
   min-height: 3.5rem;
   margin: 0 -0.75rem;
@@ -2392,6 +2432,19 @@ html {
   color: var(--accent);
 }
 
+/* Five languages in one line at 1707. */
+.settings .settings-content:is([data-section='subtitles']) .choice-row {
+  column-gap: var(--gap-4);
+}
+
+.settings .settings-content:is([data-section='subtitles']) .set-segment {
+  gap: 0;
+}
+
+.settings .settings-content:is([data-section='subtitles']) .set-segment .choice {
+  padding-inline: 0.5rem;
+}
+
 .settings .set-more {
   padding: 0.375rem 0.625rem;
   border: 0;
@@ -2417,10 +2470,10 @@ html {
   position: fixed;
   top: var(--explain-top, 13rem);
   right: var(--gutter);
-  width: 17.5rem;
+  width: 22.25rem;
   max-height: calc(100vh - var(--explain-top, 13rem) - 1.5rem);
   overflow-y: auto;
-  padding-left: 1.25rem;
+  padding-left: 1.75rem;
   border-left: 1px solid var(--line);
 }
 
@@ -2440,7 +2493,7 @@ html {
 
 .settings .set-explain p {
   margin: 0 0 0.75rem;
-  font-size: var(--text-small);
+  font-size: var(--text-body);
   line-height: 1.55;
 }
 
@@ -2451,6 +2504,7 @@ html {
 
 .settings .set-explain .choice-hint {
   color: var(--quiet);
+  font-size: var(--text-small);
 }
 
 .settings .set-explain-more {
@@ -2466,6 +2520,295 @@ html {
 
 .settings .set-explain .set-title {
   order: -2;
+}
+
+/* ---- Settings: one look on every page (round 19 H5) ---------------------- */
+.settings .settings-section h2,
+.settings .settings-section h3 {
+  margin: 0 0 0.375rem;
+  color: var(--white);
+  font-size: var(--text-lead);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.settings .settings-section h3 {
+  margin-top: 1.375rem;
+  font-size: var(--text-body);
+}
+
+.settings .settings-section p {
+  font-size: var(--text-body);
+}
+
+.settings .settings-section .settings-intro {
+  margin-bottom: 0.75rem;
+}
+
+.settings .settings-section :is(.choice-hint, .settings-hint, .what-leaves-hosts) {
+  font-size: var(--text-small);
+}
+
+/* Thin outlines; one white button where there is a main action. */
+.settings-content .btn-secondary:not(.watched-on) {
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner-round);
+  background: transparent;
+}
+
+.settings-content .btn-secondary:is(:hover, .focused) {
+  background: var(--fill-1);
+}
+
+.settings-content :is(.btn-primary, .btn-secondary) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: 0.5625rem 1.25rem;
+}
+
+.settings-content :is(.btn-primary, .btn-secondary) > .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* A line of controls, and a bar of buttons with no name of its own. */
+.settings .choice-row.set-bare > .choice-options {
+  grid-column: 1 / -1;
+  padding-block: 0.625rem;
+}
+
+.settings .choice-row.set-bare > .set-below {
+  padding-bottom: 0.5rem;
+}
+
+/* Words as a link: Read more, Check again, Remove. */
+.settings :is(.settings-remove, .settings-root-kind, .set-more) {
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: none;
+  color: var(--white);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--fill-3);
+  text-underline-offset: 0.35em;
+}
+
+.settings :is(.settings-remove, .settings-root-kind):is(:hover, .focused) {
+  background: var(--fill-1);
+}
+
+.settings .settings-remove.armed,
+.settings .btn-danger {
+  text-decoration: none;
+}
+
+.settings .set-explain .set-more {
+  align-self: flex-start;
+  margin-left: -0.5rem;
+}
+
+/* Profiles' small buttons: the same outline. */
+.settings .profile-row .set-controls > .choice {
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner-round);
+  background: transparent;
+}
+
+.settings .profile-row-who {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-4);
+}
+
+/* The calm choice between two, on one button (Home's Shown / Hidden). */
+.set-switch {
+  display: inline-flex;
+  gap: var(--gap-1);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.set-switch > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--corner-small);
+}
+
+.set-switch > span.on {
+  background: var(--chosen);
+  color: var(--white);
+}
+
+.set-switch .choice-tick {
+  color: var(--accent);
+}
+
+.set-switch.focused {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+}
+
+.settings .row-disc .disc {
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner-round);
+}
+
+.settings .row-disc .disc .icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.settings .row-disc.at-end {
+  opacity: 0.4;
+}
+
+.settings .row-disc.focused {
+  outline: none;
+}
+
+.settings .row-disc.focused .disc {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+  background: var(--fill-1);
+}
+
+.settings .home-layout-row.is-hidden .choice-label {
+  color: var(--quiet);
+}
+
+/* Folders: what kind, where, how many. */
+.settings .settings-content .settings-roots {
+  margin-inline: -0.75rem;
+}
+
+.settings .settings-roots li {
+  padding: 0.75rem;
+  font-size: var(--text-body);
+}
+
+.settings .settings-roots li > .icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.settings .root-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings .root-kind,
+.settings .root-kind.videos {
+  padding: 0;
+  background: none;
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.settings .root-what .root-path,
+.settings .root-count {
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.settings .root-what .root-path {
+  flex: none;
+}
+
+.settings .what-leaves-state.on,
+.settings .settings-ok {
+  color: var(--text);
+}
+
+.settings .equipment-new {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.settings .equipment-format-yes {
+  border-color: var(--line);
+  background: none;
+  color: var(--text);
+}
+
+.settings .equipment-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-5);
+  margin-bottom: 0.5rem;
+}
+
+.settings .equipment-top h2 {
+  margin: 0;
+}
+
+.settings .equipment-top .choice-row {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.settings .equipment-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 var(--gap-8);
+}
+
+.settings .equipment-cols h3 {
+  margin-top: 0.75rem;
+}
+
+.settings .equipment-item {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: var(--gap-4);
+  align-content: start;
+}
+
+.settings .equipment-item > .icon {
+  grid-row: 1 / span 5;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.settings .equipment-item > :not(.icon) {
+  grid-column: 2;
+}
+
+.settings .duplicates {
+  font-size: var(--text-small);
+}
+
+@media (max-width: 1100px) {
+  .settings .equipment-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* A made-up subtitle line on a picture-like ground, drawn as set. */
@@ -2530,7 +2873,7 @@ html {
 /* A field to type in is one line too: its name where the others' are. */
 .settings .settings-section > label.settings-field {
   display: grid;
-  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  grid-template-columns: minmax(10rem, var(--name-col)) minmax(0, 1fr);
   column-gap: var(--gap-4);
   align-items: center;
   margin: 0;
@@ -2554,6 +2897,30 @@ html {
 
 .settings .choice-row > .set-below .settings-field {
   max-width: 24rem;
+}
+
+/* TV: type is half as large again, so the names and the words at the right
+   give way to the choices. */
+@media (min-width: 1251px) {
+  :root[data-tv='on'] .settings-layout {
+    padding-right: 18.5rem;
+  }
+
+  :root[data-tv='on'] .settings .set-explain {
+    width: 16rem;
+  }
+}
+
+:root[data-tv='on'] .settings {
+  --name-col: 13.5rem;
+}
+
+:root[data-tv='on'] .settings .settings-content:is([data-section='picture']) {
+  --name-col: 14.5rem;
+}
+
+:root[data-tv='on'] .settings .settings-content:is([data-section='subtitles'], [data-section='intros']) {
+  --name-col: 13rem;
 }
 
 @media (max-width: 1250px) {
@@ -2679,6 +3046,7 @@ html {
 .settings-input {
   width: 100%;
   max-width: 30rem;
+  font-family: inherit;
   padding: 0.5625rem 0.875rem;
   border: 1px solid var(--line);
   border-radius: var(--corner-medium);

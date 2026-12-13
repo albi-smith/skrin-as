@@ -14,6 +14,7 @@ import { useMemo } from 'react';
 import { useCapabilities } from '../capabilities';
 import FocusButton from './FocusButton';
 import FocusInput from './FocusInput';
+import Icon from './Icon';
 import OnScreenKeyboard from './OnScreenKeyboard';
 import { searchSettings, type SettingEntry, type SettingMatch } from './settingsIndex';
 
@@ -32,6 +33,7 @@ export function SearchBox({
 }) {
   return (
     <div className="settings-search-box">
+      <Icon name="search" />
       <FocusInput
         focusKey={SEARCH_BOX_KEY}
         className="settings-input"

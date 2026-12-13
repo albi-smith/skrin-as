@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
+import { SetRow } from './ChoiceRow';
 import { formatBytes } from './format';
 import { userError } from './errors';
 import { useCapabilities } from '../capabilities';
@@ -43,25 +43,26 @@ export default function BackupSection() {
     };
   }, []);
 
+  const words =
+    'Once a week, and before every upgrade, Skrin keeps a copy of your library: what you have watched, where you stopped and the matches you corrected by hand. Restoring one closes Skrin; start it again and the library is as the copy was. What it replaces is kept here too.';
+
   return (
     <section className="settings-section">
       <h2>Safety copies</h2>
-      <p className="settings-intro">
-        Once a week, and before every upgrade, Skrin keeps a copy of your library: what you have
-        watched, where you stopped and the matches you corrected by hand. Restoring one closes
-        Skrin; start it again and the library is as the copy was. What it replaces is kept here
-        too.
-      </p>
       {error && <p className="settings-warn">{error}</p>}
       {copies !== null && copies.length === 0 && (
         <p className="settings-hint">No copy has been made yet. The first comes a week after the
           library has something in it.</p>
       )}
       {copies?.map((copy) => (
-        <FocusGroup kind="row" className="settings-row backup-row" key={copy.name}>
-          <span>
-            {KIND[copy.kind] ?? copy.kind} · {day(copy.made_at)} · {formatBytes(copy.bytes)}
-          </span>
+        <SetRow
+          key={copy.name}
+          className="backup-row"
+          label={`${KIND[copy.kind] ?? copy.kind} · ${day(copy.made_at)}`}
+          sub={formatBytes(copy.bytes)}
+          title="Safety copies"
+          note={words}
+        >
           <ConfirmButton
             className="btn-secondary"
             confirmLabel="Close Skrin and restore this copy"
@@ -69,18 +70,18 @@ export default function BackupSection() {
           >
             Restore
           </ConfirmButton>
-        </FocusGroup>
+        </SetRow>
       ))}
       {/* Nothing to show a folder in on a TV box (capability `opens_folders`). */}
       {can?.opens_folders && (
-        <FocusGroup kind="row" className="settings-row">
+        <SetRow title="Safety copies" note={words}>
           <FocusButton
             className="btn-secondary"
             onSelect={() => void openBackupFolder().catch((e) => setError(userError(e)))}
           >
             Open the folder of copies
           </FocusButton>
-        </FocusGroup>
+        </SetRow>
       )}
     </section>
   );

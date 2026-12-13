@@ -10,7 +10,7 @@
  * it would only fill the cap and push out the films watched (PLAN.md).
  */
 import { useCallback, useEffect, useState } from 'react';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import FocusButton from './FocusButton';
 import { userError } from './errors';
 import { count, formatBytes } from './format';
@@ -88,28 +88,14 @@ export default function SeekPreviewSection() {
   }, [jobHere, on, read]);
   if (!here) return null;
 
+  const words =
+    usage?.limit != null
+      ? `The seek bar shows a small picture of where it points. Skrin makes them while you watch, one every ten seconds of the film, and keeps them on this device in up to ${formatBytes(usage.limit)}, set from its free space; when that is full, the pictures of the films watched longest ago go first. Deleting them is safe: they are made again.`
+      : 'The seek bar shows a small picture of where it points. Skrin makes them while you watch, one every ten seconds of the film, and keeps them on this computer until the file leaves the library. Deleting them is safe: they are made again.';
+
   return (
     <section className="settings-section">
       <h2>Seek previews</h2>
-      <p className="settings-intro">
-        {usage?.limit != null ? (
-          <>
-            The seek bar shows a small picture of where it points. Skrin makes them while you watch,
-            one every ten seconds of the film, and keeps them on this device in up to{' '}
-            {formatBytes(usage.limit)}, set from its free space; when that is full, the pictures of
-            the films watched longest ago go first ({count(usage.files, 'picture')},{' '}
-            {formatBytes(usage.bytes)} now). Deleting them is safe: they are made again.
-          </>
-        ) : (
-          <>
-            The seek bar shows a small picture of where it points. Skrin makes them while you watch,
-            one every ten seconds of the film, and keeps them on this computer until the file leaves
-            the library
-            {usage ? ` (${count(usage.files, 'picture')}, ${formatBytes(usage.bytes)})` : ''}. Deleting
-            them is safe: they are made again.
-          </>
-        )}
-      </p>
       {jobHere && <ChoiceRow
         label="Make previews for the whole library"
         choices={[
@@ -124,6 +110,7 @@ export default function SeekPreviewSection() {
             .catch((e: unknown) => setError(userError(e)));
         }}
         note="Skrin makes the pictures of every film and episode in the background, one file at a time, so the seek bar has them before you watch. It stops for any film you play, rests between pictures, and picks up where it stopped after a restart. Off stops it."
+        hint={words}
       >
         {job && jobLine(job, usage?.bytes ?? null) && (
           <p className="settings-ok" role="status">
@@ -131,26 +118,32 @@ export default function SeekPreviewSection() {
           </p>
         )}
       </ChoiceRow>}
-      <FocusButton
-        className="btn-secondary"
-        onSelect={() =>
-          void (async () => {
-            setError(null);
-            try {
-              const removed = await deleteSeekPreviews();
-              setNote(
-                `Deleted ${count(removed, 'picture')}.${on ? ' Making them for the whole library is off.' : ''}`,
-              );
-              read();
-              void previewJobStatus().then(setJob).catch(() => undefined);
-            } catch (e) {
-              setError(userError(e));
-            }
-          })()
-        }
+      <SetRow
+        label="Previews on this device"
+        sub={usage ? `${count(usage.files, 'picture')}, ${formatBytes(usage.bytes)}` : undefined}
+        note={words}
       >
-        Delete seek previews
-      </FocusButton>
+        <FocusButton
+          className="btn-secondary"
+          onSelect={() =>
+            void (async () => {
+              setError(null);
+              try {
+                const removed = await deleteSeekPreviews();
+                setNote(
+                  `Deleted ${count(removed, 'picture')}.${on ? ' Making them for the whole library is off.' : ''}`,
+                );
+                read();
+                void previewJobStatus().then(setJob).catch(() => undefined);
+              } catch (e) {
+                setError(userError(e));
+              }
+            })()
+          }
+        >
+          Delete seek previews
+        </FocusButton>
+      </SetRow>
       {note && <p className="settings-ok">{note}</p>}
       {error && <p className="settings-warn">{error}</p>}
     </section>

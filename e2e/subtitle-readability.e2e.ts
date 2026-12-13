@@ -47,7 +47,6 @@ test('yellow, a strong outline and a shadow, chosen by keys, reach mpv on the ne
   await press(page, 'ArrowUp', 2);
   for (let i = 0; i < 6 && (await focused(page)) !== 'Settings'; i++) await press(page, 'ArrowRight');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
 
   await findSetting(page, 'yellow', 'Subtitle colour');

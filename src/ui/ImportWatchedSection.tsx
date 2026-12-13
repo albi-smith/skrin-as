@@ -8,9 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
 import FocusInput from './FocusInput';
 import { userError } from './errors';
 import { useCapabilities } from '../capabilities';
@@ -88,17 +87,15 @@ export default function ImportWatchedSection() {
       <h2>Bring in what you watched elsewhere</h2>
       <p className="settings-intro">
         What you watched, and where you stopped, in Kodi, Jellyfin, Emby or Plex, or in a Trakt
-        export. Read once, when you press it. Films and shows are matched by their IMDb or TMDB
-        number only; anything else is listed and left alone. Something already watched here stays
-        watched.
-      </p>
-      <p className="settings-hint">
-        What becomes watched goes to SIMKL or Trakt once, if you are connected, as your history did
-        when you connected: Trakt is asked what it has first, so nothing is sent twice.
+        export. Read once, when you press it.
       </p>
 
       {can?.folder_picker && (
-        <FocusGroup kind="row" className="settings-row">
+        <SetRow
+          title="From Kodi or a Trakt export"
+          note="Films and shows are matched by their IMDb or TMDB number only; anything else is listed and left alone. Something already watched here stays watched."
+          hint="What becomes watched goes to SIMKL or Trakt once, if you are connected, as your history did when you connected: Trakt is asked what it has first, so nothing is sent twice."
+        >
           {kodi && (
             <FocusButton
               className="btn-secondary"
@@ -115,7 +112,7 @@ export default function ImportWatchedSection() {
           >
             Choose Kodi’s database or a Trakt export…
           </FocusButton>
-        </FocusGroup>
+        </SetRow>
       )}
 
       <ChoiceRow
@@ -126,20 +123,18 @@ export default function ImportWatchedSection() {
         note="Your own server, on your network or wherever you run it. Skrin reads your watched films and episodes from it, with the key below, once."
         hint={KEY_HINT[server]}
       />
-      <label className="settings-field">
-        <span>The server’s address</span>
+      <SetRow label="The server’s address">
         <FocusInput
           className="settings-input"
           value={url}
           onChange={setUrl}
           placeholder={server === 'plex' ? 'http://192.168.1.10:32400' : 'http://192.168.1.10:8096'}
         />
-      </label>
-      <label className="settings-field">
-        <span>
-          {server === 'plex' ? 'Plex token' : 'API key'}{' '}
-          <span className="muted">(used for this reading only, never kept)</span>
-        </span>
+      </SetRow>
+      <SetRow
+        label={server === 'plex' ? 'Plex token' : 'API key'}
+        sub="Used for this reading only, never kept"
+      >
         <FocusInput
           className="settings-input"
           type="password"
@@ -147,24 +142,25 @@ export default function ImportWatchedSection() {
           onChange={setKey}
           placeholder={server === 'plex' ? 'Plex token' : 'API key'}
         />
-      </label>
+      </SetRow>
       {server !== 'plex' && (
-        <label className="settings-field">
-          <span>
-            Whose history <span className="muted">(a user name; empty when there is one)</span>
-          </span>
+        <SetRow label="Whose history" sub="A user name; empty when there is one">
           <FocusInput
             className="settings-input"
             value={user}
             onChange={setUser}
             placeholder="User name"
           />
-        </label>
+        </SetRow>
       )}
       {/* Always reachable: disabled until the fields were filled, a remote
           passed over it and nothing said why (owner, 2026-11-01). Pressed
           with one empty, it says which. */}
-      <FocusGroup kind="row" className="settings-row">
+      <SetRow
+        title="Bring it in"
+        note="Films and shows are matched by their IMDb or TMDB number only; anything else is listed and left alone. Something already watched here stays watched."
+        hint="What becomes watched goes to SIMKL or Trakt once, if you are connected, as your history did when you connected: Trakt is asked what it has first, so nothing is sent twice."
+      >
         <FocusButton
           className="btn-primary"
           disabled={busy}
@@ -182,7 +178,7 @@ export default function ImportWatchedSection() {
         >
           {busy ? 'Reading…' : 'Bring it in'}
         </FocusButton>
-      </FocusGroup>
+      </SetRow>
 
       {error && <p className="settings-warn">{error}</p>}
       {report && <p className="settings-ok import-report">{reportWords(report)}</p>}

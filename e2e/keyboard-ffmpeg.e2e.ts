@@ -87,7 +87,6 @@ test('Windows: Settings installs ffmpeg, and its status turns green', async ({ p
   await press(page, 'ArrowRight', 5);
   await expect.poll(() => focused(page)).toBe('Settings');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
   for (let i = 0; i < 12 && (await focused(page)) !== 'Intros & credits'; i++) {
     await press(page, 'ArrowDown');

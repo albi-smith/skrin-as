@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
+import { SetRow } from './ChoiceRow';
 import { userError } from './errors';
 import { useCapabilities } from '../capabilities';
 import { applyMovedMatches, exportMove, importMove, moveWords } from '../metadata/moving';
@@ -55,23 +55,21 @@ export default function MoveSection() {
     <section className="settings-section">
       <h2>Move to a new computer</h2>
       <p className="settings-intro">
-        One file with what Skrin cannot find again by scanning: what you watched and where you
-        stopped, the matches you corrected by hand, your playlists, My list and your settings. No
-        sign-in, key or password goes in it, nor this computer&rsquo;s screens and sound devices.
+        No sign-in, key or password goes in the file, nor this computer&rsquo;s screens and sound
+        devices.
       </p>
-      <p className="settings-hint">
-        On the new computer, add your folders first, then take the file in. Nothing is un-watched,
-        and a newer resume point there is kept. Sign in to SIMKL or Trakt again; what was sent from
-        here is not sent twice.
-      </p>
-      <FocusGroup kind="row" className="settings-row">
+      <SetRow
+        title="Move to a new computer"
+        note="One file with what Skrin cannot find again by scanning: what you watched and where you stopped, the matches you corrected by hand, your playlists, My list and your settings. No sign-in, key or password goes in it, nor this computer’s screens and sound devices."
+        hint="On the new computer, add your folders first, then take the file in. Nothing is un-watched, and a newer resume point there is kept. Sign in to SIMKL or Trakt again; what was sent from here is not sent twice."
+      >
         <FocusButton className="btn-secondary" disabled={busy} onSelect={exportIt}>
           Save the library to a file…
         </FocusButton>
         <FocusButton className="btn-secondary" disabled={busy} onSelect={importIt}>
           Take a library in…
         </FocusButton>
-      </FocusGroup>
+      </SetRow>
       {error && <p className="settings-warn">{error}</p>}
       {note && <p className="settings-ok">{note}</p>}
     </section>

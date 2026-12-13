@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import FocusButton from './FocusButton';
+import { SetRow } from './ChoiceRow';
 import {
   duplicateTitles,
   readVersions,
@@ -80,12 +81,16 @@ export default function DuplicatesSection() {
       <h2>Here more than once</h2>
       <p className="settings-intro">
         {n === 1 ? 'One film or episode is' : `${n} films and episodes are`} in more than one
-        file. Each is one title, with a Version choice beside Play that remembers what you pick.
-        Skrin never deletes a file: to tidy up, remove the copies you do not want from the folder.
+        file.
       </p>
-      <FocusButton className="btn-secondary" onSelect={() => setOpen((o) => !o)}>
-        {open ? 'Hide the list' : 'Show the list'}
-      </FocusButton>
+      <SetRow
+        title="Here more than once"
+        note="Each is one title, with a Version choice beside Play that remembers what you pick. Skrin never deletes a file: to tidy up, remove the copies you do not want from the folder."
+      >
+        <FocusButton className="btn-secondary" onSelect={() => setOpen((o) => !o)}>
+          {open ? 'Hide the list' : 'Show the list'}
+        </FocusButton>
+      </SetRow>
       {open && (
         <ul className="duplicates">
           {found.slice(0, LISTED).map((d) => {

@@ -19,7 +19,8 @@ import { scanTrouble, unreachableFolders } from './scanTrouble';
 import { scanStageWords, scanWords } from '../library/scanWords';
 import LanguageSection from './LanguageSection';
 import DetailsLanguageRow from './DetailsLanguageRow';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
+import Icon from './Icon';
 import { useActiveRow } from './activeRow';
 import UpgradeList from './UpgradeList';
 import { getVersion } from '@tauri-apps/api/app';
@@ -377,9 +378,9 @@ export default function Settings({
   useLanding(
     // Not while a search match is being landed on: the list would take the
     // ring first, and a press in between would act on the list.
-    // Opened from the top bar the ring stays on its tab, and Down goes in; a
-    // page opened to a named place takes it there.
-    landing !== null || !openSection
+    // Opened from the top bar the ring goes to the open section (owner,
+    // round 19); a page opened to a named place takes it there.
+    landing !== null
       ? null
       : openSection === 'review'
       ? REVIEW_BUTTON_KEY
@@ -978,7 +979,10 @@ export default function Settings({
             search={<SearchBox query={query} onChange={setQuery} onOpen={openSearch} />}
           />
 
-          <SectionContent landing={shown === 'library' ? ADD_MOVIES_KEY : undefined}>
+          <SectionContent
+            section={shown}
+            landing={shown === 'library' ? ADD_MOVIES_KEY : undefined}
+          >
             {shown === 'search' && (
               <SearchResults query={query} onChange={setQuery} letters={tvMode} onPick={pick} />
             )}
@@ -988,7 +992,7 @@ export default function Settings({
                   <h2>Folders</h2>
                   <p className="settings-intro">
                     Where Skrin finds your movies and TV shows. It checks them every time it
-                    starts, so Scan now is only needed for files added while Skrin is open.
+                    starts.
                   </p>
                   {roots.length === 0 ? (
                     <p className="muted">No folders yet. Add one and Skrin scans it straight away.</p>
@@ -996,14 +1000,20 @@ export default function Settings({
                     <ul className="settings-roots">
                       {roots.map((root) => (
                         <li key={root.id}>
-                          <span className={`root-kind ${root.kind}`}>
-                            {root.kind === 'tv' ? 'TV' : root.kind === 'videos' ? 'Videos' : 'Movies'}
+                          <Icon
+                            name={root.kind === 'tv' ? 'tv' : root.kind === 'videos' ? 'videos' : 'movies'}
+                          />
+                          <span className="root-what">
+                            <span className={`root-kind ${root.kind}`}>
+                              {root.kind === 'tv'
+                                ? 'TV'
+                                : root.kind === 'videos'
+                                  ? root.name || 'Videos'
+                                  : 'Movies'}
+                            </span>
+                            <span className="root-path">{root.path}</span>
                           </span>
-                          <span className="root-path">
-                            {root.kind === 'videos' && root.name ? `${root.name} · ` : ''}
-                            {root.path}
-                          </span>
-                          <span className="muted">{count(root.file_count, 'file')}</span>
+                          <span className="muted root-count">{count(root.file_count, 'file')}</span>
                           {away.includes(root.path) ? (
                             // Two buttons in one row: a group, so a remote
                             // moves between them (GOTCHAS, "Two focusables").
@@ -1059,28 +1069,29 @@ export default function Settings({
                     />
                   )}
 
-                  <FocusGroup kind="row" className="settings-row">
+                  <SetRow
+                    title="Scanning"
+                    note="It looks through the folders every time it starts, so Scan now is only needed for files added while Skrin is open."
+                    hint="A scan reads only file names, sizes and dates, so it is quick even over a network. A folder that is switched off or unplugged is left alone until it is back. New episodes are checked for intros and credits straight afterwards."
+                  >
                     <FocusButton
                       focusKey={ADD_MOVIES_KEY}
-                     
                       className="btn-secondary"
                       onSelect={() => void pickFolder('movies')}
                     >
+                      <Icon name="plus" />
                       Add movies folder
                     </FocusButton>
-                    <FocusButton
-                     
-                      className="btn-secondary"
-                      onSelect={() => void pickFolder('tv')}
-                    >
+                    <FocusButton className="btn-secondary" onSelect={() => void pickFolder('tv')}>
+                      <Icon name="plus" />
                       Add TV folder
                     </FocusButton>
                     <FocusButton
                       focusKey={ADD_VIDEOS_KEY}
-                     
                       className="btn-secondary"
                       onSelect={() => void pickFolder('videos')}
                     >
+                      <Icon name="plus" />
                       Add Videos folder
                     </FocusButton>
                     {/* During the scan's detection pass — minutes of work nobody
@@ -1088,7 +1099,6 @@ export default function Settings({
                         button, not a second one: a Stop that vanishes when
                         detection ends takes the remote's focus with it. */}
                     <FocusButton
-                     
                       className="btn-primary"
                       onSelect={() =>
                         void (scan?.stage === 'detecting' ? stopDetection() : scanNow())
@@ -1100,7 +1110,7 @@ export default function Settings({
                           ? scanStageWords(scan.stage)
                           : 'Scan now'}
                     </FocusButton>
-                  </FocusGroup>
+                  </SetRow>
 
                   {scan && (
                     <p className="settings-progress">
@@ -1121,11 +1131,6 @@ export default function Settings({
                         {line}
                       </p>
                     ))}
-                  <p className="settings-hint">
-                    A scan reads only file names, sizes and dates, so it is quick even over a
-                    network. A folder that is switched off or unplugged is left alone until it is
-                    back. New episodes are checked for intros and credits straight afterwards.
-                  </p>
                 </section>
 
                 {can?.network_shares && logins.length > 0 && (
@@ -1162,18 +1167,18 @@ export default function Settings({
                     new library needs. */}
                 <section className="settings-section">
                   <h2>Needs attention</h2>
-                  <p className="settings-intro">
-                    Videos Skrin could not identify for certain. It asks you instead of guessing,
-                    because a wrong title is harder to spot than a missing one.
-                  </p>
-                  <FocusButton
-                    focusKey={REVIEW_BUTTON_KEY}
-                   
-                    className={needsReview > 0 ? 'btn-primary' : 'btn-secondary'}
-                    onSelect={() => setPanel((p) => (p === 'review' ? 'none' : 'review'))}
+                  <SetRow
+                    title="Needs attention"
+                    note="Videos Skrin could not identify for certain. It asks you instead of guessing, because a wrong title is harder to spot than a missing one."
                   >
-                    {needsReview > 0 ? `Review ${count(needsReview, 'item')}` : 'Nothing to review'}
-                  </FocusButton>
+                    <FocusButton
+                      focusKey={REVIEW_BUTTON_KEY}
+                      className={needsReview > 0 ? 'btn-primary' : 'btn-secondary'}
+                      onSelect={() => setPanel((p) => (p === 'review' ? 'none' : 'review'))}
+                    >
+                      {needsReview > 0 ? `Review ${count(needsReview, 'item')}` : 'Nothing to review'}
+                    </FocusButton>
+                  </SetRow>
                   {panel === 'review' && (
                     <FixMatch
                       onChanged={async (message) => {
@@ -1193,14 +1198,14 @@ export default function Settings({
 
                 <section className="settings-section">
                   <h2>Setup</h2>
-                  <p className="settings-intro">
-                    The short pages from the first scan, one subject each: what your TV and
-                    receiver can do, and more. Every page can be skipped, and nothing changes
-                    unless you choose it.
-                  </p>
-                  <FocusButton className="btn-secondary" onSelect={onRunSetup}>
-                    Run setup again
-                  </FocusButton>
+                  <SetRow
+                    title="Setup"
+                    note="The short pages from the first scan, one subject each: what your TV and receiver can do, and more. Every page can be skipped, and nothing changes unless you choose it."
+                  >
+                    <FocusButton className="btn-secondary" onSelect={onRunSetup}>
+                      Run setup again
+                    </FocusButton>
+                  </SetRow>
                 </section>
               </>
             )}
@@ -1458,10 +1463,9 @@ export default function Settings({
                   <h2>How Skrin finds them</h2>
                   <p className="settings-intro">
                     Where intros, recaps and end credits are, for the Skip button and for offering
-                    the next episode.{' '}
-                    {can?.runs_programs
-                      ? 'It works by itself: new episodes are checked after every scan. When more than one source knows an episode, the most reliable one is used.'
-                      : `On ${can?.system ?? 'this system'} Skrin cannot listen to the episodes itself, so it asks the two services below the first time an episode or film plays.`}
+                    the next episode.
+                    {!can?.runs_programs &&
+                      ` On ${can?.system ?? 'this system'} Skrin cannot listen to the episodes itself, so it asks the two services below the first time an episode or film plays.`}
                   </p>
 
                   {/* ffmpeg's listening: only where Skrin can run a program it did not bring (not Android). */}
@@ -1480,14 +1484,23 @@ export default function Settings({
                         void setSetting(AUTO_ANALYSE_KEY, v).catch((e) => setError(userError(e)));
                       }}
                       note="Skrin listens to a season's episodes for the music they share: the theme tune near the start, the closing music near the end."
-                      hint="It takes a few minutes per season, once. Needs ffmpeg (below)."
+                      hint="It works by itself: new episodes are checked after every scan. It takes a few minutes per season, once. Needs ffmpeg (below). When more than one source knows an episode, the most reliable one is used."
                       more="The only source that measures end credits, and the only one that works on episodes Skrin could not identify. Turning it off keeps everything already found."
                     />
-                    <label className="settings-field">
-                      <span>
-                        Where ffmpeg is{' '}
-                        <span className="muted">(leave empty unless Skrin cannot find it)</span>
-                      </span>
+                    <SetRow
+                      label="Where ffmpeg is"
+                      sub="Leave empty unless Skrin cannot find it"
+                      note="ffmpeg is a free program for reading video and audio. Skrin does not include it: install it yourself and Skrin finds it."
+                      hint={
+                        <>
+                          It is also used once per file to read the resolution, HDR and sound format
+                          shown on a title&rsquo;s page.
+                          {/* Offered only while it is missing: once found, there is
+                              nothing to install. */}
+                          {offerFfmpegInstall && <> {FFMPEG_INSTALL_WORDS}</>}
+                        </>
+                      }
+                    >
                       <FocusInput
                         focusKey={FFMPEG_INPUT_KEY}
                         className="settings-input"
@@ -1495,7 +1508,7 @@ export default function Settings({
                         onChange={setFfmpegPath}
                         placeholder="ffmpeg"
                       />
-                    </label>
+                    </SetRow>
                     {/* Answered here rather than discovered during a detection
                         run. A wrong path used to stay silent for minutes and then
                         surface as somebody else's failure. */}
@@ -1510,27 +1523,18 @@ export default function Settings({
                       </p>
                     )}
                     <FfmpegLacks resolved={ffmpeg?.available ? ffmpeg.resolved : null} />
-                    <p className="settings-hint">
-                      ffmpeg is a free program for reading video and audio. Skrin does not include
-                      it: install it yourself and Skrin finds it. It is also used once per file to
-                      read the resolution, HDR and sound format shown on a title&rsquo;s page.
-                      {/* Offered only while it is missing: once found, there is
-                          nothing to install. */}
-                      {offerFfmpegInstall && <> {FFMPEG_INSTALL_WORDS}</>}
-                    </p>
-                    <FocusGroup kind="row" className="settings-row">
+                    <SetRow title="ffmpeg">
                       {offerFfmpegInstall ? (
                         <FfmpegInstallButton focusKey="settings-ffmpeg-install" />
                       ) : (
                         <FocusButton
-                         
                           className="btn-secondary"
                           onSelect={() => void openLink(FFMPEG_DOWNLOAD_URL)}
                         >
                           Open the ffmpeg download page ↗
                         </FocusButton>
                       )}
-                    </FocusGroup>
+                    </SetRow>
                     <FfmpegInstallStatus />
                     </>
                   )}
@@ -1582,21 +1586,17 @@ export default function Settings({
                   {can?.runs_programs && (
                     <>
                     <h3>An optional program</h3>
-                    <p className="choice-note">
-                      Skiptro is a separate free program that is very good at finding intros (not
-                      credits). Where it and the built-in detection disagree about an intro, Skiptro
-                      wins. If you have not heard of it, you can leave this alone.
-                    </p>
-                    <FocusGroup kind="row" className="settings-row">
+                    <SetRow
+                      title="Skiptro"
+                      note="Skiptro is a separate free program that is very good at finding intros (not credits). Where it and the built-in detection disagree about an intro, Skiptro wins. If you have not heard of it, you can leave this alone."
+                    >
                       <FocusButton
-                       
                         className="btn-secondary"
                         onSelect={() => void openLink(SKIPTRO_URL)}
                       >
                         Open the Skiptro page ↗
                       </FocusButton>
                       <FocusButton
-                       
                         className="btn-secondary"
                         onSelect={() =>
                           void (async () => {
@@ -1617,7 +1617,7 @@ export default function Settings({
                       >
                         {skiptroPath ? 'Change Skiptro location' : 'Choose Skiptro'}
                       </FocusButton>
-                    </FocusGroup>
+                    </SetRow>
                     <p className="settings-hint">
                       {skiptroPath ? (
                         <>
@@ -1640,50 +1640,38 @@ export default function Settings({
                         new build. They save themselves. */}
                     {skiptroPath && (
                       <div className="settings-subgroup">
-                        <label className="settings-field">
-                          <span>
-                            How to run it{' '}
-                            <span className="muted">
-                              (leave it as it is unless Skiptro changes; {'{dir}'} stands for the
-                              folder)
-                            </span>
-                          </span>
+                        <SetRow
+                          label="How to run it"
+                          sub="Leave it as it is unless Skiptro changes"
+                          note="{dir} stands for the folder."
+                        >
                           <FocusInput
                             className="settings-input"
                             value={scanArgs}
                             onChange={setScanArgs}
                             placeholder={DEFAULT_SKIPTRO_SCAN_ARGS}
                           />
-                        </label>
-                        <label className="settings-field">
-                          <span>
-                            How to export <span className="muted">(leave empty)</span>
-                          </span>
+                        </SetRow>
+                        <SetRow
+                          label="How to export"
+                          sub="Leave empty"
+                          note="Exporting writes a small extra file next to every episode with what Skrin already reads from Skiptro’s database. Only worth it if another player should read the same results; type export {dir} to switch it on."
+                        >
                           <FocusInput
                             className="settings-input"
                             value={exportArgs}
                             onChange={setExportArgs}
                             placeholder="not run"
                           />
-                        </label>
-                        <p className="settings-hint">
-                          Exporting writes a small extra file next to every episode with what Skrin
-                          already reads from Skiptro&rsquo;s database. Only worth it if another player
-                          should read the same results; type <code>export {'{dir}'}</code> to switch
-                          it on.
-                        </p>
-                        <label className="settings-field">
-                          <span>
-                            Skiptro&rsquo;s database{' '}
-                            <span className="muted">(only if you moved it)</span>
-                          </span>
+                        </SetRow>
+                        <SetRow label="Skiptro’s database" sub="Only if you moved it">
                           <FocusInput
                             className="settings-input"
                             value={skiptroDbPath}
                             onChange={setSkiptroDbPath}
                             placeholder="%APPDATA%\Skiptro\skiptro.db"
                           />
-                        </label>
+                        </SetRow>
                       </div>
                     )}
 
@@ -1698,16 +1686,14 @@ export default function Settings({
                       </p>
                     ) : (
                       <>
-                        <p className="choice-note">
-                          Looks for intros and credits in all your TV folders now. Only needed after
-                          changing something above. Nothing is written next to your videos.
-                        </p>
                         {/* While detection runs, this same button stops it: a Stop
                             that appeared in its place would take the remote's
                             focus with it when detection ended. */}
-                        <FocusGroup kind="row" className="settings-row">
+                        <SetRow
+                          title="Detect now"
+                          note="Looks for intros and credits in all your TV folders now. Only needed after changing something above. Nothing is written next to your videos."
+                        >
                           <FocusButton
-                           
                             className="btn-secondary"
                             disabled={detecting === null && scan?.stage === 'detecting'}
                             onSelect={() =>
@@ -1716,7 +1702,7 @@ export default function Settings({
                           >
                             {detecting !== null ? 'Stop detecting' : 'Detect now'}
                           </FocusButton>
-                        </FocusGroup>
+                        </SetRow>
                         <ul className="detect-folders">
                           {tvRoots.map((root) => {
                             const waiting = backlog[root.id] ?? 0;
@@ -1806,25 +1792,24 @@ export default function Settings({
                         : 'Skrin looks up movies and TV shows on TMDB with a key of its own, ' +
                           'so there is nothing to set up. You can use your own free key instead.'}
                   </p>
-                  <FocusGroup kind="row" className="settings-row">
-                    <FocusButton
-                     
-                      className="btn-secondary"
-                      onSelect={() => void openLink(TMDB_KEY_URL)}
-                    >
+                  <SetRow
+                    title="Posters & ratings"
+                    note="Keys save as you type. A new key is used for titles identified from now on; titles already in the library keep what they have until they are looked up again."
+                  >
+                    <FocusButton className="btn-secondary" onSelect={() => void openLink(TMDB_KEY_URL)}>
                       Get a free TMDB key ↗
                     </FocusButton>
                     {keysSaved && <span className="muted">Saved.</span>}
-                  </FocusGroup>
-                  <label className="settings-field">
-                    <span>
-                      {BUILTIN_TMDB_KEY ? 'Your own TMDB key ' : 'TMDB key '}
-                      <span className="muted">
-                        {BUILTIN_TMDB_KEY && !builtinRejected
-                          ? '(optional, used instead of Skrin’s)'
-                          : '(posters, backdrops, cast and episode pictures)'}
-                      </span>
-                    </span>
+                  </SetRow>
+                  <SetRow
+                    label={BUILTIN_TMDB_KEY ? 'Your own TMDB key' : 'TMDB key'}
+                    sub={
+                      BUILTIN_TMDB_KEY && !builtinRejected
+                        ? 'Optional, used instead of Skrin’s'
+                        : 'Posters, backdrops, cast and episode pictures'
+                    }
+                    note="Keys save as you type. A new key is used for titles identified from now on; titles already in the library keep what they have until they are looked up again."
+                  >
                     {/* Masked. This screen is routinely on a television, and a
                         key on a 60-inch panel in a living room is not private. */}
                     <FocusInput
@@ -1840,11 +1825,13 @@ export default function Settings({
                         BUILTIN_TMDB_KEY && !builtinRejected ? 'Not needed' : 'Paste your TMDB key'
                       }
                     />
-                  </label>
-                  <label className="settings-field">
-                    <span>
-                      OMDb key <span className="muted">(optional)</span>
-                    </span>
+                  </SetRow>
+                  <SetRow
+                    label="OMDb key"
+                    sub="Optional"
+                    note="An OMDb key adds Rotten Tomatoes scores to a title’s page, and helps identify movies."
+                    hint="A free key allows 1,000 lookups a day and Skrin uses at most 500, so a large library fills in over a few days."
+                  >
                     <FocusInput
                       className="settings-input"
                       value={omdbKey}
@@ -1855,17 +1842,7 @@ export default function Settings({
                       type="password"
                       placeholder="Paste your OMDb key"
                     />
-                  </label>
-                  <p className="choice-note">
-                    An OMDb key adds Rotten Tomatoes scores to a title&rsquo;s page, and helps
-                    identify movies. A free key allows 1,000 lookups a day and Skrin uses at most
-                    500, so a large library fills in over a few days.
-                  </p>
-                  <p className="settings-hint">
-                    Keys save as you type. A new key is used for titles identified from now on;
-                    titles already in the library keep what they have until they are looked up
-                    again.
-                  </p>
+                  </SetRow>
                   {/* Attribution TMDB require wherever their data is shown, and
                       TVmaze's licence asks for. The logo is TMDB's own unmodified
                       SVG, served from the app rather than hotlinked. */}
@@ -1935,43 +1912,40 @@ export default function Settings({
 
                 <section className="settings-section">
                   <h2>Storage</h2>
-                  <p className="settings-intro">
-                    Posters and backgrounds are kept on this device so browsing works offline
-                    {art ? ` (${count(art.files, 'image')}, ${formatBytes(art.bytes)})` : ''}.
-                    Clearing them is safe: they download again.
-                  </p>
-                  <FocusButton
-                   
-                    className="btn-secondary"
-                    onSelect={() =>
-                      void (async () => {
-                        try {
-                          const removed = await clearArtworkCache();
-                          await refresh();
-                          setNote(`Removed ${count(removed, 'cached image')}.`);
-                        } catch (e) {
-                          setError(userError(e));
-                        }
-                      })()
-                    }
+                  <SetRow
+                    label="Posters and backgrounds"
+                    sub={art ? `${count(art.files, 'image')}, ${formatBytes(art.bytes)}` : undefined}
+                    note="Posters and backgrounds are kept on this device so browsing works offline. Clearing them is safe: they download again."
                   >
-                    Clear artwork cache
-                  </FocusButton>
+                    <FocusButton
+                      className="btn-secondary"
+                      onSelect={() =>
+                        void (async () => {
+                          try {
+                            const removed = await clearArtworkCache();
+                            await refresh();
+                            setNote(`Removed ${count(removed, 'cached image')}.`);
+                          } catch (e) {
+                            setError(userError(e));
+                          }
+                        })()
+                      }
+                    >
+                      Clear artwork cache
+                    </FocusButton>
+                  </SetRow>
                 </section>
 
                 <SeekPreviewSection />
 
                 <section className="settings-section">
                   <h2>Sharing with other media apps</h2>
-                  <p className="settings-intro">
-                    .nfo files are small text files next to a video that say what it is. Kodi,
-                    MediaElch and tinyMediaManager read and write them. Skrin reads them and
-                    trusts them over its own guess, which makes one the quickest fix for a movie
-                    it keeps getting wrong. It can also write them for other apps to read.
-                  </p>
-                  <FocusGroup kind="row" className="settings-row">
+                  <SetRow
+                    title="Sharing with other media apps"
+                    note=".nfo files are small text files next to a video that say what it is. Kodi, MediaElch and tinyMediaManager read and write them. Skrin reads them and trusts them over its own guess, which makes one the quickest fix for a movie it keeps getting wrong. It can also write them for other apps to read."
+                    hint="Writing leaves existing .nfo files alone unless you choose Replace every one, and skips folders it cannot write to."
+                  >
                     <FocusButton
-                     
                       className="btn-secondary"
                       disabled={writingNfo}
                       onSelect={() => void exportNfo(false)}
@@ -1979,7 +1953,6 @@ export default function Settings({
                       {writingNfo ? 'Writing…' : 'Write the missing ones'}
                     </FocusButton>
                     <ConfirmButton
-                     
                       className="btn-secondary"
                       disabled={writingNfo}
                       confirmLabel="Yes, replace them all"
@@ -1987,11 +1960,7 @@ export default function Settings({
                     >
                       Replace every one
                     </ConfirmButton>
-                  </FocusGroup>
-                  <p className="settings-hint">
-                    Writing leaves existing .nfo files alone unless you choose Replace every one,
-                    and skips folders it cannot write to.
-                  </p>
+                  </SetRow>
                 </section>
 
                 <StepDownSection />
@@ -2001,40 +1970,27 @@ export default function Settings({
 
                 <section className="settings-section">
                   <h2>Developer tools</h2>
-                  <p className="settings-intro">
-                    {can?.opens_folders ? (
-                      <>
-                        For working on Skrin itself, and made for a mouse. For a bug report,
-                        Send a report puts what it needs in one file.
-                      </>
-                    ) : (
-                      <>
-                        For working on Skrin itself, and made for a mouse. Skrin&rsquo;s log is
-                        what a bug report needs: Share the log sends it to an app of your choice,
-                        such as mail or a cloud drive.
-                      </>
-                    )}
-                  </p>
-                  <FocusGroup kind="row" className="settings-row">
+                  <SetRow
+                    title="Developer tools"
+                    note={
+                      can?.opens_folders
+                        ? 'For working on Skrin itself, and made for a mouse. For a bug report, Send a report puts what it needs in one file.'
+                        : 'For working on Skrin itself, and made for a mouse. Skrin’s log is what a bug report needs: Share the log sends it to an app of your choice, such as mail or a cloud drive.'
+                    }
+                  >
                     <FocusButton
-                     
                       className="btn-secondary"
                       onSelect={() => setPanel((p) => (p === 'developer' ? 'none' : 'developer'))}
                     >
                       {panel === 'developer' ? 'Hide developer tools' : 'Show developer tools'}
                     </FocusButton>
                     {can?.opens_folders && (
-                      <FocusButton
-                       
-                        className="btn-secondary"
-                        onSelect={() => void makeReport()}
-                      >
+                      <FocusButton className="btn-secondary" onSelect={() => void makeReport()}>
                         Send a report
                       </FocusButton>
                     )}
                     {can?.opens_folders && (
                       <FocusButton
-                       
                         className="btn-secondary"
                         onSelect={() => void openLogFolder().catch((e) => setError(userError(e)))}
                       >
@@ -2045,14 +2001,13 @@ export default function Settings({
                         share sheet sends it (capability `shares_files`). */}
                     {!can?.opens_folders && can?.shares_files && (
                       <FocusButton
-                       
                         className="btn-secondary"
                         onSelect={() => void shareLog().catch((e) => setError(userError(e)))}
                       >
                         Share the log
                       </FocusButton>
                     )}
-                  </FocusGroup>
+                  </SetRow>
                   {can?.opens_folders && report && (
                     <FocusGroup kind="row" className="settings-row">
                       <FocusButton
@@ -2110,7 +2065,15 @@ export default function Settings({
  * found first; past the first item Up goes on to the bar at the top, as it
  * did. Right from the list comes back to where one was in the section.
  */
-function SectionContent({ landing, children }: { landing?: string; children: ReactNode }) {
+function SectionContent({
+  section,
+  landing,
+  children,
+}: {
+  section: string;
+  landing?: string;
+  children: ReactNode;
+}) {
   // A column of the section's controls and rows (round 7): Up and Down go
   // from one to the next in the order they are drawn, Right only along a row
   // (the owner's "neighbours only", NAV-MAP 2026-10-11). Left from the left
@@ -2122,7 +2085,7 @@ function SectionContent({ landing, children }: { landing?: string; children: Rea
   );
   return (
     <FocusProvider value={focusKey}>
-      <div className="settings-content" ref={ref}>
+      <div className="settings-content" data-section={section} ref={ref}>
         {children}
       </div>
     </FocusProvider>

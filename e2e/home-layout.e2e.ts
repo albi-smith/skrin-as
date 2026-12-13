@@ -4,7 +4,7 @@
  * as well as by mouse — and Home follows.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { focused, open, press } from './kb';
+import { focusKey, open, press } from './kb';
 
 const railHeadings = (page: Page) =>
   page.locator('.home .rail:visible .rail-heading').evaluateAll((els) =>
@@ -43,14 +43,14 @@ test('a remote moves a row with the ring following it, and the choice is kept', 
   await open(page, 'windows');
   await homeSection(page);
   // Into the section, down to Genres' Move up.
-  const names = await page.locator('.home-layout-name').allTextContents();
+  const names = await page.locator('.home-layout-row .choice-label').allTextContents();
   const genres = names.indexOf('Genres');
   await page.locator('.settings-nav button.active').click();
   await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toMatch(/Move up/);
+  await expect.poll(() => focusKey(page)).toMatch(/:up$/);
   await press(page, 'ArrowDown', genres);
   await press(page, 'Enter', 2);
-  await expect.poll(() => page.locator('.home-layout-name').allTextContents()).toEqual(
+  await expect.poll(() => page.locator('.home-layout-row .choice-label').allTextContents()).toEqual(
     [...names.slice(0, genres - 2), 'Genres', ...names.slice(genres - 2, genres), ...names.slice(genres + 1)]
   );
   // Still on Genres' row.

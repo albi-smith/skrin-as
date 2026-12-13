@@ -56,7 +56,6 @@ test('Settings: Up and Down stay in the open section, Left goes to the list', as
   await press(page, 'ArrowRight', 5);
   await expect.poll(() => focused(page)).toBe('Settings');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
   await press(page, 'ArrowRight');
   for (let i = 0; i < 30 && (await focused(page)) !== 'Run setup again'; i++) await press(page, 'ArrowDown');
@@ -403,7 +402,9 @@ test('correct a fact by keys: the receiver takes 6 channels, said with both valu
         !!el.closest('.equipment-item')?.textContent?.includes('Mock AV receiver')
       );
     });
-  for (let i = 0; i < 40 && !(await onReceiver()); i++) await press(page, 'ArrowDown');
+  // Screens and Sound stand side by side: down to the screens', then Right.
+  for (let i = 0; i < 40 && (await focused(page)) !== 'Correct a fact'; i++) await press(page, 'ArrowDown');
+  await press(page, 'ArrowRight');
   await expect.poll(onReceiver).toBe(true);
   await press(page, 'Enter');
   await expect.poll(() => focused(page)).toBe('Done');

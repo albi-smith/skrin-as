@@ -20,7 +20,6 @@ async function openSettings(page: Page): Promise<void> {
   await press(page, 'ArrowUp', 2);
   for (let i = 0; i < 6 && (await focused(page)) !== 'Settings'; i++) await press(page, 'ArrowRight');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
 }
 
@@ -50,7 +49,7 @@ test('typing finds a setting by what it does, and OK lands on its field', async 
     .poll(() => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.placeholder))
     .toBe('Paste your OMDb key');
   await page.keyboard.type('k1');
-  await expect(page.locator('.settings-field input[placeholder="Paste your OMDb key"]')).toHaveValue('k1');
+  await expect(page.locator('.settings-content input[placeholder="Paste your OMDb key"]')).toHaveValue('k1');
 });
 
 test('a choice is found by its name, and the ring lands on the one chosen', async ({ page }) => {
@@ -62,7 +61,7 @@ test('a choice is found by its name, and the ring lands on the one chosen', asyn
   await press(page, 'Enter');
   await expect(page.locator('.settings-section h2').first()).toHaveText('Intros & credits');
   // Not on "Skip them": on what is chosen now, so OK changes nothing by surprise.
-  await expect.poll(() => focused(page)).toBe('✓Show a Skip button');
+  await expect.poll(() => focused(page)).toBe('Show a Skip button');
 });
 
 test('nothing found says so, and a section chosen from the list ends the search', async ({
@@ -109,7 +108,7 @@ test('TV layout: OK on the box brings up the letters, and a match is reached by 
   for (let i = 0; i < 8 && (await focused(page)) !== 'LookPlayback'; i++) await press(page, 'ArrowDown');
   await press(page, 'Enter');
   await expect(page.locator('.settings-section h2').first()).toHaveText('Playback');
-  await expect.poll(() => focused(page)).toBe('✓Auto');
+  await expect.poll(() => focused(page)).toBe('Auto');
 });
 
 test('every setting the search knows is found on its section, next to its name', async ({
@@ -187,7 +186,7 @@ test('high contrast by remote: found, switched on, kept', async ({ page }) => {
   await page.keyboard.type('contrast');
   await press(page, 'Enter');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('✓Off');
+  await expect.poll(() => focused(page)).toBe('Off');
   await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe('On');
   await press(page, 'Enter');

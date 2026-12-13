@@ -11,7 +11,7 @@
  * in one background run (choice 4a), said here while it runs.
  */
 import { useCallback, useEffect, useState } from 'react';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
@@ -222,7 +222,7 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
             }
           />
           {state.imdbTitles && list?.present && !building && (
-            <FocusGroup kind="row" className="settings-row">
+            <SetRow title="IMDb’s list of titles">
               <FocusButton
                 className="btn-secondary"
                 onSelect={() =>
@@ -233,7 +233,7 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
               >
                 Get a new copy now
               </FocusButton>
-            </FocusGroup>
+            </SetRow>
           )}
           <ChoiceRow
             label="IMDb’s ratings"
@@ -245,7 +245,10 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
             onChange={(v) => void setFile('ratings', v === 'on')}
             note="About 9 MB, once a month at most; only the rows for your titles are kept."
           />
-          <FocusGroup kind="row" className="settings-row">
+          <SetRow
+            title="Remove pictures and details"
+            note="Posters, plots, cast and trailers that came from the internet. Names, years, pictures beside your files and what you have watched stay."
+          >
             <ConfirmButton
               className="btn-secondary"
               confirmLabel="Yes, remove them"
@@ -253,11 +256,7 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
             >
               Remove pictures and details fetched online
             </ConfirmButton>
-          </FocusGroup>
-          <p className="muted">
-            Posters, plots, cast and trailers that came from the internet. Names, years, pictures
-            beside your files and what you have watched stay.
-          </p>
+          </SetRow>
         </>
       )}
     </section>

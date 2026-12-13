@@ -48,7 +48,6 @@ test('details language: chosen by remote, and the library follows it', async ({ 
   await press(page, 'ArrowUp', 2);
   for (let i = 0; i < 8 && (await focused(page)) !== 'Settings'; i++) await press(page, 'ArrowRight');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
   for (let i = 0; i < 15 && (await focused(page)) !== 'Language & subtitles'; i++) {
     await press(page, 'ArrowDown');
@@ -64,7 +63,7 @@ test('details language: chosen by remote, and the library follows it', async ({ 
     await press(page, 'ArrowDown');
   }
   expect(await focusedRow(page)).toBe('Film and show details');
-  expect(await focused(page)).toBe('✓English');
+  expect(await focused(page)).toBe('English');
   for (let i = 0; i < 4 && (await focused(page)) !== 'More languages'; i++) await press(page, 'ArrowRight');
   await press(page, 'Enter');
   await expect.poll(() => focused(page)).toBe('Fewer languages');
@@ -75,11 +74,11 @@ test('details language: chosen by remote, and the library follows it', async ({ 
   for (let i = 0; i < 40 && (await focused(page)) !== 'Polish'; i++) await press(page, 'ArrowRight');
   expect(await focused(page)).toBe('Polish');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('✓Polish');
+  await expect.poll(() => focused(page)).toBe('Polish');
   // The row above now offers it among the few.
   await expect(
     page.locator('[aria-label="Film and show details"] .choice.chosen')
-  ).toHaveText('✓Polish');
+  ).toHaveText('Polish');
   expect(await invoke(page, 'get_setting', { key: 'details_language' })).toBe('pl-PL');
 
   // The scan the change started fetches the titles again: a translation
@@ -92,6 +91,6 @@ test('details language: chosen by remote, and the library follows it', async ({ 
   await expect.poll(() => focusedRow(page)).toBe('Film and show details');
   for (let i = 0; i < 4 && (await focused(page)) !== 'English'; i++) await press(page, 'ArrowLeft');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('✓English');
+  await expect.poll(() => focused(page)).toBe('English');
   await expect.poll(() => titleNamed(page, 1)).toBe('Example Show');
 });

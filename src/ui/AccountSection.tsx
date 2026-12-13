@@ -11,10 +11,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openLink } from './links';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
 import FocusInput from './FocusInput';
 import { getSetting, setSetting } from '../metadata/api';
 import { useClaim } from './focusStore';
@@ -273,7 +272,7 @@ export default function AccountSection({ service }: { service: Service }) {
               more.
             </p>
             {note && <p className="settings-hint">{note}</p>}
-            <FocusGroup kind="row" className="settings-row">
+            <SetRow title={text.name}>
               <FocusButton
                
                 className="btn-secondary"
@@ -291,7 +290,7 @@ export default function AccountSection({ service }: { service: Service }) {
               >
                 Cancel
               </FocusButton>
-            </FocusGroup>
+            </SetRow>
           </div>
         </div>
       )}
@@ -315,7 +314,7 @@ export default function AccountSection({ service }: { service: Service }) {
           {service === 'trakt' && (
             <ResumeAcrossDevices on={resumeOn} setOn={setResumeOn} onError={setError} />
           )}
-          <FocusGroup kind="row" className="settings-row">
+          <SetRow title={text.name}>
             <ConfirmButton
              
               className="btn-secondary"
@@ -326,7 +325,7 @@ export default function AccountSection({ service }: { service: Service }) {
             >
               Disconnect
             </ConfirmButton>
-          </FocusGroup>
+          </SetRow>
         </>
       )}
 
@@ -339,9 +338,12 @@ export default function AccountSection({ service }: { service: Service }) {
             </p>
           )}
           {note && <p className="settings-hint">{note}</p>}
-          <FocusGroup kind="row" className="settings-row">
+          <SetRow
+            title={text.name}
+            note={`You approve on ${text.name}’s own page, on your phone or here; Skrin never sees your password. Everything you have already watched in Skrin is sent once when you connect${service === 'trakt' ? ', leaving out what Trakt already has' : ''}.`}
+            hint={text.beforeConnecting}
+          >
             <FocusButton
-             
               className="btn-primary"
               focusKey={connectKey}
               onSelect={() => void connect()}
@@ -349,14 +351,7 @@ export default function AccountSection({ service }: { service: Service }) {
             >
               {status.needs_reconnect ? `Connect ${text.name} again` : `Connect ${text.name}`}
             </FocusButton>
-          </FocusGroup>
-          <p className="settings-hint">
-            You approve on {text.name}&rsquo;s own page, on your phone or here; Skrin never sees
-            your password. Everything you have already watched in Skrin is sent once when you
-            connect
-            {service === 'trakt' ? ', leaving out what Trakt already has' : ''}.
-          </p>
-          {text.beforeConnecting && <p className="settings-hint">{text.beforeConnecting}</p>}
+          </SetRow>
         </>
       )}
     </section>

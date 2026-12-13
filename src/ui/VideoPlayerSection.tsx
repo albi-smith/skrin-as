@@ -13,10 +13,9 @@
  * video types with `xdg-mime`, on a press, and says what it did.
  */
 import { useEffect, useState } from 'react';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
 import { userError } from './errors';
 import {
   makeDefaultPlayer,
@@ -55,20 +54,20 @@ export default function VideoPlayerSection({ linux }: { linux: boolean }) {
   };
 
   const offered = state?.offered ?? false;
+  const words =
+    'One in the library plays as itself; any other is remembered where you stopped. Started for a video, Skrin closes when the video is done.';
 
   return (
     <section className="settings-section">
       <h2>Opening videos</h2>
       <p className="settings-intro">
         Skrin plays any video you open with it from {linux ? 'your file manager' : 'File Explorer'},
-        or drop on its window, whether
-        or not it is in your library. One in the library plays as itself; any other is remembered
-        where you stopped. Started for a video, Skrin closes when the video is done.
+        or drop on its window, whether or not it is in your library.
       </p>
       {state === null && !error ? null : linux ? (
         <>
           {!state?.installed && (
-            <FocusGroup kind="row" className="settings-row">
+            <SetRow title="Opening videos" note={words}>
               {offered ? (
                 <ConfirmButton
                   className="btn-secondary"
@@ -82,14 +81,14 @@ export default function VideoPlayerSection({ linux }: { linux: boolean }) {
                   Add Skrin to the app menu
                 </FocusButton>
               )}
-            </FocusGroup>
+            </SetRow>
           )}
           {/* Always there: where the system cannot do it, pressing says why. */}
-          <FocusGroup kind="row" className="settings-row">
+          <SetRow title="Opening videos" note={words}>
             <FocusButton className="btn-secondary" onSelect={() => run(makeDefaultPlayer)}>
               Make Skrin the default…
             </FocusButton>
-          </FocusGroup>
+          </SetRow>
           <p className="settings-hint">
             {state?.installed
               ? 'Skrin is in the app menu and in Open with for video files. '
@@ -124,11 +123,11 @@ export default function VideoPlayerSection({ linux }: { linux: boolean }) {
             }
           />
           {offered && (
-            <FocusGroup kind="row" className="settings-row">
+            <SetRow title="Opening videos" note={words}>
               <FocusButton className="btn-secondary" onSelect={() => run(openDefaultApps)}>
                 Make Skrin the default…
               </FocusButton>
-            </FocusGroup>
+            </SetRow>
           )}
           <p className="settings-hint">
             Windows lets only you choose which program opens each kind of video; this opens

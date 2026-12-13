@@ -231,7 +231,6 @@ for (const [system, sections] of [
     await press(page, 'ArrowRight', 5);
     await expect.poll(() => focused(page)).toBe('Settings');
     await press(page, 'Enter');
-    await press(page, 'ArrowDown');
     await expect.poll(() => focused(page)).toBe('Library');
     // A column down the left at this width (a row of tabs when narrower).
     // Past Home and Playback (Home since round 14, D3).

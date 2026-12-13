@@ -119,7 +119,7 @@ for (const look of ['full', 'light'] as const) {
         localStorage.setItem('kinemaMockEmpty', '1');
       }, look);
       await firstRunToSetupPage(page, 'windows', 'Intros & credits');
-      await expect.poll(() => focused(page)).toBe('✓Show a Skip button');
+      await expect.poll(() => focused(page)).toBe('Show a Skip button');
       expect(await ringCovers(page)).toEqual([]);
       await still(page);
       await expect(page).toHaveScreenshot(`setup-ring-${look}.png`, SHOT);

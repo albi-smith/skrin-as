@@ -17,10 +17,9 @@ import {
   PROXY_ENABLED_KEY,
   saveProxy,
 } from '../net/proxy';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import { userError } from './errors';
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
 import FocusInput from './FocusInput';
 
 export default function ProxySection() {
@@ -96,11 +95,11 @@ export default function ProxySection() {
         note="The lookups on the list below, the pictures from them, the update check and the update download go through the address you give: a VPN’s or Tor’s own proxy on this computer, for instance. Addresses at home, such as a NAS or your own server, are not sent through it."
         hint="If the proxy cannot be reached, lookups fail and Skrin says so; they never go direct. Not covered: a YouTube trailer plays from YouTube itself, and installing ffmpeg with winget uses Windows’ own settings."
       />
-      <label className="settings-field">
-        <span>
-          Proxy address{' '}
-          <span className="muted">(HTTP(S) or SOCKS5, such as 127.0.0.1:8080 or socks5h://127.0.0.1:9050; socks5h also lets the proxy look up names, which Tor wants)</span>
-        </span>
+      <SetRow
+        label="Proxy address"
+        sub="HTTP(S) or SOCKS5"
+        note="Such as 127.0.0.1:8080 or socks5h://127.0.0.1:9050; socks5h also lets the proxy look up names, which Tor wants."
+      >
         <FocusInput
           className="settings-input"
           value={address}
@@ -108,8 +107,8 @@ export default function ProxySection() {
           placeholder="127.0.0.1:8080"
           onEnter={() => void apply(on)}
         />
-      </label>
-      <FocusGroup kind="row" className="settings-row">
+      </SetRow>
+      <SetRow title="Proxy">
         <FocusButton className="btn-secondary" onSelect={() => void check()}>
           Check
         </FocusButton>
@@ -118,7 +117,7 @@ export default function ProxySection() {
             Use this address
           </FocusButton>
         )}
-      </FocusGroup>
+      </SetRow>
       {message && (
         <p className={message.bad ? 'settings-error' : 'settings-note'} role="status">
           {message.text}

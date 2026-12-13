@@ -21,7 +21,7 @@ test('Settings → Playback: Look is Auto, Full or Light, by remote, and Light d
   await expect(page.locator('.settings-section h2').first()).toHaveText('Playback');
 
   const row = page.locator('.choice-row', { has: page.locator('.choice-label', { hasText: /^Look$/ }) });
-  await expect(row.locator('.choice')).toHaveText(['✓Auto', 'Full', 'Light']);
+  await expect(row.locator('.choice')).toHaveText(['Auto', 'Full', 'Light']);
   // Reach the row with Down, as a remote would.
   const onLook = () =>
     page.evaluate(() => !!document.querySelector('.focused')?.closest('[aria-label="Look"]'));
@@ -38,28 +38,28 @@ test('Settings → Playback: Look is Auto, Full or Light, by remote, and Light d
 
   // Move to Light: the chosen one is marked, the page is light, the blur is gone.
   const toward = async (label: string, key: string) => {
-    for (let i = 0; i < 3 && (await focused(page)) !== label && (await focused(page)) !== `✓${label}`; i++) {
+    for (let i = 0; i < 3 && (await focused(page)) !== label && (await focused(page)) !== label; i++) {
       await press(page, key);
     }
   };
   await toward('Light', 'ArrowRight');
   await press(page, 'Enter');
-  await expect(row.locator('.choice.chosen')).toHaveText('✓Light');
+  await expect(row.locator('.choice.chosen')).toHaveText('Light');
   await expect.poll(look).toBe('light');
   await expect.poll(blur).toBe('none');
   await expect(row.locator('.choice-hint')).toHaveCount(0);
   // The ring is still on the control: focus stays clearly visible.
-  await expect.poll(() => focused(page)).toBe('✓Light');
+  await expect.poll(() => focused(page)).toBe('Light');
 
   await toward('Full', 'ArrowLeft');
   await press(page, 'Enter');
-  await expect(row.locator('.choice.chosen')).toHaveText('✓Full');
+  await expect(row.locator('.choice.chosen')).toHaveText('Full');
   await expect.poll(look).toBe('full');
   await expect.poll(blur).not.toBe('none');
 
   await toward('Auto', 'ArrowLeft');
   await press(page, 'Enter');
-  await expect(row.locator('.choice.chosen')).toHaveText('✓Auto');
+  await expect(row.locator('.choice.chosen')).toHaveText('Auto');
   await expect(row.locator('.choice-hint')).toContainText('Auto');
 });
 
@@ -115,7 +115,7 @@ test('first run: where to watch, a folder, then the setup pages, all by remote',
 
   // Intros and credits: the current answers shown, the ring on the first.
   await expect(page.locator('.setup-pages h1')).toHaveText('Intros & credits');
-  await expect.poll(() => focused(page)).toBe('✓Show a Skip button');
+  await expect.poll(() => focused(page)).toBe('Show a Skip button');
   // Skiptro is not on this PC: one line, nothing to press.
   await expect(page.locator('.setup-page')).toContainText('Already use Skiptro');
   // One answer covers both services.
@@ -130,7 +130,7 @@ test('first run: where to watch, a folder, then the setup pages, all by remote',
   // Back returns to the page before, as it was left.
   await press(page, 'Escape');
   await expect(page.locator('.setup-pages h1')).toHaveText('Picture and sound');
-  await expect.poll(() => focused(page)).toBe('✓Every receiver');
+  await expect.poll(() => focused(page)).toBe('Every receiver');
   await press(page, 'ArrowUp');
   await press(page, 'Enter');
   await expect(page.locator('.setup-pages h1')).toHaveText('Intros & credits');
@@ -179,7 +179,6 @@ test('first run: where to watch, a folder, then the setup pages, all by remote',
   await expect.poll(() => focused(page)).toBe('Home');
   await press(page, 'ArrowRight', 5);
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
   await press(page, 'ArrowRight');
   for (let i = 0; i < 30 && (await focused(page)) !== 'Run setup again'; i++) await press(page, 'ArrowDown');
@@ -187,7 +186,7 @@ test('first run: where to watch, a folder, then the setup pages, all by remote',
   await press(page, 'Enter');
   await expect(page.locator('.setup-pages h1')).toHaveText('Picture and sound');
   // An answer given before is shown as given (the tick).
-  await expect.poll(() => focused(page)).toBe('✓Every receiver');
+  await expect.poll(() => focused(page)).toBe('Every receiver');
   await expect.poll(() => setting('setup_pages')).toBe('open');
 
   // Next, never Skip — nothing chosen this time — then Finish later:
@@ -322,7 +321,7 @@ test('Android: Picture & sound is one switch, on, and says what the system does'
   const section = page.locator('.settings-section');
   await expect(section.locator('h2')).toHaveText(['Picture & sound']);
   // On before anyone chose: nothing stored, the tick on On.
-  await expect(section.locator('.focused, button', { hasText: '✓' })).toHaveText(['✓On']);
+  await expect(section.locator('button.chosen')).toHaveText(['On']);
   await expect(section).toContainText('HDR10 and HLG');
   // What the system reports, and what the player did with the last film.
   await expect(section).toContainText('Android reports that the TV or receiver takes');

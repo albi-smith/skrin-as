@@ -126,7 +126,7 @@ test('the whole-library job: switched on by keys, shows progress, and Off stops 
   for (let i = 0; i < 20 && !(await focused(page))?.endsWith('Off'); i++) {
     await press(page, 'ArrowDown');
   }
-  expect(await focused(page)).toBe('✓Off');
+  expect(await focused(page)).toBe('Off');
   await press(page, 'ArrowRight');
   expect(await focused(page)).toBe('On');
   await press(page, 'Enter');

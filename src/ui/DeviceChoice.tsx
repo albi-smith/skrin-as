@@ -10,7 +10,8 @@
  * what is connected now and can use it: the answer most people mean by it.
  */
 import type { ReactNode } from 'react';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { Tick } from './ChoiceRow';
+import Icon from './Icon';
 import FocusButton from './FocusButton';
 import type { DevicePolicy, Policy } from '../player/devicePolicy';
 
@@ -94,7 +95,7 @@ export default function DeviceChoice({
                 className={`choice ${on ? 'chosen' : ''}`}
                 onSelect={() => toggle(d.id)}
               >
-                <span className="choice-tick">{on ? '✓' : '+'}</span>
+                {on ? <Tick /> : <Icon name="plus" className="choice-tick" />}
                 <span className="device-choice-name">{d.name}</span>
                 <span className="device-choice-detail">
                   {d.connected ? d.detail : `${d.detail}, not connected now`}

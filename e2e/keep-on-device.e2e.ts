@@ -64,7 +64,6 @@ async function openKeep(page: Page): Promise<void> {
   await press(page, 'ArrowUp', 2);
   for (let i = 0; i < 6 && (await focused(page)) !== 'Settings'; i++) await press(page, 'ArrowRight');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
   await press(page, 'ArrowUp');
   await expect.poll(() => focused(page)).toBe('[Search settings]');
@@ -84,8 +83,8 @@ test('Settings → Privacy: on says every service is off, the IMDb files have th
   const section = page.locator('.keep-on-device');
   await expect(section).toContainText('Nothing about your library leaves this device');
   // The search lands on the row's first choice; Off is chosen.
-  await expect(section.locator('.choice.chosen').first()).toHaveText('✓Off');
-  await expect.poll(() => focused(page)).toBe('✓Off');
+  await expect(section.locator('.choice.chosen').first()).toHaveText('Off');
+  await expect.poll(() => focused(page)).toBe('Off');
   await press(page, 'ArrowRight');
   await press(page, 'Enter');
   await expect.poll(() => setting(page, 'keep_on_device')).toBe('1');
@@ -106,7 +105,7 @@ test('Settings → Privacy: on says every service is off, the IMDb files have th
     page.evaluate(() => document.querySelector('.focused')?.closest('.choice-row')?.querySelector('.choice-label')?.textContent);
   await press(page, 'ArrowDown');
   await expect.poll(row).toBe('IMDb’s list of titles');
-  await expect.poll(() => focused(page)).toBe('✓On');
+  await expect.poll(() => focused(page)).toBe('On');
   await press(page, 'ArrowLeft');
   await press(page, 'Enter');
   await expect.poll(() => setting(page, 'imdb_titles_allowed')).toBe('0');
@@ -124,7 +123,7 @@ test('Settings → Privacy: on says every service is off, the IMDb files have th
 
   // Off: lookups back, and the way back online is said.
   for (let i = 0; i < 8 && (await row()) !== 'Keep everything on this computer'; i++) await press(page, 'ArrowUp');
-  await expect.poll(() => focused(page)).toBe('✓On');
+  await expect.poll(() => focused(page)).toBe('On');
   await press(page, 'ArrowLeft');
   await expect.poll(() => focused(page)).toBe('Off');
   await press(page, 'Enter');

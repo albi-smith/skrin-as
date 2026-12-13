@@ -82,8 +82,8 @@ test('Trakt connected: the film resumes at the share another device stopped at',
   await connectTrakt(page);
   await toRow(page);
   const row = rowOf(page);
-  await expect(row.locator('.choice')).toHaveText(['Off', '✓On']);
-  await expect(row.locator('.choice.chosen')).toHaveText('✓On');
+  await expect(row.locator('.choice')).toHaveText(['Off', 'On']);
+  await expect(row.locator('.choice.chosen')).toHaveText('On');
 
   await openFilm(page, true);
   await expect(page.getByRole('button', { name: 'Resume at 40 %' })).toBeVisible();
@@ -97,7 +97,7 @@ test('Trakt connected, resume switched Off: the film just plays', async ({ page 
   await press(page, 'ArrowLeft');
   await expect.poll(() => focused(page)).toBe('Off');
   await press(page, 'Enter');
-  await expect(rowOf(page).locator('.choice.chosen')).toHaveText('✓Off');
+  await expect(rowOf(page).locator('.choice.chosen')).toHaveText('Off');
 
   await openFilm(page, false);
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();

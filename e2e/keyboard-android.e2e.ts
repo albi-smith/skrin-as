@@ -15,7 +15,6 @@ test('Settings → Privacy lists what leaves the computer, and goes to the switc
   await press(page, 'ArrowRight', 5);
   await expect.poll(() => focused(page)).toBe('Settings');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   for (let i = 0; i < 12 && (await focused(page)) !== 'Privacy'; i++) {
     await press(page, 'ArrowDown');
   }

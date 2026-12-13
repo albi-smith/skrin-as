@@ -336,7 +336,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     section: 'intros',
     label: 'Skiptro',
-    find: 'An optional program',
+    find: 'Open the Skiptro page',
     about: 'optional program finds intros command',
     when: programs,
   },

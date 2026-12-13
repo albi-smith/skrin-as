@@ -19,7 +19,6 @@ async function openProxy(page: Page): Promise<void> {
   await press(page, 'ArrowUp', 2);
   for (let i = 0; i < 6 && (await focused(page)) !== 'Settings'; i++) await press(page, 'ArrowRight');
   await press(page, 'Enter');
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toBe('Library');
   await press(page, 'ArrowUp');
   await expect.poll(() => focused(page)).toBe('[Search settings]');
@@ -46,7 +45,7 @@ test('off by default; a bad address is refused in words, Check says what happene
   await expect(row.locator('.focused, [aria-pressed="true"], .selected').first()).toContainText('Off');
 
   // On with nothing typed: refused, still off.
-  await expect.poll(() => focused(page)).toBe('✓Off');
+  await expect.poll(() => focused(page)).toBe('Off');
   await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe('On');
   await press(page, 'Enter');

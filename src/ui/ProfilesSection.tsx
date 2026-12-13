@@ -11,7 +11,7 @@
  * controller.
  */
 import { useEffect, useState } from 'react';
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { SetRow } from './ChoiceRow';
 import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
@@ -41,6 +41,8 @@ import {
 } from '../profiles/profiles';
 
 const ADD_KEY = 'profiles-add';
+const PROFILE_WORDS =
+  'One library, and each person’s own watched marks, resume points, My list, playlists and settings. With more than one profile Skrin asks “Who’s watching?” at start, and Home has a tile to switch.';
 const colourChoices = COLOURS.map((c, i) => ({ value: String(i), label: c.name }));
 
 type What = 'rename' | 'colour' | 'rules';
@@ -83,11 +85,6 @@ export default function ProfilesSection() {
   return (
     <section className="settings-section profiles-section">
       <h2>Profiles</h2>
-      <p className="settings-intro">
-        One library, and each person&apos;s own watched marks, resume points, My list, playlists and
-        settings. With more than one profile Skrin asks &ldquo;Who&apos;s watching?&rdquo; at
-        start, and Home has a tile to switch.
-      </p>
       <div className="profiles-list">
         {list.map((p) => (
           <ProfileRow
@@ -163,78 +160,90 @@ function ProfileRow({
       .catch(onError);
   };
   return (
-    <div className="profile-row">
-      <FocusGroup kind="row" className="profile-row-line">
-        <ProfileLetter profile={p} small />
-        <span className="profile-row-name">
-          {nameOf(p)}
-          {p.is_child && <span className="muted"> · child</span>}
+    <SetRow
+      className="profile-row"
+      label={
+        <span className="profile-row-who">
+          <ProfileLetter profile={p} small />
+          <span className="profile-row-name">
+            {nameOf(p)}
+            {p.is_child && <span className="muted"> · child</span>}
+          </span>
         </span>
-        <FocusButton focusKey={renameKey} className="choice" onSelect={() => onEdit('rename')}>
-          Rename
+      }
+      sub={last ? 'The last profile cannot be deleted.' : undefined}
+      title="Profiles"
+      note={PROFILE_WORDS}
+      below={
+        editing ? (
+          <>
+            {editing === 'rename' && (
+              <FocusGroup kind="row" className="profile-rename" current={`${renameKey}-field`}>
+                <FocusInput
+                  focusKey={`${renameKey}-field`}
+                  value={name}
+                  onChange={setName}
+                  placeholder="Name"
+                  onEnter={save}
+                />
+                <FocusButton className="btn-primary" onSelect={save}>
+                  Save
+                </FocusButton>
+                <FocusButton className="btn-secondary" onSelect={() => onClose(renameKey)}>
+                  Cancel
+                </FocusButton>
+              </FocusGroup>
+            )}
+            {editing === 'rules' && (
+              <ChildRulesForm profile={p} onClose={() => onClose(rulesKey)} onError={onError} />
+            )}
+            {editing === 'colour' && (
+              <ChoiceRow
+                label={`${nameOf(p)}'s colour`}
+                choices={colourChoices}
+                value={String(p.colour ?? (p.id - 1) % COLOURS.length)}
+                onChange={(v) =>
+                  void updateProfile(p.id, { colour: Number(v) })
+                    .then(() => loadProfiles())
+                    .catch(onError)
+                }
+              >
+                <FocusButton className="btn-secondary" onSelect={() => onClose(colourKey)}>
+                  Done
+                </FocusButton>
+              </ChoiceRow>
+            )}
+          </>
+        ) : undefined
+      }
+    >
+      <FocusButton focusKey={renameKey} className="choice" onSelect={() => onEdit('rename')}>
+        Rename
+      </FocusButton>
+      <FocusButton focusKey={colourKey} className="choice" onSelect={() => onEdit('colour')}>
+        Colour
+      </FocusButton>
+      {p.is_child && (
+        <FocusButton focusKey={rulesKey} className="choice" onSelect={() => onEdit('rules')}>
+          What they see
         </FocusButton>
-        <FocusButton focusKey={colourKey} className="choice" onSelect={() => onEdit('colour')}>
-          Colour
-        </FocusButton>
-        {p.is_child && (
-          <FocusButton focusKey={rulesKey} className="choice" onSelect={() => onEdit('rules')}>
-            What they see
-          </FocusButton>
-        )}
-        {!last && (
-          <ConfirmButton
-            focusKey={`profile:${p.id}:delete`}
-            className="choice"
-            confirmLabel={`Delete ${nameOf(p)}: their watched marks, resume points, My list, playlists and settings go`}
-            onConfirm={() =>
-              void deleteProfile(p.id)
-                .then(() => loadProfiles())
-                .then(() => onClose(ADD_KEY))
-                .catch(onError)
-            }
-          >
-            Delete
-          </ConfirmButton>
-        )}
-      </FocusGroup>
-      {last && <p className="choice-hint">The last profile cannot be deleted.</p>}
-      {editing === 'rename' && (
-        <FocusGroup kind="row" className="profile-rename" current={`${renameKey}-field`}>
-          <FocusInput
-            focusKey={`${renameKey}-field`}
-            value={name}
-            onChange={setName}
-            placeholder="Name"
-            onEnter={save}
-          />
-          <FocusButton className="btn-primary" onSelect={save}>
-            Save
-          </FocusButton>
-          <FocusButton className="btn-secondary" onSelect={() => onClose(renameKey)}>
-            Cancel
-          </FocusButton>
-        </FocusGroup>
       )}
-      {editing === 'rules' && (
-        <ChildRulesForm profile={p} onClose={() => onClose(rulesKey)} onError={onError} />
-      )}
-      {editing === 'colour' && (
-        <ChoiceRow
-          label={`${nameOf(p)}'s colour`}
-          choices={colourChoices}
-          value={String(p.colour ?? (p.id - 1) % COLOURS.length)}
-          onChange={(v) =>
-            void updateProfile(p.id, { colour: Number(v) })
+      {!last && (
+        <ConfirmButton
+          focusKey={`profile:${p.id}:delete`}
+          className="choice"
+          confirmLabel={`Delete ${nameOf(p)}: their watched marks, resume points, My list, playlists and settings go`}
+          onConfirm={() =>
+            void deleteProfile(p.id)
               .then(() => loadProfiles())
+              .then(() => onClose(ADD_KEY))
               .catch(onError)
           }
         >
-          <FocusButton className="btn-secondary" onSelect={() => onClose(colourKey)}>
-            Done
-          </FocusButton>
-        </ChoiceRow>
+          Delete
+        </ConfirmButton>
       )}
-    </div>
+    </SetRow>
   );
 }
 

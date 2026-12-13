@@ -8,7 +8,8 @@
  * row: Move up pressed five times walks the row up five places.
  */
 import FocusButton from './FocusButton';
-import FocusGroup from './FocusGroup';
+import { SetRow, Tick } from './ChoiceRow';
+import Icon from './Icon';
 import {
   HOME_ROW_NAMES,
   DEFAULT_HOME_ROWS,
@@ -19,41 +20,63 @@ import {
   useHomeLayout,
 } from './homeLayout';
 
+const WORDS =
+  'The rows on Home, top to bottom. Move a row up or down, or hide it. A row with nothing in it stays out of sight anyway.';
+
 export default function HomeLayoutSection() {
   const rows = useHomeLayout();
   return (
     <section className="settings-section">
       <h2>Home</h2>
-      <p className="settings-intro">
-        The rows on Home, top to bottom. Move a row up or down, or hide it. A row with nothing in it
-        stays out of sight anyway.
-      </p>
       <div className="home-layout">
         {rows.map((row, i) => (
-          <FocusGroup kind="row" key={row.kind} className={`home-layout-row ${row.hidden ? 'is-hidden' : ''}`}>
-            <span className="home-layout-name">{HOME_ROW_NAMES[row.kind]}</span>
+          <SetRow
+            key={row.kind}
+            label={HOME_ROW_NAMES[row.kind]}
+            className={`home-layout-row ${row.hidden ? 'is-hidden' : ''}`}
+            title="Home"
+            note={WORDS}
+          >
             <FocusButton
               focusKey={`home-row:${row.kind}:up`}
-              className={`choice ${i === 0 ? 'at-end' : ''}`}
+              label="Move up"
+              title="Move up"
+              className={`row-disc ${i === 0 ? 'at-end' : ''}`}
               onSelect={() => void setHomeLayout(moveRow(rows, row.kind, -1))}
             >
-              ↑ Move up
+              <span className="disc">
+                <Icon name="up" />
+              </span>
             </FocusButton>
             <FocusButton
               focusKey={`home-row:${row.kind}:down`}
-              className={`choice ${i === rows.length - 1 ? 'at-end' : ''}`}
+              label="Move down"
+              title="Move down"
+              className={`row-disc ${i === rows.length - 1 ? 'at-end' : ''}`}
               onSelect={() => void setHomeLayout(moveRow(rows, row.kind, 1))}
             >
-              ↓ Move down
+              <span className="disc">
+                <Icon name="down" />
+              </span>
             </FocusButton>
+            {/* One button, one press, drawn as the two it chooses between. */}
             <FocusButton
               focusKey={`home-row:${row.kind}:shown`}
-              className={`choice ${row.hidden ? '' : 'chosen'}`}
+              label={row.hidden ? 'Hidden' : 'Shown'}
+              pressed={!row.hidden}
+              className="set-switch"
               onSelect={() => void setHomeLayout(showRow(rows, row.kind, row.hidden))}
             >
-              {row.hidden ? 'Hidden' : '✓ Shown'}
+              <span className={row.hidden ? '' : 'on'}>
+                {!row.hidden && <Tick />}
+                Shown
+              </span>
+              <span className={row.hidden ? 'on' : ''}>
+                {row.hidden && <Tick />}
+                Hidden
+              </span>
             </FocusButton>
-          </FocusGroup>
+          </SetRow>
         ))}
       </div>
       {!isDefaultLayout(rows) && (

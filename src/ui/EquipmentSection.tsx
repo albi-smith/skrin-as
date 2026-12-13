@@ -17,6 +17,9 @@
 import { userError } from './errors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import FocusButton from './FocusButton';
+import FocusGroup from './FocusGroup';
+import Icon from './Icon';
+import { SetRow } from './ChoiceRow';
 import CopyFactsButton from './CopyFactsButton';
 import { ScreenCorrections, SoundCorrections } from './CorrectFacts';
 import {
@@ -132,6 +135,19 @@ export function awayDevices<A extends Remembered, B extends Remembered>(
 }
 
 /** `system` is for the wording only: "What Windows reports", "What Linux reports". */
+/** Room for the two columns. */
+function useWide(): boolean {
+  const query = '(min-width: 1101px)';
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const changed = () => setWide(media.matches);
+    media.addEventListener('change', changed);
+    return () => media.removeEventListener('change', changed);
+  }, []);
+  return wide;
+}
+
 export default function EquipmentSection({ system }: { system: string }) {
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   // Starts true: the saved answer is fetched as soon as the section mounts.
@@ -203,42 +219,45 @@ export default function EquipmentSection({ system }: { system: string }) {
     };
   }, []);
 
+  const wide = useWide();
   const displays = equipment?.displays.filter((d) => d.connected) ?? [];
   const audio = equipment?.audio.filter((a) => a.connected) ?? [];
   const away = awayDevices(equipment?.displays ?? [], equipment?.audio ?? []);
 
   return (
     <section className="settings-section">
-      <h2>Your equipment</h2>
-      <p className="settings-intro">
-        What {system} reports about the screens and sound devices connected to this PC. Skrin
-        checks every time it starts and bases its playback choices on this. If something looks
-        wrong, the cause is usually in {system} or the cables; a device that reports itself
-        wrong can be put right with Correct a fact.
-      </p>
-      <div className="settings-toggle-row equipment-actions">
-        <FocusButton className="set-more" onSelect={() => void check()}>
-          {checking ? 'Checking…' : 'Check again'}
-        </FocusButton>
-        <CopyFactsButton className="set-more" equipment={equipment} />
-        <span className="muted">
-          {equipment
-            ? `Last checked ${new Date(equipment.checked_at * 1000).toLocaleTimeString()}. `
-            : ''}
-          Only needed if a TV or receiver was switched on, or a {system} sound or display setting
-          was changed, after Skrin started. “Copy facts” puts what these devices reported, and the
-          mpv options Skrin set, on the clipboard for a forum post or bug report; device names,
-          ids, serial numbers, file names and film titles are left out.
-        </span>
+      <div className="equipment-top">
+        <h2>Your equipment</h2>
+        <SetRow
+          className="set-bare equipment-actions"
+          title="Your equipment"
+          note={`What ${system} reports about the screens and sound devices connected to this PC. Skrin checks every time it starts and bases its playback choices on this. If something looks wrong, the cause is usually in ${system} or the cables; a device that reports itself wrong can be put right with Correct a fact.`}
+          hint={`Check again is only needed if a TV or receiver was switched on, or a ${system} sound or display setting was changed, after Skrin started. “Copy facts” puts what these devices reported, and the mpv options Skrin set, on the clipboard for a forum post or bug report; device names, ids, serial numbers, file names and film titles are left out.`}
+        >
+          <FocusButton className="set-more" onSelect={() => void check()}>
+            {checking ? 'Checking…' : 'Check again'}
+          </FocusButton>
+          <CopyFactsButton className="set-more" equipment={equipment} />
+        </SetRow>
       </div>
+      {equipment && (
+        <p className="settings-hint">
+          Last checked {new Date(equipment.checked_at * 1000).toLocaleTimeString()}.
+        </p>
+      )}
       {error && <p className="equipment-problem">Could not check: {error}</p>}
 
       {equipment && (
         <>
+          {/* Side by side where there is room: Left and Right between them,
+              Up and Down within one. Narrow, one under the other. */}
+          <FocusGroup kind={wide ? 'row' : 'panel'} panes className="equipment-cols">
+          <FocusGroup kind="panel" className="equipment-col">
           <h3>Screens</h3>
           {displays.length === 0 && <p className="muted">None found.</p>}
           {displays.map((d) => (
             <div className="equipment-item" key={d.id || d.gdi_name}>
+              <Icon name="screen" />
               <div className="equipment-head">
                 <strong>{d.name}</strong>
                 {d.new && <span className="equipment-new">new</span>}
@@ -263,10 +282,13 @@ export default function EquipmentSection({ system }: { system: string }) {
             </div>
           ))}
 
+          </FocusGroup>
+          <FocusGroup kind="panel" className="equipment-col">
           <h3>Sound</h3>
           {audio.length === 0 && <p className="muted">None found.</p>}
           {audio.map((a) => (
             <div className="equipment-item" key={a.id}>
+              <Icon name="sound" />
               <div className="equipment-head">
                 <strong>{a.name}</strong>
                 {a.new && <span className="equipment-new">new</span>}
@@ -302,6 +324,9 @@ export default function EquipmentSection({ system }: { system: string }) {
               />
             </div>
           ))}
+
+          </FocusGroup>
+          </FocusGroup>
 
           {away.length > 0 && (
             <>

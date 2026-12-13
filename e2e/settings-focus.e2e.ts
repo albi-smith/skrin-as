@@ -58,7 +58,8 @@ test('a section is entered on its first row’s current choice, and Up and Down 
   expect(await place(page)).toEqual({ at: 1, chosen: 1 });
 });
 
-test('the words beside the list are those of the row holding the ring, and More opens the rest', async ({ page }) => {
+test('the words beside the list are those of the row holding the ring', async ({ page }) => {
+  await page.setViewportSize({ width: 1707, height: 1067 });
   await settings(page);
   await onSection(page, 'Picture & sound');
   await press(page, 'ArrowRight');
@@ -67,14 +68,39 @@ test('the words beside the list are those of the row holding the ring, and More 
   await expect(shown.locator('.set-title')).toHaveText('Match the screen to the video');
   await press(page, 'ArrowDown');
   await expect(shown.locator('.set-title')).toHaveText('Screen resolution');
-  // Right along the row to Read more; OK shows the rest, and again hides it.
+  // Room for all of it: all of it, and no link.
+  await expect(shown.locator('.set-explain-more')).toBeVisible();
+  await expect(shown.locator('.set-more')).toHaveCount(0);
+});
+
+test('where the column is too low, Read more stands after the words: Right reaches it, Left goes back', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await settings(page);
+  await onSection(page, 'Picture & sound');
+  await press(page, 'ArrowRight');
+  const shown = page.locator('.settings-content .set-explain:visible');
+  await expect(shown.locator('.set-more')).toBeVisible();
+  await expect(shown.locator('.set-explain-more')).toBeHidden();
+  const on = await focused(page);
   for (let i = 0; i < 4 && (await focused(page)) !== 'Read more'; i++) await press(page, 'ArrowRight');
   expect(await focused(page)).toBe('Read more');
+  await press(page, 'ArrowLeft');
+  expect(await focused(page)).not.toBe('Read more');
+  await press(page, 'ArrowRight');
   await press(page, 'Enter');
   await expect(shown.locator('.set-explain-more')).toBeVisible();
   expect(await focused(page)).toBe('Less');
   await press(page, 'Enter');
-  await expect(page.locator('.set-explain-more')).toHaveCount(0);
+  await expect(shown.locator('.set-explain-more')).toBeHidden();
+  expect(on).toBeTruthy();
+});
+
+test('Settings opened from the top bar by keys: the ring is on the open section in the list', async ({ page }) => {
+  await open(page, 'windows');
+  for (let i = 0; i < 6 && !(await focusKey(page))?.startsWith('nav:'); i++) await press(page, 'ArrowUp');
+  for (let i = 0; i < 8 && (await focusKey(page)) !== 'nav:settings'; i++) await press(page, 'ArrowRight');
+  await press(page, 'Enter');
+  await expect.poll(() => focusKey(page)).toBe('settings-nav:library');
 });
 
 test('in a narrow window the words open under the setting', async ({ page }) => {

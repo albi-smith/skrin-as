@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import FocusButton from './FocusButton';
+import { SetRow } from './ChoiceRow';
 import { userError } from './errors';
 import { useCapabilities } from '../capabilities';
 import { STEPS, forgetStepDown, rememberedStepDowns, type StepState } from '../player/stepDown';
@@ -50,11 +51,6 @@ export default function StepDownSection() {
   return (
     <section className="settings-section">
       <h2>Picture steps given up</h2>
-      <p className="settings-intro">
-        When a graphics card drops frames, the player gives up the cheapest part of the picture
-        first and remembers it for that card. After a few films that play clean it tries one step
-        back by itself.
-      </p>
       {memory !== null && words.length === 0 && (
         <p className="settings-hint">Nothing is given up: every film gets the full picture.</p>
       )}
@@ -63,6 +59,10 @@ export default function StepDownSection() {
           {line}
         </p>
       ))}
+      <SetRow
+        title="Picture steps given up"
+        note="When a graphics card drops frames, the player gives up the cheapest part of the picture first and remembers it for that card. After a few films that play clean it tries one step back by itself."
+      >
       <FocusButton
         className="btn-secondary"
         onSelect={() =>
@@ -79,6 +79,7 @@ export default function StepDownSection() {
       >
         Forget the steps given up
       </FocusButton>
+      </SetRow>
       {note && <p className="settings-ok">{note}</p>}
       {error && <p className="settings-warn">{error}</p>}
     </section>

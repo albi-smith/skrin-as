@@ -28,7 +28,7 @@ test('a setup page: the ring on each choice leaves the captions readable', async
   await page.setViewportSize({ width: 960, height: 540 });
   await page.addInitScript(() => localStorage.setItem('kinemaMockEmpty', '1'));
   await firstRunToSetupPage(page, 'windows', 'Intros & credits');
-  await expect.poll(() => focused(page)).toBe('✓Show a Skip button');
+  await expect.poll(() => focused(page)).toBe('Show a Skip button');
   expect(await walk(page, ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowUp', 'ArrowRight'])).toEqual([]);
 });
 

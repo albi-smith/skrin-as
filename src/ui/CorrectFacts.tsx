@@ -8,7 +8,7 @@
  * Remote, keyboard and mouse alike: every control is a FocusButton row; a
  * number is a step list (− / value / +), never a text box.
  */
-import ChoiceRow from './ChoiceRow';
+import ChoiceRow, { Tick } from './ChoiceRow';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
 import { BITSTREAM_CODECS } from '../player/audioOutput';
@@ -116,7 +116,7 @@ export function ScreenCorrections({
             className={`choice ${peak.corrected === null ? 'chosen' : ''}`}
             onSelect={() => set(null)}
           >
-            {peak.corrected === null && <span className="choice-tick">✓</span>}
+            {peak.corrected === null && <Tick />}
             Auto ({peak.device === null ? 'not reported' : `${peak.device} nits`})
           </FocusButton>
           <FocusButton
