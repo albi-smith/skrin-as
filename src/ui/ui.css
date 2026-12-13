@@ -697,6 +697,28 @@ html {
   padding: 0.5625rem 1.125rem;
 }
 
+/* A child's watch time, on Home: a quiet line under the bar, at the right. */
+.watch-left {
+  position: absolute;
+  top: calc(4.5rem + var(--safe-top));
+  right: var(--gutter);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  margin: 0;
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.watch-left::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
 /* ---- rails -------------------------------------------------------------- */
 .rail {
   margin: 1.625rem 0;
