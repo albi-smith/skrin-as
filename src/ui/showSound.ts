@@ -9,7 +9,7 @@ import { readLanguageDefaults, type LanguageDefaults } from '../player/trackChoi
 import { trackInWords } from '../player/tracks';
 import type { MediaDetails } from './badges';
 import { seasonFacts } from './seasonBadges';
-import { audioOfLanguage, formatFirst } from './trackPick';
+import { audioOfLanguage } from './trackPick';
 
 /** `Dolby Digital Plus, 5.1`, `… in most episodes`; null when nothing was read. */
 export function showSoundWords(
@@ -20,7 +20,7 @@ export function showSoundWords(
   const said = episodes
     .map((details) => {
       const found = audioOfLanguage(details, code, defaults);
-      return found ? formatFirst(trackInWords(found.track).detail) : null;
+      return found ? trackInWords(found.track).detail : null;
     })
     .filter((words): words is string => words !== null);
   if (said.length === 0) return null;

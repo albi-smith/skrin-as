@@ -24,7 +24,7 @@ export interface PickLang {
 
 /** A sound language, with the track of it that would be played, in words and drawn. */
 export interface PickAudio extends PickLang {
-  /** `Dolby Digital Plus, Atmos 5.1`; empty when the file says neither. */
+  /** `Dolby Atmos (TrueHD), 7.1`; empty when the file says neither. */
   detail: string;
   /** Where its speakers stand, when the file says. */
   speakers: Speaker[] | null;
@@ -80,9 +80,6 @@ export function audioOfLanguage(
   return track && sameLanguage(track.lang, code) ? { track, index: track.id - 1 } : null;
 }
 
-/** `5.1, Dolby Digital Plus` the other way round: the format, then the channels. */
-export const formatFirst = (detail: string) => detail.split(', ').reverse().join(', ');
-
 function pickAudio(details: MediaDetails, lang: PickLang, defaults: LanguageDefaults): PickAudio {
   const found = audioOfLanguage(details, lang.code, defaults);
   if (!found) return { ...lang, detail: '', speakers: null, above: false };
@@ -91,7 +88,7 @@ function pickAudio(details: MediaDetails, lang: PickLang, defaults: LanguageDefa
   return {
     ...lang,
     name: words.name.startsWith(lang.name) ? words.name : lang.name,
-    detail: formatFirst(words.detail),
+    detail: words.detail,
     speakers: speakersOf(file.layout),
     above: /Atmos|DTS:X/.test(file.profile ?? ''),
   };
@@ -236,8 +233,8 @@ export function pickWords(pick: TrackPick): string {
 
 /** The same in as few words as fit under a button: `Korean, no subtitles`. */
 export function pickShort(pick: TrackPick): string {
-  // Only where there is a choice of sound is it worth saying which.
-  const language = pick.audio.length > 1 ? pick.audio.find((l) => l.code === pick.audioNow) : null;
+  // The sound's language whenever it is known, one track or many.
+  const language = pick.audio.find((l) => l.code === pick.audioNow) ?? (pick.audio.length === 1 ? pick.audio[0] : null);
   const audio = language ? languageName(language.code) : null;
   const sub = pick.subs.find((l) => l.code === pick.subNow)?.name ?? null;
   const subs = pick.subs.length === 0 ? null : pick.subNow === 'off' ? 'no subtitles' : sub && `${sub} subtitles`;

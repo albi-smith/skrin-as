@@ -39,7 +39,8 @@ function audioFormat(track: Track): string | null {
   if (codec === 'dts' && track.profile) {
     name = DTS_PROFILES.find(([pattern]) => pattern.test(track.profile as string))?.[1] ?? name;
   }
-  if (track.profile && /atmos/i.test(track.profile)) name += ' Atmos';
+  // Atmos is the name people know; the format it travels in goes in brackets.
+  if (track.profile && /atmos/i.test(track.profile)) return `Dolby Atmos (${name.replace(/^Dolby /, '')})`;
   return name;
 }
 
@@ -247,9 +248,9 @@ export interface TrackWords {
 }
 
 /**
- * "English, commentary with the director" over "Stereo, Dolby Digital": the
- * language and what sets the track apart, then the channels and the format in
- * words. Atmos goes with the channels, as it is said aloud.
+ * "English, commentary with the director" over "Dolby Digital, Stereo": the
+ * language and what sets the track apart, then the format and the channels in
+ * words: "Dolby Atmos (TrueHD), 7.1".
  */
 export function trackInWords(track: Track): TrackWords {
   const language = languageName(trackLanguage(track));
@@ -266,13 +267,7 @@ export function trackInWords(track: Track): TrackWords {
   const name = parts.filter(Boolean).join(', ') || (fileName ?? `Track ${track.id}`);
   let detail: (string | null)[];
   if (track.type === 'audio') {
-    let format = audioFormat(track);
-    let layout = channelLayout(track.channels);
-    if (format?.endsWith(' Atmos')) {
-      format = format.slice(0, -' Atmos'.length);
-      layout = layout ? `Atmos ${layout}` : 'Atmos';
-    }
-    detail = [layout, format];
+    detail = [audioFormat(track), channelLayout(track.channels)];
   } else {
     detail = [
       track.forced ? 'Forced' : null,

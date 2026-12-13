@@ -50,7 +50,7 @@ describe('describeTrack', () => {
   it('reads like a disc box for audio', () => {
     expect(
       describeTrack(track({ lang: 'eng', codec: 'truehd', channels: 8, profile: 'Dolby TrueHD + Dolby Atmos' }))
-    ).toBe('English · 7.1 · Dolby TrueHD Atmos');
+    ).toBe('English · 7.1 · Dolby Atmos (TrueHD)');
     expect(describeTrack(track({ lang: 'eng', codec: 'dts', channels: 8, profile: 'DTS-HD MA' }))).toBe(
       'English · 7.1 · DTS-HD Master Audio'
     );
@@ -62,7 +62,7 @@ describe('describeTrack', () => {
   it('reads the same from what Media3 says (Android): two-letter languages, its DTS and Atmos', () => {
     expect(
       describeTrack(track({ lang: 'en', codec: 'eac3', channels: 6, profile: 'Dolby Digital Plus + Dolby Atmos' }))
-    ).toBe('English · 5.1 · Dolby Digital Plus Atmos');
+    ).toBe('English · 5.1 · Dolby Atmos (Digital Plus)');
     expect(describeTrack(track({ lang: 'nb', codec: 'dts', channels: 6, profile: 'DTS-HD' }))).toBe(
       'Norwegian · 5.1 · DTS-HD'
     );
@@ -151,8 +151,8 @@ describe('describeTracks', () => {
       track({ id: 1, type: 'audio', lang: 'eng', codec: 'eac3', channels: 6, profile: 'Dolby Digital Plus + Dolby Atmos' }),
       track({ id: 2, type: 'audio', lang: 'eng', codec: 'aac', channels: 2, visualImpaired: true }),
     ]);
-    expect(lines.get(1)).toEqual({ name: 'English', detail: 'Atmos 5.1, Dolby Digital Plus' });
-    expect(lines.get(2)).toEqual({ name: 'English, audio description', detail: 'Stereo, AAC' });
+    expect(lines.get(1)).toEqual({ name: 'English', detail: 'Dolby Atmos (Digital Plus), 5.1' });
+    expect(lines.get(2)).toEqual({ name: 'English, audio description', detail: 'AAC, Stereo' });
   });
 
   it('does not say the language twice', () => {
