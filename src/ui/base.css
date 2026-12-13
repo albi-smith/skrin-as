@@ -116,6 +116,7 @@
 :root[data-tv='on'] {
   --card: 9.6rem;
   --card-gap: 1.375rem;
+  --still: 17.9rem;
   /* The smallest a text may be on a TV, in the page's own pixels (Android TV
      draws a 1080p TV as 960 x 540, where this is 24 of the TV's). */
   --fs-floor: 12px;

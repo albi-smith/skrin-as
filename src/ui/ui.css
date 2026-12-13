@@ -466,7 +466,9 @@ html {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, var(--page), var(--shade-2) 30%, transparent 60%);
+  background:
+    linear-gradient(180deg, var(--page) 2%, var(--shade-2) 11%, transparent 32%),
+    linear-gradient(90deg, var(--page), var(--shade-2) 30%, transparent 60%);
 }
 
 .hero-content {
