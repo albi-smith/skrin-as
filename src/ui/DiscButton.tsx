@@ -9,6 +9,7 @@ export default function DiscButton({
   note,
   focusKey,
   className,
+  title,
   onSelect,
   children,
 }: {
@@ -19,6 +20,7 @@ export default function DiscButton({
   note?: string;
   focusKey?: string;
   className?: string;
+  title?: string;
   onSelect: () => void;
   children: string;
 }) {
@@ -27,6 +29,7 @@ export default function DiscButton({
       focusKey={focusKey}
       className={['disc-button', on ? 'on' : '', className ?? ''].filter(Boolean).join(' ')}
       label={label}
+      title={title}
       onSelect={onSelect}
     >
       <span className="disc">

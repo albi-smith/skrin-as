@@ -29,7 +29,7 @@ test('typing on Movies narrows it at once, and Esc clears before it leaves', asy
   await page.keyboard.type('part tw');
   await expect(page.locator('.page-filter input')).toHaveValue('part tw');
   await expect.poll(() => cardTitles(page)).toEqual(['Example Part Two']);
-  await expect(page.locator('.grid-heading .muted')).toHaveText('1');
+  await expect(page.locator('.grid-heading .rail-count')).toHaveText(`1 of ${all.length}`);
   // S and L are letters here, not Play something or My list.
   await expect(page.getByRole('dialog', { name: 'Play something' })).toHaveCount(0);
 

@@ -868,14 +868,18 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: var(--corner-round);
-  background: var(--white);
-  color: var(--page);
-  font-size: var(--text-note);
-  font-weight: 800;
+  /* Quiet: the cover is what is looked at. */
+  background: color-mix(in srgb, var(--page) 80%, transparent);
+  color: var(--white);
   box-shadow: 0 1px 6px var(--shade-1);
+}
+
+.card-watched .icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 /* Part-way through a film: the same bar Continue watching draws. */
@@ -1226,13 +1230,88 @@ html {
   margin-bottom: 1.25rem;
 }
 
-/* Order and filter, above the grid (gridSort.ts). */
+/* Order and filter, above the grid (gridSort.ts): words with an orange line
+   under the order in use, then a box for what is left out. */
 .grid-controls {
-  margin-bottom: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-4);
+  margin-bottom: 1.25rem;
 }
 
-.grid-controls .grid-filter {
-  margin-left: 0.75rem;
+.grid-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: none;
+  color: var(--count);
+  font-size: var(--card-words);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.grid-tab:hover {
+  color: var(--white);
+  background: var(--fill-1);
+}
+
+.grid-tab.chosen {
+  color: var(--white);
+}
+
+.grid-tab.chosen:not(.grid-filter)::after {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: -0.125rem;
+  height: 3px;
+  border-radius: var(--corner-round);
+  background: var(--accent);
+}
+
+.grid-tab.focused {
+  color: var(--white);
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
+}
+
+.grid-tab.grid-filter {
+  margin-left: var(--gap-5);
+}
+
+/* The line between the orders and the filter. */
+.grid-filter::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--gap-5) / 2 - var(--gap-4) / 2);
+  top: 0.25rem;
+  bottom: 0.25rem;
+  width: 1px;
+  background: var(--fill-3);
+}
+
+.grid-box {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--white) 55%, transparent);
+  border-radius: 0.375rem;
+}
+
+.grid-box .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--accent);
 }
 
 /* A smart collection's choices (CollectionPage.tsx): one row per kind of
@@ -1257,10 +1336,48 @@ html {
 }
 
 .grid-heading {
-  margin: 0;
-  font-size: var(--text-h3);
-  font-weight: 700;
+  margin: 0 auto 0 0;
+  font-size: var(--page-size);
+  font-weight: 800;
   letter-spacing: -0.01em;
+}
+
+/* The page's actions, at the far end of its heading: a disc and its name
+   beside it. */
+.disc-button.side {
+  flex-direction: row;
+  width: auto;
+  gap: var(--gap-3);
+  white-space: nowrap;
+}
+
+.disc-button.side .disc {
+  width: 2.625rem;
+  height: 2.625rem;
+}
+
+.disc-button.side .disc .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Movies, TV shows and a rail's full page: covers the size of the rails'. */
+.search.shelf {
+  padding-top: 0.5rem;
+}
+
+.shelf .grid-head {
+  margin-bottom: 0.25rem;
+}
+
+.shelf .search-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 1.375rem var(--card-gap);
+  margin-top: 1rem;
+}
+
+:root[data-tv='on'] .shelf .search-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
 }
 
 /* The box stays under the top bar while the results scroll by (as Back does on
@@ -1373,13 +1490,14 @@ html {
 /* Jump by letter (LetterRail.tsx): fixed to the window's right edge, the
    page leaving it room. The letters share the height there is. */
 .search.has-letter-rail {
-  padding-right: calc(var(--gutter) + 2.25rem);
+  padding-right: calc(max(0px, var(--gutter) - 2.75rem) + 3.5rem);
 }
 
 .letter-rail {
   position: fixed;
   top: calc(4rem + var(--safe-top));
-  right: calc(var(--gutter) / 2);
+  right: max(0px, calc(var(--gutter) - 2.75rem));
+  width: 3.5rem;
   bottom: calc(0.75rem + var(--safe-top));
   display: flex;
   flex-direction: column;
@@ -1389,8 +1507,9 @@ html {
 
 .letter-rail-letter {
   flex: 0 1 1.5rem;
+  position: relative;
   min-height: 0;
-  width: 2rem;
+  width: 100%;
   padding: 0;
   border: none;
   border-radius: var(--corner-small);
@@ -1402,9 +1521,20 @@ html {
   cursor: pointer;
 }
 
+/* Where the ring is in the grid: an orange line, as the open page's. */
 .letter-rail-letter.here {
   color: var(--white);
-  background: var(--fill-2);
+}
+
+.letter-rail-letter.here::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.4375rem);
+  bottom: 0;
+  width: 0.875rem;
+  height: 3px;
+  border-radius: var(--corner-round);
+  background: var(--accent);
 }
 
 .letter-rail-letter:hover {

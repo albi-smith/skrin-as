@@ -16,6 +16,7 @@
  * once something is typed (alone it is nothing to look for).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import DiscButton from './DiscButton';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
 import FocusInput from './FocusInput';
@@ -114,14 +115,15 @@ export function usePageFilter(): PageFilter {
 export function FilterButton({ filter }: { filter: PageFilter }) {
   if (filter.open) return null;
   return (
-    <FocusButton
+    <DiscButton
+      icon="filter"
       focusKey={FILTER_BUTTON_KEY}
-      className="btn-secondary page-filter-button"
+      className="side page-filter-button"
       title="Or just start typing"
       onSelect={filter.start}
     >
       Filter
-    </FocusButton>
+    </DiscButton>
   );
 }
 

@@ -13,7 +13,10 @@ import { SCAN_IGNORE_KEY, SCAN_OK_KEY, SCAN_REMOVE_KEY } from './HomeNotices';
 import TitleDetailView from './TitleDetail';
 import CardGrid from './CardGrid';
 import LetterRail from './LetterRail';
-import { LETTERS_FROM, lettersIn } from './letterJump';
+import { lettersIn } from './letterJump';
+import { useLongPage } from './useLongPage';
+import DiscButton from './DiscButton';
+import Icon from './Icon';
 import FocusButton from './FocusButton';
 import Settings, { type SettingsTarget } from './Settings';
 import { SETUP_PAGES_KEY } from './SetupPages';
@@ -76,6 +79,7 @@ import { searchTitles, type SearchHit } from './search';
 import {
   arrangeGrid,
   sortName,
+  sortLabel,
   formatGridSetting,
   GRID_SORTS,
   gridSettingKey,
@@ -1530,12 +1534,13 @@ function GridView({
 
   // Jump by letter, where the order is by title and the grid is long.
   const letters = useMemo(
-    () =>
-      arrangement.sort === 'az' && kept.length >= LETTERS_FROM
-        ? lettersIn(kept.map((t) => sortName(t.title)))
-        : [],
+    () => (arrangement.sort === 'az' ? lettersIn(kept.map((t) => sortName(t.title))) : []),
     [arrangement.sort, kept]
   );
+  // The strip is kept for them in every A–Z grid, so showing them moves no
+  // card; they show once the page is longer than the screen.
+  const [long, grid] = useLongPage();
+  const rail = letters.length > 1 && long;
   const names = useMemo(() => new Map(kept.map((t) => [`grid:${t.id}`, sortName(t.title)])), [kept]);
   const nameOf = useCallback((key: string) => names.get(key), [names]);
   const [jump, setJump] = useState<{ index: number; n: number } | null>(null);
@@ -1547,7 +1552,7 @@ function GridView({
 
   return (
     <FocusProvider value={focusKey}>
-      <div className={`search${letters.length > 1 ? ' has-letter-rail' : ''}`} ref={ref}>
+      <div className={`search shelf${letters.length > 1 ? ' has-letter-rail' : ''}`} ref={ref}>
         <FocusGroup kind="row" className="grid-head">
           {showBack && (
             <FocusButton className="back-button" onSelect={onBack}>
@@ -1555,27 +1560,32 @@ function GridView({
             </FocusButton>
           )}
           <h2 className="grid-heading">
-            {heading} <span className="muted">{kept.length}</span>
+            {heading}{' '}
+            <span className="rail-count">
+              {kept.length === titles.length ? kept.length : `${kept.length} of ${titles.length}`}
+            </span>
           </h2>
           {titles.length > 0 && <FilterButton filter={filter} />}
           {/* Within what this page shows: a genre, a collection, a shelf. */}
           {titles.length > 0 && (
-            <FocusButton
+            <DiscButton
+              icon="shuffle"
               focusKey="grid-play-something"
-              className="btn-secondary grid-something"
+              className="side grid-something"
               onSelect={onPlaySomething}
             >
               Play something
-            </FocusButton>
+            </DiscButton>
           )}
           {onNewCollection && titles.length > 0 && (
-            <FocusButton
+            <DiscButton
+              icon="collection"
               focusKey="grid-new-collection"
-              className="btn-secondary"
+              className="side"
               onSelect={onNewCollection}
             >
               New collection
-            </FocusButton>
+            </DiscButton>
           )}
         </FocusGroup>
         <FilterBar filter={filter} />
@@ -1584,7 +1594,7 @@ function GridView({
         <FocusGroup
           kind="row"
           current={`grid-sort:${arrangement.sort}`}
-          className="grid-controls choice-options"
+          className="grid-controls"
           role="group"
           aria-label="Order"
         >
@@ -1592,7 +1602,7 @@ function GridView({
             <FocusButton
               key={s.value}
               focusKey={`grid-sort:${s.value}`}
-              className={`choice ${arrangement.sort === s.value ? 'chosen' : ''}`}
+              className={`grid-tab ${arrangement.sort === s.value ? 'chosen' : ''}`}
               title={arrangement.sort === s.value ? 'Press again to flip the order' : undefined}
               onSelect={() =>
                 arrange({
@@ -1602,16 +1612,19 @@ function GridView({
                 })
               }
             >
-              {s.label}
-              {arrangement.sort === s.value && (arrangement.reversed ? ' ↑' : ' ↓')}
+              {sortLabel(s, arrangement)}
             </FocusButton>
           ))}
           <FocusButton
             focusKey="grid-unwatched"
-            className={`choice grid-filter ${arrangement.unwatched ? 'chosen' : ''}`}
+            className={`grid-tab grid-filter ${arrangement.unwatched ? 'chosen' : ''}`}
+            pressed={arrangement.unwatched}
             onSelect={() => arrange({ ...arrangement, unwatched: !arrangement.unwatched })}
           >
-            {arrangement.unwatched ? '✓ ' : ''}Unwatched only
+            <span className="grid-box" aria-hidden="true">
+              {arrangement.unwatched && <Icon name="check" />}
+            </span>
+            Unwatched only
           </FocusButton>
         </FocusGroup>
         {titles.length === 0 && <p className="muted">Nothing here yet.</p>}
@@ -1619,10 +1632,11 @@ function GridView({
           <p className="muted">Everything here has been watched. Switch off “Unwatched only” to see it all.</p>
         )}
         {shown.length > 0 && kept.length === 0 && <NothingMatches filter={filter} />}
+        <div ref={grid} />
         {/* The cards and, beside them, the letters: Right from the last column. */}
         <FocusGroup kind="row">
           <CardGrid name="grid" entries={entries} onSelect={onSelect} fromAboveFirst jump={jump} />
-          {letters.length > 1 && (
+          {rail && (
             <LetterRail letters={letters} gridKey="grid-cards" nameOf={nameOf} onJump={jumpTo} />
           )}
         </FocusGroup>

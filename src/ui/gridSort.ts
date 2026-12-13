@@ -64,3 +64,13 @@ export function parseGridSetting(raw: string | null): GridArrangement {
 
 export const formatGridSetting = (a: GridArrangement) =>
   `${a.sort}:${a.unwatched ? 'unwatched' : 'all'}${a.reversed ? ':reversed' : ''}`;
+
+/** An order's word on its button: by name says which way, the others an arrow. */
+export function sortLabel(
+  option: { value: GridSort; label: string },
+  chosen: { sort: GridSort; reversed: boolean }
+): string {
+  if (option.value !== chosen.sort) return option.label;
+  if (option.value === 'az') return chosen.reversed ? 'Z–A' : 'A–Z';
+  return `${option.label} ${chosen.reversed ? '↑' : '↓'}`;
+}

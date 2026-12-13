@@ -22,12 +22,12 @@ const cardNames = (page: Page) => page.locator('.search .card').evaluateAll((els
 test('a chosen sort flips when pressed again, by mouse and by keyboard, and is remembered', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Movies' }).first().click();
-  const az = page.getByRole('button', { name: /^A–Z/ });
+  const az = page.getByRole('button', { name: /^(A–Z|Z–A)/ });
   await az.click();
-  await expect(az).toContainText('↓');
+  await expect(az).toContainText('A–Z');
   const down = await cardNames(page);
   await az.click();
-  await expect(az).toContainText('↑');
+  await expect(az).toContainText('Z–A');
   const up = await cardNames(page);
   expect(up).toEqual([...down].reverse());
 

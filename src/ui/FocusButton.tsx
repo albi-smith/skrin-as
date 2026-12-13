@@ -30,6 +30,8 @@ interface Props {
   title?: string;
   /** The name read out for a button whose content is an icon. */
   label?: string;
+  /** A switch: whether it is on. */
+  pressed?: boolean;
   /** Called when the ring lands here: what a page shows about the control
    *  in hand follows it. */
   onHighlight?: () => void;
@@ -46,6 +48,7 @@ export default function FocusButton({
   disabled = false,
   title,
   label,
+  pressed,
   onHighlight,
   stickyTop = false,
 }: Props) {
@@ -66,6 +69,7 @@ export default function FocusButton({
       disabled={disabled}
       title={title}
       aria-label={label}
+      aria-pressed={pressed}
       data-sticky-top={stickyTop ? '' : undefined}
       onClick={onSelect}
       onMouseEnter={(e) => noteWidth(e.currentTarget)}

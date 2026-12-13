@@ -7,6 +7,7 @@ import { memo, useEffect } from 'react';
 import { FocusProvider } from './FocusGroup';
 import { useFocusLeaf } from './focusGroups';
 import Art from './Art';
+import Icon from './Icon';
 import DrawnPoster from './DrawnPoster';
 import type { Title } from './api';
 import { posterState, sizedPoster } from './poster';
@@ -147,7 +148,7 @@ export default memo(function Card({ title, onSelect, focusKey: key, note }: Prop
           {listed && <span className="card-listed" aria-label="On My list" title="On My list" />}
           {state.watched && (
             <span className="card-watched" aria-label="Watched">
-              ✓
+              <Icon name="check" />
             </span>
           )}
           {state.progress !== null && (
