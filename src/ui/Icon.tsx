@@ -113,6 +113,19 @@ const DRAWN = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  page: (
+    <>
+      <rect x="4.5" y="4.5" width="15" height="15" rx="2.5" />
+      <path d="M8.5 9h7M8.5 12h7M8.5 15h4" />
+    </>
+  ),
+  playlist: <path d="M4 6.5h13M4 12h8M4 17.5h8M15 11.5v7l5.5-3.5z" />,
   power: <path d="M12 3.5V11M7 6.6a7.5 7.5 0 1 0 10 0" />,
   filter: <path d="M4 6.5h16M7 12h10M10 17.5h4" />,
   collection: (

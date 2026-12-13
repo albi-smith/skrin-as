@@ -311,3 +311,41 @@
 .dialog .detail-note {
   margin: 0 0.75rem 1rem;
 }
+
+/* A picture at the left (the menu on a cover): it spans the heading and rows. */
+.dialog.has-aside {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(47rem, 100%);
+  padding: 1.75rem 0;
+}
+.dialog-aside {
+  grid-row: 1 / 3;
+  align-self: start;
+  padding-left: 1.75rem;
+  width: 17.75rem;
+}
+.dialog-aside img,
+.dialog-aside .drawn-poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--corner-medium);
+}
+@media (max-width: 800px), (max-height: 34rem) {
+  .dialog-aside {
+    display: none;
+  }
+  .dialog.has-aside {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(26rem, 100%);
+  }
+}
+.dialog-row-sub {
+  display: block;
+  color: var(--quiet);
+  font-size: var(--text-small);
+  font-weight: 400;
+}

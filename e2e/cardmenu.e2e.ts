@@ -68,7 +68,7 @@ test('OK held opens the menu, its release chooses nothing, and an item acts', as
   await press(page, 'ArrowDown');
   expect(await focused(page)).toMatch(/^Mark (show )?(un)?watched$/);
   await press(page, 'ArrowDown');
-  expect(await focused(page)).toBe('Add to My list (to watch later)');
+  expect(await focused(page)).toBe('Add to My listTo watch later');
   await press(page, 'Enter');
   await expect(menu(page)).toHaveCount(0);
   // Back on the card it was opened from, now on My list.
@@ -110,7 +110,7 @@ test('by mouse: right-click and the ⋯ on a card', async ({ page }) => {
   await card.hover();
   await still(card);
   await pressAt(page, card.locator('.card-more'), 'left');
-  await menu(page).getByRole('button', { name: 'Open page' }).click();
+  await menu(page).getByRole('button', { name: /details$/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 

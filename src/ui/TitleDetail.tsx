@@ -7,6 +7,8 @@
  */
 import { titleAllowed, useChildRules } from '../profiles/child';
 import { userError } from './errors';
+import { useCapabilities } from '../capabilities';
+import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import './detail.css';
 import { playTrailer } from './trailer';
@@ -700,6 +702,7 @@ export default function TitleDetailView({
 
   const logoDark = useTooDark(shown.logo_path, shown.logo_url);
   const [moreOpen, setMoreOpen] = useState(false);
+  const desktop = useCapabilities()?.runs_programs ?? false;
   const resuming = resumeAt !== null || resumeAtShare !== null;
   const series = title.kind === 'series';
   /** More, always in this order (MoreMenu.tsx). */
@@ -725,13 +728,13 @@ export default function TitleDetailView({
   // "watched" that is wrong gets put right.
   more(
     !series && primary?.fileId != null,
-    'check',
+    'eye',
     detail?.movie_watched ? 'Mark as not watched' : 'Mark watched',
     () => void toggleWatched(primary?.fileId as number, !detail?.movie_watched)
   );
   more(
     series && ownedCount > 0,
-    'check',
+    'eye',
     showWatched ? 'Mark show as not watched' : 'Mark show watched',
     () => void markShow(),
     countOf(ownedCount, 'episode')
@@ -752,6 +755,11 @@ export default function TitleDetailView({
   // can still be found (LOCAL-MEDIA.md phase 3).
   more(isLocal, 'pencil', 'Edit details', () => setEditing(true));
   more(isLocal, 'search', 'Find a match', () => void sendToFindMatch());
+  // As the menu on its cover does (desktop, one file: a show has none).
+  more(desktop && !series && detail?.movie_path, 'folder', 'Show the file in its folder', () => {
+    const path = chosen?.path ?? detail?.movie_path;
+    if (path) void revealItemInDir(path).catch((e: unknown) => console.warn('show the file:', e));
+  });
   // Its files folder by folder (GitHub #14), its poster (T20), and the search
   // for a title that is wrong altogether (T19). Last: the rarest errand here.
   more(onRelinked, 'tag', 'Identify / Edit metadata', () => setWrongOpen(true));

@@ -13,10 +13,12 @@
  */
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import FocusButton from './FocusButton';
-import { useFocusGroup } from './focusGroups';
-import { FocusProvider } from './FocusGroup';
+import Art from './Art';
+import Dialog, { DialogRow, DialogRows } from './Dialog';
+import DrawnPoster from './DrawnPoster';
 import { navFocus } from './focusStore';
+import type { IconName } from './Icon';
+import { sizedPoster } from './poster';
 import { PlaylistDialog } from './PlaylistPicker';
 import { closeCardMenu, useCardMenu, type CardMenuRequest } from './cardMenuStore';
 import { getTitleDetail, type Title } from './api';
@@ -94,8 +96,6 @@ function CardMenu({
   onNote: (note: string) => void;
 }) {
   const { title, returnTo, held } = request;
-  // Opens on its first item: a menu lands there by itself.
-  const { ref, focusKey } = useFocusGroup('menu', { current: FIRST_KEY });
   const desktop = useCapabilities()?.runs_programs ?? false;
   const series = title.kind === 'series';
   const listed = isOnMyList(title.id);
@@ -127,11 +127,6 @@ function CardMenu({
         }
         settled.current = true;
       }
-      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && !settled.current) {
@@ -145,7 +140,7 @@ function CardMenu({
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
     };
-  }, [close]);
+  }, []);
 
   const act = (action: () => Promise<void> | void) => () => {
     close();
@@ -177,34 +172,40 @@ function CardMenu({
     onChanged();
   };
 
-  const items: { label: string; run: () => void }[] = [
+  const items: { icon: IconName; label: string; sub?: string; run: () => void }[] = [
     {
+      icon: 'play',
       label: title.progress !== null && !series ? 'Resume' : 'Play',
       run: act(() => onPlay(title)),
     },
     {
+      icon: 'eye',
       label: title.watched
         ? series ? 'Mark show unwatched' : 'Mark unwatched'
         : series ? 'Mark show watched' : 'Mark watched',
       run: act(markWatched),
     },
     {
-      // Said what each is for (round 14, D2): they are different tools.
-      label: listed ? 'Take off My list' : 'Add to My list (to watch later)',
+      // Said what My list is for (round 14, D2): a playlist is a different tool.
+      icon: listed ? 'check' : 'plus',
+      label: listed ? 'Take off My list' : 'Add to My list',
+      sub: listed ? undefined : 'To watch later',
       run: act(() => toggleMyList(title.id, !listed)),
     },
     {
-      label: 'Add to a playlist (plays in order)',
+      icon: 'playlist',
+      label: 'Add to a playlist',
       run: act(async () => {
         const { items } = await files();
         if (items.length === 0) return onNote(`No file of “${title.title}” is here to add.`);
         onPlaylist(items, series ? 'the show' : 'the film');
       }),
     },
-    { label: 'Open page', run: act(() => onOpen(title)) },
+    { icon: 'page', label: series ? 'Show details' : 'Film details', run: act(() => onOpen(title)) },
   ];
   if (desktop && !series) {
     items.push({
+      icon: 'folder',
       label: 'Show the file in its folder',
       run: act(async () => {
         const { detail } = await files();
@@ -214,30 +215,40 @@ function CardMenu({
   }
 
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop" onClick={close} onContextMenu={(e) => e.preventDefault()}>
-        <div
-          className="leave card-menu"
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="menu"
-          aria-label={title.title}
-        >
-          <h2>{title.title}</h2>
-          <div className="leave-choices">
-            {items.map((item, i) => (
-              <FocusButton
-                key={item.label}
-                focusKey={i === 0 ? FIRST_KEY : `card-menu:${i}`}
-                className="leave-choice"
-                onSelect={item.run}
-              >
-                {item.label}
-              </FocusButton>
-            ))}
-          </div>
-        </div>
-      </div>
-    </FocusProvider>
+    <Dialog
+      role="menu"
+      size="medium"
+      title={title.title}
+      note={
+        <>
+          {title.year ?? ''}
+          {title.rating ? ` · ★ ${title.rating.toFixed(1)}` : ''}
+        </>
+      }
+      aside={
+        <Art
+          local={title.poster_path}
+          remote={sizedPoster(title.poster_url, 'w500')}
+          fallback={<DrawnPoster title={title.title} year={title.year} />}
+        />
+      }
+      current={FIRST_KEY}
+      className="card-menu"
+      onClose={close}
+    >
+      <DialogRows>
+        {items.map((item, i) => (
+          <DialogRow
+            key={item.label}
+            icon={item.icon}
+            focusKey={i === 0 ? FIRST_KEY : `card-menu:${i}`}
+            onSelect={item.run}
+          >
+            {item.label}
+            {item.sub && <span className="dialog-row-sub">{item.sub}</span>}
+          </DialogRow>
+        ))}
+      </DialogRows>
+    </Dialog>
   );
 }

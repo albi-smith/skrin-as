@@ -21,6 +21,10 @@ import Icon, { type IconName } from './Icon';
 import './dialog.css';
 
 interface Props {
+  /** `menu` for a list of actions on one thing. */
+  role?: 'dialog' | 'menu';
+  /** A picture beside the whole window, left of the heading and rows. */
+  aside?: ReactNode;
   /** Shown at the top, and read out as the window's name unless `label` is given. */
   title: ReactNode;
   label?: string;
@@ -44,6 +48,8 @@ interface Props {
 }
 
 export default function Dialog({
+  role = 'dialog',
+  aside,
   title,
   label,
   note,
@@ -79,12 +85,13 @@ export default function Dialog({
     <FocusProvider value={focusKey}>
       <div className="leave-backdrop" onClick={onClose}>
         <div
-          className={`dialog ${size} ${className}`.trim()}
+          className={`dialog ${size} ${aside ? 'has-aside' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
           ref={ref}
           onClick={(e) => e.stopPropagation()}
-          role="dialog"
+          role={role}
           aria-label={label ?? (typeof title === 'string' ? title : undefined)}
         >
+          {aside && <div className="dialog-aside">{aside}</div>}
           <header className="dialog-head">
             <h2>{title}</h2>
             {note && <p>{note}</p>}
