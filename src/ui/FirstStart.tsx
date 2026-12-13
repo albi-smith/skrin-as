@@ -775,13 +775,13 @@ function Found({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
           {go}
         </>
       )}
-      <ScanPanel />
+      <ScanPanel onGo={known && ask && !one ? () => void leave() : undefined} />
     </div>
   );
 }
 
 /** The scan going on under the question: how far, and the covers found. */
-function ScanPanel() {
+function ScanPanel({ onGo }: { onGo?: () => void }) {
   const scan = useScanStatus();
   const [seen, setSeen] = useState(false);
   if (scan && !seen) setSeen(true);
@@ -834,6 +834,15 @@ function ScanPanel() {
       )}
       {!scan && titles?.length === 0 && <p>No movies or shows have been found yet.</p>}
       {scan && <p>You can start watching as soon as titles appear, while Skrin goes on.</p>}
+      {/* The question above need not be answered to get in: this leaves things
+          as they are. */}
+      {onGo && (
+        <FocusGroup kind="row" className="fs-acts">
+          <FocusButton className="btn-secondary" onSelect={onGo}>
+            Go to my library
+          </FocusButton>
+        </FocusGroup>
+      )}
     </div>
   );
 }
