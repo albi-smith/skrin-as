@@ -103,7 +103,7 @@ describe('the file’s details', () => {
       { heading: 'Bitrate', value: '24.5 Mb/s on average (megabits a second), picture and sound together' },
       {
         heading: 'Audio',
-        value: 'English: 5.1, Dolby Digital Plus; English: Stereo, AAC; Norwegian: 5.1, Dolby Digital',
+        value: 'English: Dolby Digital Plus, 5.1; English: AAC, Stereo; Norwegian: Dolby Digital, 5.1',
       },
       { heading: 'Subtitles', value: '1' },
     ]);

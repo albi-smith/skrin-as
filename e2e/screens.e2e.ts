@@ -91,7 +91,7 @@ for (const look of ['full', 'light'] as const) {
       await start(page, look);
       await expect.poll(() => focused(page), { timeout: 30_000 }).toContain('Play');
       await page.getByRole('button', { name: 'Search' }).first().click();
-      await expect(page.locator('input[type="search"], input[placeholder*="earch"]').first()).toBeVisible();
+      await expect(page.locator('.search-input')).toBeVisible();
       await still(page);
       await expect(page).toHaveScreenshot(`search-${look}.png`, SHOT);
     });

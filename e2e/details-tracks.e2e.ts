@@ -49,7 +49,7 @@ test('by keyboard: subtitles chosen before Play, the file opens with them, kept'
   const button = chosenNow(page);
   // One sound language: nothing to say about it on the button. Settings show no
   // subtitles for English sound here.
-  await expect(button).toHaveText('No subtitles');
+  await expect(button).toHaveText('English, no subtitles');
   await until(page, 'ArrowRight', 'subtitles');
   await press(page, 'Enter');
   const dialog = page.getByRole('dialog', { name: 'Audio & subtitles' });
@@ -75,7 +75,7 @@ test('by keyboard: subtitles chosen before Play, the file opens with them, kept'
   await expect(dialog.locator('.sound-column').last().locator('.dialog-row.chosen')).toHaveText(
     'Norwegian'
   );
-  await expect(button).toHaveText('Norwegian subtitles');
+  await expect(button).toHaveText('English, Norwegian subtitles');
   // Back closes it, the ring on its button.
   await press(page, 'Escape');
   await expect(dialog).toBeHidden();
@@ -97,9 +97,9 @@ test('by mouse: Off again, kept, and a title never read offers nothing', async (
   await button.click();
   const dialog = page.getByRole('dialog', { name: 'Audio & subtitles' });
   await dialog.getByRole('button', { name: 'Swedish' }).click();
-  await expect(button).toHaveText('Swedish subtitles');
+  await expect(button).toHaveText('English, Swedish subtitles');
   await dialog.getByRole('button', { name: /^Off/ }).click();
-  await expect(button).toHaveText('No subtitles');
+  await expect(button).toHaveText('English, no subtitles');
   // A press outside closes it.
   await page.mouse.click(8, 8);
   await expect(dialog).toBeHidden();

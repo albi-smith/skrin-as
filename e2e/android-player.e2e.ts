@@ -231,7 +231,7 @@ test('Android: the track panel lists Media3’s tracks, chooses by remote, and t
   const panel = await openTrackPanel(page);
 
   // Media3's tracks, read the same way as mpv's.
-  await expect(panel.locator('.track-option', { hasText: /English\s*Atmos 5\.1, Dolby Digital Plus/ })).toBeVisible();
+  await expect(panel.locator('.track-option', { hasText: /English\s*Dolby Atmos \(Digital Plus\), 5\.1/ })).toBeVisible();
   await expect(panel.locator('.track-option', { hasText: 'Commentary with the director' })).toBeVisible();
 
   await openTrackTab(page, 'Subtitles');

@@ -357,7 +357,7 @@ html {
   right: 0;
   top: 0;
   height: 1px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.2) 60%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--white) 42%, transparent), color-mix(in srgb, var(--white) 20%, transparent) 60%, transparent);
 }
 
 /* One line, never wrapping: a second line would be hidden from a remote. A
@@ -423,9 +423,9 @@ html {
 
 .notice-pill,
 .notice-no {
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border: 1.5px solid color-mix(in srgb, var(--white) 50%, transparent);
   border-radius: var(--corner-round);
-  background: rgba(24, 24, 30, 0.38);
+  background: var(--shade-1);
   color: inherit;
   font: inherit;
   font-size: var(--text-small);
@@ -1519,7 +1519,7 @@ html {
   width: 45rem;
   max-width: 100%;
   min-height: 3.5rem;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--white) 50%, transparent);
   background: var(--page);
   pointer-events: auto;
 }
