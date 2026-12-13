@@ -5622,3 +5622,11 @@ kbd {
   top: 1.5rem;
   left: var(--gutter);
 }
+
+.shortcuts.link-card {
+  max-width: 34rem;
+}
+
+.link-card h2 {
+  margin-bottom: 1rem;
+}

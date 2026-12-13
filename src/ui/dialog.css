@@ -381,3 +381,10 @@
   height: 1px;
   background: var(--line);
 }
+
+/* Inside a window the offer is its text and buttons, not a box in a box. */
+.add-folder .settings-update {
+  margin: 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
