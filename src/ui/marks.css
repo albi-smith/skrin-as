@@ -64,7 +64,7 @@
   font-weight: 900;
 }
 .mk-number i {
-  font-size: 0.78em;
+  font-size: var(--text-h3);
   font-style: normal;
   letter-spacing: 0;
 }
@@ -74,7 +74,7 @@
 }
 .mk-hdr i {
   margin-left: 0.04em;
-  font-size: 0.75em;
+  font-size: var(--text-h3);
   font-style: normal;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -85,7 +85,7 @@
 }
 /* At a desk the small words are never under 14 pixels; a TV has its own scale. */
 :root:not([data-tv='on']) .mk :is(.mk-word, .mk-stack, .mk-stack > span) {
-  font-size: max(14px, var(--text-note));
+  font-size: var(--text-small);
 }
 :root:not([data-tv='on']) .mk .mk-two > b {
   font-size: var(--text-lead);

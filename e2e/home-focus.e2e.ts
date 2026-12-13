@@ -374,10 +374,11 @@ test('the pointer resting on one card and the keys moving: one card enlarged, th
 });
 
 test('Down from each of the title’s buttons on Home goes to the same place below, and Up returns', async ({ page }) => {
-  await open(page);
+  await open(page, 'windows');
   const below: (string | null)[] = [];
   for (const rights of [0, 1, 2]) {
-    await focusKey(page, 'hero-play');
+    for (let i = 0; i < 2; i++) await press(page, 'ArrowLeft');
+    expect((await ring(page)).key).toBe('hero-play');
     for (let i = 0; i < rights; i++) await press(page, 'ArrowRight');
     await press(page, 'ArrowDown');
     await settled(page);
