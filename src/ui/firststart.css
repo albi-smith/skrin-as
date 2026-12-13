@@ -372,7 +372,7 @@
 }
 
 .folder-pane .folder-item.focused {
-  background: var(--white);
+  background: var(--fill-2);
 }
 
 .folder-pane .folder-item .icon {
@@ -383,10 +383,6 @@
 
 .folder-pane .folder-item .muted {
   margin-left: auto;
-}
-
-.folder-pane .folder-item.focused .muted {
-  color: inherit;
 }
 
 /* ---- the equipment, over the scan ---- */

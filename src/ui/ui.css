@@ -4530,8 +4530,7 @@ kbd {
 }
 
 .folder-item.focused {
-  background: var(--white);
-  color: var(--page);
+  background: var(--fill-2);
   outline: var(--ring);
   outline-offset: var(--ring-gap);
   box-shadow: 0 0 0 var(--ring-gap) var(--page);
