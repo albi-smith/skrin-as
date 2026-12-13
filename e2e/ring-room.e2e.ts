@@ -155,7 +155,8 @@ test('the sticky search strip hides nothing beside the box, in every look', asyn
       const bar = document.querySelector('.search-bar')!;
       const input = document.querySelector('.search-input')!;
       const b = bar.getBoundingClientRect();
-      const i = input.getBoundingClientRect();
+      // The box is the field: the magnifier, what is typed and the clear button.
+      const i = document.querySelector('.search-field')!.getBoundingClientRect();
       // A point on the strip, right of the box: what is there is what a click reaches.
       const x = Math.min(b.right - 4, i.right + 40);
       const y = (b.top + b.bottom) / 2;

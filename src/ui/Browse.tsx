@@ -1645,6 +1645,13 @@ function GridView({
   );
 }
 
+/** Search's headings, in the order shown: what found the titles under them. */
+const SEARCH_GROUPS = [
+  { group: 'title', heading: 'Movies and shows' },
+  { group: 'actor', heading: 'With an actor' },
+  { group: 'genre', heading: 'In a genre' },
+] as const;
+
 /**
  * The search view needs a container of its own so the shell has exactly two
  * children. Without it the grid cards become the shell's children directly, and
@@ -1671,37 +1678,77 @@ function SearchView({
   // Arriving from the top bar puts you in the box; coming Back from a result
   // puts you on that result instead (a pending return wins).
   useLanding('search-input');
+  // Grouped by what found them, so a title that is here for an actor or a
+  // genre is not read as a wrong answer. Nothing typed is the whole library,
+  // with no heading.
+  const typed = query.trim() !== '';
+  const groups = useMemo(
+    () =>
+      SEARCH_GROUPS.map((g) => ({ ...g, hits: results.filter((r) => r.group === g.group) })).filter(
+        (g) => g.hits.length > 0
+      ),
+    [results]
+  );
 
   return (
     <FocusProvider value={focusKey}>
-      <div className="search" ref={ref}>
+      <div className="search search-page" ref={ref}>
         {/* Stays under the top bar while the results scroll by; `data-sticky-top`
             so the one scroll rule keeps the ring on a result clear of it. */}
         <div className="search-bar" data-sticky-top="">
-          <FocusInput
-            focusKey="search-input"
-            className="search-input"
-            value={query}
-            onChange={onQueryChange}
-            placeholder="Search your library…"
-          />
+          <FocusGroup kind="row" focusKey="search-row" current="search-input" className="search-field">
+            <Icon name="search" />
+            <FocusInput
+              focusKey="search-input"
+              className="search-input"
+              value={query}
+              onChange={onQueryChange}
+              placeholder="Titles, actors, genres or a year"
+            />
+            {query !== '' && (
+              <FocusButton
+                focusKey="search-clear"
+                className="search-clear"
+                label="Clear the search"
+                onSelect={() => {
+                  onQueryChange('');
+                  navFocus('search-input');
+                }}
+              >
+                <Icon name="close" />
+              </FocusButton>
+            )}
+          </FocusGroup>
         </div>
         {/* The TV layout gets letters a remote can reach; a desk has a keyboard. */}
         {tv && <OnScreenKeyboard value={query} onChange={onQueryChange} />}
-        <p className="muted search-hint">Titles, actors, genres or a year.</p>
-        <CardGrid name="search" entries={results} onSelect={onSelect} />
+        {!typed && <CardGrid name="search" entries={results} onSelect={onSelect} />}
+        {typed &&
+          groups.map((g) => (
+            <section key={g.group} className="search-group" aria-label={g.heading}>
+              <h2 className="section-heading">
+                {g.heading} <span>{g.hits.length}</span>
+              </h2>
+              <CardGrid name="search" gridKey={`search-${g.group}`} entries={g.hits} onSelect={onSelect} />
+            </section>
+          ))}
         {videos.length > 0 && (
-          <>
-            <h3 className="search-videos-heading">Videos</h3>
+          <section className="search-group" aria-label="Videos">
+            <h2 className="section-heading">
+              Videos <span>{videos.length}</span>
+            </h2>
             <TileGrid className="videos-tiles" count={videos.length}>
               {videos.map((video) => (
                 <VideoTile key={video.id} video={video} onPlay={() => onPlayVideo(video)} />
               ))}
             </TileGrid>
-          </>
+          </section>
         )}
         {results.length === 0 && videos.length === 0 && (
-          <p className="muted center">No matches.</p>
+          <div className="search-none">
+            <p className="search-none-title">{typed ? `Nothing matches “${query.trim()}”` : 'Nothing to search yet'}</p>
+            {typed && <p>Try a title, an actor, a genre or a year.</p>}
+          </div>
         )}
       </div>
     </FocusProvider>

@@ -12,6 +12,8 @@ export interface SearchHit {
   title: Title;
   /** Why it matched, when that is not the title itself: "with …", a genre. */
   why: string | null;
+  /** What found it: its heading on the Search page. */
+  group: 'title' | 'actor' | 'genre';
 }
 
 /**
@@ -59,10 +61,14 @@ function score(title: Title, needle: string): { rank: number; why: string | null
 
 export function searchTitles(titles: Title[], query: string): SearchHit[] {
   const needle = fold(query.trim());
-  if (!needle) return titles.map((title) => ({ title, why: null }));
+  if (!needle) return titles.map((title) => ({ title, why: null, group: 'title' as const }));
   return titles
     .map((title) => ({ title, found: score(title, needle) }))
     .filter((x): x is { title: Title; found: { rank: number; why: string | null } } => x.found !== null)
     .sort((a, b) => a.found.rank - b.found.rank || a.title.title.localeCompare(b.title.title))
-    .map(({ title, found }) => ({ title, why: found.why }));
+    .map(({ title, found }) => ({
+      title,
+      why: found.why,
+      group: found.rank === 4 ? ('actor' as const) : found.rank === 5 ? ('genre' as const) : ('title' as const),
+    }));
 }

@@ -77,8 +77,8 @@ for (const way of WAYS) {
     // Home videos: a Videos folder is not the child's at first.
     await page.keyboard.press('Control+A');
     await page.keyboard.type('Garden');
-    await expect(page.locator('.search-hint')).toBeVisible();
-    await expect(page.locator('.search-videos-heading')).toHaveCount(0);
+    await expect(page.locator('.search-none')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Videos' })).toHaveCount(0);
   });
 
   test(`${way}: the folder rule, and a title with no rating only from an allowed folder`, async ({ page }) => {

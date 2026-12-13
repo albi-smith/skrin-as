@@ -1451,9 +1451,115 @@ html {
   box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
-.search-hint {
-  margin: 0.625rem 0 1.25rem;
-  font-size: var(--text-note);
+/* The Search page's own box: a line under a magnifier and what is typed, the
+   hint inside while it is empty. Solid under the pointer and over posters. */
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-4);
+  width: 45rem;
+  max-width: 100%;
+  min-height: 3.5rem;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.5);
+  background: var(--page);
+  pointer-events: auto;
+}
+
+.search-field > .icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.search-field .search-input {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  padding: 0.25rem 0.375rem;
+  border: 0;
+  background: var(--page);
+  backdrop-filter: none;
+  font-size: var(--text-h2);
+  font-weight: 600;
+}
+
+.search-field .search-input::placeholder {
+  color: var(--quiet);
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+
+.search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--corner-round);
+  background: none;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.search-clear .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.search-clear:hover {
+  background: var(--fill-2);
+}
+
+.search-clear.focused {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
+}
+
+/* A page's sections: a name and how many, quieter. */
+.section-heading {
+  margin: 1.75rem 0 0.75rem;
+  font-size: var(--text-lead);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.section-heading span {
+  margin-left: 0.625rem;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--quiet);
+}
+
+.search-group > .search-grid,
+.search-group > .videos-tiles {
+  margin-top: 0;
+}
+
+.search-none {
+  margin-top: 4rem;
+  color: var(--quiet);
+}
+
+.search-none-title {
+  margin: 0 0 0.375rem;
+  font-size: var(--text-h3);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.search-page .search-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--gap-6) var(--card-gap);
+}
+
+.search-page > .search-grid {
+  margin-top: 1.5rem;
+}
+
+:root[data-tv='on'] .search-page .search-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
 }
 
 /* ---- on-screen keyboard (OnScreenKeyboard) ------------------------------ */
@@ -4258,11 +4364,6 @@ kbd {
 
 .settings-videos-name {
   margin: 1rem 0;
-}
-
-.search-videos-heading {
-  margin: 2rem 0 0;
-  font-size: var(--text-lead);
 }
 
 .playlist-tile {

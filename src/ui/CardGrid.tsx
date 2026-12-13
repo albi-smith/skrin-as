@@ -36,6 +36,8 @@ const FIRST_ROWS = 8;
 interface Props {
   /** Prefixes the cards' focus keys (`grid:7`), so Back can find one again. */
   name: 'grid' | 'search';
+  /** Where a page has several grids of one name, each its own focus area. */
+  gridKey?: string;
   /** `why`: the line under the title saying why it is here (search). */
   entries: { title: Title; why?: string | null }[];
   onSelect: (title: Title) => void;
@@ -46,7 +48,7 @@ interface Props {
   jump?: { index: number; n: number } | null;
 }
 
-export default function CardGrid({ name, entries, onSelect, fromAboveFirst = false, jump = null }: Props) {
+export default function CardGrid({ name, gridKey, entries, onSelect, fromAboveFirst = false, jump = null }: Props) {
   const keys = useMemo(() => entries.map(({ title }) => `${name}:${title.id}`), [entries, name]);
   const indexOf = useMemo(() => new Map(keys.map((key, i) => [key, i])), [keys]);
 
@@ -85,7 +87,7 @@ export default function CardGrid({ name, entries, onSelect, fromAboveFirst = fal
     },
     // Back from a film's page finds its card by key (`grid:7`), not by
     // remembering, so the shelf can afford to forget.
-    { focusKey: `${name}-cards` }
+    { focusKey: `${gridKey ?? name}-cards` }
   );
 
   useEffect(() => {
