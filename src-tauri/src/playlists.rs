@@ -56,6 +56,10 @@ pub struct PlaylistEntry {
     pub completed: bool,
     pub image_url: Option<String>,
     pub image_path: Option<String>,
+    /// A film's year, and how long it or the episode is where either the player
+    /// or the title's details have said: shown beside the name.
+    pub year: Option<i64>,
+    pub length_secs: Option<f64>,
     /// A library file the last scan did not find: shown, never stepped to.
     pub missing: bool,
 }
@@ -128,7 +132,10 @@ const ENTRY_SELECT: &str = "
                  WHERE l.title_id = t.id AND l.kind = 'poster'),
                (SELECT ?2 || a.local_path FROM artwork_cache a
                  WHERE a.url = t.poster_url AND a.local_path <> '')) END),
-           COALESCE(m.missing, 0)
+           COALESCE(m.missing, 0),
+           CASE WHEN t.kind = 'movie' THEN t.year END,
+           COALESCE(p.duration_secs,
+                    60.0 * NULLIF(CASE WHEN t.kind = 'movie' THEN t.runtime_mins ELSE e.runtime_mins END, 0))
       FROM playlist_items i
       LEFT JOIN media_files m
              ON m.id = COALESCE(i.file_id, (SELECT f.id FROM media_files f WHERE f.path = i.path PATH_CMP))
@@ -178,6 +185,8 @@ pub(crate) fn entries(conn: &Connection, playlist_id: i64, art: &str, frames: &P
                     _ => r.get(14)?,
                 },
                 missing: r.get::<_, i64>(15)? != 0,
+                year: if kind == "film" { r.get(16)? } else { None },
+                length_secs: r.get(17)?,
             })
         })
         .map_err(to_string_err)?;

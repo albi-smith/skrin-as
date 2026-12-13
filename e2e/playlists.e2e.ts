@@ -197,7 +197,7 @@ test('Up and Remove on the playlist page, the ring staying on the row', async ({
 
   await moveTo(page, 'ArrowDown', '▶Example Film');
   await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('↑');
+  await expect.poll(() => focused(page)).toBe('Move up');
   await press(page, 'Enter');
   await expect(names.first()).toHaveText('Example Film');
 

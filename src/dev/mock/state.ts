@@ -2158,6 +2158,7 @@ export function mockEntry(item: MockPlaylist['items'][number]) {
     position_secs: row?.position ?? 0,
     duration_secs: row?.duration ?? null,
     completed: row?.completed ?? false,
+    length_secs: row?.duration ?? null,
   };
   if (item.file_id === null) return { ...base, ...progress, kind: 'loose' };
   if (item.file_id > 9000) return { ...base, ...progress, kind: 'video' };

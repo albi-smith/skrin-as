@@ -30,6 +30,9 @@ export interface PlaylistEntry {
   completed: boolean;
   image_url: string | null;
   image_path: string | null;
+  /** A film's year, and how long the item is, where known. */
+  year?: number | null;
+  length_secs?: number | null;
   /** A library file the last scan did not find: listed, never played to. */
   missing: boolean;
 }

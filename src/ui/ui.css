@@ -4460,23 +4460,76 @@ kbd {
   width: var(--still);
 }
 
-/* The badges of the video in hand, kept at the foot of the view while the
-   page scrolls under it. Painted: it sits over tiles, never over a film. */
+/* The facts of the video in hand: one slim line at the window's foot, on a
+   solid ground. It takes its own room (the page ends above it), so nothing is
+   ever under it, however far down the tile in hand is. */
+.browse:has(.video-facts) {
+  bottom: calc(var(--facts-height) + var(--safe-top));
+}
+
+.browse:has(.video-facts) .library-side {
+  max-height: calc(100vh - 6rem - var(--facts-height) - 3 * var(--safe-top));
+}
+
+.browse {
+  --facts-height: 3.25rem;
+}
+
 .video-facts {
-  position: sticky;
-  bottom: 0;
-  margin: 1.5rem 0 -3.75rem;
-  padding: 0.75rem 1rem 1rem;
-  background: var(--shade-3);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--safe-top);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-6);
+  height: var(--facts-height);
+  overflow: hidden;
+  padding: 0 var(--gutter);
+  background: var(--page);
   border-top: 1px solid var(--line);
+  white-space: nowrap;
 }
 
 .video-facts-name {
+  flex: none;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 600;
 }
 
 .video-facts .media-badges {
-  margin-top: 0.5rem;
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0;
+  zoom: 0.7;
+}
+
+.video-facts .media-line {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.video-facts .media-line::before {
+  content: none;
+}
+
+.video-facts .media-facts {
+  flex-wrap: nowrap;
+}
+
+.video-facts .media-badges-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
 }
 
 .video-tile-art {
@@ -4560,12 +4613,11 @@ kbd {
   margin: 0.5rem 0 1.25rem;
 }
 
-/* Stacked rows with a gap wider than the focus zoom grows each control
-   (docs/GOTCHAS.md, "A focus zoom can swallow the gap"). */
+/* A list, not boxes: a thin line between rows, the controls as see-through
+   circles at the row's end. */
 .playlist-items {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-4);
   margin-bottom: 2rem;
 }
 
@@ -4573,6 +4625,8 @@ kbd {
   display: flex;
   align-items: center;
   gap: var(--gap-4);
+  padding: var(--gap-4) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .playlist-row-play {
@@ -4581,18 +4635,17 @@ kbd {
   align-items: center;
   gap: var(--gap-5);
   min-width: 0;
-  max-width: 44rem;
-  padding: 0.375rem;
+  padding: 0.25rem;
   border: none;
   border-radius: var(--corner-medium);
-  background: var(--fill-1);
+  background: none;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 .playlist-row-play.focused {
-  background: var(--fill-2);
+  background: var(--fill-1);
   outline: var(--ring);
   outline-offset: var(--ring-gap);
   box-shadow: 0 0 0 var(--ring-gap) var(--page);
@@ -4625,6 +4678,14 @@ kbd {
   min-width: 0;
 }
 
+.playlist-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--gap-5);
+  min-width: 0;
+}
+
 .playlist-row-name {
   font-weight: 700;
   overflow: hidden;
@@ -4632,8 +4693,40 @@ kbd {
   white-space: nowrap;
 }
 
+.playlist-row-facts,
 .playlist-row-note {
   font-size: var(--text-body);
+}
+
+.row-disc {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.row-disc .disc {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.row-disc .disc .icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.row-disc:hover .disc,
+.row-disc.focused .disc {
+  background: var(--white);
+  color: var(--page);
+}
+
+.row-disc.focused .disc {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 /* An amount between its two step buttons (Settings → Sound delay). */

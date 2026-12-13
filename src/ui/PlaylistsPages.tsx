@@ -23,6 +23,7 @@ import FocusInput from './FocusInput';
 import TileGrid from './TileGrid';
 import { navFocus } from './focusStore';
 import { count } from './format';
+import { runtimeLabel } from './aboutTitle';
 import { userError } from './errors';
 import RailTrack from './RailTrack';
 import { useCapabilities } from '../capabilities';
@@ -477,22 +478,39 @@ function PlaylistRow({
           )}
         </span>
         <span className="playlist-row-text">
-          <span className="playlist-row-name">
-            {entryLabel(entry)}
-            {entry.completed && <span className="muted"> · ✓</span>}
-            {current && <span className="muted"> · last played</span>}
+          <span className="playlist-row-head">
+            <span className="playlist-row-name">{entryLabel(entry)}</span>
+            <span className="muted playlist-row-facts">
+              {[
+                entry.year ?? null,
+                entry.length_secs && entry.length_secs >= 60 ? runtimeLabel(Math.round(entry.length_secs / 60)) : null,
+                entry.completed ? '✓' : null,
+                current ? 'last played' : null,
+              ]
+                .filter(Boolean)
+                .join('  ·  ')}
+            </span>
           </span>
           {note && <span className="muted playlist-row-note">{note}</span>}
         </span>
       </FocusButton>
-      <FocusButton focusKey={rowKey(entry.item_id, 'up')} className="btn-secondary" onSelect={() => onMove(true)}>
-        ↑
+      <FocusButton focusKey={rowKey(entry.item_id, 'up')} title="Move up" className="row-disc" onSelect={() => onMove(true)}>
+        <span className="disc">
+          <Icon name="up" />
+        </span>
+        <span className="media-badge-name">Move up</span>
       </FocusButton>
-      <FocusButton focusKey={rowKey(entry.item_id, 'down')} className="btn-secondary" onSelect={() => onMove(false)}>
-        ↓
+      <FocusButton focusKey={rowKey(entry.item_id, 'down')} title="Move down" className="row-disc" onSelect={() => onMove(false)}>
+        <span className="disc">
+          <Icon name="down" />
+        </span>
+        <span className="media-badge-name">Move down</span>
       </FocusButton>
-      <FocusButton focusKey={rowKey(entry.item_id, 'remove')} className="btn-secondary" onSelect={onRemove}>
-        Remove
+      <FocusButton focusKey={rowKey(entry.item_id, 'remove')} title="Remove from the playlist" className="row-disc" onSelect={onRemove}>
+        <span className="disc">
+          <Icon name="close" />
+        </span>
+        <span className="media-badge-name">Remove</span>
       </FocusButton>
     </FocusGroup>
   );
