@@ -520,3 +520,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The key row stands clear of the words about it. */
+.fs-key .settings-row {
+  margin-top: var(--gap-4);
+}
