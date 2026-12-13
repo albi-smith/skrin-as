@@ -78,7 +78,7 @@ test('a Videos folder with no sub-folder: + Playlist by keyboard, the focused vi
   await press(page, 'ArrowUp');
   expect(await focused(page)).toContain('Play all');
   await press(page, 'ArrowRight');
-  expect(await focused(page)).toContain('+ Playlist');
+  expect(await focused(page)).toBe('Playlist');
   await press(page, 'ArrowDown');
   await press(page, 'ArrowRight');
   expect(await focused(page)).toContain('Garden');

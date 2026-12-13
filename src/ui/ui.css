@@ -344,44 +344,67 @@ html {
   display: flex;
   flex-direction: column;
   gap: var(--gap-4);
-  margin: 0 var(--gutter) 1.75rem;
+  margin: 0 var(--gutter) 1.5rem;
+  padding-top: 0.875rem;
+  position: relative;
+}
+
+/* A thin rule that fades out, above them all. */
+.home-notices::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.2) 60%, transparent);
+}
+
+/* One line, never wrapping: a second line would be hidden from a remote. A
+   notice's buttons drop under its words where the window is narrow. */
+.home-notice-line {
+  display: flex;
+  align-items: flex-start;
 }
 
 .home-notice {
   display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--gap-5);
-  max-width: 60rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--corner-medium);
-  background: var(--fill-1);
+  gap: var(--gap-3) var(--gap-4);
+  min-width: 0;
 }
 
-/* The startup scan's line, amber as .browse-notice below is, for the same
-   reason. */
-.home-notice-scan {
-  border-color: var(--warn);
-  background: var(--fill-1);
+.home-notice-line > .home-notice + .home-notice {
+  margin-left: var(--gap-6);
+  padding-left: var(--gap-6);
+  border-left: 1px solid var(--fill-3);
 }
 
-.home-notice-icon {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--corner-round);
-  background: var(--fill-2);
-  font-weight: 700;
+.home-notice-dot {
+  flex: none;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .home-notice-text {
-  flex: 1;
+  flex: 0 1 26rem;
   min-width: 0;
   font-size: var(--text-small);
-  line-height: 1.5;
+  line-height: 1.35;
+}
+
+.home-notice-text strong,
+.home-notice-text > span {
+  display: block;
+}
+
+.home-notice-text strong {
+  font-size: var(--text-body);
+  font-weight: 600;
 }
 
 .home-notice-text ul {
@@ -390,9 +413,45 @@ html {
 }
 
 .home-notice-actions {
-  flex: 0 0 auto;
   display: flex;
-  gap: var(--gap-3);
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-4);
+  margin-left: var(--gap-3);
+}
+
+.notice-pill,
+.notice-no {
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--corner-round);
+  background: rgba(24, 24, 30, 0.38);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0.375rem 1.125rem;
+  cursor: pointer;
+}
+
+.notice-no {
+  border-color: transparent;
+  background: none;
+  padding-inline: 0.5rem;
+  color: var(--quiet);
+}
+
+.notice-pill:hover,
+.notice-no:hover {
+  background: var(--fill-2);
+}
+
+.notice-pill.focused,
+.notice-no.focused {
+  outline: var(--ring);
+  outline-offset: var(--ring-gap);
+  box-shadow: 0 0 0 var(--ring-gap) var(--page);
 }
 
 .browse-error {

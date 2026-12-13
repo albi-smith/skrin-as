@@ -7,9 +7,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { press, focused, open, firstRunToSetupPage } from './kb';
 
-/** Home's ffmpeg notice, its button under the ring, by Down from Play. */
+/** Home's ffmpeg notice, its button under the ring: Down to the notices, then along. */
 async function toFfmpegNotice(page: Page, button: string): Promise<void> {
-  for (let i = 0; i < 6 && (await focused(page)) !== button; i++) await press(page, 'ArrowDown');
+  const inNotices = () => page.locator('.home-notices .focused').count();
+  for (let i = 0; i < 4 && (await inNotices()) === 0; i++) await press(page, 'ArrowDown');
+  for (let i = 0; i < 6 && (await focused(page)) !== button; i++) await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe(button);
   await expect(page.locator('.home-notice').last()).toContainText('need ffmpeg');
 }

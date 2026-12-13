@@ -14,8 +14,10 @@
  * (builtinKey.ts), which leaves new movies to Wikidata — no posters — until an
  * update or a key of the user's own.
  *
- * Quiet on purpose: one line each, in the flow of the page, reached with one
+ * Quiet on purpose (notice-1, notice-3): one line under a thin rule however
+ * many wait, an orange dot each, in the flow of the page and reached with one
  * press of Down from the hero — never a dialog in front of what you came for.
+ * A startup notice with three or more buttons has a line of its own.
  */
 import { useEffect, useState } from 'react';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
@@ -70,15 +72,14 @@ export function reviewNoticeWords(total: number, worth: number): { head: string;
   const unidentified = total - w;
   if (unidentified === 0) {
     return {
-      head: `${count(w, 'match', 'matches')} worth a second look,`,
-      tail: ' made by Skrin before an update. They are on Home as matched; looking takes a few seconds each.',
+      head: `${count(w, 'match', 'matches')} worth a second look`,
+      tail: 'Made by Skrin before an update, and on Home as matched.',
     };
   }
-  const notOnHome = `so ${unidentified === 1 ? 'it is' : 'they are'} not on Home yet.`;
   const more = w === 0 ? '' : ` ${count(w, 'other match', 'other matches')} worth a second look.`;
   return {
-    head: `${count(unidentified, 'video')} could not be identified for certain,`,
-    tail: ` ${notOnHome}${more} Picking the right title takes a few seconds each.`,
+    head: `${count(unidentified, 'video')} could not be identified`,
+    tail: `Not on Home until you pick ${unidentified === 1 ? 'its title' : 'their titles'}.${more}`,
   };
 }
 
@@ -119,9 +120,9 @@ export default function HomeNotices({
   const can = useCapabilities();
   const installs = Boolean(can?.installs_ffmpeg);
   const opensFolders = Boolean(can?.opens_folders);
-  // On Skrin's engine a column of rows, one per notice: Left and Right
-  // inside a notice, Up and Down between them (NAV-MAP), Down from the hero
-  // the top one and Up from the rails the bottom one, as they stand.
+  // One row for all of them, and a line above it for a startup notice with
+  // three buttons: Left and Right go through the buttons, Down from the hero
+  // and Up from the rails come in and go out (NAV-MAP).
   const { ref, focusKey } = useNavGroup<HTMLElement>(
     { kind: 'column', disabled: empty },
     { focusable: !empty }
@@ -140,188 +141,189 @@ export default function HomeNotices({
   // question never answered is answered where all three answers are.
   const onlyAdds = upgrades.every((u) => u.action === 'add');
 
+  // Three buttons or more do not fit beside the others' words.
+  const ownLine = Boolean(scanTrouble?.emptied);
+  const alongside =
+    (scanTrouble !== null && !ownLine) ||
+    keyRejected ||
+    reviewCount > 0 ||
+    upgrades.length > 0 ||
+    ffmpegMissing;
+  const scanNotice = scanTrouble && (
+    <FocusGroup kind="row" className="home-notice home-notice-scan">
+      <span className="home-notice-dot" aria-hidden="true" />
+      <div className="home-notice-text">
+        <strong>
+                {scanTrouble.text}
+                {scanTrouble.note && '. '}
+              </strong>
+        {scanTrouble.note && <span className="muted">{scanTrouble.note}</span>}
+      </div>
+      <div className="home-notice-actions">
+        {/* A folder emptied where it held videos (GitHub #33): emptied on
+                purpose, it can be left unsaid, or its videos taken out. */}
+        {scanTrouble.emptied && (
+          <>
+            <FocusButton
+              focusKey={SCAN_REMOVE_KEY}
+              className="notice-pill"
+              onSelect={onRemoveEmptied}
+            >
+              Remove these from the library
+            </FocusButton>
+            <FocusButton
+              focusKey={SCAN_IGNORE_KEY}
+              className="notice-pill"
+              onSelect={onIgnoreEmptied}
+            >
+              Don’t show again
+            </FocusButton>
+          </>
+        )}
+        {/* A file whose details could not be read (owner, 2026-12-04): the
+                first one, in its folder, where a folder can be opened. */}
+        {scanTrouble.unreadable?.[0] && opensFolders && (
+          <FocusButton
+            focusKey={SCAN_SHOW_FILE_KEY}
+            className="notice-pill"
+            onSelect={() => {
+              const path = scanTrouble.unreadable?.[0];
+              if (path)
+                void revealItemInDir(path).catch((e: unknown) => console.warn('show the file:', e));
+            }}
+          >
+            Show the file
+          </FocusButton>
+        )}
+        <FocusButton focusKey={SCAN_OK_KEY} className="notice-pill" onSelect={onDismissScanTrouble}>
+          OK
+        </FocusButton>
+      </div>
+    </FocusGroup>
+  );
+
   return (
     <FocusProvider value={focusKey}>
       <section className="home-notices" ref={ref}>
         {/* The startup scan's line, here on Home rather than above the page,
             so a remote can put it away: OK, as the other notices are left
-            (owner, 2026-10-11). Amber, like the line it replaces elsewhere. */}
-        {scanTrouble && (
-          <FocusGroup kind="row" className="home-notice home-notice-scan">
-            <span className="home-notice-icon" aria-hidden="true">
-              !
-            </span>
-            <div className="home-notice-text">
-              {scanTrouble.text}
-              {scanTrouble.note && <span className="muted">. {scanTrouble.note}</span>}
-            </div>
-            {/* A folder emptied where it held videos (GitHub #33): emptied on
-                purpose, it can be left unsaid, or its videos taken out. */}
-            {scanTrouble.emptied && (
-              <>
-                <FocusButton
-                  focusKey={SCAN_REMOVE_KEY}
-                  className="btn-secondary"
-                  onSelect={onRemoveEmptied}
-                >
-                  Remove these from the library
-                </FocusButton>
-                <FocusButton
-                  focusKey={SCAN_IGNORE_KEY}
-                  className="btn-secondary"
-                  onSelect={onIgnoreEmptied}
-                >
-                  Don’t show again
-                </FocusButton>
-              </>
+            (owner, 2026-10-11). */}
+        {ownLine && scanNotice}
+        {/* A row to the keys as to the eye: Left and Right go through every
+            button on it. */}
+        {alongside && (
+          <FocusGroup kind="row" className="home-notice-line">
+            {!ownLine && scanNotice}
+            {keyRejected && (
+              <FocusGroup kind="row" className="home-notice">
+                <span className="home-notice-dot" aria-hidden="true" />
+                <div className="home-notice-text">
+                  <strong>TMDB no longer accepts the key Skrin came with.</strong>
+                  <span className="muted">
+                    New movies are identified through Wikidata, without posters, until an update or
+                    a free key of your own.
+                  </span>
+                </div>
+                <div className="home-notice-actions">
+                  <FocusButton
+                    focusKey="notice-tmdb-key"
+                    className="notice-pill"
+                    onSelect={onAddKey}
+                  >
+                    Add a key
+                  </FocusButton>
+                </div>
+              </FocusGroup>
             )}
-            {/* A file whose details could not be read (owner, 2026-12-04): the
-                first one, in its folder, where a folder can be opened. */}
-            {scanTrouble.unreadable?.[0] && opensFolders && (
-              <FocusButton
-                focusKey={SCAN_SHOW_FILE_KEY}
-                className="btn-secondary"
-                onSelect={() => {
-                  const path = scanTrouble.unreadable?.[0];
-                  if (path) void revealItemInDir(path).catch((e: unknown) => console.warn('show the file:', e));
-                }}
-              >
-                Show the file
-              </FocusButton>
-            )}
-            <FocusButton
-              focusKey={SCAN_OK_KEY}
-              className="btn-secondary"
-              onSelect={onDismissScanTrouble}
-            >
-              OK
-            </FocusButton>
-          </FocusGroup>
-        )}
 
-        {keyRejected && (
-          <FocusGroup kind="row" className="home-notice">
-            <span className="home-notice-icon" aria-hidden="true">
-              !
-            </span>
-            <div className="home-notice-text">
-              <strong>TMDB no longer accepts the key Skrin came with.</strong>
-              <span className="muted">
-                {' '}
-                New movies are identified through Wikidata instead, without posters, until an
-                update brings a new one or you add a free key of your own.
-              </span>
-            </div>
-            <FocusButton
-              focusKey="notice-tmdb-key"
-              className="btn-primary"
-              onSelect={onAddKey}
-            >
-              Add a key
-            </FocusButton>
-          </FocusGroup>
-        )}
-
-        {reviewCount > 0 && (
-          <FocusGroup kind="row" className="home-notice">
-            <span className="home-notice-icon" aria-hidden="true">
-              ?
-            </span>
-            <div className="home-notice-text">
-              <strong>{words.head}</strong>
-              <span className="muted">{words.tail}</span>
-            </div>
-            {/* Stable keys on these, so Back from the review queue lands on
+            {reviewCount > 0 && (
+              <FocusGroup kind="row" className="home-notice">
+                <span className="home-notice-dot" aria-hidden="true" />
+                <div className="home-notice-text">
+                  <strong>{words.head}</strong>
+                  <span className="muted">{words.tail}</span>
+                </div>
+                {/* Stable keys on these, so Back from the review queue lands on
                 Review again — docs/GOTCHAS.md, "Back can only return to a
                 control with a stable key". */}
-            <FocusButton
-              focusKey="notice-review"
-              className="btn-primary"
-              onSelect={onReview}
-            >
-              Review
-            </FocusButton>
-          </FocusGroup>
-        )}
+                <div className="home-notice-actions">
+                  <FocusButton focusKey="notice-review" className="notice-pill" onSelect={onReview}>
+                    Review
+                  </FocusButton>
+                </div>
+              </FocusGroup>
+            )}
 
-        {upgrades.length > 0 && (
-          <FocusGroup kind="row" className="home-notice">
-            <span className="home-notice-icon" aria-hidden="true">
-              ★
-            </span>
-            <div className="home-notice-text">
-              <strong>
-                {onlyAdds
-                  ? 'Something connected can do more than Skrin is set to use'
-                  : 'Your equipment can do better than it is set to'}
-              </strong>
-              <ul>
-                {upgrades.map((u) => (
-                  <li key={u.id}>{u.text}</li>
-                ))}
-              </ul>
-              <span className="muted">
-                {onlyAdds
-                  ? 'Using it too adds it to the devices you chose; Settings → Picture & sound has the lists.'
-                  : 'Choose decides each, for every device that can, only some, or none, in Settings → Picture & sound.'}
-              </span>
-            </div>
-            <div className="home-notice-actions">
-              <FocusButton
-                focusKey="notice-apply"
-                className="btn-primary"
-                onSelect={onlyAdds ? onApply : onChoose}
-              >
-                {onlyAdds ? 'Use it too' : 'Choose'}
-              </FocusButton>
-              <FocusButton
-                focusKey="notice-dismiss"
-                className="btn-secondary"
-                onSelect={onDismiss}
-              >
-                Not now
-              </FocusButton>
-            </div>
-          </FocusGroup>
-        )}
+            {upgrades.length > 0 && (
+              <FocusGroup kind="row" className="home-notice">
+                <span className="home-notice-dot" aria-hidden="true" />
+                <div className="home-notice-text">
+                  <strong>
+                    {onlyAdds
+                      ? 'Something connected can do more than Skrin is set to use'
+                      : 'Your equipment can do better than it is set to'}
+                  </strong>
+                  <ul>
+                    {upgrades.map((u) => (
+                      <li key={u.id}>{u.text}</li>
+                    ))}
+                  </ul>
+                  <span className="muted">
+                    {onlyAdds
+                      ? 'Adds it to the devices you chose (Settings → Picture & sound).'
+                      : 'For every device that can, only some, or none.'}
+                  </span>
+                </div>
+                <div className="home-notice-actions">
+                  <FocusButton
+                    focusKey="notice-apply"
+                    className="notice-pill"
+                    onSelect={onlyAdds ? onApply : onChoose}
+                  >
+                    {onlyAdds ? 'Use it too' : 'Choose'}
+                  </FocusButton>
+                  <FocusButton focusKey="notice-dismiss" className="notice-no" onSelect={onDismiss}>
+                    Not now
+                  </FocusButton>
+                </div>
+              </FocusGroup>
+            )}
 
-        {ffmpegMissing && (
-          <FocusGroup kind="row" className="home-notice">
-            <span className="home-notice-icon" aria-hidden="true">
-              +
-            </span>
-            <div className="home-notice-text">
-              <strong>Two things need ffmpeg, which Skrin cannot find.</strong>
-              <span className="muted">
-                {' '}
-                Without it a title&rsquo;s page has no picture and sound details, and Skrin
-                cannot find intros and credits by itself. Everything else works.{' '}
-                {installs
-                  ? `ffmpeg is a free program. ${FFMPEG_INSTALL_WORDS}`
-                  : 'ffmpeg is a free program you install yourself; Skrin never installs anything.'}
-              </span>
-              {installs && <FfmpegInstallStatus />}
-            </div>
-            <div className="home-notice-actions">
-              {installs ? (
-                <FfmpegInstallButton focusKey="notice-ffmpeg" />
-              ) : (
-                <FocusButton
-                  focusKey="notice-ffmpeg"
-                  className="btn-primary"
-                  onSelect={onFfmpeg}
-                >
-                  How to add it
-                </FocusButton>
-              )}
-              <FocusButton
-                focusKey="notice-ffmpeg-dismiss"
-                className="btn-secondary"
-                onSelect={onDismissFfmpeg}
-              >
-                Not now
-              </FocusButton>
-            </div>
+            {ffmpegMissing && (
+              <FocusGroup kind="row" className="home-notice">
+                <span className="home-notice-dot" aria-hidden="true" />
+                <div className="home-notice-text">
+                  <strong>Two things need ffmpeg</strong>
+                  <span className="muted">
+                    No picture and sound details, no intros found; the rest works.{' '}
+                    {installs
+                      ? `ffmpeg is a free program. ${FFMPEG_INSTALL_WORDS}`
+                      : 'ffmpeg is a free program you install yourself; Skrin never installs anything.'}
+                  </span>
+                  {installs && <FfmpegInstallStatus />}
+                </div>
+                <div className="home-notice-actions">
+                  {installs ? (
+                    <FfmpegInstallButton focusKey="notice-ffmpeg" className="notice-pill" />
+                  ) : (
+                    <FocusButton
+                      focusKey="notice-ffmpeg"
+                      className="notice-pill"
+                      onSelect={onFfmpeg}
+                    >
+                      How to add it
+                    </FocusButton>
+                  )}
+                  <FocusButton
+                    focusKey="notice-ffmpeg-dismiss"
+                    className="notice-no"
+                    onSelect={onDismissFfmpeg}
+                  >
+                    Not now
+                  </FocusButton>
+                </div>
+              </FocusGroup>
+            )}
           </FocusGroup>
         )}
       </section>
