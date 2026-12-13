@@ -13,14 +13,21 @@ async function toFfmpegNotice(page: Page, button: string): Promise<void> {
   for (let i = 0; i < 4 && (await inNotices()) === 0; i++) await press(page, 'ArrowDown');
   for (let i = 0; i < 6 && (await focused(page)) !== button; i++) await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe(button);
-  await expect(page.locator('.home-notice').last()).toContainText('need ffmpeg');
+  await expect(page.locator('.home-notice').last()).toContainText('ffmpeg is missing');
+}
+
+/** The notice's Install asks first: what is downloaded is read, then Install ffmpeg. */
+async function openInstall(page: Page): Promise<void> {
+  await toFfmpegNotice(page, 'Install');
+  await press(page, 'Enter');
+  await expect.poll(() => focused(page)).toBe('Install ffmpeg');
 }
 
 test('Windows: Home installs ffmpeg with one press, and the notice goes', async ({ page }) => {
   await open(page, 'windows');
-  await toFfmpegNotice(page, 'Install ffmpeg');
+  await openInstall(page);
   // What will happen is said before the press.
-  const notice = page.locator('.home-notice').last();
+  const notice = page.getByRole('dialog');
   await expect(notice).toContainText('winget');
   await expect(notice).toContainText('about 110 MB');
   await expect(notice).toContainText('stays installed if Skrin is ever removed');
@@ -28,7 +35,7 @@ test('Windows: Home installs ffmpeg with one press, and the notice goes', async 
   // Each step of the mock's install shows for 400 ms: watched every frame
   // from before the press, so a step is never missed between two looks.
   const sawDownloading = page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.home-notice')).some((n) => n.textContent?.includes('Downloading ffmpeg')),
+    () => Array.from(document.querySelectorAll('.dialog')).some((n) => n.textContent?.includes('Downloading ffmpeg')),
     undefined,
     { polling: 'raf' }
   );
@@ -37,7 +44,9 @@ test('Windows: Home installs ffmpeg with one press, and the notice goes', async 
   await expect.poll(() => focused(page)).toBe('Installing…');
   await sawDownloading;
   // Done: the notice is gone, and the ring went somewhere, not nowhere.
-  await expect(page.locator('body')).not.toContainText('need ffmpeg', { timeout: 10_000 });
+  await expect(page.locator('body')).not.toContainText('ffmpeg is missing', { timeout: 10_000 });
+  await expect.poll(() => focused(page)).toBe('Close');
+  await press(page, 'Enter');
   await expect.poll(() => focused(page)).toBeTruthy();
 });
 
@@ -46,9 +55,9 @@ test('Windows without winget: the button becomes the download page, and says why
 }) => {
   await page.addInitScript(() => localStorage.setItem('kinemaMockWinget', 'missing'));
   await open(page, 'windows');
-  await toFfmpegNotice(page, 'Install ffmpeg');
+  await openInstall(page);
   await press(page, 'Enter');
-  await expect(page.locator('.home-notice').last()).toContainText('winget) is not on this computer');
+  await expect(page.getByRole('dialog')).toContainText('winget) is not on this computer');
   // The same place under the ring, now the way it was always added.
   await expect.poll(() => focused(page)).toBe('Open the ffmpeg download page ↗');
 });
@@ -58,16 +67,16 @@ test('Windows: a failed install says why, with Try again and the download page',
 }) => {
   await page.addInitScript(() => localStorage.setItem('kinemaMockWinget', 'fail'));
   await open(page, 'windows');
-  await toFfmpegNotice(page, 'Install ffmpeg');
+  await openInstall(page);
   await press(page, 'Enter');
-  const notice = page.locator('.home-notice').last();
+  const notice = page.getByRole('dialog');
   await expect(notice).toContainText('The download failed', { timeout: 10_000 });
   await expect(notice.locator('.ffmpeg-install-tail')).toContainText('Installer failed');
   await expect.poll(() => focused(page)).toBe('Try again');
-  // The download page is reachable by remote from Try again: beside it, in
-  // the notice's text, so Left (the notice is a row; round 7).
+  // The download page is reachable by remote from Try again: above it, in
+  // the window's text, so Up.
   for (let i = 0; i < 3 && (await focused(page)) !== 'Open the ffmpeg download page ↗'; i++) {
-    await press(page, 'ArrowLeft');
+    await press(page, 'ArrowUp');
   }
   await expect.poll(() => focused(page)).toBe('Open the ffmpeg download page ↗');
 });

@@ -14,6 +14,9 @@
  * (builtinKey.ts), which leaves new movies to Wikidata — no posters — until an
  * update or a key of the user's own.
  *
+ * Each is a short line and one short explanation; the rest (which devices, what
+ * an install does) is said where the press leads, before anything is done.
+ *
  * Quiet on purpose (notice-1, notice-3): one line under a thin rule however
  * many wait, an orange dot each, in the flow of the page and reached with one
  * press of Down from the hero — never a dialog in front of what you came for.
@@ -26,10 +29,11 @@ import { listWorthALook } from '../library/worthALook';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { useNavGroup } from './focusGroups';
 import FocusButton from './FocusButton';
+import Dialog from './Dialog';
 import { FfmpegInstallButton, FfmpegInstallStatus } from './FfmpegInstall';
-import { FFMPEG_INSTALL_WORDS } from './ffmpegInstallState';
+import { FFMPEG_INSTALL_WORDS, ffmpegInstalled, useFfmpegInstall } from './ffmpegInstallState';
 import { count } from './format';
-import type { Upgrade } from './qualityNotice';
+import { upgradeNoticeWords, type Upgrade } from './qualityNotice';
 import type { ScanTrouble } from './scanTrouble';
 
 /** The startup scan notice's OK, so OK by remote can tell it was pressed there. */
@@ -120,6 +124,30 @@ export default function HomeNotices({
   const can = useCapabilities();
   const installs = Boolean(can?.installs_ffmpeg);
   const opensFolders = Boolean(can?.opens_folders);
+  // Install asks first: what is downloaded, and from where, is read before the
+  // press that does it.
+  const [asking, setAsking] = useState(false);
+  const { report } = useFfmpegInstall();
+  const installed = report !== null && ffmpegInstalled(report);
+  const installWindow = asking && (
+    <Dialog
+      title="Install ffmpeg?"
+      size="medium"
+      current="notice-ffmpeg-install"
+      onClose={() => setAsking(false)}
+      foot={
+        <FocusGroup kind="row" className="settings-row">
+          {!installed && <FfmpegInstallButton focusKey="notice-ffmpeg-install" />}
+          <FocusButton className="btn-secondary" onSelect={() => setAsking(false)}>
+            Close
+          </FocusButton>
+        </FocusGroup>
+      }
+    >
+      <p>ffmpeg is a free program. {FFMPEG_INSTALL_WORDS}</p>
+      <FfmpegInstallStatus />
+    </Dialog>
+  );
   // One row for all of them, and a line above it for a startup notice with
   // three buttons: Left and Right go through the buttons, Down from the hero
   // and Up from the rails come in and go out (NAV-MAP).
@@ -134,12 +162,14 @@ export default function HomeNotices({
     return (
       <FocusProvider value={focusKey}>
         <section className="home-notices" ref={ref} style={{ display: 'none' }} />
+        {installWindow}
       </FocusProvider>
     );
   }
   // Only additions to an "only these" list can be done here in a press; a
   // question never answered is answered where all three answers are.
   const onlyAdds = upgrades.every((u) => u.action === 'add');
+  const equipment = upgradeNoticeWords(upgrades);
 
   // Three buttons or more do not fit beside the others' words.
   const ownLine = Boolean(scanTrouble?.emptied);
@@ -258,21 +288,8 @@ export default function HomeNotices({
               <FocusGroup kind="row" className="home-notice">
                 <span className="home-notice-dot" aria-hidden="true" />
                 <div className="home-notice-text">
-                  <strong>
-                    {onlyAdds
-                      ? 'Something connected can do more than Skrin is set to use'
-                      : 'Your equipment can do better than it is set to'}
-                  </strong>
-                  <ul>
-                    {upgrades.map((u) => (
-                      <li key={u.id}>{u.text}</li>
-                    ))}
-                  </ul>
-                  <span className="muted">
-                    {onlyAdds
-                      ? 'Adds it to the devices you chose (Settings → Picture & sound).'
-                      : 'For every device that can, only some, or none.'}
-                  </span>
+                  <strong>{equipment.head}</strong>
+                  <span className="muted">{equipment.tail}</span>
                 </div>
                 <div className="home-notice-actions">
                   <FocusButton
@@ -293,27 +310,17 @@ export default function HomeNotices({
               <FocusGroup kind="row" className="home-notice">
                 <span className="home-notice-dot" aria-hidden="true" />
                 <div className="home-notice-text">
-                  <strong>Two things need ffmpeg</strong>
-                  <span className="muted">
-                    No picture and sound details, no intros found; the rest works.{' '}
-                    {installs
-                      ? `ffmpeg is a free program. ${FFMPEG_INSTALL_WORDS}`
-                      : 'ffmpeg is a free program you install yourself; Skrin never installs anything.'}
-                  </span>
-                  {installs && <FfmpegInstallStatus />}
+                  <strong>ffmpeg is missing</strong>
+                  <span className="muted">No file details, no intros found</span>
                 </div>
                 <div className="home-notice-actions">
-                  {installs ? (
-                    <FfmpegInstallButton focusKey="notice-ffmpeg" className="notice-pill" />
-                  ) : (
-                    <FocusButton
-                      focusKey="notice-ffmpeg"
-                      className="notice-pill"
-                      onSelect={onFfmpeg}
-                    >
-                      How to add it
-                    </FocusButton>
-                  )}
+                  <FocusButton
+                    focusKey="notice-ffmpeg"
+                    className="notice-pill"
+                    onSelect={installs ? () => setAsking(true) : onFfmpeg}
+                  >
+                    {installs ? 'Install' : 'How to add it'}
+                  </FocusButton>
                   <FocusButton
                     focusKey="notice-ffmpeg-dismiss"
                     className="notice-no"
@@ -326,6 +333,7 @@ export default function HomeNotices({
             )}
           </FocusGroup>
         )}
+        {installWindow}
       </section>
     </FocusProvider>
   );

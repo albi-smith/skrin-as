@@ -152,6 +152,25 @@ export function upgradesFor(
   return out;
 }
 
+/** The notice on Home: a short line and a short explanation. The full words,
+ *  device by device, are in Settings → Picture & sound. */
+export function upgradeNoticeWords(upgrades: Upgrade[]): { head: string; tail: string } {
+  const kinds = new Set(upgrades.map((u) => u.kind));
+  const what = kinds.size === 1 && kinds.has('sound') ? 'receiver' : kinds.has('sound') ? 'equipment' : 'screen';
+  if (upgrades.every((u) => u.action === 'add')) {
+    return { head: `A new ${what} can do more`, tail: 'Not among the devices you chose' };
+  }
+  const tail =
+    kinds.size > 1
+      ? 'More is there than Skrin is set to use'
+      : kinds.has('sound')
+        ? 'Direct sound is not switched on'
+        : kinds.has('hdr')
+          ? 'HDR is switched off'
+          : 'Movies can play without judder';
+  return { head: `Your ${what} can do more`, tail };
+}
+
 export function pendingUpgrades(upgrades: Upgrade[], dismissed: string[]): Upgrade[] {
   return upgrades.filter((u) => !dismissed.includes(u.id));
 }
