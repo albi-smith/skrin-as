@@ -20,7 +20,7 @@
 .fixmatch {
   display: grid;
   grid-template-columns: 19.375rem minmax(0, 1fr);
-  gap: 3.75rem;
+  gap: calc(var(--gap-8) * 1.5);
   align-items: start;
   padding: 0.75rem var(--gutter) 4rem;
   font-size: var(--text-small);
@@ -34,7 +34,7 @@
 
 .fm-side h1 {
   margin: 0 0 0.75rem;
-  font-size: 2.125rem;
+  font-size: var(--text-h2);
   font-weight: 750;
   letter-spacing: -0.02em;
 }
@@ -88,7 +88,7 @@
 
 .fm-covers {
   display: flex;
-  gap: 2.75rem;
+  gap: calc(var(--gap-7) + var(--gap-4));
   margin-top: 1.25rem;
   padding: var(--ring-room) 0;
 }
@@ -147,7 +147,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1.5rem;
+  gap: var(--gap-6);
   margin-top: 1.5rem;
   padding: 1.25rem 0 var(--ring-room);
   border-top: 1px solid var(--line);

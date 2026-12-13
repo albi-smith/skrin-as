@@ -4290,7 +4290,7 @@ kbd {
 .shortcuts-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
-  gap: 0 3rem;
+  gap: 0 calc(var(--gap-7) + var(--gap-5));
   align-items: start;
 }
 
@@ -5414,7 +5414,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 3rem;
+  gap: calc(var(--gap-7) + var(--gap-5));
   padding: 1rem;
 }
 
@@ -5430,7 +5430,7 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
+  gap: var(--gap-6);
 }
 
 .profile-pick-name {
@@ -5452,9 +5452,9 @@ kbd {
   width: 10.5rem;
   height: 10.5rem;
   border-radius: 50%;
-  background-image: linear-gradient(160deg, rgb(255 255 255 / 18%), transparent 70%) !important;
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--white) 18%, transparent), transparent 70%) !important;
   color: var(--white);
-  font-size: 4.5rem;
+  font-size: var(--text-huge);
   font-weight: 700;
   line-height: 1;
 }
@@ -5509,7 +5509,7 @@ kbd {
   width: 6rem;
   height: 6rem;
   margin-bottom: 1.25rem;
-  font-size: 2.75rem;
+  font-size: var(--text-huge);
   box-shadow: 0 0 10rem 4rem color-mix(in srgb, var(--who) 20%, transparent);
 }
 
@@ -5527,7 +5527,7 @@ kbd {
 .pin-dots {
   display: flex;
   justify-content: center;
-  gap: 1.5rem;
+  gap: var(--gap-6);
 }
 
 .pin-dot {
@@ -5559,11 +5559,11 @@ kbd {
 }
 
 .pin-pad {
-  --key: min(5rem, 10vh);
+  --key: min(5rem, 9vh);
   display: grid;
   grid-template-columns: repeat(3, var(--key));
   justify-content: center;
-  gap: min(1.25rem, 2.2vh) 1.5rem;
+  gap: var(--gap-5) var(--gap-6);
 }
 
 .pin-key {

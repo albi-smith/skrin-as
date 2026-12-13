@@ -35,6 +35,9 @@ const EXCEPTIONS = [
   [/^\.skip-button\.compact$/, /^font-size$/, 'hides the words, not a size'],
 ];
 
+/** Skrin's own drawings: a picture's colours are its own. */
+const DRAWINGS = ['src/ui/FirstStartArt.tsx', 'src/ui/SubtitleLandscape.tsx'];
+
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab|lab|lch|color)a?\(/i;
 const NAMED = /(?:^|[\s,(])(?:white|black|red|orange|yellow|gold|green|blue|gr[ae]y|silver|purple|pink|brown|teal|navy)(?:$|[\s,)])/i;
 const LENGTH = /(?:^|[\s(,])\.?\d[\d.]*(?:px|rem|em|%|vw|vh|vmin|vmax|cqw|cqh|ch|pt)\b/;
@@ -105,7 +108,7 @@ for (const path of walk('src')) {
       if (allowed >= 0) used.add(allowed);
       else problems.push(`${file}:${d.line}  ${what}  ${d.selector} { ${d.property}: ${d.value} }`);
     }
-  } else if (file.endsWith('.tsx') && !file.endsWith('.test.tsx')) {
+  } else if (file.endsWith('.tsx') && !file.endsWith('.test.tsx') && !DRAWINGS.includes(file)) {
     readFileSync(join(root, file), 'utf8').split('\n').forEach((text, i) => {
       const m = text.match(/\b(fontSize|borderRadius|gap|rowGap|columnGap)\s*:\s*['"`]?\d|\b(color|background|backgroundColor|fill|stroke)(?:=|:\s*)["'`](?:#|rgb|hsl)/);
       if (m) problems.push(`${file}:${i + 1}  written in place  ${text.trim()}`);
