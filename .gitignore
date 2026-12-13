@@ -66,3 +66,4 @@ playwright-report/
 __pycache__/
 
 site/whatLeaves.json
+tsconfig.node.tsbuildinfo
