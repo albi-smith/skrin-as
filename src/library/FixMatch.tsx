@@ -521,7 +521,16 @@ function rowWords(group: FileGroup, found: Found | undefined): string {
  * useful, and the alternative is a second vocabulary to keep in step with the
  * first.
  */
-function adviceFor(reason: string): string {
+function adviceFor(reason: string, covers: number | null): string {
+  // Covers on the page: nothing may say that nothing was found.
+  const fallback =
+    covers === null
+      ? 'Skrin could not identify this.'
+      : covers === 0
+        ? 'Skrin could not identify this. Search for the right title below.'
+        : covers === 1
+          ? 'Skrin was not sure enough to link this by itself. Choose it if it is the right one.'
+          : 'Skrin was not sure which one this is. Choose the right one below.';
   if (/^added without a match, then sent back/.test(reason)) {
     return 'You sent this back from its own title to find a match. Search for it below, or add it without one again.';
   }
@@ -539,7 +548,7 @@ function adviceFor(reason: string): string {
   if (/could not be reached|did not answer, but answers now|error sending request/.test(reason)) {
     return 'Skrin could not reach the service it looks titles up with when this was scanned. The next scan asks again, or search below.';
   }
-  if (/no candidates (returned|scored)/.test(reason)) {
+  if (!covers && /no candidates (returned|scored)/.test(reason)) {
     return 'Nothing came back for this name. Search for it below using the real title.';
   }
   if (/ambiguous vs/.test(reason)) {
@@ -560,7 +569,7 @@ function adviceFor(reason: string): string {
   if (/^title \d+%/.test(reason)) {
     return 'The name was too different from anything found. Search below with the real title.';
   }
-  return 'Skrin could not identify this. Search for it below.';
+  return fallback;
 }
 
 /** One file (or folder of them) and every way to answer it. */
@@ -660,7 +669,7 @@ function Detail({
     : withoutQueries(group.files.find((f) => f.match_reason)?.match_reason ?? 'not matched yet');
   const advice = group.untitled
     ? 'Skrin could not read a title from this file or the folders around it. Search for what it is below.'
-    : adviceFor(reason);
+    : adviceFor(reason, found?.at === 'found' ? found.candidates.length : null);
   const many = group.files.length;
 
   return (

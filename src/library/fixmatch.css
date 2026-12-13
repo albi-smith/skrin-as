@@ -170,17 +170,17 @@
 
 /* ---- buttons ------------------------------------------------------------- */
 .fixmatch button {
-  padding: 0.4375rem 0.8125rem;
-  border: 1px solid var(--line);
-  border-radius: var(--corner-small);
-  background: var(--fill-1);
+  padding: 0.4375rem 0.9375rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner-round);
+  background: transparent;
   color: var(--text);
   font-size: var(--text-note);
   cursor: pointer;
 }
 
 .fixmatch button:hover:not(:disabled) {
-  background: var(--fill-2);
+  background: var(--fill-1);
 }
 
 .fixmatch button:disabled {
@@ -535,4 +535,10 @@ div.place-row {
 .files-and-title .fixmatch button.primary {
   border-color: var(--white);
   background: var(--white);
+}
+
+/* In Settings the page already stands on the gutter: the heading and the
+   list start on the same edge as Library's column. */
+.settings > .fixmatch {
+  padding-inline: 0;
 }
