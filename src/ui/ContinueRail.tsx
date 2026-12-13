@@ -60,7 +60,7 @@ export default function ContinueRail({ items, titles, onResume, onRemove }: Prop
 
   return (
     <FocusProvider value={focusKey}>
-      <section className="rail" ref={ref}>
+      <section className="rail rail-continue" ref={ref}>
         <h2 className="rail-heading">Continue watching</h2>
         <RailTrack>
           {items.map((item) => (

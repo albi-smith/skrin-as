@@ -28,9 +28,11 @@ interface Props {
   onSeeAll?: (heading: string, titles: Title[]) => void;
   /** A kept collection's: its page is always one press away, short or not. */
   openLabel?: string;
+  /** My list's own row: its covers carry no flag. */
+  noFlag?: boolean;
 }
 
-export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLabel }: Props) {
+export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLabel, noFlag }: Props) {
   // Not a place to move to while empty — see ContinueRail.tsx. A row that
   // comes back to the card last on (NAV-MAP, agreed 2026-10-11).
   const { ref, focusKey } = useNavGroup(
@@ -80,6 +82,7 @@ export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLab
               key={title.id}
               title={title}
               onSelect={onSelect}
+              noFlag={noFlag}
               focusKey={`rail:${heading}:${title.id}`}
             />
           ))}

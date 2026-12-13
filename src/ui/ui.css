@@ -183,7 +183,7 @@ html {
   align-items: center;
   gap: var(--gap-3);
   font-size: var(--text-lead);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--white);
   margin-right: 0.625rem;
@@ -247,7 +247,7 @@ html {
   background: var(--accent);
   color: var(--page);
   font-size: var(--text-note);
-  font-weight: 800;
+  font-weight: 700;
   vertical-align: 0.0625rem;
 }
 
@@ -374,7 +374,7 @@ html {
   height: 2rem;
   border-radius: var(--corner-round);
   background: var(--fill-2);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .home-notice-text {
@@ -479,7 +479,7 @@ html {
 .hero-title {
   margin: 0 0 0.625rem;
   font-size: var(--text-huge);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.05;
   text-shadow: 0 2px 20px var(--shade-1);
@@ -546,7 +546,17 @@ html {
 }
 
 .hero-actions .apart {
-  margin-left: var(--gap-4);
+  position: relative;
+  margin-left: calc(2 * var(--gap-5));
+}
+.hero-actions .apart::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--gap-5));
+  top: 0.25rem;
+  height: 2.5rem;
+  width: 1px;
+  background: var(--fill-3);
 }
 
 /* A short window: the row of what you are watching has to stay in sight. */
@@ -814,7 +824,7 @@ html {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   font-size: var(--text-body);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -934,6 +944,8 @@ html {
 .continue-card {
   flex: 0 0 var(--still);
   width: var(--still);
+  display: flex;
+  flex-direction: column;
 }
 
 .continue-body {
@@ -1082,7 +1094,14 @@ html {
  * unreachable by remote. In rem so it keeps clear of the scaled body at TV
  * scale too.
  */
+/* Remove is seen only on its card, so its line is not left as a gap: the next
+   row's heading stands beside it (Remove is at the card's far end). */
+.rail-continue {
+  margin-bottom: -2rem;
+}
+
 .continue-remove {
+  align-self: flex-end;
   margin-top: 0.75rem;
   padding: 0.125rem 0.4375rem;
   border: none;
@@ -1239,7 +1258,9 @@ html {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gap-4);
-  margin-bottom: 1.25rem;
+  /* The words start on the edge the heading and covers do: a tab's own room
+     for its ring is taken back. */
+  margin: 0 0 1.25rem -0.5rem;
 }
 
 .grid-tab {
@@ -1340,7 +1361,7 @@ html {
 .grid-heading {
   margin: 0 auto 0 0;
   font-size: var(--text-h2);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
@@ -1588,7 +1609,7 @@ html {
 .first-run h1 {
   margin: 0 0 0.5rem;
   font-size: var(--text-h2);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -1632,7 +1653,7 @@ html {
   border-radius: var(--corner-round);
   background: var(--accent);
   font-size: var(--text-small);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* "Keep everything on this computer": a quiet line under the lede, not a
@@ -1840,7 +1861,7 @@ html {
 .settings-title {
   margin: 0 0 1.25rem;
   font-size: var(--text-h2);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -3527,7 +3548,7 @@ kbd {
 .shortcuts h2 {
   margin: 0 0 1.25rem;
   font-size: var(--text-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -3609,7 +3630,7 @@ kbd {
 .leave h2 {
   margin: 0 0 1.25rem;
   font-size: var(--text-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -3644,7 +3665,7 @@ kbd {
   margin: 0.25rem 0 1rem;
   text-align: center;
   font-size: var(--text-huge);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
@@ -3728,7 +3749,7 @@ kbd {
 .something-name {
   margin-top: 0.875rem;
   font-size: var(--text-lead);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .something-why {
@@ -3774,7 +3795,7 @@ kbd {
 .folder-browser h2 {
   margin: 0 0 0.25rem;
   font-size: var(--text-h3);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -4552,7 +4573,7 @@ kbd {
 .profile-picker h1 {
   margin: 0;
   font-size: var(--text-h1);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .profile-picker-row {
@@ -4598,7 +4619,7 @@ kbd {
   border-radius: var(--corner-medium);
   color: var(--white);
   font-size: var(--text-huge);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -4638,7 +4659,7 @@ kbd {
 .pin h2 {
   margin: 0 0 0.5rem;
   font-size: var(--text-h3);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .pin-ask {
@@ -4668,7 +4689,7 @@ kbd {
   height: 2.2rem;
   border-bottom: 2px solid var(--quiet);
   font-size: var(--text-h2);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 2.2rem;
   text-align: center;
 }

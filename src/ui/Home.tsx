@@ -393,7 +393,7 @@ function HomeRows({
       />
     ),
     // Hidden while empty, as every rail is (Rail.tsx).
-    mylist: () => <Rail heading="My list" titles={myList} onSelect={onSelect} onSeeAll={onSeeAll} />,
+    mylist: () => <Rail heading="My list" noFlag titles={myList} onSelect={onSelect} onSeeAll={onSeeAll} />,
     playlists: () => <PlaylistsRail onOpen={onOpenPlaylist} />,
     collections: () =>
       ownRails.map((c) => (

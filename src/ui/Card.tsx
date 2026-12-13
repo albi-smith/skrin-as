@@ -25,6 +25,8 @@ interface Props {
   focusKey?: string;
   /** A line under the title saying why it is here — "with …" in search. */
   note?: string | null;
+  /** No flag on the cover: the row is My list, so all of them are on it. */
+  noFlag?: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ interface Props {
  * title rows are the ones already on screen when a reload brought back the
  * same data (keepSame.ts) and `onSelect` is one function for the whole shell.
  */
-export default memo(function Card({ title, onSelect, focusKey: key, note }: Props) {
+export default memo(function Card({ title, onSelect, focusKey: key, note, noFlag }: Props) {
   const { ref, focused, focusKey, navProps } = useFocusLeaf({
     focusKey: key,
     onSelect: () => onSelect(title),
@@ -145,7 +147,7 @@ export default memo(function Card({ title, onSelect, focusKey: key, note }: Prop
           >
             ⋯
           </span>
-          {listed && <span className="card-listed" aria-label="On My list" title="On My list" />}
+          {listed && !noFlag && <span className="card-listed" aria-label="On My list" title="On My list" />}
           {state.watched && (
             <span className="card-watched" aria-label="Watched">
               <Icon name="check" />
