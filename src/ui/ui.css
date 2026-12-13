@@ -670,6 +670,24 @@ html {
   padding: 0.625rem 1.5rem;
 }
 
+/* Every second button is a thin outline, see-through; one white button where
+   there is a main action. */
+.btn-secondary:not(.watched-on, .on-list),
+.back-button,
+.season-watched,
+.track-panel .track-close {
+  border: 1.5px solid var(--line);
+  border-radius: var(--corner-round);
+  background: transparent;
+}
+
+.btn-secondary:not(.watched-on, .on-list):is(:hover, .focused),
+.back-button:is(:hover, .focused),
+.season-watched:is(:hover, .focused),
+.track-panel .track-close:is(:hover, .focused) {
+  background: var(--fill-1);
+}
+
 /* Focus ring for D-pad navigation. Must be clearly visible from three metres
    away, so it is a solid outline rather than a subtle tint. */
 /* An armed confirmation. Red, because the next press is the one that does the
@@ -2422,17 +2440,6 @@ html {
 
 .settings .settings-section :is(.choice-hint, .settings-hint, .what-leaves-hosts) {
   font-size: var(--text-small);
-}
-
-/* Thin outlines; one white button where there is a main action. */
-.settings-content .btn-secondary:not(.watched-on) {
-  border: 1.5px solid var(--line);
-  border-radius: var(--corner-round);
-  background: transparent;
-}
-
-.settings-content .btn-secondary:is(:hover, .focused) {
-  background: var(--fill-1);
 }
 
 .settings-content :is(.btn-primary, .btn-secondary) {
