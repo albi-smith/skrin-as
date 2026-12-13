@@ -11,10 +11,10 @@
  * (a row that wraps hides its second line from a remote: GOTCHAS); a long
  * show's row scrolls sideways under the ring.
  */
+import Dialog, { DialogRow, DialogRows } from '../ui/Dialog';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FocusButton from '../ui/FocusButton';
-import FocusGroup, { FocusProvider } from '../ui/FocusGroup';
-import { useFocusGroup } from '../ui/focusGroups';
+import FocusGroup from '../ui/FocusGroup';
 import { navFocus } from '../ui/focusStore';
 import { count } from '../ui/format';
 import { getTitleDetail, type Episode } from '../ui/api';
@@ -38,6 +38,8 @@ const pickKey = (e: number) => `place-pick-${e}`;
 const rowKey = (id: number) => `place-row-${id}`;
 
 interface ChooserProps {
+  /** The window it stands in asks the question as its title. */
+  headless?: boolean;
   titleId: number;
   show: string;
   files: PlaceFile[];
@@ -57,7 +59,8 @@ interface ChooserProps {
   pickingRef: { current: boolean };
 }
 
-export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlace, onCancel, pickingRef }: ChooserProps) {
+export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlace, onCancel, pickingRef, headless,
+}: ChooserProps) {
   const [season, setSeason] = useState<number | 'names'>(initial);
   const [first, setFirst] = useState(() => firstOf(files));
   const [picked, setPicked] = useState<Map<number, number>>(new Map());
@@ -184,9 +187,11 @@ export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlac
 
   return (
     <div className="place">
-      <h2>
-        {show}: where do {n === 1 ? 'this file' : `these ${n} files`} go?
-      </h2>
+      {!headless && (
+        <h2>
+          {show}: where do {n === 1 ? 'this file' : `these ${n} files`} go?
+        </h2>
+      )}
       {error && <div className="fixmatch-error">{error}</div>}
       <FocusGroup
         kind="row"
@@ -313,59 +318,48 @@ interface DialogProps extends Omit<ChooserProps, 'onCancel' | 'initial' | 'verb'
 export function PlaceDialog({ question, onSecondCopies, onClose, error, ...chooser }: DialogProps) {
   const [asking, setAsking] = useState(Boolean(question));
   const pickingRef = useRef(false);
-  const { ref, focusKey } = useFocusGroup('menu', {
-    current: asking ? 'place-ask-choose' : PLACE_NAMES_KEY,
-  });
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (pickingRef.current) return;
-      if (e.key === 'Escape' || e.key === 'BrowserBack' || e.key === 'Backspace') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
-
+  const n = chooser.files.length;
   useLayoutEffect(() => {
     if (!asking) navFocus(PLACE_NAMES_KEY);
   }, [asking]);
 
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop" onClick={onClose}>
-        <div
-          className="leave wrong-title"
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-label="Where do these go?"
-        >
-          {error && <div className="fixmatch-error">{error}</div>}
-          {asking ? (
-            <>
-              <h2>{chooser.show}</h2>
-              <p>{question}</p>
-              <FocusGroup kind="row" className="settings-row wrong-title-foot">
-                <FocusButton focusKey="place-ask-choose" className="primary" onSelect={() => setAsking(false)}>
-                  Choose where they go
-                </FocusButton>
-                <FocusButton className="btn-secondary" disabled={chooser.busy} onSelect={() => onSecondCopies?.()}>
-                  Add as second copies
-                </FocusButton>
-                <FocusButton className="btn-secondary" onSelect={onClose}>
-                  Cancel
-                </FocusButton>
-              </FocusGroup>
-            </>
-          ) : (
-            <PlaceChooser {...chooser} verb="Link" initial="names" onCancel={onClose} pickingRef={pickingRef} />
-          )}
-        </div>
-      </div>
-    </FocusProvider>
+    <Dialog
+      title={
+        asking
+          ? chooser.show
+          : `${chooser.show}: where do ${n === 1 ? 'this file' : `these ${n} files`} go?`
+      }
+      current={asking ? 'place-ask-choose' : PLACE_NAMES_KEY}
+      label="Where do these go?"
+      size="wide"
+      className="wrong-title"
+      heldBack={pickingRef}
+      onClose={onClose}
+    >
+      {error && <div className="fixmatch-error">{error}</div>}
+      {asking ? (
+        <>
+          <p>{question}</p>
+          <DialogRows>
+            <DialogRow icon="right" focusKey="place-ask-choose" onSelect={() => setAsking(false)}>
+              Choose where they go
+            </DialogRow>
+            <DialogRow
+              icon="plus"
+              disabled={chooser.busy}
+              onSelect={() => onSecondCopies?.()}
+            >
+              Add as second copies
+            </DialogRow>
+            <DialogRow icon="close" onSelect={onClose}>
+              Cancel
+            </DialogRow>
+          </DialogRows>
+        </>
+      ) : (
+        <PlaceChooser {...chooser} headless verb="Link" initial="names" onCancel={onClose} pickingRef={pickingRef} />
+      )}
+    </Dialog>
   );
 }

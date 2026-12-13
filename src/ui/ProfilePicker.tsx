@@ -8,6 +8,7 @@
  * start is Home's Back (the leave dialog in TV mode); Back when switching
  * goes back to Home as it was.
  */
+import type { CSSProperties } from 'react';
 import { useEffect } from 'react';
 import { FocusProvider } from './FocusGroup';
 import { useFocusGroup } from './focusGroups';
@@ -20,7 +21,7 @@ export function ProfileLetter({ profile, small = false }: { profile: Profile; sm
   return (
     <span
       className={`profile-letter${small ? ' small' : ''}`}
-      style={{ background: colourOf(profile) }}
+      style={{ backgroundColor: colourOf(profile), '--who': colourOf(profile) } as CSSProperties}
       aria-hidden="true"
     >
       {letterOf(profile)}
@@ -72,6 +73,10 @@ export default function ProfilePicker({ profiles, current, onPick, onBack }: Pro
   return (
     <FocusProvider value={focusKey}>
       <div className="profile-picker">
+        <span className="brand profile-brand">
+          <img className="brand-icon" src="/icon.png" alt="" />
+          Skrin
+        </span>
         <h1>Who&apos;s watching?</h1>
         <div className="profile-picker-row" ref={ref} role="dialog" aria-label="Who's watching?">
           {profiles.map((p) => (

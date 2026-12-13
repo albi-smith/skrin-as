@@ -184,7 +184,7 @@ button {
 }
 
 :where(
-    .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
+    .btn-primary, .btn-secondary, .btn-danger, .back-button, .season-watched,
     .settings-root-kind, .settings-remove, .resume-start-over, .track-panel .track-close,
     .top-nav button, .settings-nav button, .track-tabs button,
     .choice, .season-tabs button, .watched-toggle, .episode-add
@@ -208,20 +208,20 @@ button {
 }
 
 /* The two that stand in a page's first row, and a dialog's answers. */
-:where(.btn-primary, .btn-secondary, .btn-danger, .leave-choice, .settings-nav button) {
+:where(.btn-primary, .btn-secondary, .btn-danger, .settings-nav button) {
   font-size: var(--text-body);
 }
 
 /* ordinary */
 :where(
-    .btn-secondary, .back-button, .leave-choice, .season-watched, .settings-root-kind,
+    .btn-secondary, .back-button, .season-watched, .settings-root-kind,
     .settings-remove, .track-panel .track-close
   ) {
   background: var(--fill-2);
   color: var(--white);
 }
 :where(
-    .btn-secondary, .back-button, .leave-choice, .season-watched, .settings-root-kind,
+    .btn-secondary, .back-button, .season-watched, .settings-root-kind,
     .settings-remove, .track-panel .track-close
   ):is(:hover, .focused) {
   background: var(--fill-3);
@@ -303,7 +303,7 @@ button {
 }
 
 /* Words that may take two lines, and a menu's rows: a box, not a pill. */
-:where(.leave-choice, .device-choice .choice, .settings-nav button) {
+:where(.device-choice .choice, .settings-nav button) {
   border-radius: var(--corner-medium);
 }
 
@@ -319,7 +319,7 @@ button {
 
 /* Pressed: the same for all, so a click is always answered. */
 :where(
-    .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
+    .btn-primary, .btn-secondary, .btn-danger, .back-button, .season-watched,
     .settings-root-kind, .settings-remove, .resume-start-over, .choice, .season-tabs button,
     .watched-toggle, .episode-add
   ):active:not(:disabled) {
@@ -335,7 +335,7 @@ button:disabled {
 /* The ring: white, with the page showing between it and the control, so it is
    seen on a white button too. */
 :where(
-    .btn-primary, .btn-secondary, .btn-danger, .back-button, .leave-choice, .season-watched,
+    .btn-primary, .btn-secondary, .btn-danger, .back-button, .season-watched,
     .settings-root-kind, .settings-remove, .resume-start-over, .track-panel .track-close,
     .top-nav button, .settings-nav button, .choice, .season-tabs button, .watched-toggle,
     .episode-add
@@ -351,7 +351,7 @@ button:disabled {
   z-index: 1;
   transform: scale(min(1.04, calc(1 + 0.5 / var(--w, 1))));
 }
-:where(.btn-primary, .btn-secondary, .leave-choice).focused {
+:where(.btn-primary, .btn-secondary).focused {
   position: relative;
   z-index: 2;
   outline-offset: var(--ring-gap);

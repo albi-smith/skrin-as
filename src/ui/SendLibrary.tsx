@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import CopyDialog from './CopyDialog';
-import FocusButton from './FocusButton';
+import { DialogRow, DialogRows } from './Dialog';
 import FocusInput from './FocusInput';
 import PinPad from './PinPad';
 import { userError } from './errors';
@@ -85,10 +85,21 @@ export default function SendLibrary({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <CopyDialog label="Copy this library to another device" first={first} onBack={back} paused={to !== null}>
+      <CopyDialog
+        label="Copy this library to another device"
+        title={
+          step === 'address'
+            ? 'Type its address'
+            : step === 'done' && end
+              ? end.head
+              : 'Copy this library to another device'
+        }
+        first={first}
+        onBack={back}
+        paused={to !== null}
+      >
         {step === 'list' && (
           <>
-            <h2>Copy this library to another device</h2>
             <p>
               On the other device, open Settings, Advanced and choose Receive a library. It shows a
               code to type here.
@@ -100,34 +111,33 @@ export default function SendLibrary({ onClose }: { onClose: () => void }) {
               </p>
             )}
             {error && <p className="copy-warn">{error}</p>}
-            <div className="leave-choices">
+            <DialogRows>
               {found?.map((f, i) => (
-                <FocusButton
+                <DialogRow
                   key={f.address}
                   focusKey={`copy-to:${i}`}
-                  className="leave-choice copy-found"
+                  className="copy-found"
                   label={`${f.name}, ${f.address}`}
                   onSelect={() => setTo(f)}
                 >
                   {f.name}
                   <span className="copy-found-address">{f.address}</span>
-                </FocusButton>
+                </DialogRow>
               ))}
-              <FocusButton focusKey="copy-again" className="leave-choice" disabled={found === null} onSelect={look}>
+              <DialogRow focusKey="copy-again" disabled={found === null} onSelect={look}>
                 Look again
-              </FocusButton>
-              <FocusButton focusKey="copy-address" className="leave-choice" onSelect={() => setStep('address')}>
+              </DialogRow>
+              <DialogRow focusKey="copy-address" onSelect={() => setStep('address')}>
                 Type its address
-              </FocusButton>
-              <FocusButton focusKey="copy-cancel" className="leave-choice leave-cancel" onSelect={onClose}>
+              </DialogRow>
+              <DialogRow focusKey="copy-cancel" onSelect={onClose}>
                 Cancel
-              </FocusButton>
-            </div>
+              </DialogRow>
+            </DialogRows>
           </>
         )}
         {step === 'address' && (
           <>
-            <h2>Type its address</h2>
             <p>Receive a library shows it under the code, such as 192.168.1.20:50000.</p>
             <FocusInput
               focusKey="copy-address-field"
@@ -137,25 +147,24 @@ export default function SendLibrary({ onClose }: { onClose: () => void }) {
               onEnter={next}
               placeholder="Address"
             />
-            <div className="leave-choices">
-              <FocusButton focusKey="copy-address-next" className="leave-choice" disabled={!typed.trim()} onSelect={next}>
+            <DialogRows>
+              <DialogRow focusKey="copy-address-next" disabled={!typed.trim()} onSelect={next}>
                 Next
-              </FocusButton>
-              <FocusButton focusKey="copy-address-back" className="leave-choice leave-cancel" onSelect={() => setStep('list')}>
+              </DialogRow>
+              <DialogRow focusKey="copy-address-back" onSelect={() => setStep('list')}>
                 Back
-              </FocusButton>
-            </div>
+              </DialogRow>
+            </DialogRows>
           </>
         )}
         {step === 'done' && end && (
           <>
-            <h2>{end.head}</h2>
             <p role="status">{end.text}</p>
-            <div className="leave-choices">
-              <FocusButton focusKey="copy-done" className="leave-choice" onSelect={onClose}>
+            <DialogRows>
+              <DialogRow focusKey="copy-done" onSelect={onClose}>
                 Done
-              </FocusButton>
-            </div>
+              </DialogRow>
+            </DialogRows>
           </>
         )}
       </CopyDialog>

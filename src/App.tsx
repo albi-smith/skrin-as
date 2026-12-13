@@ -31,6 +31,7 @@ import {
   setCurrentProfile,
   switchProfileTo,
   useProfiles,
+  possessive,
 } from './profiles/profiles';
 import './App.css';
 
@@ -256,7 +257,8 @@ export default function App() {
       {pinFirst && (
         <PinPad
           mode="check"
-          title={`Leave ${currentProfile(profiles)?.name ?? ''}'s profile`}
+          who={currentProfile(profiles) ?? undefined}
+          title={`Leave ${possessive(currentProfile(profiles)?.name ?? '')} profile`}
           onDone={() => {
             setPinFirst(false);
             setPicking(true);

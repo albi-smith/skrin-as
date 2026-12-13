@@ -19,6 +19,7 @@
  * keys as one line under it, since a keyboard plugged into a box works too.
  * Same keys, same handlers; only the names differ (OK, not Enter).
  */
+import { useEffect } from 'react';
 import { FocusProvider } from './FocusGroup';
 import { ALL_ARROWS, useNavGroup } from './focusGroups';
 import FocusButton from './FocusButton';
@@ -47,16 +48,13 @@ const GROUPS: Group[] = [
       [['Ctrl', 'L'], 'Put the highlighted film or show on My list, or take it off (also on its page)'],
       [['Ctrl', 'S'], 'Play something: Skrin picks, you say Play or Another (Home, a genre or a shelf)'],
       [['A', '…', 'Z'], 'Type to narrow Movies, TV shows or the Library; on Home, to search (Esc clears)'],
-      [['F11'], 'Switch between desk and TV layout (TV is full screen)', 'windowed'],
-      [['Ctrl', 'Shift', 'T'], 'The same, another way', 'windowed'],
+      [['F11'], 'Switch between desk and TV layout (TV is full screen), also Ctrl+Shift+T', 'windowed'],
     ],
-    note: 'A remote’s Back button works anywhere Esc does.',
   },
   {
     heading: 'While something is playing',
     keys: [
-      [['Enter'], 'Pause and resume (a remote’s OK button)'],
-      [['Space'], 'Pause and resume'],
+      [['Space'], 'Pause and resume, also Enter or a remote’s OK'],
       [['←', '→'], 'Back or forward 10 seconds, playing or paused; hold to go faster'],
       [['↑', '↓'], 'Bring up the controls: seek bar, subtitles, audio'],
       [['Esc'], 'Close what is open, then leave fullscreen, then stop'],
@@ -66,14 +64,19 @@ const GROUPS: Group[] = [
       [['[', ']'], 'Slower and faster, 0.5× to 2× (also at the end of Audio & subtitles)'],
       [['\\'], 'Back to normal speed'],
       [[',', '.'], 'Paused: back or forward one frame (also the two buttons beside Play)', 'windowed'],
-      [['N'], 'Next episode'],
-      [['P'], 'Previous episode'],
+      [['N', 'P'], 'Next or previous episode'],
       [['I'], 'Playback details: the output check, resolution, codecs, dropped frames (also at the end of Audio & subtitles)'],
-      [['⏯'], 'A remote’s play/pause key pauses and resumes'],
-      [['⏪', '⏩'], 'A remote’s rewind and fast-forward jump 30 seconds'],
-      [['⏹'], 'A remote’s stop key leaves the player'],
     ],
     note: 'On the controls, the arrows move between them and the seek bar; they step back out of the way after a few seconds.',
+  },
+  {
+    heading: 'On a remote',
+    keys: [
+      [['⏯'], 'Pause and resume'],
+      [['⏪', '⏩'], 'Jump 30 seconds'],
+      [['⏹'], 'Leave the player'],
+      [['Back'], 'The same as Esc'],
+    ],
   },
   {
     heading: 'With a game controller',
@@ -143,6 +146,20 @@ export default function Shortcuts({ onClose }: Props) {
     modal: true,
   });
   const windowed = useCapabilities()?.windowed !== false;
+  const groups = windowed ? GROUPS : REMOTE_GROUPS;
+  // Three columns: the last holds what is left (a remote and a controller).
+  const columns = [groups.slice(0, 1), groups.slice(1, 2), groups.slice(2)];
+
+  // Close is the one control, at the top: the arrows scroll a list too tall
+  // for the window.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') ref.current?.scrollBy({ top: 120 });
+      if (e.key === 'ArrowUp') ref.current?.scrollBy({ top: -120 });
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [ref]);
 
   return (
     <FocusProvider value={focusKey}>
@@ -154,33 +171,40 @@ export default function Shortcuts({ onClose }: Props) {
           role="dialog"
           aria-label="Keyboard and remote controls"
         >
-          <h2>Controls</h2>
-          {(windowed ? GROUPS : REMOTE_GROUPS).map((group) => (
-            <section key={group.heading} className="shortcuts-group">
-              <h3>{group.heading}</h3>
-              <dl>
-                {group.keys
-                  .filter(([, , needs]) => !needs || windowed)
-                  .map(([keys, what]) => (
-                    <div key={what} className="shortcuts-row">
-                      <dt>
-                        {keys.map((key, i) => (
-                          <span key={key}>
-                            {i > 0 && windowed && <span className="shortcuts-plus">+</span>}
-                            <kbd>{key}</kbd>
-                          </span>
-                        ))}
-                      </dt>
-                      <dd>{what}</dd>
-                    </div>
-                  ))}
-              </dl>
-              {group.note && <p className="muted">{group.note}</p>}
-            </section>
-          ))}
-          <FocusButton focusKey={SHORTCUTS_FOCUS_KEY} className="btn-primary" onSelect={onClose}>
-            Close
-          </FocusButton>
+          <header className="shortcuts-head">
+            <h2>Controls</h2>
+            <FocusButton focusKey={SHORTCUTS_FOCUS_KEY} className="btn-secondary" onSelect={onClose}>
+              Close
+            </FocusButton>
+          </header>
+          <div className="shortcuts-columns">
+            {columns.map((column) => (
+              <div key={column[0]?.heading}>
+                {column.map((group) => (
+                <section key={group.heading} className="shortcuts-group">
+                  <h3>{group.heading}</h3>
+                  <dl>
+                    {group.keys
+                      .filter(([, , needs]) => !needs || windowed)
+                      .map(([keys, what]) => (
+                        <div key={what} className="shortcuts-row">
+                          <dt>
+                            {keys.map((key) => (
+                              <span key={key}>
+                                    <kbd>{key}</kbd>
+                              </span>
+                            ))}
+                          </dt>
+                          <dd>{what}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                  {group.note && <p className="muted">{group.note}</p>}
+                </section>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </FocusProvider>

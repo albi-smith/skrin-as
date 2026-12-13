@@ -155,9 +155,11 @@ export function DialogRow({
   focusKey,
   label,
   disabled,
+  className = '',
   onSelect,
   children,
 }: {
+  className?: string;
   icon?: IconName;
   /** Said at the row's end, quieter: how many, which one. */
   detail?: ReactNode;
@@ -173,7 +175,7 @@ export function DialogRow({
   return (
     <FocusButton
       focusKey={focusKey}
-      className={`dialog-row ${chosen ? 'chosen' : ''}`.trim()}
+      className={`dialog-row ${chosen ? 'chosen' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
       label={label}
       disabled={disabled}
       onSelect={onSelect}

@@ -7,9 +7,7 @@
  * ring goes back to where it was.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { FocusProvider } from './FocusGroup';
-import { useFocusGroup } from './focusGroups';
-import FocusButton from './FocusButton';
+import Dialog, { DialogRow, DialogRows } from './Dialog';
 import Art from './Art';
 import DrawnPoster from './DrawnPoster';
 import { sizedPoster } from './poster';
@@ -35,8 +33,6 @@ function code(season: number | null, episode: number | null, name: string | null
 }
 
 export default function PlaySomething({ pool, resumable, onPlay, onClose }: Props) {
-  const { ref, focusKey } = useFocusGroup('menu', { current: PLAY_KEY });
-
   const draw = useCallback(() => {
     return drawPick(pool, resumable);
   }, [pool, resumable]);
@@ -77,82 +73,61 @@ export default function PlaySomething({ pool, resumable, onPlay, onClose }: Prop
   // by itself, focusStore.ts); Another leaves the ring on Another.
   const cancel = useCallback(() => onClose(), [onClose]);
 
-  // Capture phase, as the leave dialog: Browse's Back must not see this press.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') {
-        e.preventDefault();
-        e.stopPropagation();
-        cancel();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [cancel]);
-
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop" onClick={cancel}>
-        <div
-          className="leave something"
-          ref={ref}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-label="Play something"
-        >
-          <h2>Play something</h2>
-          {choice ? (
-            <div className="something-pick">
-              <div className="something-poster">
-                <Art
-                  local={choice.poster_path}
-                  remote={sizedPoster(choice.poster_url, 'w500')}
-                  fallback={<DrawnPoster title={choice.title} year={choice.year} />}
-                />
-              </div>
-              <div className="something-name">
-                {choice.title}
-                {choice.year ? <span className="muted"> ({choice.year})</span> : null}
-              </div>
-              <p className="something-why muted">
-                {whyLine(choice, Boolean(resumeItem) || choice.progress !== null, next, pool.from)}
-              </p>
+    <Dialog
+      title="Play something"
+      className="something"
+      current={PLAY_KEY}
+      onClose={cancel}
+    >
+      {choice ? (
+        <div className="something-pick">
+          <div className="something-poster">
+            <Art
+              local={choice.poster_path}
+              remote={sizedPoster(choice.poster_url, 'w500')}
+              fallback={<DrawnPoster title={choice.title} year={choice.year} />}
+            />
+          </div>
+          <div>
+            <div className="something-name">
+              {choice.title}
+              {choice.year ? <span className="muted"> ({choice.year})</span> : null}
             </div>
-          ) : (
-            <p className="muted">
-              {pool.from
-                ? `Everything in ${pool.from} has been watched.`
-                : 'Everything here has been watched.'}
+            <p className="something-why muted">
+              {whyLine(choice, Boolean(resumeItem) || choice.progress !== null, next, pool.from)}
             </p>
-          )}
-          <div className="leave-choices">
-            {choice && (
-              <FocusButton
-                focusKey={PLAY_KEY}
-                className="leave-choice"
-                onSelect={() => {
-                  onClose();
-                  onPlay(choice);
-                }}
-              >
-                ▶ Play
-              </FocusButton>
-            )}
-            {choice && (
-              <FocusButton className="leave-choice" onSelect={another}>
-                Another
-              </FocusButton>
-            )}
-            <FocusButton
-              focusKey={choice ? undefined : PLAY_KEY}
-              className="leave-choice leave-cancel"
-              onSelect={cancel}
-            >
-              {choice ? 'Not now' : 'OK'}
-            </FocusButton>
           </div>
         </div>
-      </div>
-    </FocusProvider>
+      ) : (
+        <p>
+          {pool.from
+            ? `Everything in ${pool.from} has been watched.`
+            : 'Everything here has been watched.'}
+        </p>
+      )}
+      <DialogRows>
+        {choice && (
+          <DialogRow
+            icon="play"
+            focusKey={PLAY_KEY}
+            onSelect={() => {
+              onClose();
+              onPlay(choice);
+            }}
+          >
+            Play
+          </DialogRow>
+        )}
+        {choice && (
+          <DialogRow icon="shuffle" onSelect={another}>
+            Another
+          </DialogRow>
+        )}
+        <DialogRow icon="close" focusKey={choice ? undefined : PLAY_KEY} onSelect={cancel}>
+          {choice ? 'Not now' : 'OK'}
+        </DialogRow>
+      </DialogRows>
+    </Dialog>
   );
 }

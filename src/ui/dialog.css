@@ -366,3 +366,18 @@
   margin: 1rem 0.75rem 0;
   font-weight: 600;
 }
+
+/* Leaving Skrin: closing Skrin stands apart from what the PC does. */
+.leave-skrin .dialog-row:first-child:not(:only-child) {
+  position: relative;
+  margin-bottom: 0.75rem;
+}
+.leave-skrin .dialog-row:first-child:not(:only-child)::after {
+  content: '';
+  position: absolute;
+  right: 0.75rem;
+  bottom: -0.5625rem;
+  left: 0.75rem;
+  height: 1px;
+  background: var(--line);
+}

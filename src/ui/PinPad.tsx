@@ -9,6 +9,9 @@
  * `make` asks twice and keeps the PIN; `check` asks once. `code` takes any
  * code of `length` digits, shown as typed (Copy a library, copying.rs).
  */
+import { ProfileLetter } from './ProfilePicker';
+import { colourOf, type Profile } from '../profiles/profiles';
+import type { CSSProperties } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FocusProvider } from './FocusGroup';
 import { useFocusGroup, useNavGroup } from './focusGroups';
@@ -20,6 +23,8 @@ export const PIN_FIRST_KEY = 'pin-1';
 const PAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'cancel', '0', 'back'] as const;
 
 interface Props {
+  /** Whose profile it is about: their letter over the question. */
+  who?: Profile;
   /** `code`: any code of `length` digits, shown as typed, handed to `onCode`. */
   mode: 'make' | 'check' | 'code';
   /** What it is for: "Settings", "Leave Kid's profile". */
@@ -58,7 +63,7 @@ function Pad({ press }: { press: (k: (typeof PAD)[number]) => void }) {
   );
 }
 
-export default function PinPad({ mode, title, onDone, onCancel, length = 4, ask: askCode, onCode }: Props) {
+export default function PinPad({ mode, title, onDone, onCancel, who, length = 4, ask: askCode, onCode }: Props) {
   const { ref, focusKey } = useFocusGroup('menu', { current: PIN_FIRST_KEY, wrap: 'none' });
   const [digits, setDigitsState] = useState('');
   const typed = useRef('');
@@ -218,7 +223,16 @@ export default function PinPad({ mode, title, onDone, onCancel, length = 4, ask:
   return (
     <FocusProvider value={focusKey}>
       <div className="pin-backdrop">
+        <span className="brand profile-brand">
+          <img className="brand-icon" src="/icon.png" alt="" />
+          Skrin
+        </span>
         <div className="pin" ref={ref} role="dialog" aria-label={title}>
+          {who && (
+            <div className="pin-who" style={{ '--who': colourOf(who) } as CSSProperties}>
+              <ProfileLetter profile={who} />
+            </div>
+          )}
           <h2>{title}</h2>
           <p className="pin-ask">{ask}</p>
           <div className="pin-dots" aria-label={`${digits.length} of ${length} digits`} data-filled={digits.length}>

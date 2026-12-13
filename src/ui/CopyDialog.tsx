@@ -1,17 +1,17 @@
 /**
  * The frame of Copy a library's two screens (SendLibrary, ReceiveLibrary):
- * the leave dialog's look, wider, one focus group (a menu: it gives the ring
- * back to the button that opened it). Each step names its first control;
- * the ring goes there when the step changes. Back, Escape, B and Backspace
- * (outside a text field) go back a step.
+ * the shared window, one step of them at a time. Each step names its first
+ * control; the ring goes there when the step changes. Back, Escape, B and
+ * Backspace (outside a text field) go back a step; a click beside it does
+ * nothing, since a code may be showing.
  */
-import { useEffect, type ReactNode } from 'react';
-import { FocusProvider } from './FocusGroup';
-import { useFocusGroup } from './focusGroups';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import Dialog from './Dialog';
 import { focusTo } from './focus';
 
 interface Props {
   label: string;
+  title: string;
   /** The step's first control, by focus key. */
   first: string;
   onBack: () => void;
@@ -20,34 +20,30 @@ interface Props {
   children: ReactNode;
 }
 
-export default function CopyDialog({ label, first, onBack, paused = false, children }: Props) {
-  const { ref, focusKey } = useFocusGroup('menu', { current: first });
+const nothing = () => undefined;
+
+export default function CopyDialog({ label, title, first, onBack, paused = false, children }: Props) {
+  const held = useRef(paused);
+  useLayoutEffect(() => {
+    held.current = paused;
+  }, [paused]);
 
   useEffect(() => {
     if (!paused) focusTo(first);
   }, [first, paused]);
 
-  useEffect(() => {
-    if (paused) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLInputElement;
-      if (e.key === 'Escape' || e.key === 'BrowserBack' || (e.key === 'Backspace' && !typing)) {
-        e.preventDefault();
-        e.stopPropagation();
-        onBack();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [paused, onBack]);
-
   return (
-    <FocusProvider value={focusKey}>
-      <div className="leave-backdrop">
-        <div className="leave copy-dialog" ref={ref} role="dialog" aria-label={label}>
-          {children}
-        </div>
-      </div>
-    </FocusProvider>
+    <Dialog
+      title={title}
+      label={label}
+      size="medium"
+      className="copy-dialog"
+      current={first}
+      onBack={onBack}
+      heldBack={held}
+      onClose={nothing}
+    >
+      {children}
+    </Dialog>
   );
 }

@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import CopyDialog from './CopyDialog';
-import FocusButton from './FocusButton';
+import { DialogRow, DialogRows } from './Dialog';
 import { userError } from './errors';
 import { useCapabilities } from '../capabilities';
 import { nameOf } from '../profiles/profiles';
@@ -121,49 +121,58 @@ export default function ReceiveLibrary({ onClose }: { onClose: () => void }) {
           : 'copy-stop';
 
   return (
-    <CopyDialog label="Receive a library" first={first} onBack={back}>
+    <CopyDialog
+      label="Receive a library"
+      title={
+        taken
+          ? 'Taken in'
+          : asking && plan
+            ? `${nameOf(asking)} from ${plan.from}`
+            : plan
+              ? `Take in the library from ${plan.from}?`
+              : state === 'locked'
+                ? 'Stopped listening'
+                : 'Receive a library'
+      }
+      first={first}
+      onBack={back}
+    >
       {taken ? (
         <>
-          <h2>Taken in</h2>
           <p role="status">{taken}</p>
-          <div className="leave-choices">
-            <FocusButton focusKey="copy-done" className="leave-choice" onSelect={onClose}>
+          <DialogRows>
+            <DialogRow focusKey="copy-done" onSelect={onClose}>
               Done
-            </FocusButton>
-          </div>
+            </DialogRow>
+          </DialogRows>
         </>
       ) : asking && plan ? (
         <>
-          <h2>
-            {nameOf(asking)} from {plan.from}
-          </h2>
           <p>
             No profile here is {nameOf(asking)}
             {asking.is_child ? ' (a child’s profile)' : ''}. Where should their{' '}
             {watchedWords(asking.history)} go?
           </p>
-          <div className="leave-choices">
-            <FocusButton focusKey="copy-q-new" className="leave-choice" onSelect={() => answer({ as: 'new' })}>
+          <DialogRows>
+            <DialogRow focusKey="copy-q-new" onSelect={() => answer({ as: 'new' })}>
               Add as a new profile
-            </FocusButton>
+            </DialogRow>
             {plan.here.map((h) => (
-              <FocusButton
+              <DialogRow
                 key={h.id}
                 focusKey={`copy-q-into:${h.id}`}
-                className="leave-choice"
                 onSelect={() => answer({ as: 'into', id: h.id })}
               >
                 Into {nameOf(h)}
-              </FocusButton>
+              </DialogRow>
             ))}
-            <FocusButton focusKey="copy-q-skip" className="leave-choice leave-cancel" onSelect={() => answer({ as: 'skip' })}>
+            <DialogRow focusKey="copy-q-skip" onSelect={() => answer({ as: 'skip' })}>
               Skip
-            </FocusButton>
-          </div>
+            </DialogRow>
+          </DialogRows>
         </>
       ) : plan ? (
         <>
-          <h2>Take in the library from {plan.from}?</h2>
           <p>It is added to what is here: nothing is un-watched, and the newer resume point is kept.</p>
           <ul className="copy-list copy-profiles">
             {plan.profiles.map((p) => (
@@ -189,34 +198,32 @@ export default function ReceiveLibrary({ onClose }: { onClose: () => void }) {
             </>
           )}
           {error && <p className="copy-warn">{error}</p>}
-          <div className="leave-choices">
-            <FocusButton focusKey="copy-take" className="leave-choice" disabled={busy} onSelect={takeIn}>
+          <DialogRows>
+            <DialogRow focusKey="copy-take" disabled={busy} onSelect={takeIn}>
               {busy ? 'Taking it in…' : 'Take it in'}
-            </FocusButton>
-            <FocusButton focusKey="copy-not-now" className="leave-choice leave-cancel" disabled={busy} onSelect={onClose}>
+            </DialogRow>
+            <DialogRow focusKey="copy-not-now" disabled={busy} onSelect={onClose}>
               Not now
-            </FocusButton>
-          </div>
+            </DialogRow>
+          </DialogRows>
         </>
       ) : state === 'locked' ? (
         <>
-          <h2>Stopped listening</h2>
           <p role="status">
             Three wrong codes were typed{status?.wrong_from ? ` on ${status.wrong_from}` : ''}, so this
             device stopped listening.
           </p>
-          <div className="leave-choices">
-            <FocusButton focusKey="copy-new-code" className="leave-choice" onSelect={start}>
+          <DialogRows>
+            <DialogRow focusKey="copy-new-code" onSelect={start}>
               Listen again, with a new code
-            </FocusButton>
-            <FocusButton focusKey="copy-stop" className="leave-choice leave-cancel" onSelect={onClose}>
+            </DialogRow>
+            <DialogRow focusKey="copy-stop" onSelect={onClose}>
               Close
-            </FocusButton>
-          </div>
+            </DialogRow>
+          </DialogRows>
         </>
       ) : (
         <>
-          <h2>Receive a library</h2>
           {status ? (
             <>
               <p className="copy-code" aria-label={`Code ${status.code.split('').join(' ')}`}>
@@ -249,11 +256,11 @@ export default function ReceiveLibrary({ onClose }: { onClose: () => void }) {
             !error && <p className="copy-muted">Starting…</p>
           )}
           {error && <p className="copy-warn">{error}</p>}
-          <div className="leave-choices">
-            <FocusButton focusKey="copy-stop" className="leave-choice leave-cancel" onSelect={onClose}>
+          <DialogRows>
+            <DialogRow focusKey="copy-stop" onSelect={onClose}>
               Stop
-            </FocusButton>
-          </div>
+            </DialogRow>
+          </DialogRows>
         </>
       )}
     </CopyDialog>

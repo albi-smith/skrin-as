@@ -409,10 +409,6 @@
   flex: 0 0 6rem;
 }
 
-.wrong-title-foot {
-  margin-top: 0.875rem;
-}
-
 /* Identify / Edit metadata and "Where do these go?" (FilesAndTitle.tsx,
    PlaceChooser.tsx; GitHub #14). */
 .files-rows,

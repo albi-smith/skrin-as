@@ -52,6 +52,9 @@ export function colourOf(p: Pick<Profile, 'colour' | 'id'>): string {
 }
 
 /** What a profile is called on screen: the unnamed first one is "Me". */
+/** "Ben's", "Kids'": a name's own. */
+export const possessive = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
+
 export function nameOf(p: Pick<Profile, 'name'>): string {
   return p.name || 'Me';
 }
