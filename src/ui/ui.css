@@ -200,8 +200,25 @@ html {
 }
 
 .top-nav button {
+  position: relative;
   padding: 0.375rem 0.875rem;
   white-space: nowrap;
+}
+
+/* The open page: an orange line under its word, as a panel's open tab. */
+.top-nav button.active {
+  background: transparent;
+}
+
+.top-nav button.active::after {
+  content: '';
+  position: absolute;
+  left: 0.875rem;
+  right: 0.875rem;
+  bottom: -0.125rem;
+  height: 3px;
+  border-radius: var(--corner-round);
+  background: var(--accent);
 }
 
 /* The `?` carries the auto margin, so it and the count sit together at the far
@@ -399,39 +416,62 @@ html {
   cursor: pointer;
 }
 
-/* ---- hero --------------------------------------------------------------- */
-.hero {
+/* ---- hero ----------------------------------------------------------------
+   The day's film, as on its own page: the picture hangs from the top right and
+   fades into the page, the words stand on the dark left side, and the first row
+   of what you are watching is on the first screen. */
+.home {
   position: relative;
-  height: 62vh;
-  min-height: 23.75rem;
+  isolation: isolate;
+  padding-bottom: 3.75rem;
+}
+
+.hero {
+  --words: 42rem;
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  min-height: min(58.5vh, 39rem);
   /* Slide under the transparent nav. Tracks the nav's own height, which now
      grows with the scale and the overscan inset. */
   margin-top: calc(-4rem - var(--safe-top));
-  display: flex;
-  align-items: flex-end;
+  padding-top: calc(4.5rem + var(--safe-top));
+  margin-bottom: 1.75rem;
+}
+
+/* Two boxes, a mask each, as the title page's picture (detail.css). */
+.hero-picture {
+  position: absolute;
+  z-index: -1;
+  top: calc(-4rem - var(--safe-top));
+  right: 0;
+  width: 80%;
+  aspect-ratio: 16 / 9;
+  max-height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 3px, black 48%);
+  mask-image: linear-gradient(90deg, transparent 3px, black 48%);
 }
 
 .hero-backdrop {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center top;
+  -webkit-mask-image: linear-gradient(black 50%, transparent 85%);
+  mask-image: linear-gradient(black 50%, transparent 85%);
 }
 
-/* Two gradients: one to lift text off the image, one to blend into the rails
-   below so the hero has no hard edge. */
-.hero-scrim {
+.hero-picture::after {
+  content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, var(--shade-3) 0%, var(--shade-1) 45%, transparent 75%), linear-gradient(0deg, var(--page) 2%, transparent 55%);
+  background: linear-gradient(90deg, var(--page), var(--shade-2) 30%, transparent 60%);
 }
 
 .hero-content {
-  position: relative;
-  max-width: 38.75rem;
-  padding: 0 var(--gutter) 2.75rem;
+  max-width: calc(var(--words) + 2 * var(--gutter));
+  padding: 0 var(--gutter);
 }
 
 .hero-title {
@@ -454,34 +494,37 @@ html {
  * logo's aspect ratio is part of the design — a wide wordmark and a stacked
  * one are both correct and must not be stretched towards each other. The width
  * cap is the second constraint, for the rare very wide one.
- *
- * Sized to sit roughly where `.hero-title` would, so the hero does not jump
- * when a title has no logo and falls back to text.
  */
 .hero-logo {
   display: block;
-  max-height: clamp(4rem, 9vw, 7.5rem);
-  max-width: min(28rem, 60%);
+  max-height: min(9.4rem, 15vh);
+  max-width: min(25rem, 100%);
   width: auto;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.875rem;
   object-fit: contain;
   object-position: left bottom;
-  /* Logos are usually white on transparency, and the scrim behind the hero is
-     not always dark enough on its own. */
   filter: drop-shadow(0 2px 14px var(--shade-2));
 }
+.hero-logo.dark {
+  filter: brightness(0) invert(1);
+}
 
-.hero-meta {
-  font-size: var(--text-small);
-  color: var(--quiet);
-  margin-bottom: 0.75rem;
+.hero-genres {
+  margin: 0.25rem 0 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  opacity: 0.84;
+}
+
+.hero .media-badges {
+  margin-top: 0.8rem;
 }
 
 .hero-overview {
-  margin: 0 0 1.25rem;
+  max-width: 40rem;
+  margin: 0.75rem 0 0;
   font-size: var(--text-body);
-  line-height: 1.55;
-  opacity: 0.88;
+  line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -490,8 +533,48 @@ html {
 }
 
 .hero-actions {
-  display: flex;
-  gap: var(--gap-4);
+  margin-top: 1.25rem;
+}
+/* Not about this film: a step away from its two. */
+/* Narrow discs here: the two belong to the title, "Play something" stands a
+   little apart from them. */
+.hero-actions .disc-button {
+  width: auto;
+  min-width: 5.25rem;
+}
+
+.hero-actions .apart {
+  margin-left: var(--gap-4);
+}
+
+/* A short window: the row of what you are watching has to stay in sight. */
+@media (max-height: 780px) {
+  :root:not([data-tv='on']) .hero .media-badges {
+    display: none;
+  }
+  :root:not([data-tv='on']) .hero-overview {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  :root:not([data-tv='on']) .hero-actions {
+    margin-top: 0.75rem;
+  }
+}
+
+/* From the sofa: the marks are left to the film's own page, and two lines of
+   the description, so Continue watching is whole on the first screen. */
+:root[data-tv='on'] .hero {
+  min-height: 25.3rem;
+}
+:root[data-tv='on'] .hero .media-badges {
+  display: none;
+}
+:root[data-tv='on'] .hero-logo {
+  max-height: 5.3rem;
+}
+:root[data-tv='on'] .hero-overview {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 /* ---- buttons ------------------------------------------------------------ */
@@ -510,24 +593,20 @@ html {
 }
 
 /* ---- rails -------------------------------------------------------------- */
-.home {
-  padding-bottom: 3.75rem;
-}
-
 .rail {
   margin: 1.625rem 0;
 }
 
 .rail-heading {
-  margin: 0 0 0.625rem var(--gutter);
-  font-size: var(--text-lead);
+  margin: 0 0 0.75rem var(--gutter);
+  font-size: var(--section-size);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .rail-track {
   display: flex;
-  gap: var(--gap-4);
+  gap: var(--card-gap);
   /* Vertical padding leaves room for the focus ring and the scale-up of the
      first and last card, which would otherwise be clipped by the gutter.
      `overflow-x: auto` clips vertically too, so the top needs the whole
@@ -621,22 +700,18 @@ html {
 /* How many titles the rail is standing in for. Sits beside the heading so the
    size of the shelf is legible without scrolling to the end of it. */
 .rail-count {
-  margin-left: 0.5rem;
-  padding: 0.0625rem 0.4375rem;
-  border-radius: var(--corner-round);
-  background: var(--fill-2);
-  font-size: var(--text-note);
-  font-weight: 600;
-  vertical-align: middle;
-  color: var(--quiet);
+  margin-left: 0.75rem;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--count);
 }
 
 /* The tile at the end of a capped rail. Sized exactly like a card's artwork so
    the row stays one straight line for a D-pad to travel. */
 .see-all-card {
-  flex: 0 0 9.5rem;
-  width: 9.5rem;
-  height: 14.25rem;
+  flex: 0 0 var(--card);
+  width: var(--card);
+  height: calc(var(--card) * 1.5);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -677,8 +752,8 @@ html {
 
 /* ---- cards -------------------------------------------------------------- */
 .card {
-  flex: 0 0 9.5rem;
-  width: 9.5rem;
+  flex: 0 0 var(--card);
+  width: var(--card);
   cursor: pointer;
   transition: transform 140ms ease;
 }
@@ -692,8 +767,8 @@ html {
 
 .card-art {
   position: relative;
-  width: 9.5rem;
-  height: 14.25rem;
+  width: var(--card);
+  height: calc(var(--card) * 1.5);
   border-radius: var(--corner-medium);
   overflow: hidden;
   background: var(--panel);
@@ -724,7 +799,8 @@ html {
   height: 100%;
   padding: 0.85rem 0.7rem;
   overflow: hidden;
-  background: var(--drawn);
+  /* Quiet charcoal: a cover without a picture should not shout over the rest. */
+  background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--white);
   text-align: left;
@@ -818,18 +894,23 @@ html {
   background: var(--accent);
 }
 
+/* A long name takes a second line, the year and score under it. */
 .card-title {
-  margin-top: 0.4375rem;
-  font-size: var(--text-note);
+  display: -webkit-box;
+  margin-top: 0.5625rem;
+  font-size: var(--card-words);
   font-weight: 600;
+  line-height: 1.28;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .card-meta {
-  font-size: var(--text-note);
-  color: var(--quiet);
+  margin-top: 0.125rem;
+  font-size: var(--card-words);
+  color: var(--count);
 }
 
 /* Why a search result is here, when it is not its title. */
@@ -845,8 +926,8 @@ html {
 /* ---- continue watching --------------------------------------------------- */
 /* The card is a focus container; `.continue-body` is the half that plays. */
 .continue-card {
-  flex: 0 0 16.75rem;
-  width: 16.75rem;
+  flex: 0 0 var(--still);
+  width: var(--still);
 }
 
 .continue-body {
@@ -863,8 +944,8 @@ html {
 
 .continue-art {
   position: relative;
-  width: 16.75rem;
-  height: 9.4375rem;
+  width: var(--still);
+  height: calc(var(--still) * 9 / 16);
   border-radius: var(--corner-medium);
   overflow: hidden;
   background: var(--panel);
@@ -882,6 +963,27 @@ html {
   height: 100%;
   object-fit: cover;
 }
+/* Dark under the name and the bar, whatever the picture. */
+.continue-art::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(transparent 45%, var(--shade-2));
+}
+.continue-art .continue-logo {
+  position: absolute;
+  z-index: 1;
+  left: 1rem;
+  bottom: 1.375rem;
+  width: auto;
+  height: auto;
+  max-width: 50%;
+  max-height: 42%;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 2px 8px var(--shade-2));
+}
 
 .continue-art-empty {
   width: 100%;
@@ -890,6 +992,7 @@ html {
 
 .continue-play {
   position: absolute;
+  z-index: 2;
   inset: 0;
   display: flex;
   align-items: center;
@@ -909,10 +1012,13 @@ html {
 
 .continue-progress {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  z-index: 2;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.5625rem;
   height: 0.25rem;
+  border-radius: var(--corner-round);
+  overflow: hidden;
   background: var(--fill-3);
 }
 
@@ -921,9 +1027,17 @@ html {
   background: var(--accent);
 }
 
+/* The name, and the time in a column of its own at the right. */
+.continue-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-4);
+  margin-top: 0.5625rem;
+}
 .continue-title {
-  margin-top: 0.5rem;
-  font-size: var(--text-small);
+  flex: 1;
+  min-width: 0;
+  font-size: var(--card-words);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -931,16 +1045,17 @@ html {
 }
 
 .continue-meta {
-  font-size: var(--text-note);
-  color: var(--quiet);
+  font-size: var(--card-words);
+  color: var(--count);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .continue-remaining {
-  font-size: var(--text-note);
-  color: var(--quiet);
+  font-size: var(--card-words);
+  color: var(--count);
+  white-space: nowrap;
 }
 
 /*
@@ -3779,8 +3894,8 @@ kbd {
 
 .library-tile {
   justify-content: flex-end;
-  width: 16.75rem;
-  height: 9.4375rem;
+  width: var(--still);
+  height: calc(var(--still) * 9 / 16);
   padding: 1rem;
   border-radius: var(--corner-medium);
   background: linear-gradient(135deg, var(--raised), var(--panel));
@@ -3912,7 +4027,7 @@ kbd {
 }
 
 .video-tile {
-  width: 16.75rem;
+  width: var(--still);
 }
 
 /* The badges of the video in hand, kept at the foot of the view while the

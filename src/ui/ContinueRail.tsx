@@ -7,6 +7,7 @@
  * fresh show.
  */
 import { videoName } from '../library/videos';
+import { useMemo } from 'react';
 import { FocusProvider } from './FocusGroup';
 import { useFocusLeaf, useNavGroup } from './focusGroups';
 import Art from './Art';
@@ -14,9 +15,12 @@ import DrawnPoster from './DrawnPoster';
 import FocusButton from './FocusButton';
 import RailTrack from './RailTrack';
 import type { ContinueItem } from '../player/api';
+import type { Title } from './api';
 
 interface Props {
   items: ContinueItem[];
+  /** The library's titles: a card takes its lettering and a film's year from them. */
+  titles: Title[];
   onResume: (item: ContinueItem) => void;
   onRemove: (item: ContinueItem) => void;
 }
@@ -31,7 +35,8 @@ function remainingLabel(item: ContinueItem): string {
   return mins > 0 ? `${mins} min left` : 'nearly done';
 }
 
-export default function ContinueRail({ items, onResume, onRemove }: Props) {
+export default function ContinueRail({ items, titles, onResume, onRemove }: Props) {
+  const byId = useMemo(() => new Map(titles.map((t) => [t.id, t])), [titles]);
   // Empty, this renders nothing but would still be registered: a target
   // with no element, which the spatial library places at the screen's top
   // left. With the scan's notice pushing Home down, Up from Play chose it over
@@ -62,6 +67,7 @@ export default function ContinueRail({ items, onResume, onRemove }: Props) {
             <ContinueCard
               key={item.file_id}
               item={item}
+              title={item.title_id === null ? undefined : byId.get(item.title_id)}
               onResume={onResume}
               onRemove={onRemove}
             />
@@ -88,10 +94,12 @@ export default function ContinueRail({ items, onResume, onRemove }: Props) {
  */
 function ContinueCard({
   item,
+  title,
   onResume,
   onRemove,
 }: {
   item: ContinueItem;
+  title: Title | undefined;
   onResume: (i: ContinueItem) => void;
   onRemove: (i: ContinueItem) => void;
 }) {
@@ -107,7 +115,7 @@ function ContinueCard({
   return (
     <FocusProvider value={focusKey}>
       <div className={`continue-card ${hasFocusedChild ? 'card-active' : ''}`} ref={ref}>
-        <ContinueCardBody item={item} onResume={onResume} />
+        <ContinueCardBody item={item} title={title} onResume={onResume} />
         <FocusButton className="continue-remove" onSelect={() => onRemove(item)}>
           ✕ Remove
         </FocusButton>
@@ -118,9 +126,11 @@ function ContinueCard({
 
 function ContinueCardBody({
   item,
+  title,
   onResume,
 }: {
   item: ContinueItem;
+  title: Title | undefined;
   onResume: (i: ContinueItem) => void;
 }) {
   // Keyed by title, not file: after watching, the card for this show comes
@@ -144,8 +154,8 @@ function ContinueCardBody({
       ? `S${String(item.season).padStart(2, '0')}E${String(item.episode).padStart(2, '0')}${
           item.episode_name ? `: ${item.episode_name}` : ''
         }`
-      : // A film has no episode line; its time left is the line below, once.
-        '';
+      : // A film says its year.
+        String(title?.year ?? '');
 
   return (
     <div
@@ -161,9 +171,13 @@ function ContinueCardBody({
           local={item.image_path}
           remote={item.image_url}
           lazy
-          thumbRem={16.75}
+          thumbRem={19.2}
           fallback={<DrawnPoster title={item.title} wide />}
         />
+        {/* The name as designed, over the picture; written under it too. */}
+        {title && (title.logo_path || title.logo_url) && (
+          <Art className="continue-logo" local={title.logo_path} remote={title.logo_url} fallback={null} />
+        )}
         <div className="continue-play">▶</div>
         {/* Drawn only where there is progress to draw. An empty bar under a
             next-up card looks like a card that failed to load its position. */}
@@ -173,11 +187,13 @@ function ContinueCardBody({
           </div>
         )}
       </div>
-      <div className="continue-title">{item.title}</div>
-      <div className="continue-meta">{subtitle}</div>
-      <div className="continue-remaining">
-        {item.is_next_up ? 'Next episode' : remainingLabel(item)}
+      <div className="continue-head">
+        <div className="continue-title">{item.title}</div>
+        <div className="continue-remaining">
+          {item.is_next_up ? 'Next episode' : remainingLabel(item)}
+        </div>
       </div>
+      <div className="continue-meta">{subtitle}</div>
     </div>
   );
 }

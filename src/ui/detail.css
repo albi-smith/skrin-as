@@ -63,12 +63,14 @@
 /* The top bar over the picture: shaded, not blurred, so the picture has no
    hard edge across it, and dark enough behind the words for what scrolls
    under them. Where `:has` is not known the bar is as on every page. */
-.browse:has(.detail) .top-nav {
+.browse:has(.detail) .top-nav,
+.browse:has(.hero) .top-nav {
   background: linear-gradient(180deg, var(--shade-3) 60%, transparent);
   backdrop-filter: none;
 }
 
-.browse:has(.detail) .nav-help {
+.browse:has(.detail) .nav-help,
+.browse:has(.hero) .nav-help {
   color: var(--text);
 }
 

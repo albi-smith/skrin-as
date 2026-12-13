@@ -372,3 +372,20 @@ test('the pointer resting on one card and the keys moving: one card enlarged, th
   await expect(page.locator(':root')).toHaveAttribute('data-input', 'pointer');
   expect(await enlarged(page)).toHaveLength(1);
 });
+
+test('Down from each of the title’s buttons on Home goes to the same place below, and Up returns', async ({ page }) => {
+  await open(page);
+  const below: (string | null)[] = [];
+  for (const rights of [0, 1, 2]) {
+    await focusKey(page, 'hero-play');
+    for (let i = 0; i < rights; i++) await press(page, 'ArrowRight');
+    await press(page, 'ArrowDown');
+    await settled(page);
+    below.push((await ring(page)).key);
+    await press(page, 'ArrowUp');
+    await settled(page);
+    expect((await ring(page)).key).toMatch(/^hero-/);
+  }
+  expect(below[0]).not.toMatch(/^(hero|nav)/);
+  expect(new Set(below).size).toBe(1);
+});

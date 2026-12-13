@@ -60,7 +60,67 @@ const DRAWN = {
   up: <path d="M6 14.5l6-6 6 6" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   sleep: <path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11.5v4.5M12 8h.01" />
+    </>
+  ),
+  dice: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" />
+      <path d="M8.7 8.7h.01M15.3 8.7h.01M12 12h.01M8.7 15.3h.01M15.3 15.3h.01" strokeWidth={2.6} />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M12 4.2L21 19.5H3z" />
+      <path d="M12 10v4.2M12 16.9h.01" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.7 9.6a2.4 2.4 0 1 1 3.5 2.2c-.8.4-1.2.9-1.2 1.7M12 16.3h.01" />
+    </>
+  ),
+  screen: (
+    <>
+      <rect x="3" y="5" width="18" height="12" rx="2" />
+      <path d="M8.5 20.5h7" />
+    </>
+  ),
+  folder: <path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.3l2 2.3H19a1.5 1.5 0 0 1 1.5 1.5v7.7A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" />,
+  shelf: (
+    <>
+      <rect x="4" y="4" width="4.5" height="16" rx="1" />
+      <rect x="11" y="4" width="4.5" height="16" rx="1" />
+      <path d="M18.5 5l2 14.5" />
+    </>
+  ),
+  shuffle: <path d="M4 7h3.5c4.5 0 4.5 10 9 10H20M4 17h3.5c1.5 0 2.5-1.1 3.3-2.6M13.2 9.6C14 8.1 15 7 16.5 7H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5" />,
+  repeat: <path d="M5 11V9.5A2.5 2.5 0 0 1 7.5 7H19M16.5 4.5L19 7l-2.5 2.5M19 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5M7.5 19.5L5 17l2.5-2.5" />,
+  outside: <path d="M13.5 5H19v5.5M19 5l-8.5 8.5M17 14.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8.5A1.5 1.5 0 0 1 6 7h3.5" />,
+  bin: <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 10.5v5.5M13.5 10.5v5.5" />,
+  bringIn: <path d="M12 4v10M7.5 10l4.5 4.5 4.5-4.5M5 19.5h14" />,
+  takeOut: <path d="M12 14.5V4.5M7.5 9L12 4.5 16.5 9M5 19.5h14" />,
+  ascending: <path d="M12 19V5M6.5 10.5L12 5l5.5 5.5" />,
+  descending: <path d="M12 5v14M6.5 13.5L12 19l5.5-5.5" />,
+  bookmark: <path d="M7 4.5h10v15l-5-3.7-5 3.7z" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   power: <path d="M12 3.5V11M7 6.6a7.5 7.5 0 1 0 10 0" />,
+  filter: <path d="M4 6.5h16M7 12h10M10 17.5h4" />,
+  collection: (
+    <>
+      <rect x="3" y="8" width="18" height="12" rx="2.5" />
+      <path d="M6 4.5h12M12 11.5v5M9.5 14h5" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof DRAWN;

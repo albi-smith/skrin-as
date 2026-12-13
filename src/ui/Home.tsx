@@ -25,7 +25,14 @@ import { useFocusGroup, useNavGroup } from './focusGroups';
 import { count } from './format';
 import { useIsChild } from '../profiles/child';
 import type { ContinueItem } from '../player/api';
-import { parseGenres, type Title } from './api';
+import { getTitleDetail, parseGenres, type Studio, type Title } from './api';
+import { useTooDark } from './titleLogo';
+import { localRating, useSystemCountry } from './ageRating';
+import { runtimeLabel } from './aboutTitle';
+import TitleScores from './TitleScores';
+import { TopMarks, useFileRows } from './MediaBadges';
+import DiscButton from './DiscButton';
+import Icon from './Icon';
 import { chosenHero, pickHero } from './hero';
 import { useScanStatus } from '../library/pipeline';
 import { scanWords } from '../library/scanWords';
@@ -378,7 +385,12 @@ function HomeRows({
     // First by default, as on any streaming service: the thing you were most
     // recently in the middle of is what you probably want.
     continue: () => (
-      <ContinueRail items={resumable} onResume={onResume} onRemove={onRemoveResumable} />
+      <ContinueRail
+        items={resumable}
+        titles={titles}
+        onResume={onResume}
+        onRemove={onRemoveResumable}
+      />
     ),
     // Hidden while empty, as every rail is (Rail.tsx).
     mylist: () => <Rail heading="My list" titles={myList} onSelect={onSelect} onSeeAll={onSeeAll} />,
@@ -467,68 +479,104 @@ function Hero({
   // A row landing on Play (NAV-MAP, agreed 2026-10-11): Up from a notice
   // under it is Play, whichever notice button it came from.
   const { ref, focusKey } = useFocusGroup<HTMLElement>('row', { current: HERO_PLAY_FOCUS_KEY });
+  const logoDark = useTooDark(title.logo_path, title.logo_url);
+  const country = useSystemCountry();
+  const rating = localRating(title.certifications, country);
+  const genres = parseGenres(title.genres).join(', ');
+  // A film's marks, from its file, as on its page. A show's differ between
+  // seasons, so its own page says them.
+  const fileId = useHeroFile(title);
+  const rows = useFileRows(fileId, title.kind, NO_STUDIOS);
 
   return (
     <FocusProvider value={focusKey}>
       <header className="hero" ref={ref}>
-        <Art
-          className="hero-backdrop"
-          screenRem="window"
-          local={title.backdrop_path}
-          remote={title.backdrop_url}
-          fallback={<div className="hero-backdrop drawn-backdrop" style={drawnStyle(title.title, title.year)} />}
-        />
-        <div className="hero-scrim" />
-        <div className="hero-content">
-          {/* The title as designed, where every streaming service puts it. The
-              heading is the fallback rather than something hidden alongside:
-              `Art` renders it when there is no logo *and* when one exists but
-              fails to load, so a broken image can never leave the hero
-              nameless. `alt` carries the name for anything not looking at it. */}
+        <div className="hero-picture">
           <Art
-            className="hero-logo"
+            className="hero-backdrop"
+            screenRem="window"
+            local={title.backdrop_path}
+            remote={title.backdrop_url}
+            fallback={<div className="hero-backdrop drawn-backdrop" style={drawnStyle(title.title, title.year)} />}
+          />
+        </div>
+        <div className="hero-content">
+          {/* The film's own lettering, as on its page. The heading is the
+              fallback rather than something hidden alongside: `Art` renders it
+              when there is no logo *and* when one exists but fails to load, so
+              a broken image can never leave the hero nameless. `alt` carries
+              the name for anything not looking at it. */}
+          <Art
+            className={logoDark ? 'hero-logo dark' : 'hero-logo'}
             local={title.logo_path}
             remote={title.logo_url}
             alt={title.title}
             fallback={<h1 className="hero-title">{title.title}</h1>}
           />
-          <div className="hero-meta">
-            {title.year ?? ''}
-            {title.rating ? ` · ★ ${title.rating.toFixed(1)}` : ''}
-            {title.kind === 'series' ? ` · ${count(title.file_count, 'episode')}` : ''}
-            {parseGenres(title.genres).length > 0 ? ` · ${parseGenres(title.genres).join(', ')}` : ''}
+          <div className="detail-meta hero-meta">
+            {rating && (
+              <span className="detail-cert" aria-label={`Rated ${rating}`}>
+                {rating}
+              </span>
+            )}
+            {title.year && <span>{title.year}</span>}
+            {title.kind === 'series' ? (
+              <span>{count(title.file_count, 'episode')}</span>
+            ) : (
+              title.runtime_mins && <span>{runtimeLabel(title.runtime_mins)}</span>
+            )}
+            <TitleScores title={title} />
           </div>
+          {genres && <p className="hero-genres">{genres}</p>}
+          {title.kind !== 'series' && <TopMarks best rows={rows} />}
           {title.overview && <p className="hero-overview">{title.overview}</p>}
-          <div className="hero-actions">
+          <div className="hero-actions detail-actions">
             {/* Top row of the page: arriving here from the rails below has to
                 put the hero back on screen whole, not merely reveal the
                 button. */}
             <FocusButton
               focusKey={HERO_PLAY_FOCUS_KEY}
-              className="btn-primary"
+              className="btn-primary detail-play"
               onSelect={() => onPlay(title)}
             >
-              ▶ Play
+              <Icon name="play" />
+              Play
             </FocusButton>
-            <FocusButton
-              focusKey="hero-info"
-              className="btn-secondary"
-              onSelect={() => onSelect(title)}
-            >
+            <DiscButton icon="info" focusKey="hero-info" onSelect={() => onSelect(title)}>
               More info
-            </FocusButton>
+            </DiscButton>
             {/* The day's pick is one suggestion; this is the next one, for
-                when that is not it. In the hero's row, where Home lands. */}
-            <FocusButton
+                when that is not it. Apart from the film's own two, so it is
+                not read as being about this film. */}
+            <DiscButton
+              icon="shuffle"
               focusKey="hero-something"
-              className="btn-secondary"
+              className="apart"
               onSelect={onPlaySomething}
             >
               Play something
-            </FocusButton>
+            </DiscButton>
           </div>
         </div>
       </header>
     </FocusProvider>
   );
+}
+
+const NO_STUDIOS: Studio[] = [];
+
+/** The file Play would start for the day's film; nothing for a show. */
+function useHeroFile(title: Title): number | null {
+  const [found, setFound] = useState<{ id: number; file: number | null } | null>(null);
+  useEffect(() => {
+    if (title.kind === 'series') return;
+    let live = true;
+    getTitleDetail(title.id)
+      .then((detail) => live && setFound({ id: title.id, file: detail.movie_file_id }))
+      .catch((e) => console.warn('hero file not read', e));
+    return () => {
+      live = false;
+    };
+  }, [title.id, title.kind]);
+  return found?.id === title.id ? found.file : null;
 }

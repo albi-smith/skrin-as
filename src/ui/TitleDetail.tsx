@@ -17,6 +17,8 @@ import { drawnStyle } from './drawnColour';
 import { sizedPoster } from './poster';
 import FocusButton from './FocusButton';
 import Icon, { type IconName } from './Icon';
+import DiscButton from './DiscButton';
+import TitleScores from './TitleScores';
 import Dialog from './Dialog';
 import EditDetails from './EditDetails';
 import EpisodeList from './EpisodeList';
@@ -867,26 +869,7 @@ export default function TitleDetailView({
                 {facts.map((fact) => (
                   <span key={fact}>{fact}</span>
                 ))}
-                {/* Scores, each named by where it comes from: IMDb's from
-                    its own ratings file, TMDB's from its users. */}
-                {shown.imdb_rating ? (
-                  <span className="detail-score">
-                    <span className="detail-score-source imdb">IMDb</span>
-                    {shown.imdb_rating.toFixed(1)}
-                  </span>
-                ) : null}
-                {shown.tomatometer !== null && shown.tomatometer !== undefined ? (
-                  <span className="detail-score">
-                    <span className="detail-score-source rt">Rotten Tomatoes</span>
-                    {shown.tomatometer}%
-                  </span>
-                ) : null}
-                {title.rating ? (
-                  <span className="detail-score">
-                    <span className="detail-score-source tmdb">TMDB</span>
-                    {title.rating.toFixed(1)}
-                  </span>
-                ) : null}
+                <TitleScores title={shown} />
               </div>
               {genres && <p className="detail-genres">{genres}</p>}
               <TopMarks best rows={factRows} label={seasonOf ? `Picture and sound, ${seasonOf}` : undefined} />
@@ -1329,40 +1312,5 @@ function TopFade() {
       <div className="detail-top" ref={top} aria-hidden="true" />
       <div className={scrolled ? 'detail-fade on' : 'detail-fade'} aria-hidden="true" />
     </>
-  );
-}
-
-/** One of the round buttons beside Play: a mark in a disc, its name under it. */
-function DiscButton({
-  icon,
-  on = false,
-  label,
-  focusKey,
-  onSelect,
-  note,
-  children,
-}: {
-  icon: IconName;
-  on?: boolean;
-  label?: string;
-  /** A second, quieter line under the name: what is chosen now. */
-  note?: string;
-  focusKey?: string;
-  onSelect: () => void;
-  children: string;
-}) {
-  return (
-    <FocusButton
-      focusKey={focusKey}
-      className={on ? 'disc-button on' : 'disc-button'}
-      label={label}
-      onSelect={onSelect}
-    >
-      <span className="disc">
-        <Icon name={icon} />
-      </span>
-      <span className="disc-words">{children}</span>
-      {note && <span className="disc-note">{note}</span>}
-    </FocusButton>
   );
 }
