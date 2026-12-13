@@ -5,7 +5,7 @@
  * (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { fromMore, press, focused, tvMode, open } from './kb';
+import { fromMore, press, focused, tvMode, open, pause } from './kb';
 
 /**
  * Whether the focused control is wholly on screen, below the top bar. Its own
@@ -25,33 +25,74 @@ function focusedOnScreen(page: Page): Promise<boolean> {
   });
 }
 
-// TV-FEEL N9 and N8, at a TV's layout: Home's notice opens Settings with the
-// Review button in sight, and an item opened by remote brings what opened
-// into sight with it.
-test('needs attention by remote: the Review button and an opened item are on screen', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('kinemaMockReview', 'items'));
-  await open(page, 'windows');
-  await tvMode(page);
+/** From Home by remote: the Review notice, then the button, onto Needs attention. */
+async function openReview(page: Page): Promise<void> {
   for (let i = 0; i < 4 && (await focused(page)) !== 'Review'; i++) await press(page, 'ArrowDown');
   expect(await focused(page)).toBe('Review');
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
+  await expect(page.locator('.fixmatch h1')).toHaveText('Needs attention');
+}
+
+/** Press `key` until the ring is on something containing `text`. */
+async function ringTo(page: Page, key: string, text: string): Promise<void> {
+  for (let i = 0; i < 8 && !(await focused(page))?.includes(text); i++) await press(page, key);
+  await expect.poll(() => focused(page)).toContain(text);
+}
+
+// TV-FEEL N9 and N8, at a TV's layout: Home's notice opens Needs attention
+// with the ring in sight, and what a press opens comes into sight with it.
+test('needs attention by remote: the ring and what it opens are on screen, Back leaves', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('kinemaMockReview', 'items'));
+  await open(page, 'windows');
+  await tvMode(page);
+  await openReview(page);
+  await expect.poll(() => focused(page)).toContain('Fixture.Movie');
   await expect.poll(() => focusedOnScreen(page)).toBe(true);
 
-  // The queue is open already: Home's notice asked for it.
-  await press(page, 'ArrowDown');
-  await expect.poll(() => focused(page)).toContain('Fixture Movie');
+  await press(page, 'ArrowRight');
+  await ringTo(page, 'ArrowDown', 'Search for the right title');
   await press(page, 'Enter');
-  const box = page.locator('.fixmatch-row.open .fixmatch-input').first();
-  await expect(box).toBeVisible();
-  await expect
-    .poll(() =>
-      box.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return r.top >= 0 && r.bottom <= window.innerHeight;
-      })
-    )
-    .toBe(true);
+  await expect(page.locator('.fm-main .fixmatch-input')).toBeVisible();
+  await press(page, 'ArrowDown');
+  await expect.poll(() => focusedOnScreen(page)).toBe(true);
+
+  // Back closes what was opened, then the page, onto the button it came from.
+  await press(page, 'ArrowUp');
+  await press(page, 'Escape');
+  await expect(page.locator('.fm-main .fixmatch-input')).toHaveCount(0);
+  await press(page, 'Escape');
+  await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
+});
+
+// One press answers one file (round 19): the ring goes on to the next file's
+// first cover, and an OK held down links nothing more.
+test('needs attention: one press answers a file, and a held OK does not answer the next', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('kinemaMockReview', 'items');
+    localStorage.setItem('kinemaMockTmdb', '1');
+  });
+  await open(page, 'windows');
+  await openReview(page);
+  await expect(page.locator('.fixmatch h2')).toContainText('Fixture.Movie');
+  await expect(page.locator('.fm-cover-column b').first()).toHaveText('Example Film');
+  await expect.poll(() => focused(page)).toContain('no poster');
+
+  // Held: the key goes down once and repeats, as a remote's does.
+  await page.keyboard.down('Enter');
+  await expect(page.getByText('Linked 1 file to “Example Film”.')).toBeVisible();
+  await expect(page.locator('.fixmatch h2')).toContainText('Sample Series');
+  await expect.poll(() => focused(page)).toContain('no poster');
+  for (let i = 0; i < 6; i++) {
+    await pause(page, 60, 'a held key repeats about this often');
+    await page.keyboard.down('Enter');
+  }
+  await page.keyboard.up('Enter');
+  await expect(page.locator('.fixmatch h2')).toContainText('Sample Series');
+  await expect(page.locator('.fm-row', { hasText: 'Sample Series' })).toHaveCount(1);
 });
 
 // Round 8 L3: Worth a look. Matches an older version made that today's rules
@@ -60,13 +101,9 @@ test('needs attention by remote: the Review button and an opened item are on scr
 test('worth a look: the reason is said, and Keep as it is takes an entry off', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kinemaMockWorth', '1'));
   await open(page, 'windows');
-  for (let i = 0; i < 4 && (await focused(page)) !== 'Review'; i++) await press(page, 'ArrowDown');
-  expect(await focused(page)).toBe('Review');
-  await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
+  await openReview(page);
   await expect(page.locator('.fixmatch-worth h3')).toHaveText('Worth a look');
 
-  await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toContain('Back to the Future (1985)');
   await expect.poll(() => focused(page)).toContain("The file's own name says Part 2");
   await press(page, 'Enter');
@@ -102,15 +139,16 @@ test('add without a match, edit its details, and send it back to find a match', 
   await open(page, 'windows');
   const placeholder = () =>
     page.evaluate(() => document.querySelector('.focused')?.getAttribute('placeholder'));
-  for (let i = 0; i < 4 && (await focused(page)) !== 'Review'; i++) await press(page, 'ArrowDown');
-  await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
+  await openReview(page);
 
-  // The series' row, opened; under its search, the name it came with.
-  await press(page, 'ArrowDown');
-  await expect.poll(() => focused(page)).toContain('Fixture Movie');
+  // The series' row, chosen; "Keep them under their own name", and the name it came with.
+  await expect.poll(() => focused(page)).toContain('Fixture.Movie');
   await press(page, 'ArrowDown');
   await expect.poll(() => focused(page)).toContain('Sample Series');
+  await press(page, 'Enter');
+  await press(page, 'ArrowRight');
+  await ringTo(page, 'ArrowDown', 'Search for the right title');
+  await ringTo(page, 'ArrowRight', 'Keep them under their own name');
   await press(page, 'Enter');
   for (let i = 0; i < 4 && (await placeholder()) !== 'Name'; i++) await press(page, 'ArrowDown');
   expect(await placeholder()).toBe('Name');
@@ -120,8 +158,8 @@ test('add without a match, edit its details, and send it back to find a match', 
   await press(page, 'Enter');
   await expect(page.getByText('Added “Our Holiday” to TV shows without a match.')).toBeVisible();
   // Gone from the queue, and the ring on what is left rather than lost.
-  await expect.poll(() => focused(page)).toContain('Fixture Movie');
-  await expect(page.locator('.fixmatch-title', { hasText: 'Sample Series' })).toHaveCount(0);
+  await expect.poll(() => focused(page)).toContain('Fixture.Movie');
+  await expect(page.locator('.fm-row', { hasText: 'Sample Series' })).toHaveCount(0);
 
   // In TV shows, newest first.
   for (let i = 0; i < 8 && !(await focused(page))?.startsWith('Settings'); i++) {
@@ -159,10 +197,10 @@ test('add without a match, edit its details, and send it back to find a match', 
   await expect(page.locator('.detail-overview')).toHaveText('Two weeks at the coast, filmed on a phone.');
   await expect.poll(() => focused(page)).toBe('More');
 
-  // Find a match: back in the queue, which opens on its Review button.
+  // Find a match: back in the queue.
   await fromMore(page, 'Find a match');
-  await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
-  await expect(page.locator('.fixmatch-title', { hasText: 'Sample Series' })).toHaveCount(1);
+  await expect(page.locator('.fixmatch h1')).toHaveText('Needs attention');
+  await expect(page.locator('.fm-row', { hasText: 'Sample Series' })).toHaveCount(1);
 });
 
 // Matched by hand afterwards (or with a TMDB key added since), nothing waits
@@ -306,5 +344,5 @@ test('Identify / Edit metadata on the title page: its files and the queue’s se
   await expect.poll(() => focused(page)).toBe('Unlink all, decide later');
   await press(page, 'Enter');
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Folders');
+  await expect(page.locator('.fixmatch h1')).toHaveText('Needs attention');
 });

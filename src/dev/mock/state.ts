@@ -1556,6 +1556,19 @@ export function mockTmdb(url: string): unknown {
     overview: 'A fixture series.',
   };
   if (url.includes('/search/tv')) return { results: [show] };
+  // Needs attention's covers: two films it could be.
+  if (url.includes('/search/movie'))
+    return {
+      results: titles
+        .filter((t) => t.kind === 'movie')
+        .slice(0, 2)
+        .map((t) => ({
+          id: t.id,
+          title: t.title,
+          release_date: t.year ? `${t.year}-01-01` : '',
+          overview: t.overview,
+        })),
+    };
   const own = /\/3\/(?:tv|movie)\/(\d+)\?/.exec(url);
   if (own && Number(own[1]) !== SAGA_ID) return mockTmdbDetail(Number(own[1]));
   const season = (n: number, names: string[]) => ({

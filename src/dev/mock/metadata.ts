@@ -27,6 +27,7 @@ import {
   emptyLibrary,
   reviewCount,
   mockNfo,
+  keptLocally,
   reviewItems,
   addWithoutMatch,
   releaseLocal,
@@ -121,6 +122,8 @@ export const metadataHandlers: Record<string, Handler> = {
   save_episodes: (a) => (a.episodes as unknown[]).length,
   record_match: (a) => {
     live.mockLastMatch = a;
+    // Linked: off the review queue, as the database's status takes it.
+    for (const id of a.fileIds as number[]) keptLocally.add(id);
     return (a.fileIds as number[]).length;
   },
   // What matching writes when it does not match (match.ts), counted as Rust does.

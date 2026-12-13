@@ -36,7 +36,7 @@ export const pluginsHandlers: Record<string, Handler> = {
     live.mockHttpUrl = String((a.clientConfig as { url?: string } | undefined)?.url ?? '');
     if (
       flag('kinemaMockTmdb') === '1' &&
-      /api\.themoviedb\.org\/3\/(search\/tv|tv\/|movie\/)/.test(live.mockHttpUrl)
+      /api\.themoviedb\.org\/3\/(search\/(tv|movie)|tv\/|movie\/)/.test(live.mockHttpUrl)
     )
       return 1;
     if (flag('kinemaMockPosters') !== '1') throw new Error('mock: no network');

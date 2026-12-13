@@ -448,9 +448,8 @@ test('first start: a folder whose files all go unnamed ends on what was found, n
   await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe('Add another folder');
 
-  // Review them opens the queue, on its own button.
+  // Review them opens Needs attention.
   await press(page, 'ArrowLeft');
   await press(page, 'Enter');
-  await expect(page.locator('.settings-section h2').first()).toHaveText('Folders');
-  await expect.poll(() => focused(page)).toMatch(/review/i);
+  await expect(page.locator('.fixmatch h1')).toHaveText('Needs attention');
 });

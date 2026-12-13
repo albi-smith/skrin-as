@@ -13,6 +13,21 @@ async function until(page: Page, key: string, want: RegExp, most = 12): Promise<
   await expect.poll(() => focused(page)).toMatch(want);
 }
 
+/** On Needs attention: the series chosen, its search opened. */
+async function openSampleSearch(page: Page): Promise<void> {
+  await expect(page.locator('.fixmatch h1')).toHaveText('Needs attention');
+  // The first file's covers have the ring; the list is to their left.
+  await expect.poll(() => focused(page)).toBe('no poster');
+  await until(page, 'ArrowLeft', /Fixture\.Movie/, 2);
+  await until(page, 'ArrowDown', /Sample Series/, 3);
+  await press(page, 'Enter');
+  await expect(page.locator('.fixmatch h2')).toContainText('Sample Series');
+  await expect.poll(() => focused(page)).toBe('no poster');
+  await until(page, 'ArrowDown', /^Search for the right title$/, 5);
+  await press(page, 'Enter');
+  await expect(page.locator('.fm-main .fixmatch-input')).toBeVisible();
+}
+
 async function openSaga(page: Page): Promise<void> {
   await open(page, 'windows');
   await until(page, 'ArrowUp', /^(Home|Settings)/, 8);
@@ -94,9 +109,7 @@ test('Needs attention: Link as… puts a show’s files on Specials, and a stack
   await open(page, 'windows');
   await until(page, 'ArrowDown', /^Review$/, 4);
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
-  await until(page, 'ArrowDown', /Sample Series/, 3);
-  await press(page, 'Enter');
+  await openSampleSearch(page);
   const placeholder = () =>
     page.evaluate(() => document.querySelector('.focused')?.getAttribute('placeholder'));
   for (let i = 0; i < 4 && (await placeholder()) !== 'Search for the right title…'; i++) await press(page, 'ArrowDown');
@@ -158,9 +171,7 @@ test('Needs attention: OK twice on Search keeps the ring on Search and ignores n
   await open(page, 'windows');
   await until(page, 'ArrowDown', /^Review$/, 4);
   await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toMatch(/^Review 3 items/);
-  await until(page, 'ArrowDown', /Sample Series/, 3);
-  await press(page, 'Enter');
+  await openSampleSearch(page);
   const placeholder = () =>
     page.evaluate(() => document.querySelector('.focused')?.getAttribute('placeholder'));
   for (let i = 0; i < 4 && (await placeholder()) !== 'Search for the right title…'; i++) await press(page, 'ArrowDown');
@@ -171,6 +182,6 @@ test('Needs attention: OK twice on Search keeps the ring on Search and ignores n
   await expect(page.getByText('1 result, searched as a TV series')).toBeVisible();
   expect(await focused(page)).toBe('Search');
   // Nothing was ignored: the row is still in the queue.
-  await expect(page.locator('.fixmatch-row', { hasText: 'Sample Series' }).first()).toBeVisible();
+  await expect(page.locator('.fm-row', { hasText: 'Sample Series' })).toBeVisible();
   await expect(page.getByText(/Ignored/)).toHaveCount(0);
 });

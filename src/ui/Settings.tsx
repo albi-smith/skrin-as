@@ -74,7 +74,7 @@ import ScreenSection from './ScreenSection';
 import { capabilitiesNow, useCapabilities, type Capabilities } from '../capabilities';
 import { focusTo } from './focus';
 import { useNavGroup } from './focusGroups';
-import { useLanding } from './focusStore';
+import { navFocus, useLanding } from './focusStore';
 import { pageToTop } from './focusScroll';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { setTvMode, useTvMode } from './tv';
@@ -375,10 +375,9 @@ export default function Settings({
     // ring first, and a press in between would act on the list.
     // Opened from the top bar the ring goes to the open section (owner,
     // round 19); a page opened to a named place takes it there.
-    landing !== null
+    // Needs attention puts the ring on its own page (FixMatch.tsx).
+    landing !== null || openSection === 'review'
       ? null
-      : openSection === 'review'
-      ? REVIEW_BUTTON_KEY
       : openSection === 'tmdb-key'
         ? TMDB_KEY_INPUT_KEY
         : openSection === 'ffmpeg'
@@ -921,7 +920,7 @@ export default function Settings({
   return (
     <FocusProvider value={focusKey}>
       <div className="settings" ref={ref}>
-        <h1 className="settings-title">Settings</h1>
+        {panel !== 'review' && <h1 className="settings-title">Settings</h1>}
 
         {error && (
           <div className="settings-error" onClick={() => setError(null)}>
@@ -934,6 +933,24 @@ export default function Settings({
           </div>
         )}
 
+        {/* Needs attention is a page of its own, over the section list. */}
+        {panel === 'review' ? (
+          <FixMatch
+            onBack={() => {
+              setPanel('none');
+              setTimeout(() => void navFocus(REVIEW_BUTTON_KEY), 0);
+            }}
+            onChanged={async (message) => {
+              try {
+                await cacheArtwork();
+              } catch (e) {
+                console.warn('artwork cache after manual match:', e);
+              }
+              await refresh();
+              setNote(message);
+            }}
+          />
+        ) : (
         <FocusGroup kind="list" axis="x" panes current="settings-nav" className="settings-layout">
           {/* The sections, as a list down the side. OK opens one; Right goes
               into it and Left comes back. One section at a time, where there
@@ -1136,24 +1153,11 @@ export default function Settings({
                     <FocusButton
                       focusKey={REVIEW_BUTTON_KEY}
                       className={needsReview > 0 ? 'btn-primary' : 'btn-secondary'}
-                      onSelect={() => setPanel((p) => (p === 'review' ? 'none' : 'review'))}
+                      onSelect={() => setPanel('review')}
                     >
                       {needsReview > 0 ? `Review ${count(needsReview, 'item')}` : 'Nothing to review'}
                     </FocusButton>
                   </SetRow>
-                  {panel === 'review' && (
-                    <FixMatch
-                      onChanged={async (message) => {
-                        try {
-                          await cacheArtwork();
-                        } catch (e) {
-                          console.warn('artwork cache after manual match:', e);
-                        }
-                        await refresh();
-                        setNote(message);
-                      }}
-                    />
-                  )}
                 </section>
 
                 <DuplicatesSection />
@@ -2011,6 +2015,7 @@ export default function Settings({
             )}
           </SectionContent>
         </FocusGroup>
+        )}
       </div>
     </FocusProvider>
   );

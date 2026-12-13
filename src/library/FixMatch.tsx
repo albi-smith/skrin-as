@@ -4,7 +4,9 @@
  * Refusing to guess is only defensible if correcting the refusal is easy, so
  * this is the other half of "a wrong match is worse than no match". Everything
  * the matcher declined to decide ends up here with the reason it gave, next to
- * a search box for deciding it by hand.
+ * the covers it could be, a search box for deciding it by hand, and the two
+ * ways out (keep it under its own name, or ignore it). A page of its own:
+ * what waits down the left, the one shown on the right.
  *
  * Works on *groups*, not files, for the same reason matching does: a season
  * fails as a unit, and fixing twelve episodes one at a time would be enough
@@ -21,9 +23,8 @@ import RemoteImg from '../ui/RemoteImg';
 import FocusButton from '../ui/FocusButton';
 import FocusInput from '../ui/FocusInput';
 import FocusGroup from '../ui/FocusGroup';
-import { useFocusLeaf } from '../ui/focusGroups';
-import { navFocus } from '../ui/focusStore';
-import { lineUp, MOTION_MS } from '../ui/focusScroll';
+import Icon from '../ui/Icon';
+import { navFocus, navFocused } from '../ui/focusStore';
 import { openLink } from '../ui/links';
 import { nfoForGroup } from '../metadata/nfo';
 import { addWithoutMatch, findLocalPictures, listNeedsReview, recordMatch } from '../metadata/api';
@@ -62,6 +63,8 @@ import {
 import './fixmatch.css';
 
 interface Props {
+  /** Back from this page. */
+  onBack: () => void;
   /**
    * Reload library data after anything is written, and report what happened.
    * Reporting upward rather than keeping a status line here means there is
@@ -99,16 +102,30 @@ function GuideLink() {
   );
 }
 
-/** A group's row, so the ring can be put on it. */
+/** A group's row in the list, and the first cover of what it could be. */
 const rowKey = (group: FileGroup) => `fixmatch-row:${group.key}`;
+const COVER_KEY = 'fixmatch-cover';
+const WORTH = 'worth';
+/** How many covers are offered before searching by hand. */
+const COVERS = 3;
 
-export default function FixMatch({ onChanged }: Props) {
-  const [files, setFiles] = useState<MediaFile[]>([]);
+/** What the lookup for a group answered. */
+type Found =
+  | { at: 'looking' }
+  | { at: 'found'; provider: Provider; candidates: Candidate[] }
+  | { at: 'failed'; words: string };
+
+const nameOf = (group: FileGroup) =>
+  group.files.length === 1 ? group.files[0].file_name : groupName(group);
+
+export default function FixMatch({ onChanged, onBack }: Props) {
+  const [files, setFiles] = useState<MediaFile[] | null>(null);
   const [worth, setWorth] = useState<WorthALookEntry[]>([]);
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [showIgnored, setShowIgnored] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [found, setFound] = useState<Record<string, Found>>({});
   /**
    * "Link as…", or a plain link that would stack on episodes another group
    * already has (#14): the show is fetched and stored, and the person says
@@ -132,6 +149,7 @@ export default function FixMatch({ onChanged }: Props) {
       setFiles(queue);
       setWorth(toLook);
     } catch (e) {
+      setFiles([]);
       setError(userError(e));
     }
   }, []);
@@ -147,7 +165,7 @@ export default function FixMatch({ onChanged }: Props) {
         // The queue's rows are exactly the work plus the ignored files — the
         // backend decides what counts as work (lifecycle::NEEDS_ATTENTION),
         // so this only separates the two.
-        files.filter((f) => f.match_status !== 'ignored'),
+        (files ?? []).filter((f) => f.match_status !== 'ignored'),
         { includeUntitled: true }
       ),
     [files]
@@ -156,22 +174,71 @@ export default function FixMatch({ onChanged }: Props) {
   const worthGroups = useMemo(() => groupWorth(worth), [worth]);
 
   const ignored = useMemo(
-    () => groupFiles(files.filter((f) => f.match_status === 'ignored')),
+    () => groupFiles((files ?? []).filter((f) => f.match_status === 'ignored')),
     [files]
   );
 
-  /**
-   * Set when a group was dealt with: its row goes, and the ring with it. By
-   * remote the next group is what comes next, so the ring goes there, as the
-   * list is drawn.
-   */
-  const refocus = useRef(false);
+  // Where the one shown stood, so that the next takes its place when it goes.
+  const [place, setPlace] = useState(0);
+  const at = pending.findIndex((g) => g.key === chosen);
+  const group =
+    chosen === WORTH && worthGroups.length > 0
+      ? null
+      : (pending[at] ?? pending[Math.min(place, pending.length - 1)] ?? null);
+  const showWorth = !group && worthGroups.length > 0;
+  const stands = group ? pending.indexOf(group) : -1;
+  if (stands >= 0 && stands !== place) setPlace(stands);
+
+  // The covers, looked up as a file is shown. Offered, never linked: the
+  // person picks (a wrong match is worse than none). A name with no title in
+  // it is not sent anywhere.
+  const groupKey = group?.key;
+  const shownGroup = useRef<FileGroup | null>(null);
+  const asked = useRef(new Set<string>());
   useLayoutEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    if (worthGroups.length > 0) navFocus(worthRowKey(worthGroups[0]));
-    else if (pending.length > 0) navFocus(rowKey(pending[0]));
-  }, [pending, worthGroups]);
+    shownGroup.current = group;
+  });
+  useEffect(() => {
+    const g = shownGroup.current;
+    if (!g || g.untitled || asked.current.has(g.key)) return;
+    asked.current.add(g.key);
+    void (async () => {
+      let answer: Found;
+      try {
+        setFound((all) => ({ ...all, [g.key]: { at: 'looking' } }));
+        const keys = await loadProviderKeys();
+        const provider = providerForKind(g.isSeries, keys);
+        // No year, as a search by hand: the year is often what failed.
+        const all = await searchProvider(provider, keys, groupName(g), null, g.isSeries);
+        answer = { at: 'found', provider, candidates: all.slice(0, COVERS) };
+      } catch (e) {
+        answer = { at: 'failed', words: await describeFailure(e) };
+      }
+      setFound((all) => ({ ...all, [g.key]: answer }));
+    })();
+  }, [groupKey]);
+
+  /**
+   * The ring onto a file's row, then onto its first cover when the covers are
+   * there and nothing else has been done: one press answers one file, and a
+   * press made while the covers were coming answers nothing.
+   */
+  const wanted = useRef<'row' | 'cover' | null>('row');
+  const answer = groupKey ? found[groupKey] : undefined;
+  const covers = answer?.at === 'found' ? answer.candidates.length : 0;
+  useLayoutEffect(() => {
+    if (!files || wanted.current !== 'row') return;
+    const g = shownGroup.current;
+    if (g) navFocus(rowKey(g));
+    else if (worthGroups.length > 0) navFocus(worthRowKey(worthGroups[0]));
+    wanted.current = 'cover';
+  }, [files, groupKey, worthGroups]);
+  useLayoutEffect(() => {
+    const g = shownGroup.current;
+    if (wanted.current !== 'cover' || !g || covers === 0) return;
+    wanted.current = null;
+    if (navFocused() === rowKey(g)) navFocus(COVER_KEY);
+  }, [covers, groupKey]);
 
   const run = useCallback(
     async (work: () => Promise<string>) => {
@@ -179,16 +246,15 @@ export default function FixMatch({ onChanged }: Props) {
       setError(null);
       try {
         const message = await work();
-        refocus.current = true;
         // Re-read the queue here, then let Settings update the count and show
         // the message. Both have to happen: this component owns the list and
         // Settings owns the number beside the button that opens it.
+        wanted.current = 'row';
         await reload();
         await onChanged(message);
-        setOpenKey(null);
       } catch (e) {
         // Nothing left the queue, or it is unknown what did: the ring stays.
-        refocus.current = false;
+        wanted.current = null;
         setError(await describeFailure(e));
       } finally {
         setBusy(false);
@@ -196,6 +262,13 @@ export default function FixMatch({ onChanged }: Props) {
     },
     [onChanged, reload]
   );
+
+  const choose = (key: string) => {
+    setChosen(key);
+    // Looked up already: straight to its covers.
+    if (key === groupKey && covers > 0) navFocus(COVER_KEY);
+    else wanted.current = 'cover';
+  };
 
   const linkPlaced = (
     to: NonNullable<typeof placing>,
@@ -209,140 +282,204 @@ export default function FixMatch({ onChanged }: Props) {
       return `Linked ${count(ids.length, 'file')} to “${to.show}”${plan ? `, ${where}` : ''}. File names are unchanged.`;
     });
 
-  if (pending.length === 0 && ignored.length === 0 && worthGroups.length === 0) {
-    return (
-      <section className="fixmatch">
-        <p className="muted">
-          Nothing needs attention: every file found has its title. Files Skrin will not guess
-          at appear here, with the reason.
-        </p>
-        <GuideLink />
-      </section>
-    );
-  }
+  const link = async (to: FileGroup, provider: Provider, candidate: Candidate, isSeries: boolean) => {
+    // A show first asks whether these would stack on episodes a differently
+    // named group already has (#14); every other link is the one press it
+    // always was.
+    if (isSeries) {
+      // Not `busy`: that disables the button under the ring, and the ring
+      // would have nowhere to come back to from the question.
+      if (preparing.current) return;
+      preparing.current = true;
+      setError(null);
+      try {
+        const titleId = await prepareTitle(provider, candidate.providerId, true, await loadProviderKeys());
+        const stack = wouldStack(placeFilesOf(to), await titleFiles(titleId));
+        if (stack.count > 0) {
+          setPlacing({
+            group: to,
+            titleId,
+            show: candidate.title,
+            provider,
+            question: `${stack.seasons.map(seasonLabel).join(' and ')} already ${
+              stack.seasons.length === 1 ? 'has' : 'have'
+            } ${stack.count === 1 ? 'this episode' : `these ${stack.count} episodes`}. Add as second copies, or choose where they go?`,
+          });
+          return;
+        }
+      } catch (e) {
+        setError(await describeFailure(e));
+        return;
+      } finally {
+        preparing.current = false;
+      }
+    }
+    await run(async () => {
+      await applyMatch(
+        to.files,
+        provider,
+        candidate.providerId,
+        isSeries,
+        await loadProviderKeys(),
+        // A hand-picked title is authoritative, so there is no score to
+        // record. The reason keeps it auditable: a manual link stays
+        // distinguishable from one the scorer made.
+        1,
+        manualReason(candidate, provider)
+      );
+      return `Linked ${count(to.files.length, 'file')} to “${candidate.title}”.`;
+    });
+  };
+
+  const linkAs = async (to: FileGroup, provider: Provider, candidate: Candidate) => {
+    if (preparing.current) return;
+    preparing.current = true;
+    setError(null);
+    try {
+      const titleId = await prepareTitle(provider, candidate.providerId, true, await loadProviderKeys());
+      setPlacing({ group: to, titleId, show: candidate.title, provider });
+    } catch (e) {
+      setError(await describeFailure(e));
+    } finally {
+      preparing.current = false;
+    }
+  };
+
+  // Back from the page. In a text box it first leaves the box; a window over
+  // the page, and what "None of these?" opened, take it first.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.key !== 'Backspace' && e.key !== 'BrowserBack') return;
+      if (e.defaultPrevented || document.querySelector('.leave-backdrop, .shortcuts')) return;
+      // What "None of these?" opened closes first (Detail).
+      if (document.querySelector('[data-fm-open]') && !(e.target instanceof HTMLInputElement)) return;
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT') {
+        if (e.key === 'Backspace') return;
+        e.preventDefault();
+        e.stopPropagation();
+        target.blur();
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      onBack();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onBack]);
+
+  const nothing = files && pending.length === 0 && ignored.length === 0 && worthGroups.length === 0;
 
   return (
-    <FocusGroup kind="panel" className="fixmatch">
-      <header className="fixmatch-head">
-        <h2>Needs attention</h2>
-        {pending.length > 0 && (
-          <span className="muted">
-            {pending.length} title{pending.length === 1 ? '' : 's'} Skrin would not guess at
-          </span>
+    <FocusGroup kind="row" className="fixmatch">
+      <FocusGroup kind="panel" className="fm-side">
+        <h1>Needs attention</h1>
+        {error && (
+          <div className="fixmatch-error" onClick={() => setError(null)}>
+            {error}
+          </div>
         )}
-      </header>
+        {pending.map((g) => (
+          <FocusButton
+            key={g.key}
+            focusKey={rowKey(g)}
+            className={`fm-row ${g.key === groupKey ? 'on' : ''}`.trim()}
+            onSelect={() => choose(g.key)}
+          >
+            <b>{nameOf(g)}</b>
+            <span>{rowWords(g, found[g.key])}</span>
+          </FocusButton>
+        ))}
+        {worthGroups.length > 0 && pending.length > 0 && (
+          <FocusButton
+            className={`fm-row ${showWorth ? 'on' : ''}`.trim()}
+            onSelect={() => setChosen(WORTH)}
+          >
+            <b>Worth a look</b>
+            <span>{count(worthGroups.length, 'title')}</span>
+          </FocusButton>
+        )}
+        {ignored.length > 0 && (
+          <div className="fixmatch-ignored">
+            <FocusButton className="fm-row" onSelect={() => setShowIgnored((v) => !v)}>
+              <b>
+                {showIgnored ? 'Hide' : 'Show'} ignored ({ignored.length})
+              </b>
+            </FocusButton>
+            {showIgnored &&
+              ignored.map((g) => (
+                <div key={g.key} className="fixmatch-row ignored">
+                  <div className="fixmatch-title">
+                    {groupName(g)}
+                    {g.year ? ` (${g.year})` : ''}
+                    <span className="muted"> · {count(g.files.length, 'file')}</span>
+                  </div>
+                  <FocusButton
+                    disabled={busy}
+                    onSelect={() =>
+                      void run(async () => {
+                        await returnFilesToReview(g.files);
+                        return `Restored ${count(g.files.length, 'file')} to Needs attention.`;
+                      })
+                    }
+                  >
+                    Un-ignore
+                  </FocusButton>
+                </div>
+              ))}
+          </div>
+        )}
+        <GuideLink />
+      </FocusGroup>
 
-      {error && (
-        <div className="fixmatch-error" onClick={() => setError(null)}>
-          {error}
-        </div>
-      )}
-
-      {/* First: Down from the Review button lands on it, and there are few. */}
-      {worthGroups.length > 0 && (
-        <WorthALookSection groups={worthGroups} busy={busy} run={(work) => void run(work)} />
-      )}
-
-      {pending.map((group) => (
-        <GroupRow
-          key={group.key}
-          group={group}
-          busy={busy}
-          open={openKey === group.key}
-          onToggle={() => setOpenKey(openKey === group.key ? null : group.key)}
-          onLink={(provider, candidate, isSeries) =>
-            void (async () => {
-              // A show first asks whether these would stack on episodes a
-              // differently named group already has (#14); every other link
-              // is the one press it always was.
-              if (isSeries) {
-                // Not `busy`: that disables the button under the ring, and the
-                // ring would have nowhere to come back to from the question.
-                if (preparing.current) return;
-                preparing.current = true;
-                setError(null);
-                try {
-                  const titleId = await prepareTitle(provider, candidate.providerId, true, await loadProviderKeys());
-                  const stack = wouldStack(placeFilesOf(group), await titleFiles(titleId));
-                  if (stack.count > 0) {
-                    setPlacing({
-                      group,
-                      titleId,
-                      show: candidate.title,
-                      provider,
-                      question: `${stack.seasons.map(seasonLabel).join(' and ')} already ${
-                        stack.seasons.length === 1 ? 'has' : 'have'
-                      } ${stack.count === 1 ? 'this episode' : `these ${stack.count} episodes`}. Add as second copies, or choose where they go?`,
-                    });
-                    return;
-                  }
-                } catch (e) {
-                  setError(await describeFailure(e));
-                  return;
-                } finally {
-                  preparing.current = false;
-                }
-              }
-              await run(async () => {
-                await applyMatch(
-                  group.files,
-                  provider,
-                  candidate.providerId,
+      <FocusGroup kind="panel" className="fm-main">
+        {nothing && (
+          <p className="muted">
+            Nothing needs attention: every file found has its title. Files Skrin will not guess at
+            appear here, with the reason.
+          </p>
+        )}
+        {showWorth && (
+          <WorthALookSection groups={worthGroups} busy={busy} run={(work) => void run(work)} />
+        )}
+        {group && (
+          <Detail
+            key={group.key}
+            group={group}
+            found={found[group.key]}
+            busy={busy}
+            onLink={(provider, candidate, isSeries) => void link(group, provider, candidate, isSeries)}
+            onLinkAs={(provider, candidate) => void linkAs(group, provider, candidate)}
+            onSameAgain={(to) =>
+              void run(async () => {
+                await placeAsBeside(group.files.map((f) => f.id));
+                return `Linked ${count(group.files.length, 'file')} to “${to.title}”, ${seasonLabel(to.season)}, like the others in the folder.`;
+              })
+            }
+            onIgnore={() =>
+              void run(async () => {
+                await ignoreFiles(group.files);
+                return `Ignored ${count(group.files.length, 'file')}.`;
+              })
+            }
+            onKeep={(name, year, isSeries) =>
+              void run(async () => {
+                await addWithoutMatch(
+                  group.files.map((f) => f.id),
                   isSeries,
-                  await loadProviderKeys(),
-                  // A hand-picked title is authoritative, so there is no score to
-                  // record. The reason keeps it auditable: a manual link stays
-                  // distinguishable from one the scorer made.
-                  1,
-                  manualReason(candidate, provider)
+                  name,
+                  year
                 );
-                return `Linked ${count(group.files.length, 'file')} to “${candidate.title}”.`;
-              });
-            })()
-          }
-          onLinkAs={(provider, candidate) =>
-            void (async () => {
-              if (preparing.current) return;
-              preparing.current = true;
-              setError(null);
-              try {
-                const titleId = await prepareTitle(provider, candidate.providerId, true, await loadProviderKeys());
-                setPlacing({ group, titleId, show: candidate.title, provider });
-              } catch (e) {
-                setError(await describeFailure(e));
-              } finally {
-                preparing.current = false;
-              }
-            })()
-          }
-          onSameAgain={(to) =>
-            void run(async () => {
-              await placeAsBeside(group.files.map((f) => f.id));
-              return `Linked ${count(group.files.length, 'file')} to “${to.title}”, ${seasonLabel(to.season)}, like the others in the folder.`;
-            })
-          }
-          onIgnore={() =>
-            void run(async () => {
-              await ignoreFiles(group.files);
-              return `Ignored ${count(group.files.length, 'file')}.`;
-            })
-          }
-          onKeep={(name, year, isSeries) =>
-            void run(async () => {
-              await addWithoutMatch(
-                group.files.map((f) => f.id),
-                isSeries,
-                name,
-                year
-              );
-              // Its picture: one beside the files, else a frame from the file.
-              // In the background; the next visit to the shelf shows it.
-              void findLocalPictures().catch((e: unknown) => console.warn('local pictures:', e));
-              return `Added “${name}” to ${shelfOf(isSeries)} without a match.`;
-            })
-          }
-        />
-      ))}
+                // Its picture: one beside the files, else a frame from the file.
+                // In the background; the next visit to the shelf shows it.
+                void findLocalPictures().catch((e: unknown) => console.warn('local pictures:', e));
+                return `Added “${name}” to ${shelfOf(isSeries)} without a match.`;
+              })
+            }
+          />
+        )}
+      </FocusGroup>
 
       {placing && (
         <PlaceDialog
@@ -356,101 +493,22 @@ export default function FixMatch({ onChanged }: Props) {
           onPlace={(plan, where) => linkPlaced(placing, plan, where)}
         />
       )}
-
-      {ignored.length > 0 && (
-        <div className="fixmatch-ignored">
-          <FocusButton onSelect={() => setShowIgnored((v) => !v)}>
-            {showIgnored ? 'Hide' : 'Show'} ignored ({ignored.length})
-          </FocusButton>
-          {showIgnored &&
-            ignored.map((group) => (
-              <div key={group.key} className="fixmatch-row ignored">
-                <div className="fixmatch-summary">
-                  <div className="fixmatch-title">
-                    {groupName(group)}
-                    {group.year ? ` (${group.year})` : ''}
-                    <span className="muted"> · {count(group.files.length, 'file')}</span>
-                  </div>
-                </div>
-                <FocusButton
-                 
-                  disabled={busy}
-                  onSelect={() =>
-                    void run(async () => {
-                      await returnFilesToReview(group.files);
-                      return `Restored ${count(group.files.length, 'file')} to Needs attention.`;
-                    })
-                  }
-                >
-                  Un-ignore
-                </FocusButton>
-              </div>
-            ))}
-        </div>
-      )}
-
-      {/* Last, so Down from the Review button still lands on the first group. */}
-      <GuideLink />
     </FocusGroup>
   );
 }
 
-/**
- * The summary is the row's own control: it expands the group. Focusable in
- * its own right rather than as a button, because it carries the title and the
- * refusal reason and needs to read as a row, not a control strip. A component
- * of its own, so it registers inside the row's area, before the panel.
- */
-function RowSummary({
-  group,
-  open,
-  onToggle,
-  advice,
-  reason,
-}: {
-  group: FileGroup;
-  open: boolean;
-  onToggle: () => void;
-  advice: string;
-  reason: string;
-}) {
-  const {
-    ref: summaryRef,
-    focused: summaryFocused,
-    navProps,
-  } = useFocusLeaf<HTMLDivElement>({ focusKey: rowKey(group), onSelect: onToggle });
-
-  // Opened by remote, what opened is below the row and was left off screen
-  // (TV-FEEL N8): the opened row goes where the one scroll rule puts an area
-  // (focusScroll.ts), once it is drawn.
-  useLayoutEffect(() => {
-    const summary = summaryRef.current;
-    const row = summary?.parentElement;
-    if (open && summary && row) lineUp(row, summary, MOTION_MS);
-  }, [open, summaryRef]);
-
-  return (
-    <div
-      ref={summaryRef}
-      className={`fixmatch-summary ${summaryFocused ? 'focused' : ''}`}
-      onClick={onToggle}
-      role="button"
-      {...navProps}
-      tabIndex={0}
-    >
-      <div className="fixmatch-title">
-        {groupName(group)}
-        {group.year ? ` (${group.year})` : ''}
-        <span className="muted">
-          {' '}
-          · {group.files.length} file{group.files.length === 1 ? '' : 's'} ·{' '}
-          {group.isSeries ? 'series' : 'movie'}
-        </span>
-      </div>
-      <div className="fixmatch-advice">{advice}</div>
-      <div className="fixmatch-reason">{plainReason(reason)}</div>
-    </div>
-  );
+/** The quiet line under a row in the list. */
+function rowWords(group: FileGroup, found: Found | undefined): string {
+  const fit = group.untitled
+    ? 'No title in the name'
+    : found?.at === 'found'
+      ? found.candidates.length === 1
+        ? '1 title fits'
+        : `${found.candidates.length || 'No'} titles fit`
+      : group.isSeries
+        ? 'TV series'
+        : 'Movie';
+  return group.files.length > 1 ? `${group.files.length} files, ${fit}` : fit;
 }
 
 /**
@@ -505,11 +563,11 @@ function adviceFor(reason: string): string {
   return 'Skrin could not identify this. Search for it below.';
 }
 
-function GroupRow({
+/** One file (or folder of them) and every way to answer it. */
+function Detail({
   group,
+  found,
   busy,
-  open,
-  onToggle,
   onLink,
   onLinkAs,
   onSameAgain,
@@ -517,9 +575,8 @@ function GroupRow({
   onKeep,
 }: {
   group: FileGroup;
+  found: Found | undefined;
   busy: boolean;
-  open: boolean;
-  onToggle: () => void;
   onLink: (provider: Provider, candidate: Candidate, isSeries: boolean) => void;
   /** A show: choose the season and numbers before linking (#14). */
   onLinkAs: (provider: Provider, candidate: Candidate) => void;
@@ -530,6 +587,8 @@ function GroupRow({
   onKeep: (name: string, year: number | null, isSeries: boolean) => void;
 }) {
   const [isSeries, setIsSeries] = useState(group.isSeries);
+  /** What "None of these?" has open. A name with no title starts on the search. */
+  const [open, setOpen] = useState<'search' | 'keep' | null>(group.untitled ? 'search' : null);
   // Named from the file to start with (the parsed title, or the file name when
   // there was none) — editable, since a file name is rarely what anyone calls
   // a home video.
@@ -539,7 +598,6 @@ function GroupRow({
   // An NFO beside the files names it better than the file does; what was
   // typed meanwhile stays.
   useEffect(() => {
-    if (!open) return;
     let cancelled = false;
     nfoForGroup({ ...group, isSeries })
       .then((nfo) => {
@@ -553,11 +611,11 @@ function GroupRow({
     return () => {
       cancelled = true;
     };
-  }, [open, group, isSeries]);
+  }, [group, isSeries]);
   const besidePlaced = group.files.some((f) => f.match_reason === BESIDE_REASON);
   const [beside, setBeside] = useState<Beside | null>(null);
   useEffect(() => {
-    if (!open || !besidePlaced) return;
+    if (!besidePlaced) return;
     let cancelled = false;
     placedBeside(group.files.map((f) => f.id))
       .then((b) => !cancelled && setBeside(b))
@@ -565,7 +623,7 @@ function GroupRow({
     return () => {
       cancelled = true;
     };
-  }, [open, besidePlaced, group.files]);
+  }, [besidePlaced, group.files]);
   const keep = useCallback(() => {
     const read = readLocalName(localName, localYear);
     if (typeof read === 'string') {
@@ -575,6 +633,22 @@ function GroupRow({
     setLocalError(null);
     onKeep(read.name, read.year, isSeries);
   }, [localName, localYear, isSeries, onKeep]);
+
+  // Back closes what "None of these?" opened before it leaves the page.
+  useEffect(() => {
+    if (!open || group.untitled) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.key !== 'Backspace' && e.key !== 'BrowserBack') return;
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (e.defaultPrevented || document.querySelector('.leave-backdrop, .shortcuts')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(null);
+      navFocus(`fm-none:${open}`);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [open, group.untitled]);
 
   // Reasons are genuinely diagnostic — "title 78%, year off by 2" tells you
   // exactly what happened. What they do not do is tell a first-time user what
@@ -587,92 +661,149 @@ function GroupRow({
   const advice = group.untitled
     ? 'Skrin could not read a title from this file or the folders around it. Search for what it is below.'
     : adviceFor(reason);
-
+  const many = group.files.length;
 
   return (
-    <FocusGroup kind="panel" className={`fixmatch-row ${open ? 'open' : ''}`}>
-      <RowSummary
-        group={group}
-        open={open}
-        onToggle={onToggle}
-        advice={advice}
-        reason={reason}
-      />
+    <>
+      <h2>Which one is {nameOf(group)}?</h2>
+      <p className="fm-advice">{advice}</p>
+      <p className="fixmatch-reason">{plainReason(reason)}</p>
+      {many > 1 && (
+        <ul className="fixmatch-files">
+          {group.files.slice(0, 8).map((file) => (
+            <li key={file.id} title={file.path}>
+              {file.file_name}
+            </li>
+          ))}
+          {many > 8 && <li className="muted">…and {many - 8} more</li>}
+        </ul>
+      )}
 
-      {open && (
-        <div className="fixmatch-panel">
-          <ul className="fixmatch-files">
-            {group.files.slice(0, 8).map((file) => (
-              <li key={file.id} title={file.path}>
-                {file.file_name}
-              </li>
-            ))}
-            {group.files.length > 8 && <li className="muted">…and {group.files.length - 8} more</li>}
-          </ul>
+      {/* New beside files placed by hand (#14): one press puts them where the
+          others went, instead of where their names say. */}
+      {beside && (
+        <FocusGroup kind="row" className="fm-beside">
+          <span>
+            The others in this folder went to “{beside.title}”, {seasonLabel(beside.season)}. Same
+            again?
+          </span>
+          <FocusButton className="primary" disabled={busy} onSelect={() => onSameAgain(beside)}>
+            Same again
+          </FocusButton>
+        </FocusGroup>
+      )}
 
-          {/* New beside files placed by hand (#14): one press puts them
-              where the others went, instead of where their names say. */}
-          {beside && (
-            <FocusGroup kind="row" className="settings-row fixmatch-beside">
-              <span>
-                The others in this folder went to “{beside.title}”, {seasonLabel(beside.season)}.
-                Same again?
-              </span>
-              <FocusButton className="primary" disabled={busy} onSelect={() => onSameAgain(beside)}>
-                Same again
+      {found?.at === 'looking' && <p className="muted">Looking for the titles it could be…</p>}
+      {found?.at === 'failed' && <div className="fixmatch-error">{found.words}</div>}
+      {found?.at === 'found' && found.candidates.length === 0 && (
+        <p className="muted">Nothing came back under this name.</p>
+      )}
+      {found?.at === 'found' && found.candidates.length > 0 && (
+        <FocusGroup kind="row" className="fm-covers">
+          {found.candidates.map((candidate, i) => (
+            <FocusGroup kind="panel" className="fm-cover-column" key={candidate.providerId}>
+              <FocusButton
+                focusKey={i === 0 ? COVER_KEY : undefined}
+                className="fm-cover"
+                label={`${candidate.title}${candidate.year ? `, ${candidate.year}` : ''}`}
+                onSelect={() => {
+                  if (!busy) onLink(found.provider, candidate, group.isSeries);
+                }}
+              >
+                {candidate.posterUrl ? (
+                  <RemoteImg src={candidate.posterUrl} />
+                ) : (
+                  <span className="poster-placeholder">no poster</span>
+                )}
               </FocusButton>
+              <b>{candidate.title}</b>
+              {candidate.year && <span className="muted">{candidate.year}</span>}
+              {candidate.overview && <p>{candidate.overview}</p>}
+              {group.isSeries && (
+                <FocusButton
+                  label={`Link as: choose the season for “${candidate.title}”`}
+                  onSelect={() => onLinkAs(found.provider, candidate)}
+                >
+                  Link as…
+                </FocusButton>
+              )}
             </FocusGroup>
-          )}
+          ))}
+        </FocusGroup>
+      )}
 
-          <MatchSearch
-            initialQuery={group.untitled ? searchableName(group.title) : groupName(group)}
-            isSeries={isSeries}
-            onToggleSeries={() => setIsSeries((v) => !v)}
-            busy={busy}
-            linkLabel={`Link ${group.files.length} file${group.files.length === 1 ? '' : 's'}`}
-            onLink={onLink}
-            onLinkAs={onLinkAs}
-            extra={
-              <FocusButton disabled={busy} onSelect={onIgnore}>
-                Ignore these
-              </FocusButton>
-            }
-          />
+      <FocusGroup kind="row" className="fm-none">
+        {open && !group.untitled && <i data-fm-open hidden />}
+        {!group.untitled && <span>None of these?</span>}
+        <FocusButton
+          focusKey="fm-none:search"
+          pressed={open === 'search'}
+          onSelect={() => setOpen('search')}
+        >
+          <Icon name="search" />
+          Search for the right title
+        </FocusButton>
+        <FocusButton focusKey="fm-none:keep" pressed={open === 'keep'} onSelect={() => setOpen('keep')}>
+          <Icon name="plus" />
+          {many === 1 ? 'Keep it under its file name' : 'Keep them under their own name'}
+        </FocusButton>
+        <FocusButton
+          onSelect={() => {
+            if (!busy) onIgnore();
+          }}
+        >
+          <Icon name="close" />
+          {many === 1 ? 'Ignore this file' : `Ignore these ${many} files`}
+        </FocusButton>
+      </FocusGroup>
 
-          {/* For what no database will ever list — a home video, a fan edit.
-              Nothing is looked up or guessed: the name is the person's, so the
-              matching rule is untouched (LOCAL-MEDIA.md phase 3). Kind follows
-              the Movie / TV series button above. */}
-          <div className="fixmatch-local">
-            <p className="muted">
-              Not in any database? Keep it under its own name. A description and pictures come from
-              files beside it (.nfo, poster, fanart), if there are any.
-              Find a match stays on its page.
-            </p>
-            <FocusGroup kind="row" className="fixmatch-search">
-              <FocusInput
-                className="fixmatch-input"
-                value={localName}
-                onChange={setLocalName}
-                onEnter={keep}
-                placeholder="Name"
-              />
-              <FocusInput
-                className="fixmatch-input fixmatch-year"
-                value={localYear}
-                onChange={setLocalYear}
-                onEnter={keep}
-                placeholder="Year"
-              />
-              <FocusButton disabled={busy} onSelect={keep}>
-                Add without a match
-              </FocusButton>
-            </FocusGroup>
-            {localError && <div className="fixmatch-error">{localError}</div>}
-          </div>
+      {open === 'search' && (
+        <MatchSearch
+          initialQuery={group.untitled ? searchableName(group.title) : groupName(group)}
+          isSeries={isSeries}
+          onToggleSeries={() => setIsSeries((v) => !v)}
+          busy={busy}
+          linkLabel={`Link ${count(many, 'file')}`}
+          onLink={onLink}
+          onLinkAs={onLinkAs}
+        />
+      )}
+
+      {/* For what no database will ever list — a home video, a fan edit.
+          Nothing is looked up or guessed: the name is the person's, so the
+          matching rule is untouched (LOCAL-MEDIA.md phase 3). */}
+      {open === 'keep' && (
+        <div className="fixmatch-local">
+          <p className="muted">
+            Not in any database? Keep it under its own name. A description and pictures come from
+            files beside it (.nfo, poster, fanart), if there are any. Find a match stays on its page.
+          </p>
+          <FocusGroup kind="row" className="fixmatch-search">
+            <FocusInput
+              className="fixmatch-input"
+              value={localName}
+              onChange={setLocalName}
+              onEnter={keep}
+              placeholder="Name"
+            />
+            <FocusInput
+              className="fixmatch-input fixmatch-year"
+              value={localYear}
+              onChange={setLocalYear}
+              onEnter={keep}
+              placeholder="Year"
+            />
+            <FocusButton onSelect={() => setIsSeries((v) => !v)}>
+              {isSeries ? 'TV series' : 'Movie'}
+            </FocusButton>
+            <FocusButton className="primary" onSelect={keep}>
+              Add without a match
+            </FocusButton>
+          </FocusGroup>
+          {localError && <div className="fixmatch-error">{localError}</div>}
         </div>
       )}
-    </FocusGroup>
+    </>
   );
 }
 

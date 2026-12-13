@@ -18,27 +18,154 @@
  */
 
 .fixmatch {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-3);
-  margin-top: 0.875rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--corner-medium);
-  background: var(--fill-1);
+  display: grid;
+  grid-template-columns: 19.375rem minmax(0, 1fr);
+  gap: 3.75rem;
+  align-items: start;
+  padding: 0.75rem var(--gutter) 4rem;
   font-size: var(--text-small);
 }
 
-.fixmatch-head {
+.fm-side {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--gap-4);
+  flex-direction: column;
+  gap: var(--gap-2);
 }
 
-.fixmatch-head h2 {
-  margin: 0;
+.fm-side h1 {
+  margin: 0 0 0.75rem;
+  font-size: 2.125rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.fixmatch button.fm-row {
+  display: block;
+  width: calc(100% + 2rem);
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: var(--corner-medium);
+  background: transparent;
+  color: var(--white);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.fixmatch button.fm-row.on {
+  background: var(--fill-2);
+}
+
+.fm-row b {
+  display: block;
   font-size: var(--text-body);
+}
+
+.fm-row span {
+  display: block;
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.fm-main h2 {
+  margin: 0;
+  font-size: var(--text-h2);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.fm-advice {
+  margin: 0.5rem 0 0.25rem;
+  font-size: var(--text-body);
+}
+
+.fm-beside {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-5);
+  margin-top: 1rem;
+}
+
+.fm-covers {
+  display: flex;
+  gap: 2.75rem;
+  margin-top: 1.25rem;
+  padding: var(--ring-room) 0;
+}
+
+.fm-cover-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(16.5rem, 30%);
+}
+
+.fixmatch button.fm-cover {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--corner-medium);
+  background: var(--panel);
+}
+
+.fixmatch button.fm-cover.focused {
+  outline: 4px solid var(--white);
+  outline-offset: 4px;
+}
+
+.fm-cover img,
+.fm-cover .poster-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.fm-cover .poster-placeholder {
+  display: grid;
+  place-items: center;
+}
+
+.fm-cover-column b {
+  font-size: var(--text-lead);
+}
+
+.fm-cover-column p {
+  display: -webkit-box;
+  margin: 0.5rem 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  line-height: 1.45;
+}
+
+.fm-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem 0 var(--ring-room);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.fixmatch .fm-none button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-3);
+  border-radius: var(--corner-round);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.fm-none .icon {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 /* ---- buttons ------------------------------------------------------------- */
@@ -62,7 +189,7 @@
 }
 
 /* The guide link, under the queue: a link, not a step of the work. */
-.fixmatch > .fixmatch-guide {
+.fixmatch .fixmatch-guide {
   align-self: flex-start;
 }
 
