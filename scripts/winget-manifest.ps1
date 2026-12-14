@@ -35,7 +35,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $id = 'Basswaves.Skrin'
-$manifestVersion = '1.10.0'
+$manifestVersion = '1.28.0'
 $repo = 'https://github.com/basswaves/skrin'
 $url = "$repo/releases/download/v$Version/$FileName"
 
@@ -75,6 +75,7 @@ PackageLocale: en-US
 Publisher: Basswaves
 PublisherUrl: https://github.com/basswaves
 PublisherSupportUrl: $repo/issues
+PrivacyUrl: https://skrin.org/privacy.html
 PackageName: Skrin
 PackageUrl: $repo
 License: MIT

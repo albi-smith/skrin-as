@@ -39,8 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          # skrin-windows-x64-setup.exe; up to 0.12.0 the name carried the version.
-          gh release download "v$env:VERSION" --pattern "kinema-*windows-x64-setup.exe*" --dir release
+          gh release download "v$env:VERSION" --pattern "skrin-windows-x64-setup.exe*" --dir release
           $setup = @(Get-ChildItem release\*-setup.exe)[0].FullName
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           $published = (Get-Content "$setup.sha256" -Raw).Split(' ')[0].Trim()
