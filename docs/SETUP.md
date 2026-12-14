@@ -79,7 +79,7 @@ program of its own: it stays if Skrin is removed, and `winget uninstall
 Gyan.FFmpeg.Essentials` removes it. A Windows without winget gets the download
 page instead.
 
-**Installing Skrin with winget** (`winget install Basswaves.Skrin`) installs
+**Installing Skrin with winget** (`winget install Basswaves.Kinema`, the id it keeps from the old name) installs
 the same ffmpeg first, because the winget package lists it as a dependency; you
 do not need to press the button then. Uninstalling Skrin leaves it, as above.
 The installer from this page does not install ffmpeg until you press the button.

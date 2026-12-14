@@ -422,7 +422,7 @@ jobs:
 
       # The winget manifest is for winget.yml, not a file for users.
       - name: Leave the winget manifest out
-        run: rm -f files/Basswaves.Skrin*.yaml
+        run: rm -f files/Basswaves.Kinema*.yaml
 
       - name: Read the checksums for the notes
         run: |

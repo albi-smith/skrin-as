@@ -116,9 +116,9 @@ not planned: they are taste or invented detail.
 
 The Windows installer came with 0.11.0: it leaves nothing behind when
 removed — the program, its shortcuts, the "Open with" entries, and the library
-and settings too, after asking. A winget package, `Basswaves.Skrin`, is
-ready; its first submission was made after 0.11.0 and is waiting for review
-by winget's volunteer moderators. It brings ffmpeg
+and settings too, after asking. The winget package is `Basswaves.Kinema`, the
+id it keeps from the old name; 0.11.0 is in winget, and newer versions are
+submitted as updates for winget's volunteer moderators. It brings ffmpeg
 along, for the badges. Other package managers may follow. The
 release workflow writes and checks the package's description on every build, so
 a new version needs little hand work there. Automatic updates stay out.
