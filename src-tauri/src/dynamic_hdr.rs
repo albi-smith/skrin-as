@@ -548,12 +548,12 @@ mod tests {
 
     /// What reading one real file costs, the probe's other two runs beside
     /// it: `SKRIN_PROBE_FILE=<film> cargo test probe_cost -- --ignored
-    /// --nocapture` (ffmpeg on PATH).
+    /// --nocapture` (`SKRIN_TEST_FFMPEG`, or ffmpeg on PATH).
     #[test]
     #[ignore]
     fn probe_cost() {
         let file = PathBuf::from(std::env::var("SKRIN_PROBE_FILE").expect("SKRIN_PROBE_FILE"));
-        let ffmpeg = Path::new("ffmpeg");
+        let ffmpeg = &crate::ffmpeg::under_test();
         let started = std::time::Instant::now();
         let details = crate::probe::probe(ffmpeg, &file).unwrap();
         let whole = started.elapsed();

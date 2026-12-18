@@ -6,7 +6,9 @@
 //! picture. See HISTORY.md, "Picture and sound badges".
 //!
 //! **How:** one ffmpeg run per file, sampling one keyframe at each of eight
-//! points through it, `cropdetect` on each. One run rather than eight, because
+//! points through it, handed over raw (brightness plane); the black-bar rule is
+//! our own (`crop.rs`), as ffmpeg's `cropdetect` is GPL and the ffmpeg Skrin
+//! ships is not. One run rather than eight, because
 //! opening the file is most of the cost — eight runs took 11.7 s on a 4K film
 //! over a network drive and one run 2.5 s; a 1080p file takes about a second.
 //! Only keyframes are decoded (`-skip_frame nokey`).
@@ -17,7 +19,7 @@
 //! measured episode's result (`aspect_for_file`).
 //!
 //! **Why a single frame is enough per point, and what it gets wrong:** a dark
-//! scene has dark edges, and `cropdetect` takes dark picture for bars — the
+//! scene has dark edges, and the rule takes dark picture for bars — the
 //! frame measures narrower or shorter than the film is. It can never measure
 //! *more* picture than there is. So the answer is what most samples agree on,
 //! and a dark sample is outvoted. See [`shape`].
@@ -31,6 +33,7 @@ use crate::util::to_string_err;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use std::collections::HashSet;
+use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use tauri::{Emitter, Manager};
@@ -44,13 +47,8 @@ const PROGRESS_EVENT: &str = "measure-progress";
 /// opening logos and the end credits, whose framing is often not the film's.
 const SAMPLE_POINTS: [f64; 8] = [0.08, 0.20, 0.32, 0.44, 0.56, 0.68, 0.80, 0.92];
 
-/// Anything darker than this counts as bar: 24/255, as a fraction so it
-/// means the same at 8 and 10 bits. Limited-range black is 16/255 (64/1023),
-/// comfortably below it.
-const CROP_LIMIT: &str = "0.094";
-
 /// Two samples are the same shape when their heights are within this share
-/// of each other. `cropdetect` rounds to even pixels and wobbles by a line or
+/// of each other. The rule rounds to even pixels and wobbles by a line or
 /// two on soft edges.
 const SAME_HEIGHT: f64 = 0.01;
 
@@ -125,78 +123,91 @@ pub fn shape(samples: &[(u32, u32)], pixel_shape: f64) -> Option<Shape> {
     Some(Shape { main, alt })
 }
 
-/// Pull each `cropdetect`'s last verdict out of ffmpeg's log, by filter.
-///
-/// The filters are numbered in the order the filtergraph names them
-/// (`Parsed_cropdetect_0` …), which is the order of the sample points.
-fn parse_crops(log: &str, count: usize) -> Vec<Option<(u32, u32)>> {
-    let mut found = vec![None; count];
-    for line in log.lines() {
-        let Some(rest) = line.split_once("Parsed_cropdetect_").map(|(_, r)| r) else {
-            continue;
-        };
-        let index: Option<usize> = rest
-            .split(|c: char| !c.is_ascii_digit())
-            .next()
-            .and_then(|n| n.parse().ok());
-        let crop = rest.split_once("crop=").and_then(|(_, c)| {
-            let mut parts = c.split(':');
-            let w: u32 = parts.next()?.parse().ok()?;
-            let h: u32 = parts.next()?.trim_end().parse().ok()?;
-            Some((w, h))
-        });
-        if let (Some(i), Some(crop)) = (index, crop) {
-            if i < count {
-                found[i] = Some(crop);
-            }
-        }
-    }
-    found
-}
-
 /// Measure one file. `None` when it cannot be measured — too short, no
 /// usable frames, or ffmpeg failed — which is kept, not retried.
+///
+/// ffmpeg hands over each sample point's frame raw, all in one pipe;
+/// [`crate::crop::picture_size`] finds the picture in its brightness plane.
+/// Planar YUV at the source's depth (8, or 10 for anything deeper), not
+/// `gray`: converting to `gray` stretches limited range (black 16 becomes 0),
+/// which moves the limit, and a bar measured that way is not cropdetect's.
+/// `-fps_mode passthrough`, or the raw output repeats frames to fill the time
+/// between points and one point outvotes the rest.
+///
+/// **Exactly one frame per point** (`trim=end_frame=1` before the frames
+/// meet). Until 0.26.0 the cut was `-frames:v 1` at the output, after
+/// `cropdetect`, and a second keyframe sometimes reached the filter first:
+/// a point measured one frame or two, at random, so the same file could
+/// measure differently twice (9 of 49 files differed in single samples,
+/// 2026-12-13). Cut before the measurement, the count is fixed. One rather
+/// than two: what outvotes a dark frame is the other *points* ([`shape`]);
+/// a second keyframe a few seconds on is usually the same scene and as dark,
+/// and two votes from one scene would let a single burned-in subtitle count
+/// as a taller shape the film opens up to. A point that yields no frame (no
+/// keyframe after it) is one sample fewer, never a sample out of place.
 pub fn measure(ffmpeg: &Path, video: &Path, details: &MediaDetails) -> Option<Shape> {
     let stream = details.video.as_ref()?;
     let index = stream.stream_index?;
     let duration = details.duration_secs.filter(|d| *d > 60.0)?;
-    let pixel_shape = match (stream.aspect_ratio, stream.width, stream.height) {
-        (Some(aspect), w, h) if w > 0 && h > 0 => aspect * h as f64 / w as f64,
-        _ => 1.0,
+    let (width, height) = (stream.width as usize, stream.height as usize);
+    if width < 16 || height < 16 {
+        return None;
+    }
+    let (depth, pix_fmt, sample_bytes) = match stream.bit_depth {
+        Some(d) if d > 8 => (10, "yuv420p10le", 2),
+        _ => (8, "yuv420p", 1),
+    };
+    let pixel_shape = match stream.aspect_ratio {
+        Some(aspect) => aspect * height as f64 / width as f64,
+        None => 1.0,
     };
 
     let mut command = Command::new(ffmpeg);
-    command.args(["-hide_banner", "-nostats", "-nostdin", "-v", "info"]);
+    command.args(["-hide_banner", "-nostats", "-nostdin", "-v", "error"]);
     for point in SAMPLE_POINTS {
         command
+            // Stored pixels, as the probe reports them: no turning.
+            .arg("-noautorotate")
             .args(["-skip_frame", "nokey"])
             .args(["-ss", &format!("{:.3}", duration * point)])
             .arg("-i")
             .arg(video);
     }
-    let graph: Vec<String> = (0..SAMPLE_POINTS.len())
-        .map(|i| {
-            format!("[{i}:{index}]cropdetect=limit={CROP_LIMIT}:round=2:reset=0:skip=0[o{i}]")
-        })
+    // `scale` to the probed size guards the frame length the reader counts on.
+    let mut graph: Vec<String> = (0..SAMPLE_POINTS.len())
+        .map(|i| format!("[{i}:{index}]trim=end_frame=1,scale={width}:{height},format={pix_fmt}[s{i}]"))
         .collect();
-    command.args(["-filter_complex", &graph.join(";")]);
-    for i in 0..SAMPLE_POINTS.len() {
-        command
-            .args(["-map", &format!("[o{i}]")])
-            .args(["-frames:v", "1", "-f", "null", "-"]);
-    }
+    let inputs: String = (0..SAMPLE_POINTS.len()).map(|i| format!("[s{i}]")).collect();
+    graph.push(format!("{inputs}concat=n={}:v=1:a=0[o]", SAMPLE_POINTS.len()));
     command
+        .args(["-filter_complex", &graph.join(";")])
+        .args(["-map", "[o]", "-fps_mode", "passthrough"])
+        .args(["-f", "rawvideo", "-pix_fmt", pix_fmt, "pipe:1"])
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped());
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
     crate::ffmpeg::no_window(&mut command);
 
-    let output = command.output().ok()?;
-    let log = String::from_utf8_lossy(&output.stderr);
-    let samples: Vec<(u32, u32)> = parse_crops(&log, SAMPLE_POINTS.len())
+    let mut child = command.spawn().ok()?;
+    let mut out = child.stdout.take()?;
+    // 4:2:0: the brightness plane, then two quarter-size colour planes.
+    let plane = width * height * sample_bytes;
+    let chroma = width.div_ceil(2) * height.div_ceil(2) * sample_bytes;
+    let mut frame = vec![0u8; plane + 2 * chroma];
+    let mut samples: Vec<(u32, u32)> = Vec::new();
+    // One frame at a time: a 4K frame is up to 25 MB, and eight need not be held.
+    while out.read_exact(&mut frame).is_ok() {
+        if let Some(size) = crate::crop::picture_size(&frame[..plane], width, height, depth) {
+            samples.push(size);
+        }
+    }
+    drop(out);
+    if !child.wait().ok()?.success() {
+        return None;
+    }
+    let samples: Vec<(u32, u32)> = samples
         .into_iter()
-        .flatten()
-        // A crop of almost nothing is a black frame, not a shape.
+        // A picture of almost nothing is a black frame, not a shape.
         .filter(|(w, h)| *w * 5 >= stream.width && *h * 5 >= stream.height)
         .collect();
     shape(&samples, pixel_shape)
@@ -524,21 +535,6 @@ mod tests {
         assert_eq!(shape(&[], 1.0), None);
     }
 
-    /// ffmpeg 8.1.2's log lines, in the shape it prints them (the first is
-    /// verbatim; the others vary it). Only each filter's last verdict counts.
-    #[test]
-    fn reads_each_filters_verdict_from_the_log() {
-        let log = "\
-[Parsed_cropdetect_0 @ 0000016acc7f1240] x1:0 x2:1919 y1:140 y2:939 w:1920 h:800 x:0 y:140 pts:0 t:0.000000 limit:0.094000 crop=1920:800:0:140
-[Parsed_cropdetect_1 @ 0000016acc7f19c0] x1:0 x2:1919 y1:0 y2:1079 w:1920 h:1080 x:0 y:0 pts:0 t:0.000000 limit:0.094000 crop=1920:1080:0:0
-[Parsed_cropdetect_0 @ 0000016acc7f1240] x1:0 x2:1919 y1:138 y2:941 w:1920 h:802 x:0 y:138 pts:1 t:0.041667 limit:0.094000 crop=1920:802:0:138
-[out#0/null @ 0000016acc7f2000] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB";
-        assert_eq!(
-            parse_crops(log, 3),
-            vec![Some((1920, 802)), Some((1920, 1080)), None]
-        );
-    }
-
     // ---- which files ----
 
     fn library() -> Connection {
@@ -661,10 +657,31 @@ mod tests {
         assert_eq!(shape_for_file(&conn, 1), None);
     }
 
+    /// For developers: the shape of each file in `SKRIN_MEASURE_FILES`
+    /// (paths separated by `|`), measured as a scan would, with
+    /// `SKRIN_TEST_FFMPEG` or the ffmpeg on PATH. `--ignored --nocapture`.
+    #[test]
+    #[ignore = "measures the files named in SKRIN_MEASURE_FILES"]
+    fn measure_the_files_named_in_the_environment() {
+        let Ok(list) = std::env::var("SKRIN_MEASURE_FILES") else {
+            return;
+        };
+        let ffmpeg = crate::ffmpeg::under_test();
+        for path in list.split('|').filter(|p| !p.is_empty()) {
+            let started = std::time::Instant::now();
+            // A disc folder as a scan reads it: its main title's file.
+            let file = crate::disc::readable(Path::new(path));
+            let shape = crate::probe::probe(&ffmpeg, &file)
+                .ok()
+                .and_then(|d| measure(&ffmpeg, &file, &d));
+            println!("{:?} {:.1}s {path}", shape, started.elapsed().as_secs_f64());
+        }
+    }
+
     /// The real thing: a letterboxed clip made here, so nothing depends on
     /// the machine's library.
     #[test]
-    #[ignore = "needs ffmpeg and ffprobe on PATH"]
+    #[ignore = "needs a full ffmpeg on PATH; SKRIN_TEST_FFMPEG: the one to measure with"]
     fn measures_a_real_letterboxed_file() {
         let dir = std::env::temp_dir().join(format!("kinema-aspect-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -680,8 +697,13 @@ mod tests {
             .expect("ffmpeg");
         assert!(status.success());
 
-        let details = crate::probe::probe(Path::new("ffmpeg"), &file).expect("probe");
-        let shape = measure(Path::new("ffmpeg"), &file, &details);
+        // Measured with the ffmpeg under test: Skrin's own LGPL build when
+        // SKRIN_TEST_FFMPEG names it (the clip above needs a full ffmpeg).
+        let measuring = crate::ffmpeg::under_test();
+        let details = crate::probe::probe(&measuring, &file).expect("probe");
+        let shape = measure(&measuring, &file, &details);
+        // Measured twice, the same: exactly one frame per point.
+        assert_eq!(shape, measure(&measuring, &file, &details));
         let _ = std::fs::remove_dir_all(&dir);
         let shape = shape.expect("a shape");
         assert!(close(shape.main, 2.4), "{shape:?}");

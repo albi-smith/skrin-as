@@ -39,6 +39,7 @@ mod metadata;
 mod mini_player;
 mod import_watched;
 mod copying;
+mod crop;
 mod moving;
 mod my_list;
 mod versions;

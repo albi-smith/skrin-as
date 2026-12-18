@@ -209,6 +209,15 @@ mod registry {
     }
 }
 
+/// For tests that read files with ffmpeg: `SKRIN_TEST_FFMPEG` when set (to
+/// run them against Skrin's own build, src-tauri/lib/ffmpeg), else the one on
+/// `PATH`. Tests that *make* clips keep `ffmpeg` from `PATH`: that needs a
+/// full build, with encoders Skrin's own leaves out.
+#[cfg(test)]
+pub(crate) fn under_test() -> PathBuf {
+    std::env::var_os("SKRIN_TEST_FFMPEG").map_or_else(|| PathBuf::from("ffmpeg"), PathBuf::from)
+}
+
 /// ffprobe, alongside whichever ffmpeg is being used.
 ///
 /// Derived rather than configured separately: the two ship together in every

@@ -1810,7 +1810,7 @@ mod tests {
             return;
         };
         let started = std::time::Instant::now();
-        let details = probe(Path::new("ffmpeg"), Path::new(&path)).expect("probe");
+        let details = probe(&crate::ffmpeg::under_test(), Path::new(&path)).expect("probe");
         println!("{}", serde_json::to_string_pretty(&details).unwrap());
         println!("read in {:.2}s", started.elapsed().as_secs_f64());
     }
@@ -1835,7 +1835,7 @@ mod tests {
             .expect("ffmpeg");
         assert!(status.success());
 
-        let d = probe(Path::new("ffmpeg"), &file).expect("probe");
+        let d = probe(&crate::ffmpeg::under_test(), &file).expect("probe");
         let _ = std::fs::remove_dir_all(&dir);
         let v = d.video.unwrap();
         assert_eq!((v.codec.as_str(), v.width, v.height), ("hevc", 1280, 720));
@@ -1866,7 +1866,7 @@ mod tests {
                 .status()
                 .expect("ffmpeg");
             assert!(status.success(), "{name}");
-            probe(Path::new("ffmpeg"), &file).expect("probe").video.unwrap()
+            probe(&crate::ffmpeg::under_test(), &file).expect("probe").video.unwrap()
         };
         let hdr = "setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc,format=yuv420p10le";
         let v = make("vvc.mkv", hdr, &["-c:v", "libvvenc", "-preset", "faster"]);
