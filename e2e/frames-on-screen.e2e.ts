@@ -52,12 +52,14 @@ test('the tiles on screen get their frames first, also after a scroll', async ({
   await expect.poll(() => focused(page), { timeout: 15_000 }).toContain('Birthday 2024-05-02');
   // One frame asked for, and held: nothing else goes while the page moves.
   await expect.poll(async () => (await asks(page)).length).toBe(1);
+  const atTop = await onScreen(page);
 
   await press(page, 'ArrowDown', 40);
   await settled(page);
   await expect.poll(() => still(page), { timeout: 10_000 }).toBe(true);
   const screen = await onScreen(page);
-  expect(Math.min(...screen), 'the page has scrolled well past the top').toBeGreaterThan(20100);
+  // Past everything that was on screen at the top (tile size varies with fonts and engines).
+  expect(Math.min(...screen), 'the page has scrolled past the top').toBeGreaterThan(Math.max(...atTop));
   expect(await asks(page), 'still only the one held').toHaveLength(1);
 
   await page.evaluate(() => (window as unknown as Frames).__releaseFrames!());
