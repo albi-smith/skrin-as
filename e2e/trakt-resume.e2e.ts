@@ -52,9 +52,9 @@ async function toRow(page: Page): Promise<void> {
 /**
  * Leave Settings and open Example Film's page from Home, past its card in
  * Continue watching (a Trakt resume point puts it there, as playback.rs
- * counts one); `resumes` is whether that card is expected.
+ * counts one); `resumeEnabled` is whether that card is expected.
  */
-async function openFilm(page: Page, resumes: boolean): Promise<void> {
+async function openFilm(page: Page, resumeEnabled: boolean): Promise<void> {
   await press(page, 'ArrowLeft', 2);
   // Up the list and past the search box to the top bar.
   for (let i = 0; i < 12 && !(await page.evaluate(() => !!document.querySelector('.top-nav .focused'))); i++) {
@@ -64,8 +64,10 @@ async function openFilm(page: Page, resumes: boolean): Promise<void> {
   await press(page, 'Enter');
   await expect.poll(() => focused(page)).toContain('Play');
   const resuming = page.locator('section.rail', { has: page.locator('.rail-heading', { hasText: 'Continue watching' }) });
-  // Home reads its rails as it opens: the card can come after the ring is on Play.
-  await expect(resuming.getByText('Example Film').first()).toBeVisible({ visible: resumes });
+  // Home can focus Play before Trakt sync finishes and reloads the rail.
+  // Wait for the card before navigating past it so the rows stay in order.
+  const film = resuming.getByRole('button', { name: /Example Film/ });
+  if (resumeEnabled) await expect(film).toBeVisible();
   const onFilmCard = () =>
     page.evaluate(() => {
       const f = document.querySelector('.focused');
@@ -74,6 +76,7 @@ async function openFilm(page: Page, resumes: boolean): Promise<void> {
     });
   for (let i = 0; i < 8 && !(await onFilmCard()); i++) await press(page, 'ArrowDown');
   expect(await onFilmCard()).toBe(true);
+  if (!resumeEnabled) await expect(film).toHaveCount(0);
   await press(page, 'Enter');
   await expect(page.locator('.detail')).toBeVisible();
 }

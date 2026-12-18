@@ -20,6 +20,7 @@ import { VideosPage } from './VideosPages';
 import { navFocus } from './focusStore';
 import { userError } from './errors';
 import { useTvMode } from './tv';
+import { useIsChild } from '../profiles/child';
 import { chooseFolder } from '../library/folders';
 import { listPlaylists, type PlaylistSummary } from '../library/playlists';
 import { runScanPipeline } from '../library/pipeline';
@@ -57,6 +58,8 @@ export default function LibraryShell({
 }) {
   const { ref, focusKey } = useNavGroup<HTMLDivElement>({ kind: 'row' }, { focusKey: 'library-page' });
   const tv = useTvMode();
+  // A child profile never adds or manages folders (GitHub PR #54).
+  const child = useIsChild();
   const folders = videosRoots(roots);
   const [lists, setLists] = useState<PlaylistSummary[] | null>(null);
   const loadLists = useCallback(() => {
@@ -125,8 +128,8 @@ export default function LibraryShell({
 
   const actions = (
     <>
-      {tv ? (
-        <DiscButton icon="folder" focusKey="library:folders" className="side" title="Drives, network, anything to play" onSelect={onFolders}>
+      {tv || child ? (
+        <DiscButton icon="folder" focusKey="library:folders" className="side" title={child ? 'Library folders' : 'Drives, network, anything to play'} onSelect={onFolders}>
           Folders
         </DiscButton>
       ) : (
@@ -142,9 +145,11 @@ export default function LibraryShell({
       >
         New playlist
       </DiscButton>
-      <DiscButton icon="list" focusKey="library:settings" className="side" onSelect={onSettings}>
-        Manage folders
-      </DiscButton>
+      {!child && (
+        <DiscButton icon="list" focusKey="library:settings" className="side" onSelect={onSettings}>
+          Manage folders
+        </DiscButton>
+      )}
     </>
   );
 
@@ -203,10 +208,10 @@ export default function LibraryShell({
                 <h2 className="grid-heading">Your videos</h2>
                 {actions}
               </FocusGroup>
-              <p className="muted library-empty">
+              {!child && <p className="muted library-empty">
                 Home videos, concerts, anything that is not a film or a show: add a Videos folder, and it
                 appears in the list.
-              </p>
+              </p>}
             </>
           )}
         </FocusGroup>
