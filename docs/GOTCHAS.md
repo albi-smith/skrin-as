@@ -3874,6 +3874,19 @@ one server one share at a time.
   multi-credit support. Test a read spanning several blocks and a seek
   near the end of the file. A successful folder listing proves neither.
 
+### A cloned socket on Windows can say "not connected" just after the connect
+
+Symptom: about one SMB address check in eight failed at once with os error
+10057 ("socket is not connected"), with nothing sent; the server saw the
+connection close. Only on Windows, only with the patched `smb` copy (#71),
+and never with tracing on, which slowed it enough to hide. Cause:
+`smb-transport` asked the *read half* for the peer's address, and that half
+is a `try_clone` duplicate, which can report not-connected for a moment
+while the original socket already answers. **Do:** ask the socket that
+connected (the write half) first (`vendor/smb-transport/src/tcp/transport.rs`,
+`remote_address`). To find a flake like this, loop the one test 60–200
+times (`cargo test --lib -q <name>`) and compare against the stock crate.
+
 ### Media3 says nothing about a file's tracks until it has read them
 
 `prepare()` returns at once, and the tracks come later, in
