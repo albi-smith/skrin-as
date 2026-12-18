@@ -114,11 +114,16 @@ cd "$B/src/ffmpeg-$FFMPEG"
 ./configure "${OPTS[@]}" > "$B/configure.log" 2>&1 || { tail -20 ffbuild/config.log; exit 1; }
 grep -qx 'License: LGPL version 2.1 or later' "$B/configure.log" \
   || { grep '^License' "$B/configure.log"; echo "not LGPL 2.1+: refusing" >&2; exit 1; }
-# Linux: the libraries are found beside the programs, wherever they are
-# installed (/usr/lib/skrin/ffmpeg). configure mangles a $ORIGIN passed to it,
-# so it is written into config.mak instead.
+# Linux: the libraries are found beside the programs and beside each other,
+# wherever they are installed (/usr/lib/skrin/ffmpeg). Each library needs its
+# own $ORIGIN: RUNPATH is not inherited, so libavformat looks for libavcodec
+# by libavformat's RUNPATH, not the program's. configure mangles a $ORIGIN
+# passed to it, so it is written into config.mak; make expands LDSOFLAGS
+# twice (it sits inside SHFLAGS), hence $$$$ there and $$ for the programs.
+# Checked after the build: every file must say exactly $ORIGIN.
 if [ "$TARGET" = linux ]; then
-  for k in LDEXEFLAGS LDSOFLAGS; do echo "$k+=-Wl,-rpath,'\$\$ORIGIN'" >> ffbuild/config.mak; done
+  echo "LDEXEFLAGS+=-Wl,-rpath,'\$\$ORIGIN'" >> ffbuild/config.mak
+  echo "LDSOFLAGS+=-Wl,-rpath,'\$\$\$\$ORIGIN'" >> ffbuild/config.mak
 fi
 nice -n 15 make -j"$JOBS" > "$B/make.log" 2>&1 || { grep -m5 -i error "$B/make.log"; exit 1; }
 make install DESTDIR="$B/out" > /dev/null
@@ -137,5 +142,9 @@ else
   done
   strip "$DEST"/*
   chmod 755 "$DEST"/*
+  for f in "$DEST"/*; do
+    readelf -d "$f" | grep -q 'Library runpath: \[\$ORIGIN\]' \
+      || { echo "$f: RUNPATH is not \$ORIGIN" >&2; readelf -d "$f" | grep -i path >&2; exit 1; }
+  done
 fi
 echo "ffmpeg $FFMPEG-skrin ($TARGET), LGPL 2.1+: $(du -cb "$DEST"/* | tail -1 | cut -f1) bytes in $DEST"

@@ -1058,6 +1058,16 @@ in every copy shipped, readable by anyone who runs `-version`.
 `scripts/build-ffmpeg.sh` configures a fixed `/opt/skrin-ffmpeg` and installs
 with `DESTDIR`.
 
+### ffmpeg's libraries got RUNPATH `RIGIN`, and the programs still ran (2026-12-18)
+
+`$$ORIGIN` appended to `LDSOFLAGS` in `ffbuild/config.mak` reaches the linker
+as `RIGIN`: make expands that variable twice (it sits inside another), so
+`$O` vanishes. The programs (`LDEXEFLAGS`, expanded once) had `$ORIGIN` and
+load every library directly, so ffmpeg worked and only `ldd` on the `.so`
+files said "not found": RUNPATH is not inherited, and a library loaded any
+other way finds none of its siblings. **Do:** `$$$$ORIGIN` for `LDSOFLAGS`;
+`scripts/build-ffmpeg.sh` checks every file's RUNPATH after the build.
+
 ### `cropdetect` ignores the first two frames it is given
 
 (Skrin no longer runs cropdetect, which is GPL; kept for anyone who does.)
