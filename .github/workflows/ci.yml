@@ -129,6 +129,11 @@ jobs:
       - name: Rust lints
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 
+  ffmpeg:
+    # Skrin's own small ffmpeg, from pinned source (ffmpeg.yml): built only
+    # when scripts/build-ffmpeg.sh changes, from the cache otherwise.
+    uses: ./.github/workflows/ffmpeg.yml
+
   ui:
     # The interface by keyboard, against dev:mock, in WebKit — the engine
     # Linux's window uses. Once, on x86 Linux: the engines are what differ,

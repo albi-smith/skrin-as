@@ -1,0 +1,104 @@
+# Skrin's own small ffmpeg (LGPL 2.1+), built from pinned source by
+# scripts/build-ffmpeg.sh: Windows cross-compiled on Ubuntu, Linux natively on
+# each processor type. Called by ci.yml (so a broken script shows on the push
+# that broke it) and by release.yml (which ships what this builds).
+#
+# Cached on the script's own hash: the versions, checksums and list of parts
+# are all in it, so any change to what is built builds again, and nothing
+# else does. A build takes minutes; a cache hit, seconds.
+#
+# Artifacts: ffmpeg-windows-x64, ffmpeg-linux-x64, ffmpeg-linux-arm64 (the
+# two programs and their libraries; an artifact keeps no file modes, so a
+# job using a Linux one makes the files executable again), and ffmpeg-source:
+# the two source tarballs and the script, attached to every release as the
+# LGPL's source offer (NOTICE.md).
+name: ffmpeg
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: win, os: ubuntu-24.04, artifact: ffmpeg-windows-x64 }
+          - { target: linux, os: ubuntu-24.04, artifact: ffmpeg-linux-x64 }
+          - { target: linux, os: ubuntu-24.04-arm, artifact: ffmpeg-linux-arm64 }
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            src-tauri/lib/ffmpeg
+            ~/skrin-ffmpeg/dl
+          key: ffmpeg-${{ matrix.target }}-${{ runner.arch }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+
+      # Short timeouts and retries, as in ci.yml: the runners' Ubuntu mirror
+      # has stalled for minutes per file.
+      - name: Install the build tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          APT="-o Acquire::http::Timeout=15 -o Acquire::Retries=5"
+          pkgs="build-essential pkg-config meson ninja-build nasm zlib1g-dev"
+          if [ "${{ matrix.target }}" = win ]; then
+            pkgs="$pkgs gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 libz-mingw-w64-dev"
+          fi
+          sudo apt-get $APT update
+          sudo apt-get $APT install -y $pkgs
+
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash scripts/build-ffmpeg.sh ${{ matrix.target }}
+
+      # What a person's computer will need of it: on Linux, every library it
+      # asks for is the system's or beside it ($ORIGIN); on Windows, only
+      # Windows' own DLLs (checked by name from the import tables).
+      - name: Check what it needs
+        run: |
+          cd src-tauri/lib/ffmpeg
+          ls -la
+          if [ "${{ matrix.target }}" = linux ]; then
+            ./ffmpeg -hide_banner -version | head -n 1
+            ./ffprobe -hide_banner -version | head -n 1
+            ./ffmpeg -hide_banner -version | grep -q -- '--enable-gpl' && { echo 'GPL build'; exit 1; }
+            if ldd ./ffmpeg ./ffprobe ./*.so.* | grep 'not found'; then exit 1; fi
+          else
+            command -v x86_64-w64-mingw32-objdump >/dev/null || sudo apt-get install -y binutils-mingw-w64-x86-64 >/dev/null
+            x86_64-w64-mingw32-objdump -p ./*.exe ./*.dll | sed -n 's/^\s*DLL Name: //p' | sort -u | tee imports.txt
+            # `!` does not stop a bash -e step, so each check exits by itself.
+            if grep -viE '^(kernel32|user32|advapi32|bcrypt|ole32|shell32|ws2_32|msvcrt|api-ms-win-.*|av[a-z]+-[0-9]+|sw[a-z]+-[0-9]+)\.dll$' imports.txt; then
+              echo 'imports a DLL Windows does not have'; exit 1
+            fi
+            rm imports.txt
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: src-tauri/lib/ffmpeg/*
+          if-no-files-found: error
+
+      # The source offer, once: the same tarballs every target was built from.
+      - name: Gather the source offer
+        if: matrix.target == 'win'
+        run: |
+          bash scripts/build-ffmpeg.sh fetch
+          mkdir -p ffmpeg-source
+          cp ~/skrin-ffmpeg/dl/*.tar.xz scripts/build-ffmpeg.sh ffmpeg-source/
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.target == 'win'
+        with:
+          name: ffmpeg-source
+          path: ffmpeg-source/*
+          if-no-files-found: error
