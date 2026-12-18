@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Kinema for Linux and package it three ways, into dist-linux/:
+# Build Skrin for Linux and package it three ways, into dist-linux/:
 #   skrin-linux-<arch>.deb       Debian, Ubuntu and their relatives
 #   skrin-linux-<arch>.rpm       Fedora and its relatives
 #   skrin-linux-<arch>.tar.gz
@@ -56,7 +56,7 @@ cp src-tauri/lib/libmpv-wrapper.so "$stage/lib/"
 cp -r src-tauri/lib/ffmpeg "$stage/ffmpeg"
 cp LICENSE NOTICE.md LICENSE.LGPL-2.1.txt "$stage/"
 cat > "$stage/README.txt" <<'TXT'
-Kinema for Linux — a folder to unpack and run.
+Skrin for Linux — a folder to unpack and run.
 
 It uses your system's mpv and WebKitGTK. Install them once:
 
