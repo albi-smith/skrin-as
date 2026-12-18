@@ -4581,7 +4581,8 @@ kbd {
   margin: 0 0 0.75rem;
 }
 
-/* The password and its Show button, side by side. */
+/* Network fields and their remote keyboard. */
+.folder-input,
 .folder-password {
   display: flex;
   gap: var(--gap-4);
@@ -4589,8 +4590,46 @@ kbd {
   max-width: 30rem;
 }
 
+.folder-input .settings-input,
 .folder-password .settings-input {
   flex: 1;
+  min-width: 0;
+}
+
+.leave.net-keyboard {
+  max-width: 34rem;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.net-preview {
+  margin: 0.75rem 0;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-medium);
+  background: var(--fill-1);
+  display: flex;
+  justify-content: flex-end;
+  white-space: pre;
+  overflow: hidden;
+  font-family: monospace;
+  line-height: 1.5rem;
+  min-height: 2.5rem;
+}
+
+.net-keys {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-2);
+}
+
+.net-keyboard .osk-key {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  text-transform: none;
 }
 
 /* A step that types: at the top of the screen, where the system's keyboard,
