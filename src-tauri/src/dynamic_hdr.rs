@@ -564,7 +564,13 @@ mod tests {
         println!("whole probe {whole:?}, of which sampling ≈ {sampled:?}");
         println!("{:?}
 {:?}", v.dolby_vision, v.hdr10_plus_metadata);
-        assert_eq!(again.dolby_vision(), v.dolby_vision.and_then(|d| d.metadata));
+        // A file with no Dolby Vision (HDR10+ only) has no `metadata` in the
+        // probe, while a reading of any file with frames answers with an
+        // empty one (`rpus` 0): compare only where the file carries an RPU.
+        match v.dolby_vision {
+            Some(d) => assert_eq!(again.dolby_vision(), d.metadata),
+            None => assert_eq!(again.dolby_vision().and_then(|m| m.rpus), Some(0)),
+        }
     }
 
     /// Real files' metadata, cut by `sample` into a folder outside the
