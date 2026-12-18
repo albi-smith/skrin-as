@@ -515,6 +515,8 @@ async function walk(
     .filter((l) => l.walked && l.key !== landing && !landedOn.has(l.key))
     .map((l) => l.key);
   result.trapped = walkedKeys.filter((k) => {
+    // A page with one control (Android's last first-start page) has nowhere to go: not a trap.
+    if (walkedKeys.length === 1) return false;
     const mine = result.moves.filter((m) => m.from === k && !m.flags.includes('not-focusable'));
     return mine.length === 4 && mine.every((m) => m.flags.includes('no-move'));
   });
@@ -883,7 +885,8 @@ async function walkSystem(ctx: Ctx): Promise<void> {
       if (!(await toSection(p, sid))) return null;
       return w(p, `settings-${sid}`, `Settings → ${label}`, KB, {
         topBar: sid === 'library',
-        origins: (l) => sid === 'library' || !l.key.startsWith('settings-nav:'),
+        // The list's first item is pressed from in every section: Up from it is the only way onto Search settings.
+        origins: (l) => sid === 'library' || !l.key.startsWith('settings-nav:') || l.key === 'settings-nav:library',
       });
     });
   }
@@ -960,7 +963,7 @@ async function walkSystem(ctx: Ctx): Promise<void> {
         await w(p, 'settings-review-item', 'Needs attention: one item opened', {
           how: 'keyboard',
           note: 'Down from the Review button to the first item, OK. The Review button itself was reached with the arrows; the probe stood on it again before Down.',
-        }, { origins: (l) => !queue.has(l.key) })
+        }, { origins: (l) => !base.has(l.key) })
       );
     } else {
       out.push(skip('settings-review-item', 'Needs attention: one item opened', 'Down from the Review button did not reach an item.'));
@@ -1092,6 +1095,9 @@ async function walkSystem(ctx: Ctx): Promise<void> {
     await p.waitForFunction("window.__nav.leaves().some((l) => l.key === 'player-play')", undefined, { timeout: 10_000 });
     await quiet(p);
     await press(p, 'ArrowDown');
+    // The intro's Skip button comes with the playback clock; walked from the first press or not at all (a late one made Back look unreachable).
+    await p.waitForFunction("document.querySelector('.skip-button') !== null", undefined, { timeout: 8000 }).catch(() => undefined);
+    await quiet(p);
     return w(p, 'player-series', 'The player’s controls while an episode plays', { how: 'keyboard', note: 'Played from the show’s page with OK, then Down for the controls.' }, {
       beforeLeaf: async (pg) => {
         if ((await pg.locator('.player.osd-hidden').count()) > 0) {

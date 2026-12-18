@@ -185,6 +185,7 @@
     },
     "settings-playback": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "On a TV" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "On a TV" },
       "At a desk": { "U": "Settings", "D": "Auto", "L": "Playback", "R": "On a TV" },
       "On a TV": { "U": "Settings", "D": "Auto", "L": "At a desk", "R": "·" },
       "Auto": { "U": "On a TV", "D": "Off #1", "L": "Playback", "R": "Full" },
@@ -210,6 +211,7 @@
     },
     "settings-picture": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Off #1" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Off #1" },
       "Off #1": { "U": "Settings", "D": "Auto #1", "L": "Picture & sound", "R": "Every screen that can #1" },
       "Every screen that can #1": { "U": "Settings", "D": "Auto #1", "L": "Off #1", "R": "Chosen screens #1" },
       "Chosen screens #1": { "U": "Settings", "D": "Auto #1", "L": "Every screen that can #1", "R": "Read more" },
@@ -245,6 +247,7 @@
     },
     "settings-intros": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Show a Skip button" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Show a Skip button" },
       "Show a Skip button": { "U": "Settings", "D": "60s before", "L": "Intros & credits", "R": "Skip them" },
       "Skip them": { "U": "Settings", "D": "60s before", "L": "Show a Skip button", "R": "·" },
       "At the end": { "U": "Show a Skip button", "D": "After each scan", "L": "Intros & credits", "R": "30s before" },
@@ -266,6 +269,7 @@
     },
     "settings-advanced": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "On #1" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "On #1" },
       "Off #1": { "U": "Settings", "D": "Clear artwork cache", "L": "Advanced", "R": "On #1" },
       "On #1": { "U": "Settings", "D": "Clear artwork cache", "L": "Off #1", "R": "·" },
       "Clear artwork cache": { "U": "On #1", "D": "Off #2", "L": "Advanced", "R": "·" },
@@ -298,13 +302,12 @@
       "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" }
     },
     "settings-review-item": {
-      "Movie": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Search for the right title…", "R": "Search #2" },
-      "Search #2": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Movie", "R": "Ignore these" },
-      "Ignore these": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Search #2", "R": "·" },
-      "Search for the right title…": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Library #2", "R": "Movie" },
-      "Add without a match": { "U": "Search for the right title…", "D": "Sample Series · 2 files · seriesSkrin could not id", "L": "Year", "R": "·" },
-      "Name": { "U": "Search for the right title…", "D": "Sample Series · 2 files · seriesSkrin could not id", "L": "Library #2", "R": "Year" },
-      "Year": { "U": "Search for the right title…", "D": "Sample Series · 2 files · seriesSkrin could not id", "L": "Name", "R": "Add without a match" }
+      "Fixture.Movie.1999.1080p.mkvMovie": { "U": "Settings", "D": "Sample Series2 files, TV series", "L": "·", "R": "Search for the right title" },
+      "Sample Series2 files, TV series": { "U": "Fixture.Movie.1999.1080p.mkvMovie", "D": "How Skrin reads file names ↗", "L": "·", "R": "Search for the right title" },
+      "Search for the right title": { "U": "Settings", "D": "·", "L": "Fixture.Movie.1999.1080p.mkvMovie", "R": "Keep it under its file name" },
+      "Keep it under its file name": { "U": "Settings", "D": "·", "L": "Search for the right title", "R": "Ignore this file" },
+      "Ignore this file": { "U": "Settings", "D": "·", "L": "Keep it under its file name", "R": "·" },
+      "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" }
     },
     "leave": {
       "Close Skrin": { "U": "Cancel", "D": "Put the PC to sleep", "L": "·", "R": "·" },
@@ -481,6 +484,7 @@
     },
     "settings-privacy": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Off #1" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Off #1" },
       "Off #1": { "U": "Settings", "D": "Off #2", "L": "Privacy", "R": "On #1" },
       "On #1": { "U": "Settings", "D": "Off #2", "L": "Off #1", "R": "·" },
       "Off #2": { "U": "Off #1", "D": "127.0.0.1:8080", "L": "Privacy", "R": "On #2" },
@@ -500,6 +504,7 @@
     },
     "settings-subtitles": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "As the file sets it" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "As the file sets it" },
       "As the file sets it": { "U": "Settings", "D": "English when needed", "L": "Language & subtitles", "R": "English #1" },
       "English #1": { "U": "Settings", "D": "English when needed", "L": "As the file sets it", "R": "·" },
       "Off #1": { "U": "As the file sets it", "D": "English #2", "L": "Language & subtitles", "R": "English when needed" },
@@ -531,6 +536,7 @@
     },
     "settings-tracking": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Connect SIMKL" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Connect SIMKL" },
       "Connect SIMKL": { "U": "Settings", "D": "Connect Trakt", "L": "Watch history", "R": "·" },
       "Connect Trakt": { "U": "Connect SIMKL", "D": "Choose Kodi’s database or a Trakt export…", "L": "Watch history", "R": "·" },
       "Choose Kodi’s database or a Trakt export…": { "U": "Connect Trakt", "D": "Jellyfin", "L": "Watch history", "R": "·" },
@@ -546,6 +552,7 @@
     },
     "settings-ratings": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Get a free TMDB key ↗" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Get a free TMDB key ↗" },
       "Get a free TMDB key ↗": { "U": "Settings", "D": "Paste your TMDB key", "L": "Posters & ratings", "R": "·" },
       "Paste your TMDB key": { "U": "Get a free TMDB key ↗", "D": "Paste your OMDb key", "L": "Posters & ratings", "R": "·" },
       "Paste your OMDb key": { "U": "Paste your TMDB key", "D": "·", "L": "Posters & ratings", "R": "·" }
@@ -579,10 +586,6 @@
       "Cancel": { "U": "Example.Saga.S01E02.mkv: choose its episode", "D": "Specials", "L": "Move 2 files", "R": "·" },
       "Move 2 files": { "U": "Example.Saga.S01E02.mkv: choose its episode", "D": "Specials", "L": "·", "R": "Cancel" }
     },
-    "first-run-keep": {
-      "Use it": { "U": "·", "D": "·", "L": "·", "R": "Back" },
-      "Back": { "U": "·", "D": "·", "L": "Use it", "R": "·" }
-    },
     "player-series": {
       "Back": { "U": "·", "D": "Skip intro", "L": "·", "R": "·" },
       "Skip intro": { "U": "Back", "D": "Position", "L": "·", "R": "·" },
@@ -600,6 +603,7 @@
     },
     "settings-profiles": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Rename" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Rename" },
       "Rename": { "U": "Settings", "D": "+ Add a profile", "L": "Profiles", "R": "Colour" },
       "Colour": { "U": "Settings", "D": "+ Add a profile", "L": "Rename", "R": "·" },
       "+ Add a profile": { "U": "Rename", "D": "·", "L": "Profiles", "R": "·" }
@@ -885,6 +889,7 @@
     },
     "settings-playback": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "On a TV" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "On a TV" },
       "At a desk": { "U": "Settings", "D": "Auto", "L": "Playback", "R": "On a TV" },
       "On a TV": { "U": "Settings", "D": "Auto", "L": "At a desk", "R": "·" },
       "Auto": { "U": "On a TV", "D": "Off #1", "L": "Playback", "R": "Full" },
@@ -905,6 +910,7 @@
     },
     "settings-picture": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Off #1" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Off #1" },
       "Off #1": { "U": "Settings", "D": "Linux default", "L": "Picture & sound", "R": "Every device that can" },
       "Every device that can": { "U": "Settings", "D": "Linux default", "L": "Off #1", "R": "Chosen devices" },
       "Chosen devices": { "U": "Settings", "D": "Linux default", "L": "Every device that can", "R": "Read more" },
@@ -928,6 +934,7 @@
     },
     "settings-intros": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Show a Skip button" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Show a Skip button" },
       "Show a Skip button": { "U": "Settings", "D": "60s before", "L": "Intros & credits", "R": "Skip them" },
       "Skip them": { "U": "Settings", "D": "60s before", "L": "Show a Skip button", "R": "·" },
       "At the end": { "U": "Show a Skip button", "D": "After each scan", "L": "Intros & credits", "R": "30s before" },
@@ -949,6 +956,7 @@
     },
     "settings-advanced": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "On #1" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "On #1" },
       "Off #1": { "U": "Settings", "D": "Clear artwork cache", "L": "Advanced", "R": "On #1" },
       "On #1": { "U": "Settings", "D": "Clear artwork cache", "L": "Off #1", "R": "·" },
       "Clear artwork cache": { "U": "On #1", "D": "Off #2", "L": "Advanced", "R": "·" },
@@ -981,6 +989,11 @@
       "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" }
     },
     "settings-review-item": {
+      "Fixture.Movie.1999.1080p.mkvMovie": { "U": "Settings", "D": "Sample Series2 files, TV series", "L": "·", "R": "Search for the right title" },
+      "Sample Series2 files, TV series": { "U": "Fixture.Movie.1999.1080p.mkvMovie", "D": "How Skrin reads file names ↗", "L": "·", "R": "Search for the right title" },
+      "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" },
+      "Search for the right title": { "U": "Settings", "D": "·", "L": "Fixture.Movie.1999.1080p.mkvMovie", "R": "Keep them under their own name" },
+      "Keep them under their own name": { "U": "Settings", "D": "·", "L": "Search for the right title", "R": "Ignore these 2 files" },
       "Ignore these 2 files": { "U": "Settings", "D": "·", "L": "Keep them under their own name", "R": "·" }
     },
     "leave": {
@@ -1152,6 +1165,7 @@
     },
     "settings-privacy": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Off #1" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Off #1" },
       "Off #1": { "U": "Settings", "D": "Off #2", "L": "Privacy", "R": "On #1" },
       "On #1": { "U": "Settings", "D": "Off #2", "L": "Off #1", "R": "·" },
       "Off #2": { "U": "Off #1", "D": "127.0.0.1:8080", "L": "Privacy", "R": "On #2" },
@@ -1171,6 +1185,7 @@
     },
     "settings-subtitles": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "As the file sets it" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "As the file sets it" },
       "As the file sets it": { "U": "Settings", "D": "English when needed", "L": "Language & subtitles", "R": "English #1" },
       "English #1": { "U": "Settings", "D": "English when needed", "L": "As the file sets it", "R": "·" },
       "Off #1": { "U": "As the file sets it", "D": "English #2", "L": "Language & subtitles", "R": "English when needed" },
@@ -1202,6 +1217,7 @@
     },
     "settings-tracking": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Connect SIMKL" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Connect SIMKL" },
       "Connect SIMKL": { "U": "Settings", "D": "Connect Trakt", "L": "Watch history", "R": "·" },
       "Connect Trakt": { "U": "Connect SIMKL", "D": "Choose Kodi’s database or a Trakt export…", "L": "Watch history", "R": "·" },
       "Choose Kodi’s database or a Trakt export…": { "U": "Connect Trakt", "D": "Jellyfin", "L": "Watch history", "R": "·" },
@@ -1217,6 +1233,7 @@
     },
     "settings-ratings": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Get a free TMDB key ↗" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Get a free TMDB key ↗" },
       "Get a free TMDB key ↗": { "U": "Settings", "D": "Paste your TMDB key", "L": "Posters & ratings", "R": "·" },
       "Paste your TMDB key": { "U": "Get a free TMDB key ↗", "D": "Paste your OMDb key", "L": "Posters & ratings", "R": "·" },
       "Paste your OMDb key": { "U": "Paste your TMDB key", "D": "·", "L": "Posters & ratings", "R": "·" }
@@ -1250,12 +1267,9 @@
       "Cancel": { "U": "Example.Saga.S01E02.mkv: choose its episode", "D": "Specials", "L": "Move 2 files", "R": "·" },
       "Move 2 files": { "U": "Example.Saga.S01E02.mkv: choose its episode", "D": "Specials", "L": "·", "R": "Cancel" }
     },
-    "first-run-keep": {
-      "Use it": { "U": "·", "D": "·", "L": "·", "R": "Back" },
-      "Back": { "U": "·", "D": "·", "L": "Use it", "R": "·" }
-    },
     "player-series": {
       "Back": { "U": "·", "D": "Skip intro", "L": "·", "R": "·" },
+      "Skip intro": { "U": "Back", "D": "Position", "L": "·", "R": "·" },
       "Position": { "U": "Skip intro", "D": "Play", "L": "·", "R": "·" },
       "Play": { "U": "Position", "D": "·", "L": "Back one frame", "R": "Forward one frame" },
       "Keyboard and remote controls": { "U": "Position", "D": "·", "L": "·", "R": "Back 10 seconds" },
@@ -1270,6 +1284,7 @@
     },
     "settings-profiles": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Rename" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Rename" },
       "Rename": { "U": "Settings", "D": "+ Add a profile", "L": "Profiles", "R": "Colour" },
       "Colour": { "U": "Settings", "D": "+ Add a profile", "L": "Rename", "R": "·" },
       "+ Add a profile": { "U": "Rename", "D": "·", "L": "Profiles", "R": "·" }
@@ -1551,6 +1566,7 @@
     },
     "settings-playback": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Auto" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Auto" },
       "Auto": { "U": "Settings", "D": "Off #1", "L": "Playback", "R": "Full" },
       "Full": { "U": "Settings", "D": "Off #1", "L": "Auto", "R": "Light" },
       "Light": { "U": "Settings", "D": "Off #1", "L": "Full", "R": "·" },
@@ -1565,11 +1581,13 @@
     },
     "settings-picture": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "On" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "On" },
       "Off": { "U": "Settings", "D": "·", "L": "Picture & sound", "R": "On" },
       "On": { "U": "Settings", "D": "·", "L": "Off", "R": "·" }
     },
     "settings-intros": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Show a Skip button" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Show a Skip button" },
       "Show a Skip button": { "U": "Settings", "D": "60s before", "L": "Intros & credits", "R": "Skip them" },
       "Skip them": { "U": "Settings", "D": "60s before", "L": "Show a Skip button", "R": "·" },
       "At the end": { "U": "Show a Skip button", "D": "On #1", "L": "Intros & credits", "R": "30s before" },
@@ -1585,6 +1603,7 @@
     },
     "settings-advanced": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "On" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "On" },
       "Off": { "U": "Settings", "D": "Clear artwork cache", "L": "Advanced", "R": "On" },
       "On": { "U": "Settings", "D": "Clear artwork cache", "L": "Off", "R": "·" },
       "Clear artwork cache": { "U": "On", "D": "Delete seek previews", "L": "Advanced", "R": "·" },
@@ -1610,13 +1629,12 @@
       "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" }
     },
     "settings-review-item": {
-      "Movie": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Search for the right title…", "R": "Search #2" },
-      "Search #2": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Movie", "R": "Ignore these" },
-      "Ignore these": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Search #2", "R": "·" },
-      "Search for the right title…": { "U": "Fixture Movie (1999) · 1 file · movieSkrin could n", "D": "Name", "L": "Library #2", "R": "Movie" },
-      "Add without a match": { "U": "Search for the right title…", "D": "Sample Series · 2 files · seriesSkrin could not id", "L": "Year", "R": "·" },
-      "Name": { "U": "Search for the right title…", "D": "Sample Series · 2 files · seriesSkrin could not id", "L": "Library #2", "R": "Year" },
-      "Year": { "U": "Search for the right title…", "D": "Sample Series · 2 files · seriesSkrin could not id", "L": "Name", "R": "Add without a match" }
+      "Fixture.Movie.1999.1080p.mkvMovie": { "U": "Settings", "D": "Sample Series2 files, TV series", "L": "·", "R": "Search for the right title" },
+      "Sample Series2 files, TV series": { "U": "Fixture.Movie.1999.1080p.mkvMovie", "D": "How Skrin reads file names ↗", "L": "·", "R": "Search for the right title" },
+      "Search for the right title": { "U": "Settings", "D": "·", "L": "Fixture.Movie.1999.1080p.mkvMovie", "R": "Keep it under its file name" },
+      "Keep it under its file name": { "U": "Settings", "D": "·", "L": "Search for the right title", "R": "Ignore this file" },
+      "Ignore this file": { "U": "Settings", "D": "·", "L": "Keep it under its file name", "R": "·" },
+      "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" }
     },
     "leave": {
       "Close Skrin": { "U": "Cancel", "D": "Cancel", "L": "·", "R": "·" },
@@ -1755,6 +1773,7 @@
     },
     "settings-subtitles": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "As the file sets it" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "As the file sets it" },
       "As the file sets it": { "U": "Settings", "D": "English when needed", "L": "Language & subtitles", "R": "English #1" },
       "English #1": { "U": "Settings", "D": "English when needed", "L": "As the file sets it", "R": "·" },
       "Off #1": { "U": "As the file sets it", "D": "English #2", "L": "Language & subtitles", "R": "English when needed" },
@@ -1776,6 +1795,7 @@
     },
     "settings-tracking": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Connect SIMKL" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Connect SIMKL" },
       "Connect SIMKL": { "U": "Settings", "D": "Connect Trakt", "L": "Watch history", "R": "·" },
       "Connect Trakt": { "U": "Connect SIMKL", "D": "Jellyfin", "L": "Watch history", "R": "·" },
       "Jellyfin": { "U": "Connect Trakt", "D": "http://192.168.1.10:8096", "L": "Watch history", "R": "Emby" },
@@ -1788,12 +1808,14 @@
     },
     "settings-ratings": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Get a free TMDB key ↗" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Get a free TMDB key ↗" },
       "Get a free TMDB key ↗": { "U": "Settings", "D": "Paste your TMDB key", "L": "Posters & ratings", "R": "·" },
       "Paste your TMDB key": { "U": "Get a free TMDB key ↗", "D": "Paste your OMDb key", "L": "Posters & ratings", "R": "·" },
       "Paste your OMDb key": { "U": "Paste your TMDB key", "D": "·", "L": "Posters & ratings", "R": "·" }
     },
     "settings-privacy": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Off #1" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Off #1" },
       "Off #1": { "U": "Settings", "D": "Off #2", "L": "Privacy", "R": "On #1" },
       "On #1": { "U": "Settings", "D": "Off #2", "L": "Off #1", "R": "·" },
       "Off #2": { "U": "Off #1", "D": "127.0.0.1:8080", "L": "Privacy", "R": "On #2" },
@@ -1832,10 +1854,6 @@
       "Cancel": { "U": "Example.Saga.S01E02.mkv: choose its episode", "D": "Specials", "L": "Move 2 files", "R": "·" },
       "Move 2 files": { "U": "Example.Saga.S01E02.mkv: choose its episode", "D": "Specials", "L": "·", "R": "Cancel" }
     },
-    "first-run-keep": {
-      "Use it": { "U": "·", "D": "·", "L": "·", "R": "Back" },
-      "Back": { "U": "·", "D": "·", "L": "Use it", "R": "·" }
-    },
     "player-series": {
       "Back": { "U": "·", "D": "Skip intro", "L": "·", "R": "·" },
       "Skip intro": { "U": "Back", "D": "Position", "L": "·", "R": "·" },
@@ -1851,6 +1869,7 @@
     },
     "settings-profiles": {
       "Search settings": { "U": "Settings", "D": "Library #2", "L": "·", "R": "Rename" },
+      "Library #2": { "U": "Search settings", "D": "Home #2", "L": "·", "R": "Rename" },
       "Rename": { "U": "Settings", "D": "+ Add a profile", "L": "Profiles", "R": "Colour" },
       "Colour": { "U": "Settings", "D": "+ Add a profile", "L": "Rename", "R": "·" },
       "+ Add a profile": { "U": "Rename", "D": "·", "L": "Profiles", "R": "·" }
