@@ -60,8 +60,10 @@ src-tauri/src/
                  season and finds the audio they share. Intro near the start,
                  closing theme near the end; a second pass moves the credits
                  boundary onto the fade to black the picture actually has
-  ffmpeg.rs      Finding ffmpeg; decoding short windows of audio, and finding
-                 black frames, with it
+  ffmpeg.rs      Which ffmpeg: Settings' path, then Skrin's own small LGPL
+                 build (scripts/build-ffmpeg.sh; beside skrin.exe, or
+                 /usr/lib/skrin/ffmpeg, never on PATH), then PATH; decoding
+                 short windows of audio, and finding black frames, with it
   probe.rs       What each file holds — codec, HDR, Dolby Vision profile and
                  FEL/MEL, audio formats, subtitles — read with ffprobe once per
                  file at scan time and kept in media_probe for the badges
@@ -71,7 +73,8 @@ src-tauri/src/
                  L2/L8 trims, FEL/MEL — for the stats panel
   aspect.rs      The picture's real shape with the black bars taken off:
                  eight keyframes through each film and one episode per season,
-                 cropdetect, the shape most agree on
+                 exactly one per point, as raw frames; the black-bar rule
+                 is crop.rs (cropdetect's, which is GPL), the shape most agree on
   introdb.rs     TheIntroDB lookups, keyed on TMDB id. Credits, intros and
                  recaps; per-episode, on play, cached with a TTL
   introdb_app.rs IntroDB.app lookups — a different service — keyed on IMDb
@@ -202,7 +205,7 @@ artwork(Rust)→  posters, backdrops, logos, stills, cast faces into app data
 examine(Rust)→  ffprobe on each new or changed file (+ ffmpeg for a Dolby
                 Vision or HDR10+ film's own metadata) → media_probe
 detect (Rust)→  Skiptro and the built-in analysis → skip markers
-measure(Rust)→  cropdetect, films and one episode a season → media_probe
+measure(Rust)→  raw frames + crop.rs, films and one episode a season → media_probe
 browse (TS)  →  titles/episodes → rails, detail pages
 play  (TS)   →  mpv loadfile → resume seek → progress saved every 5s
 previews(Rust)→ second libmpv handle on the film being watched → one JPEG

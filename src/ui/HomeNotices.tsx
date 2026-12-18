@@ -29,9 +29,6 @@ import { listWorthALook } from '../library/worthALook';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { useNavGroup } from './focusGroups';
 import FocusButton from './FocusButton';
-import Dialog from './Dialog';
-import { FfmpegInstallButton, FfmpegInstallStatus } from './FfmpegInstall';
-import { FFMPEG_INSTALL_WORDS, ffmpegInstalled, useFfmpegInstall } from './ffmpegInstallState';
 import { count } from './format';
 import { upgradeNoticeWords, type Upgrade } from './qualityNotice';
 import type { ScanTrouble } from './scanTrouble';
@@ -61,7 +58,7 @@ interface Props {
   onChoose: () => void;
   onDismiss: () => void;
   ffmpegMissing: boolean;
-  /** Settings' ffmpeg section, where it cannot be installed from Home. */
+  /** Settings' ffmpeg section, where its path is set. */
   onFfmpeg: () => void;
   onDismissFfmpeg: () => void;
 }
@@ -120,34 +117,8 @@ export default function HomeNotices({
   const empty =
     !scanTrouble && reviewCount === 0 && upgrades.length === 0 && !keyRejected && !ffmpegMissing;
   // Not a place to move to while empty — see ContinueRail.tsx.
-  // Windows installs ffmpeg from the notice itself (FfmpegInstall.tsx).
   const can = useCapabilities();
-  const installs = Boolean(can?.installs_ffmpeg);
   const opensFolders = Boolean(can?.opens_folders);
-  // Install asks first: what is downloaded, and from where, is read before the
-  // press that does it.
-  const [asking, setAsking] = useState(false);
-  const { report } = useFfmpegInstall();
-  const installed = report !== null && ffmpegInstalled(report);
-  const installWindow = asking && (
-    <Dialog
-      title="Install ffmpeg?"
-      size="medium"
-      current="notice-ffmpeg-install"
-      onClose={() => setAsking(false)}
-      foot={
-        <FocusGroup kind="row" className="settings-row">
-          {!installed && <FfmpegInstallButton focusKey="notice-ffmpeg-install" />}
-          <FocusButton className="btn-secondary" onSelect={() => setAsking(false)}>
-            Close
-          </FocusButton>
-        </FocusGroup>
-      }
-    >
-      <p>ffmpeg is a free program. {FFMPEG_INSTALL_WORDS}</p>
-      <FfmpegInstallStatus />
-    </Dialog>
-  );
   // One row for all of them, and a line above it for a startup notice with
   // three buttons: Left and Right go through the buttons, Down from the hero
   // and Up from the rails come in and go out (NAV-MAP).
@@ -162,7 +133,6 @@ export default function HomeNotices({
     return (
       <FocusProvider value={focusKey}>
         <section className="home-notices" ref={ref} style={{ display: 'none' }} />
-        {installWindow}
       </FocusProvider>
     );
   }
@@ -317,9 +287,9 @@ export default function HomeNotices({
                   <FocusButton
                     focusKey="notice-ffmpeg"
                     className="notice-pill"
-                    onSelect={installs ? () => setAsking(true) : onFfmpeg}
+                    onSelect={onFfmpeg}
                   >
-                    {installs ? 'Install' : 'How to add it'}
+                    Settings
                   </FocusButton>
                   <FocusButton
                     focusKey="notice-ffmpeg-dismiss"
@@ -333,7 +303,6 @@ export default function HomeNotices({
             )}
           </FocusGroup>
         )}
-        {installWindow}
       </section>
     </FocusProvider>
   );

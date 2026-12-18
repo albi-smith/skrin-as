@@ -44,7 +44,6 @@ import { cacheArtwork, getSetting, setSetting } from '../metadata/api';
 import { refreshReviewCount, useReviewCount } from '../metadata/reviewCount';
 import { applyUpgrades, dismissUpgrades, readUpgrades, type Upgrade } from './qualityNotice';
 import { dismissFfmpegNotice, readFfmpegNotice } from './ffmpegNotice';
-import { ffmpegInstalled, useFfmpegInstall } from './ffmpegInstallState';
 import { needsOwnTmdbKey } from '../metadata/builtinKey';
 import { availableUpdate } from './updates';
 import {
@@ -263,7 +262,6 @@ export default function Browse() {
   /** ffmpeg cannot be found and the notice has not been waved away. */
   const [ffmpegMissing, setFfmpegMissing] = useState(false);
   /** Installed with the notice's own button: the notice goes at once. */
-  const ffmpegJustInstalled = ffmpegInstalled(useFfmpegInstall().report);
   /** A newer Skrin, for the dot on Settings. */
   const [hasUpdate, setHasUpdate] = useState(false);
   /** First start is up on Home (FirstStart.tsx), from this page. */
@@ -1155,7 +1153,7 @@ export default function Browse() {
                 .then(() => setUpgrades([]))
                 .catch((e) => setError(userError(e)))
             }
-            ffmpegMissing={ffmpegMissing && !ffmpegJustInstalled}
+            ffmpegMissing={ffmpegMissing}
             scanTrouble={scanTrouble}
             onDismissScanTrouble={dismissScanTrouble}
             onIgnoreEmptied={ignoreEmptied}

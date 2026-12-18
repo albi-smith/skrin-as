@@ -128,15 +128,6 @@
       "offline": "stays"
     },
     {
-      "id": "winget",
-      "name": "winget (installing ffmpeg)",
-      "hosts": [],
-      "sends": "Skrin sends nothing itself: it asks winget, Windows' own installer, to fetch ffmpeg from its usual sources.",
-      "when": "Only when you press Install ffmpeg.",
-      "stop": "Do not press it.",
-      "only": "installs_ffmpeg"
-    },
-    {
       "id": "youtube",
       "name": "YouTube (trailers)",
       "hosts": ["www.youtube-nocookie.com"],
@@ -166,7 +157,6 @@
       { "host": "app.trakt.tv", "for": "Trakt's developer page" },
       { "host": "github.com", "for": "Skrin's release page, Skiptro's page, and reporting a bug" },
       { "host": "skrin.org", "for": "Skrin's website and its guides, such as how file names are read" },
-      { "host": "ffmpeg.org", "for": "downloading ffmpeg by hand" },
       { "host": "www.youtube.com", "for": "trailers" }
     ]
   },

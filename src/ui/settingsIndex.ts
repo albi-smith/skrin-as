@@ -318,7 +318,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     section: 'intros',
     label: 'Where ffmpeg is',
-    about: 'ffmpeg path install program picture and sound details',
+    about: 'ffmpeg path own built in program picture and sound details',
     when: programs,
   },
   {

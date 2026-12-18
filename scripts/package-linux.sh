@@ -11,8 +11,9 @@
 #
 # The packages declare mpv (libmpv2 / mpv-libs) and WebKitGTK as
 # dependencies, so the system's package manager installs them; the folder
-# needs them installed by hand (its README says how). Kinema uses the
-# system's mpv — no media libraries of its own to keep patched.
+# needs them installed by hand (its README says how). Skrin uses the
+# system's mpv; the one media library of its own is the small ffmpeg for
+# reading files (scripts/build-ffmpeg.sh), renewed with each pin.
 #
 # Run on the oldest system the packages should install on (Ubuntu 24.04 in
 # CI), on the processor type they are for. Same environment variables as
@@ -29,6 +30,10 @@ case "$(uname -m)" in
 esac
 
 bash scripts/build-mpv-wrapper.sh
+# Skrin's own small ffmpeg (LGPL), into src-tauri/lib/ffmpeg, which the
+# packages install to /usr/lib/skrin/ffmpeg. CI builds it in an earlier step,
+# cached; built here only when it is not there yet.
+[ -x src-tauri/lib/ffmpeg/ffmpeg ] || bash scripts/build-ffmpeg.sh linux
 # Tauri leaves earlier bundles in place, and a package named for another
 # version or name (Kinema's, before 0.17.0) would be copied below as well.
 rm -rf src-tauri/target/release/bundle/deb src-tauri/target/release/bundle/rpm
@@ -41,12 +46,14 @@ cp "$bundle"/deb/*.deb "$out/skrin-linux-${deb_arch}.deb"
 cp "$bundle"/rpm/*.rpm "$out/skrin-linux-${rpm_arch}.rpm"
 
 # The folder: the program, the wrapper in lib/ beside it (where the plugin
-# looks first), and what a person needs to read.
+# looks first), Skrin's own ffmpeg in ffmpeg/ beside it (ffmpeg.rs looks
+# there), and what a person needs to read.
 folder="skrin-linux-${rpm_arch}"
 stage="$(mktemp -d)/$folder"
 mkdir -p "$stage/lib"
 cp src-tauri/target/release/skrin "$stage/skrin"
 cp src-tauri/lib/libmpv-wrapper.so "$stage/lib/"
+cp -r src-tauri/lib/ffmpeg "$stage/ffmpeg"
 cp LICENSE NOTICE.md LICENSE.LGPL-2.1.txt "$stage/"
 cat > "$stage/README.txt" <<'TXT'
 Kinema for Linux — a folder to unpack and run.
@@ -57,9 +64,9 @@ It uses your system's mpv and WebKitGTK. Install them once:
   Fedora:                            sudo dnf install mpv-libs webkit2gtk4.1
   Arch:                              sudo pacman -S mpv webkit2gtk-4.1
 
-then start it with ./kinema. ffmpeg is optional, as on Windows: with it,
-Kinema finds intros and credits itself and shows each file's picture and
-sound details.
+then start it with ./skrin. Skrin's own small ffmpeg is in ffmpeg/ beside
+it: with it, Skrin finds intros and credits itself and shows each file's
+picture and sound details.
 
 HDR on Wayland needs mpv 0.40 or later (Ubuntu 26.04, Debian 13, Fedora 43
 and Arch have it).

@@ -147,8 +147,8 @@ export const INTRODB_ENABLED_KEY = 'introdb_enabled';
 export const INTRODB_APP_ENABLED_KEY = 'introdb_app_enabled';
 
 /**
- * Setting key: where ffmpeg is. Empty means "whatever is on PATH" — and on
- * Windows, where an install made since Skrin started put it (ffmpeg.rs).
+ * Setting key: where ffmpeg is. Empty means the one shipped with Skrin, or
+ * if that is missing, whatever is on PATH (ffmpeg.rs `resolve`).
  *
  * Used by this app's own intro/credits analysis, by ffprobe beside it for a
  * title's picture and sound details, and to measure each film's picture.
@@ -156,9 +156,11 @@ export const INTRODB_APP_ENABLED_KEY = 'introdb_app_enabled';
 export const FFMPEG_PATH_KEY = 'ffmpeg_path';
 
 export interface FfmpegStatus {
-  /** The path actually being used, resolved from the setting or PATH. */
+  /** The path actually being used: the setting, Skrin's own, or PATH's. */
   resolved: string;
   available: boolean;
+  /** Skrin's own ffmpeg is the one in use. */
+  bundled: boolean;
 }
 
 /**
@@ -178,33 +180,6 @@ export const ffmpegStatus = (configured: string) =>
  */
 export const ffmpegLacks = (configured: string) =>
   invoke<string[]>('ffmpeg_lacks', { configured });
-
-/** How a one-press install of ffmpeg ended (ffmpeg_install.rs). */
-export type FfmpegInstallOutcome = 'installed' | 'already_installed' | 'no_winget' | 'failed';
-
-export interface FfmpegInstallReport {
-  outcome: FfmpegInstallOutcome;
-  /** What went wrong, in words, when it failed. */
-  reason: string | null;
-  exit_code: number | null;
-  /** winget's last lines, as it wrote them. */
-  tail: string[];
-  /** Whether Skrin can run ffmpeg now, asked after winget finished. */
-  ffmpeg: FfmpegStatus;
-}
-
-/** One line of the install's progress, in plain words. */
-export interface FfmpegInstallProgress {
-  line: string;
-}
-
-/**
- * Install ffmpeg through Windows' winget (Windows only, `installs_ffmpeg`).
- * Takes minutes; progress arrives as `ffmpeg-install-progress` events.
- * Refused while a film plays.
- */
-export const installFfmpeg = (configured: string) =>
-  invoke<FfmpegInstallReport>('install_ffmpeg', { configured });
 
 /** Whether Skiptro's database is where Skrin would read it (skiptro.rs). */
 export const skiptroFound = (configured: string) =>

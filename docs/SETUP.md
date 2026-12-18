@@ -33,10 +33,9 @@ one skippable, with **Finish later** to go straight to the library:
 - **Keep track of what you watch:** SIMKL or Trakt, to keep a record of what
   you finish.
 - **Subtitles online:** an OpenSubtitles account, for more a day.
-- **Details and ratings:** [ffmpeg](https://ffmpeg.org), which Skrin uses for intros,
-  credits and a title's picture and sound details but does not include — on
-  Windows one press installs it for you — and an OMDb key for Rotten Tomatoes
-  scores.
+- **Details and ratings:** an OMDb key for Rotten Tomatoes scores. (ffmpeg,
+  which Skrin uses for intros, credits and a title's picture and sound
+  details, comes with Skrin on Windows and Linux: nothing to set up.)
 
 Everything on them is in Settings too — grouped the same way, by what you
 want rather than by service, with a search box at the top of the list — and
@@ -57,37 +56,28 @@ of keys and remote buttons.
 ## Optional extras
 
 None of these are bundled, downloaded or required. Each one adds a feature, and
-without it that feature is skipped and everything else carries on. (On Windows,
-ffmpeg is the one Skrin can install for you, with a button — see below.)
+without it that feature is skipped and everything else carries on.
 
 | | What it adds | Without it |
 |---|---|---|
-| **[ffmpeg](https://ffmpeg.org/download.html)** | Skrin's own intro and credits detection, by fingerprinting a season's audio; and the picture and sound badges on a title's page — resolution, Dolby Vision, HDR, Atmos, the measured aspect ratio | Intros and credits come from TheIntroDB and chapter markers only; a title's page keeps its source, studio, age rating and scores, without the picture and sound badges |
 | **[Skiptro](https://github.com/MikeSiLVO/skiptro-releases)** | A second, well-tuned intro detector that Skrin can run and read | The built-in detector handles it |
 | **An [OMDb key](https://www.omdbapi.com/apikey.aspx)** (free) | Rotten Tomatoes scores on a title's page, in Settings → Posters & ratings. Skrin spends at most half of a free key's daily lookups | IMDb's and TMDB's scores only |
 
-These two are for Windows and Linux; Android has no way to run them, and its
+Skiptro is for Windows and Linux; Android has no way to run it, and its
 intro skips come from the two community databases below.
 
-**ffmpeg on Windows:** press **Install ffmpeg** — on the first run's Details and
-ratings page, Home's ffmpeg notice, or Settings → Skipping intros. Skrin asks Windows'
-own app installer, winget, to install the Windows build from
-[gyan.dev](https://www.gyan.dev/ffmpeg/builds/) that ffmpeg's site points to
-(about 110 MB), for your user only, with no administrator prompt. Skrin finds
-it straight away and reads your files with it in the background. It is then a
-program of its own: it stays if Skrin is removed, and `winget uninstall
-Gyan.FFmpeg.Essentials` removes it. A Windows without winget gets the download
-page instead.
-
-**Installing Skrin with winget** (`winget install Basswaves.Kinema`, the id it keeps from the old name) installs
-the same ffmpeg first, because the winget package lists it as a dependency; you
-do not need to press the button then. Uninstalling Skrin leaves it, as above.
-The installer from this page does not install ffmpeg until you press the button.
-
-Elsewhere — or to use a copy you already have — put ffmpeg on your `PATH`, or
-point Settings at it. On Linux the `.deb` and `.rpm` packages recommend it.
-Fedora's own `ffmpeg-free` leaves out HEVC and E-AC-3; Skrin says in Settings
-what that costs, and RPM Fusion's full `ffmpeg` has them.
+**ffmpeg comes with Skrin** on Windows and Linux (since 0.26.0): a small
+build of [ffmpeg](https://ffmpeg.org) with only what Skrin uses, for its own
+intro and credits detection (fingerprinting a season's audio) and the
+picture and sound badges on a title's page — resolution, Dolby Vision, HDR,
+Atmos, the measured aspect ratio. There is nothing to install or switch on, and
+it goes when Skrin is uninstalled. It is not put on your `PATH`, so it never
+stands in for an ffmpeg of your own. To use another copy instead, type its
+path in Settings → Intros & credits → **Where ffmpeg is**; Settings says which
+ffmpeg is in use, and what a copy without HEVC or E-AC-3 (Fedora's own
+`ffmpeg-free`) would cost. An ffmpeg installed for an earlier Skrin (through
+winget) stays installed; Skrin no longer uses it unless you point Settings at
+it, and `winget uninstall Gyan.FFmpeg.Essentials` removes it.
 
 Skiptro is configured the same way as a copy of ffmpeg you have, at whatever
 path you installed it to — point Skrin at `skiptro.exe`,

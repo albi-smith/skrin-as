@@ -41,8 +41,8 @@ import HomeLayoutSection from './HomeLayoutSection';
 import ProfilesSection from './ProfilesSection';
 import FocusButton from './FocusButton';
 import UpdateNotice from './UpdateNotice';
-import { FfmpegInstallButton, FfmpegInstallStatus, FfmpegLacks } from './FfmpegInstall';
-import { FFMPEG_DOWNLOAD_URL, FFMPEG_INSTALL_WORDS, ffmpegFoundWords, useFfmpegInstall } from './ffmpegInstallState';
+import { FfmpegLacks } from './FfmpegLacks';
+import { ffmpegFoundWords } from './ffmpegNotice';
 import { count, formatBytes } from './format';
 import FocusInput from './FocusInput';
 import ProxySection from './ProxySection';
@@ -464,9 +464,6 @@ export default function Settings({
   const [skiptroLoaded, setSkiptroLoaded] = useState(false);
   /** Whether the configured ffmpeg runs. Null until the first check answers. */
   const [ffmpeg, setFfmpeg] = useState<FfmpegStatus | null>(null);
-  /** The one-press install's last result, asked about again when it changes. */
-  const ffmpegInstall = useFfmpegInstall();
-  const ffmpegInstallReport = ffmpegInstall.report;
   // An unreadable sealed key looks empty. Only a user's edit can replace it.
   const editedKeys = useRef(new Set<string>());
   const keyEdits = useRef(new Map<string, string>());
@@ -496,10 +493,6 @@ export default function Settings({
   const look = useLook();
   const [contrast, setContrastState] = useState(highContrast);
   const can = useCapabilities();
-  /** Windows, ffmpeg missing, or an install under way: the one-press install. */
-  const offerFfmpegInstall = Boolean(
-    can?.installs_ffmpeg && ((ffmpeg !== null && !ffmpeg.available) || ffmpegInstall.running)
-  );
   const scan = useScanStatus();
 
   /** A newer release, if one is out; and whether looking for one is on. */
@@ -636,8 +629,7 @@ export default function Settings({
         .catch(() => setFfmpeg(null));
     }, SKIPTRO_SAVE_DEBOUNCE_MS);
     return () => window.clearTimeout(id);
-    // An install that ended is a reason to ask again: ffmpeg may be there now.
-  }, [skiptroLoaded, ffmpegPath, ffmpegInstallReport]);
+  }, [skiptroLoaded, ffmpegPath]);
 
   // Keep the debounce and flush on Back. Only user edits enter this queue.
   const keyTimer = useRef<number | undefined>(undefined);
@@ -1456,7 +1448,7 @@ export default function Settings({
                       ` On ${can?.system ?? 'this system'} Skrin cannot listen to the episodes itself, so it asks the two services below the first time an episode or film plays.`}
                   </p>
 
-                  {/* ffmpeg's listening: only where Skrin can run a program it did not bring (not Android). */}
+                  {/* ffmpeg's listening: only where Skrin can run a program (not Android). */}
                   {can?.runs_programs && (
                     <>
                     <h3>Skrin listens for them</h3>
@@ -1477,24 +1469,16 @@ export default function Settings({
                     />
                     <SetRow
                       label="Where ffmpeg is"
-                      sub="Leave empty unless Skrin cannot find it"
-                      note="ffmpeg is a free program for reading video and audio. Skrin does not include it: install it yourself and Skrin finds it."
-                      hint={
-                        <>
-                          It is also used once per file to read the resolution, HDR and sound format
-                          shown on a title&rsquo;s page.
-                          {/* Offered only while it is missing: once found, there is
-                              nothing to install. */}
-                          {offerFfmpegInstall && <> {FFMPEG_INSTALL_WORDS}</>}
-                        </>
-                      }
+                      sub="Leave empty to use the one that comes with Skrin"
+                      note="ffmpeg is a free program for reading video and audio. Skrin comes with its own; a path typed here is used instead."
+                      hint="It is also used once per file to read the resolution, HDR and sound format shown on a title’s page."
                     >
                       <FocusInput
                         focusKey={FFMPEG_INPUT_KEY}
                         className="settings-input"
                         value={ffmpegPath}
                         onChange={setFfmpegPath}
-                        placeholder="ffmpeg"
+                        placeholder="Skrin’s own"
                       />
                     </SetRow>
                     {/* Answered here rather than discovered during a detection
@@ -1503,27 +1487,16 @@ export default function Settings({
                     {ffmpeg && (
                       <p className={ffmpeg.available ? 'settings-ok' : 'settings-warn'}>
                         {ffmpeg.available
-                          ? ffmpegFoundWords(ffmpeg.resolved)
-                          : `Could not find ffmpeg (looked for "${ffmpeg.resolved}"). Install it, ` +
-                            `or type the full path to ffmpeg.exe here. Without it, this detection ` +
-                            `and the picture and sound details on a title's page are skipped. ` +
-                            `Everything else works normally.`}
+                          ? ffmpegFoundWords(ffmpeg.resolved, ffmpeg.bundled)
+                          : `Could not find ffmpeg (looked for "${ffmpeg.resolved}"). ` +
+                            (ffmpegPath.trim()
+                              ? 'Check the path, or leave the field empty to use the one that comes with Skrin. '
+                              : 'The one that comes with Skrin is missing: installing Skrin again brings it back, or type the full path to another ffmpeg here. ') +
+                            `Without it, this detection and the picture and sound details on a ` +
+                            `title's page are skipped. Everything else works normally.`}
                       </p>
                     )}
                     <FfmpegLacks resolved={ffmpeg?.available ? ffmpeg.resolved : null} />
-                    <SetRow title="ffmpeg">
-                      {offerFfmpegInstall ? (
-                        <FfmpegInstallButton focusKey="settings-ffmpeg-install" />
-                      ) : (
-                        <FocusButton
-                          className="btn-secondary"
-                          onSelect={() => void openLink(FFMPEG_DOWNLOAD_URL)}
-                        >
-                          Open the ffmpeg download page ↗
-                        </FocusButton>
-                      )}
-                    </SetRow>
-                    <FfmpegInstallStatus />
                     </>
                   )}
 

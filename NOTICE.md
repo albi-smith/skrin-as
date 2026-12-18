@@ -1,13 +1,14 @@
 # Notices and attribution
 
 Skrin itself is MIT licensed — see [LICENSE](LICENSE). This file covers the
-third-party software it links against, the binaries it invokes but does not
-ship, and the metadata services it reads.
+third-party software it links against, the programs it ships and runs (its own
+small ffmpeg), the ones it invokes but does not ship, and the metadata services
+it reads.
 
-Nothing here is a third-party binary committed to this repository. The only
-native library the app needs is fetched by a documented command at build time,
-and everything else is either a normal package dependency or a tool the user
-installs themselves.
+Nothing here is a third-party binary committed to this repository. The native
+libraries and programs the release carries are fetched or built from pinned
+source at build time, and everything else is either a normal package
+dependency or a tool the user installs themselves.
 
 ---
 
@@ -43,7 +44,7 @@ whatever licence the distribution builds it with. What they do carry is the
 plugin's wrapper, `libmpv-wrapper.so` (**LGPL-2.1**), built unmodified from
 its source by `scripts/build-mpv-wrapper.sh` — the commit is named there —
 from [nini22P/libmpv-wrapper](https://github.com/nini22P/libmpv-wrapper). It
-is a separate file (`/usr/lib/kinema/` in the packages, `lib/` in the folder)
+is a separate file (`/usr/lib/skrin/` in the packages, `lib/` in the folder)
 loaded at runtime, and may be replaced with a build of your own.
 
 ## Android — Media3 and the Android libraries
@@ -56,6 +57,40 @@ Kotlin standard library — all **Apache-2.0**, fetched from Google's and Maven
 Central's repositories when the app is built and compiled into the `.apk`, never
 committed here. Skrin adds code beside Media3's own readers (for Blu-ray
 `.m2ts` streams) rather than changing them.
+
+## ffmpeg — Skrin's own small build (Windows and Linux)
+
+Since 0.26.0 the Windows installer and ZIP and the Linux `.deb`, `.rpm` and
+folder carry **ffmpeg** and **ffprobe** from [FFmpeg](https://ffmpeg.org)
+9.0.2, built by `scripts/build-ffmpeg.sh` from FFmpeg's own source with only
+the readers, decoders and filters Skrin uses. Skrin runs them as separate
+programs, to read each file's facts, decode short windows of sound for intro
+detection, find black frames for the credits and read the picture's shape.
+
+- **FFmpeg** is licensed under the **GNU LGPL version 2.1 or later**
+  ([LICENSE.LGPL-2.1.txt](LICENSE.LGPL-2.1.txt)). It is built without any of
+  its GPL or non-free parts (the build refuses any other licence), as shared
+  libraries — `avcodec`, `avformat`, `avfilter`, `avutil`, `swscale`,
+  `swresample` — beside the two programs (beside `skrin.exe` on Windows, in
+  `/usr/lib/skrin/ffmpeg/` in the Linux packages, `ffmpeg/` in the folder),
+  which may be replaced with any compatible build. A path to another ffmpeg in
+  Settings is used instead of it.
+- **dav1d** 1.5.5 ([VideoLAN](https://code.videolan.org/videolan/dav1d), AV1
+  decoding), **BSD 2-clause**, linked into `avcodec`:
+  Copyright © 2018-2025, VideoLAN and dav1d authors. Redistribution and use in
+  source and binary forms, with or without modification, are permitted
+  provided that the copyright notice, this list of conditions and the
+  disclaimer in dav1d's `COPYING` are retained; it is provided "as is",
+  without any warranty.
+- **zlib** ([zlib.net](https://zlib.net)), **zlib licence**, linked in on
+  Windows (on Linux the system's own is used): Copyright © 1995-2024
+  Jean-loup Gailly and Mark Adler (the mingw-w64 build of zlib 1.3.1).
+
+**Source:** every release carries FFmpeg's and dav1d's source tarballs exactly
+as built (`ffmpeg-9.0.2.tar.xz`, `dav1d-1.5.5.tar.xz`, both checked by SHA-256)
+and `build-ffmpeg.sh`, the script that builds them, which names every option
+used. They are also at ffmpeg.org and videolan.org, and in this repository's
+`scripts/`. No change is made to either source.
 
 ## Audio fingerprinting — rusty-chromaprint
 
@@ -104,18 +139,15 @@ authoritative list.
 
 ## Tools invoked but never shipped
 
-Skrin ships no third-party executables, downloads none, and depends on none
-being present. Each of these is optional, is found at a path the user chooses,
+Beyond its own ffmpeg (above), Skrin ships no third-party executables,
+downloads none, and depends on none being present. Each of these is optional, is found at a path the user chooses,
 and its absence degrades one feature rather than breaking the app.
 
-### ffmpeg
+### ffmpeg of your own
 
-Used by `src-tauri/src/analyse.rs` to decode short windows of audio and to run
-`blackdetect` on the credits boundary. Not bundled, not downloaded; the path is
-configurable in Settings and defaults to whatever is on `PATH`. Without it, the
-app's own intro/credits detection is skipped and every other marker source
-carries on. ffmpeg is licensed under the LGPL or GPL depending on how the build
-you install was configured — that is between you and your ffmpeg.
+A path set in Settings → Intros & credits makes Skrin run that ffmpeg instead
+of its own (above). Its licence is between you and that ffmpeg: it may be LGPL
+or GPL depending on how it was built.
 
 ### Skiptro
 

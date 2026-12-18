@@ -71,10 +71,11 @@ sudo dnf install --setopt=install_weak_deps=False ./skrin-linux-x86_64.rpm   # F
 ```
 
 The `--setopt=install_weak_deps=False` keeps Fedora from adding yt-dlp and
-Python through mpv-libs' optional dependencies; Skrin never starts yt-dlp. If
-you want ffmpeg for the detail page's badges, install it yourself (see [Optional extras](SETUP.md#optional-extras)).
+Python through mpv-libs' optional dependencies; Skrin never starts yt-dlp. The
+packages bring Skrin's own small ffmpeg (in `/usr/lib/skrin/ffmpeg`, not on
+your `PATH`), so intros and a title's picture and sound details need nothing more.
 
-Anything else: unpack the folder and run `./kinema`; it needs Ubuntu 24.04 or
+Anything else: unpack the folder and run `./skrin`; it needs Ubuntu 24.04 or
 Debian 13 or newer (or a distribution of the same age), plus the system's mpv
 library (`libmpv.so.2`), WebKitGTK 4.1, GTK 3 and sound libraries; its
 README.txt names the packages to install. On Ubuntu 22.04 the folder opens but

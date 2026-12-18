@@ -11,6 +11,14 @@
     "resources": {
       "lib/libmpv-2.dll": "libmpv-2.dll",
       "lib/libmpv-wrapper.dll": "libmpv-wrapper.dll",
+      "lib/ffmpeg/ffmpeg.exe": "ffmpeg.exe",
+      "lib/ffmpeg/ffprobe.exe": "ffprobe.exe",
+      "lib/ffmpeg/avcodec-63.dll": "avcodec-63.dll",
+      "lib/ffmpeg/avfilter-12.dll": "avfilter-12.dll",
+      "lib/ffmpeg/avformat-63.dll": "avformat-63.dll",
+      "lib/ffmpeg/avutil-61.dll": "avutil-61.dll",
+      "lib/ffmpeg/swresample-7.dll": "swresample-7.dll",
+      "lib/ffmpeg/swscale-10.dll": "swscale-10.dll",
       "../LICENSE": "LICENSE",
       "../NOTICE.md": "NOTICE.md",
       "../LICENSE.LGPL-2.1.txt": "LICENSE.LGPL-2.1.txt"

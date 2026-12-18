@@ -5880,3 +5880,31 @@ picture still showed as a hairline at some window sizes.
   own corner they lay under the panel.
 - **Rows in the player's lists wrap, never cut.** Two sound devices often differ
   only at the end of their names.
+
+## ffmpeg built in (round 19, 2026-12-18)
+
+The rule was that Skrin ships no third-party program and downloads none, so
+ffmpeg — which finds intros and credits by listening, reads each file's facts
+for the badges and measures the picture's shape — was the user's to install:
+first by hand, then with one press through winget (2026-10-16). The owner
+(2026-12-13): having to install it by hand "is not good design"; it should
+work with no question and no set-up. Asked "build it in?": "Yes, build it in".
+A trial (notes, 2026-12-13) built ffmpeg 9.0.2 with dav1d from source with
+only what Skrin calls for and compared it with a full build on thirty real
+files: the same facts, sound, black periods, HDR copies and pictures, about
+5 MB in the installer as shared libraries. So Skrin now carries that build
+(`scripts/build-ffmpeg.sh`, pinned by SHA-256, cached in CI on the script's
+hash), beside `skrin.exe` and in `/usr/lib/skrin/ffmpeg` — never on `PATH`.
+Order: a path in Settings, then Skrin's own, then `PATH`. Two things follow
+from shipping it. It must stay **LGPL**, so nothing GPL is enabled, and
+`cropdetect` is GPL: the black-bar rule is now ours (`crop.rs`), the same rule
+on the raw frame's brightness, which gave cropdetect's box on every frame compared and
+works with any ffmpeg. And the measurement was found not to be repeatable:
+`-frames:v 1` cut at the output, after cropdetect, and a second keyframe
+sometimes got in first; a `trim` before the frames meet fixes it at one frame
+per point. (Checked against cropdetect on the same frames of real films, the
+first attempt was not the same: the raw output repeated frames, and `gray`
+stretched the picture's range; docs/GOTCHAS.md, "Raw frames out of ffmpeg".)
+The licence's duties are the ones libmpv already had: a notice,
+and the source — both tarballs and the script attached to every release. The
+winget dependency on Gyan's ffmpeg and the install button went with it.

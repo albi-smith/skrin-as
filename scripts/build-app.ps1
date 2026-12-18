@@ -71,6 +71,10 @@ if ($Test) {
 }
 $outDir = Join-Path $root 'dist-app'
 $dlls   = @('libmpv-2.dll', 'libmpv-wrapper.dll')
+# Skrin's own small ffmpeg (LGPL): ffmpeg.exe, ffprobe.exe and their DLLs,
+# built by scripts/build-ffmpeg.sh into src-tauri\lib\ffmpeg. They go beside
+# skrin.exe, where ffmpeg.rs looks and where Windows finds the DLLs.
+$ffDir  = Join-Path $libDir 'ffmpeg'
 
 # cargo cannot overwrite an exe Windows still has open, and the failure surfaces
 # as a confusing linker error rather than a clear one. Only a Kinema run from an
@@ -91,6 +95,19 @@ if ($running) {
 foreach ($dll in $dlls) {
     if (-not (Test-Path (Join-Path $libDir $dll))) {
         throw "Missing $dll in src-tauri\lib. Run: npx tauri-plugin-libmpv-api setup-lib"
+    }
+}
+if (-not (Test-Path (Join-Path $ffDir 'ffmpeg.exe'))) {
+    throw "Missing src-tauri\lib\ffmpeg. Build it in WSL: bash scripts/build-ffmpeg.sh win"
+}
+$ffFiles = @(Get-ChildItem $ffDir -File)
+# The installer lists each file by name (tauri.installer.conf.json). A new
+# ffmpeg pin renames its DLLs (avcodec-63.dll); one missing from the list
+# would install an ffmpeg that cannot start, so a mismatch stops the build.
+$installerConf = Get-Content (Join-Path $root 'src-tauri\tauri.installer.conf.json') -Raw
+foreach ($f in $ffFiles) {
+    if (-not $installerConf.Contains("lib/ffmpeg/$($f.Name)")) {
+        throw "src-tauri\lib\ffmpeg\$($f.Name) is not in tauri.installer.conf.json's resources."
     }
 }
 
@@ -143,6 +160,7 @@ if (-not (Test-Path $exe)) { throw "Build reported success but $exe is not there
 if ($Test) {
     # Beside the exe, for the same reason as dist-app (above).
     foreach ($dll in $dlls) { Copy-Item (Join-Path $libDir $dll) $relDir -Force }
+    foreach ($f in $ffFiles) { Copy-Item $f.FullName $relDir -Force }
     Write-Host "Test build: $exe"
     return
 }
@@ -150,6 +168,7 @@ if ($Test) {
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 Copy-Item $exe $outDir -Force
 foreach ($dll in $dlls) { Copy-Item (Join-Path $libDir $dll) $outDir -Force }
+foreach ($f in $ffFiles) { Copy-Item $f.FullName $outDir -Force }
 # The licence texts and notice go with the libraries (NOTICE.md); the LGPL
 # text is for the `dca` crate built into skrin.exe.
 foreach ($doc in @("LICENSE", "NOTICE.md", "LICENSE.LGPL-2.1.txt")) { Copy-Item (Join-Path $root $doc) $outDir -Force }

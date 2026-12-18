@@ -1,18 +1,18 @@
 /**
  * "Two things need ffmpeg": the notice on Home, and the line on a title's page.
  *
- * ffmpeg is a program Skrin does not include (it ships nothing and downloads
- * nothing itself) — on Windows a press asks winget to install it
- * (FfmpegInstall.tsx) — and two of its best features quietly depend on it:
- * the picture and sound details on a title's page, and Skrin's own intro and
- * credits detection. Without it both are simply absent, and nothing anywhere
- * says why. Settings has always said so, but only to someone who went looking.
+ * Skrin ships its own small ffmpeg (since 0.26.0, scripts/build-ffmpeg.sh), so
+ * these say something only when no ffmpeg can be run at all — a path in
+ * Settings that leads nowhere, or Skrin's own copy removed. Two of its best
+ * features quietly depend on it: the picture and sound details on a title's
+ * page, and Skrin's own intro and credits detection. Without it both are
+ * simply absent, and this says why.
  *
  * Like the equipment notice it is one quiet line in the flow of Home, and "OK"
  * is for good: someone who does not want the extras is not asked again.
  *
  * Where Skrin cannot run programs at all (Android, `runs_programs`), ffmpeg
- * is never missing: there is nothing anyone could install, so nothing says so.
+ * is never missing: nothing there runs it, so nothing says so.
  */
 import { useEffect, useState } from 'react';
 import { capabilitiesNow, loadCapabilities } from '../capabilities';
@@ -42,8 +42,8 @@ export async function readFfmpegNotice(): Promise<boolean> {
 
 /**
  * For a title's page: whether to say why its picture and sound details are
- * missing. Asked each time a page opens (one quick `-version`), so installing
- * ffmpeg takes effect without restarting Skrin.
+ * missing. Asked each time a page opens (one quick `-version`), so a path
+ * fixed in Settings takes effect without restarting Skrin.
  */
 export function useFfmpegMissing(): boolean {
   const [missing, setMissing] = useState(false);
@@ -60,6 +60,17 @@ export function useFfmpegMissing(): boolean {
 }
 
 export const dismissFfmpegNotice = () => setSetting(FFMPEG_NOTICE_DISMISSED_KEY, 'yes');
+
+/**
+ * Settings' line under the path field, for an ffmpeg that runs. A bare name
+ * is where the system looked (PATH), not a place.
+ */
+export function ffmpegFoundWords(resolved: string, bundled: boolean): string {
+  if (bundled) return 'Using the ffmpeg that comes with Skrin.';
+  return /[\\/]/.test(resolved)
+    ? `Found ffmpeg at ${resolved}.`
+    : 'Found ffmpeg in the folders the system searches for programs (PATH).';
+}
 
 const VIDEO_FORMATS: Record<string, string> = { hevc: 'HEVC', h264: 'H.264' };
 const SOUND_FORMATS: Record<string, string> = {

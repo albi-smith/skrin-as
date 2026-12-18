@@ -21,9 +21,13 @@
 # so an ordinary build makes no installer. The winget manifest for the
 # installer is written and validated here, and submitted only by winget.yml.
 #
-# Linux: the system's own mpv, declared as a dependency of the packages, so
-# there are no media libraries here to keep patched. See
+# Linux: the system's own mpv, declared as a dependency of the packages. See
 # scripts/package-linux.sh.
+#
+# Both ship Skrin's own small ffmpeg (LGPL), built by the `ffmpeg` job from
+# pinned source (ffmpeg.yml, scripts/build-ffmpeg.sh): on Windows beside
+# skrin.exe, on Linux in /usr/lib/skrin/ffmpeg. Its two source tarballs and
+# the script are attached to the release, as the LGPL's source offer.
 name: Release
 
 on:
@@ -54,13 +58,25 @@ jobs:
           echo "tag $tag, tauri.conf.json $conf, package.json $pkg, Cargo.toml $cargo"
           [ "$tag" = "$conf" ] && [ "$tag" = "$pkg" ] && [ "$tag" = "$cargo" ] || { echo "The tag and the versions in the files differ."; exit 1; }
 
-  windows:
+  ffmpeg:
     needs: check
     if: ${{ !cancelled() && (needs.check.result == 'success' || needs.check.result == 'skipped') }}
+    uses: ./.github/workflows/ffmpeg.yml
+
+  windows:
+    needs: [check, ffmpeg]
+    if: ${{ !cancelled() && needs.ffmpeg.result == 'success' && (needs.check.result == 'success' || needs.check.result == 'skipped') }}
     runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v5
+
+      # Skrin's own ffmpeg, beside skrin.exe in the ZIP and the installer
+      # (build-app.ps1 checks every file is in the installer's list).
+      - uses: actions/download-artifact@v8
+        with:
+          name: ffmpeg-windows-x64
+          path: src-tauri/lib/ffmpeg
 
       - uses: actions/setup-node@v5
         with:
@@ -189,15 +205,26 @@ jobs:
   linux:
     # On the oldest Ubuntu the .deb should install on: a program built
     # against a newer C library refuses to start on an older one.
-    needs: check
-    if: ${{ !cancelled() && (needs.check.result == 'success' || needs.check.result == 'skipped') }}
+    needs: [check, ffmpeg]
+    if: ${{ !cancelled() && needs.ffmpeg.result == 'success' && (needs.check.result == 'success' || needs.check.result == 'skipped') }}
     strategy:
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - { os: ubuntu-24.04, ffmpeg: ffmpeg-linux-x64 }
+          - { os: ubuntu-24.04-arm, ffmpeg: ffmpeg-linux-arm64 }
     runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v5
+
+      # Skrin's own ffmpeg, for /usr/lib/skrin/ffmpeg and the folder's
+      # ffmpeg/. An artifact keeps no file modes: executable again here, or
+      # package-linux.sh would build it once more.
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.ffmpeg }}
+          path: src-tauri/lib/ffmpeg
+      - run: chmod 755 src-tauri/lib/ffmpeg/*
 
       - uses: actions/setup-node@v5
         with:
@@ -250,9 +277,9 @@ jobs:
           path: dist-linux/*
 
   fedora:
-    # The .rpm on a stock Fedora, as a user installs it: dnf has to find mpv
-    # and, through the weak dependency "(ffmpeg or ffmpeg-free)", Fedora's own
-    # ffmpeg-free, so the detail page's badges work without a second step.
+    # The .rpm on a stock Fedora, as a user installs it: dnf has to find mpv,
+    # and Skrin's own ffmpeg has to run there with nothing more installed
+    # (Fedora's own ffmpeg-free lacks HEVC and E-AC-3; ours has them).
     # A step of `publish` since A11-03: an rpm that does not install on a
     # stock Fedora should not become a release. A bad mirror minute means
     # re-running the job.
@@ -270,13 +297,18 @@ jobs:
       - name: Install the .rpm with dnf
         run: dnf install -y --setopt=install_weak_deps=True ./skrin-linux-x86_64.rpm
 
-      - name: Check mpv and ffmpeg came with it
+      - name: Check mpv came with it, and Skrin's own ffmpeg runs
         run: |
           rpm -q "$(rpm -qp --qf '%{NAME}' ./skrin-linux-x86_64.rpm)"
           rpm -q mpv-libs
-          rpm -q ffmpeg-free || rpm -q ffmpeg
-          ffprobe -version | head -n 1
-          ffmpeg -hide_banner -decoders | grep -E ' (aac|ac3|eac3|truehd|dts) ' || true
+          ls -la /usr/lib/skrin/ffmpeg
+          /usr/lib/skrin/ffmpeg/ffprobe -hide_banner -version | head -n 1
+          /usr/lib/skrin/ffmpeg/ffmpeg -hide_banner -decoders > decoders.txt
+          for d in hevc h264 av1 ac3 eac3 truehd dca; do
+            grep -qE "^ [A-Z.]{6} $d " decoders.txt || { echo "no $d decoder"; exit 1; }
+          done
+          # Not on PATH: the system's own ffmpeg, if any, stays the system's.
+          if command -v ffmpeg; then [ "$(command -v ffmpeg)" != /usr/lib/skrin/ffmpeg/ffmpeg ]; fi
 
   android:
     # The signed release APK, for sideloading on a TV box or a phone. Built
@@ -408,21 +440,27 @@ jobs:
   publish:
     # Only for a pushed tag; a run started by hand stops at the artifacts.
     if: github.event_name == 'push'
-    needs: [windows, linux, android, fedora]
+    needs: [windows, linux, android, fedora, ffmpeg]
     # The only job that writes to the repository (it makes the release).
     permissions:
       contents: write
     runs-on: ubuntu-24.04
 
     steps:
+      # Each artifact in its own folder, then only the files for users are
+      # taken: the ffmpeg builds are inputs to the packages (and the two Linux
+      # ones share file names), the winget manifest is for winget.yml.
+      # ffmpeg-source is ffmpeg's and dav1d's source and the script that
+      # built them: the LGPL's source offer (NOTICE.md), on every release.
       - uses: actions/download-artifact@v8
         with:
-          path: files
-          merge-multiple: true
+          path: artifacts
 
-      # The winget manifest is for winget.yml, not a file for users.
-      - name: Leave the winget manifest out
-        run: rm -f files/Basswaves.Kinema*.yaml
+      - name: Gather the files for the release
+        run: |
+          mkdir files
+          cp artifacts/windows/* artifacts/linux-*/* artifacts/android/* artifacts/ffmpeg-source/* files/
+          ls -la files
 
       - name: Read the checksums for the notes
         run: |
@@ -529,7 +567,11 @@ jobs:
 
             The Windows ZIP bundles an unmodified LGPL build of libmpv, which
             you may replace; on Linux the system's libmpv is used; Android uses
-            Google's Media3 (Apache-2.0) — see [NOTICE.md](NOTICE.md).
+            Google's Media3 (Apache-2.0) — see [NOTICE.md](NOTICE.md). Windows
+            and Linux include Skrin's own small LGPL build of ffmpeg (with
+            dav1d); its source is attached here (`ffmpeg-*.tar.xz`,
+            `dav1d-*.tar.xz`) with the script that builds it
+            (`build-ffmpeg.sh`).
 
             Something not working, or it works on a device Platform support
             does not list? Say so: [bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml)

@@ -9,9 +9,9 @@
   writes and validates them for every tag, and winget.yml writes them again
   from the published file and submits them, when the owner starts it.
 
-  Installing Skrin with winget brings ffmpeg too (Gyan.FFmpeg.Essentials, the
-  same package Settings installs with one press), for the detail page's badges.
-  Uninstalling Skrin leaves it: other programs may use it.
+  No dependencies: Skrin ships its own small ffmpeg since 0.26.0. Before that
+  the manifest brought Gyan.FFmpeg.Essentials; an ffmpeg installed that way
+  stays installed, as it was its own package.
 
   ASCII only, like build-app.ps1: powershell.exe reads a .ps1 without a BOM as
   ANSI.
@@ -58,9 +58,6 @@ Scope: user
 UpgradeBehavior: install
 ProductCode: Skrin
 ReleaseDate: $ReleaseDate
-Dependencies:
-  PackageDependencies:
-  - PackageIdentifier: Gyan.FFmpeg.Essentials
 Installers:
 - Architecture: x64
   InstallerUrl: $url

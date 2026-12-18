@@ -35,12 +35,9 @@ export interface Capabilities {
   /** The system turns HDR on and passes sound through by itself (Android):
    * Skrin only matches the screen, with one switch (player/systemOutput.ts). */
   system_output: boolean;
-  /** Skrin can run programs the user installed (ffmpeg, ffprobe, Skiptro).
+  /** Skrin can run programs (ffmpeg and ffprobe, its own or the user's; Skiptro).
    * Where it cannot (Android), nothing offers them or says they are missing. */
   runs_programs: boolean;
-  /** ffmpeg can be installed with one press through the system's package
-   * manager (Windows' winget, ui/FfmpegInstall.tsx); elsewhere a link. */
-  installs_ffmpeg: boolean;
   /** Skrin can offer itself to the system as a video player, for the user to
    * choose in its own settings (Windows' Default apps, default_player.rs). */
   offers_player: boolean;

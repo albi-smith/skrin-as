@@ -7,6 +7,11 @@ makes no stability promises.
 
 ## [Unreleased]
 
+### Changed
+
+- **ffmpeg comes with Skrin.** Finding intros and credits by listening, and the picture and sound details on a title's page, now work out of the box on Windows and Linux, with nothing to install and no question. Skrin carries its own small build of ffmpeg (about 5 MB more in the installer), with only what it uses; uninstalling Skrin removes it. A path to another ffmpeg in Settings → Intros & credits still wins, and Settings says which one is in use. The **Install ffmpeg** button is gone, and the winget package no longer brings Gyan's ffmpeg (one installed before stays, unused unless Settings points at it). The Linux packages no longer recommend the system's ffmpeg; theirs is in `/usr/lib/skrin/ffmpeg`, not on `PATH`.
+- **The picture's shape is measured the same every time.** Skrin now finds the black bars itself, in exactly one frame at each of eight points through the film; before, a point could see one frame or two, at random, so the same film could measure differently twice. The shapes found are the same as before.
+
 ## [0.25.0] — 2026-12-13
 
 ### New

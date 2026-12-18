@@ -1,5 +1,5 @@
 /**
- * Keyboard flows (split from keyboard.e2e.ts, 2026-10-29): ffmpeg and Skiptro: installing, finding, and what each system offers.
+ * Keyboard flows (split from keyboard.e2e.ts, 2026-10-29): ffmpeg and Skiptro: finding them, and what each system offers.
  * Keys only, in each engine `playwright.config.ts` lists. Nothing here touches
  * the mouse: one stray hover repairs focus and hides the failure
  * (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
@@ -16,73 +16,14 @@ async function toFfmpegNotice(page: Page, button: string): Promise<void> {
   await expect(page.locator('.home-notice').last()).toContainText('ffmpeg is missing');
 }
 
-/** The notice's Install asks first: what is downloaded is read, then Install ffmpeg. */
-async function openInstall(page: Page): Promise<void> {
-  await toFfmpegNotice(page, 'Install');
-  await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBe('Install ffmpeg');
-}
-
-test('Windows: Home installs ffmpeg with one press, and the notice goes', async ({ page }) => {
-  await open(page, 'windows');
-  await openInstall(page);
-  // What will happen is said before the press.
-  const notice = page.getByRole('dialog');
-  await expect(notice).toContainText('winget');
-  await expect(notice).toContainText('about 110 MB');
-  await expect(notice).toContainText('stays installed if Skrin is ever removed');
-
-  // Each step of the mock's install shows for 400 ms: watched every frame
-  // from before the press, so a step is never missed between two looks.
-  const sawDownloading = page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.dialog')).some((n) => n.textContent?.includes('Downloading ffmpeg')),
-    undefined,
-    { polling: 'raf' }
+/** Whether the ring is on Settings' ffmpeg path field (an input: no text of its own). */
+const onPathField = (page: Page) =>
+  page.evaluate(
+    () => document.querySelector('input.focused, .focused input')?.getAttribute('placeholder') === 'Skrin’s own'
   );
-  await press(page, 'Enter');
-  // While it runs the button stays under the ring, and says so.
-  await expect.poll(() => focused(page)).toBe('Installing…');
-  await sawDownloading;
-  // Done: the notice is gone, and the ring went somewhere, not nowhere.
-  await expect(page.locator('body')).not.toContainText('ffmpeg is missing', { timeout: 10_000 });
-  await expect.poll(() => focused(page)).toBe('Close');
-  await press(page, 'Enter');
-  await expect.poll(() => focused(page)).toBeTruthy();
-});
 
-test('Windows without winget: the button becomes the download page, and says why', async ({
-  page,
-}) => {
-  await page.addInitScript(() => localStorage.setItem('kinemaMockWinget', 'missing'));
-  await open(page, 'windows');
-  await openInstall(page);
-  await press(page, 'Enter');
-  await expect(page.getByRole('dialog')).toContainText('winget) is not on this computer');
-  // The same place under the ring, now the way it was always added.
-  await expect.poll(() => focused(page)).toBe('Open the ffmpeg download page ↗');
-});
-
-test('Windows: a failed install says why, with Try again and the download page', async ({
-  page,
-}) => {
-  await page.addInitScript(() => localStorage.setItem('kinemaMockWinget', 'fail'));
-  await open(page, 'windows');
-  await openInstall(page);
-  await press(page, 'Enter');
-  const notice = page.getByRole('dialog');
-  await expect(notice).toContainText('The download failed', { timeout: 10_000 });
-  await expect(notice.locator('.ffmpeg-install-tail')).toContainText('Installer failed');
-  await expect.poll(() => focused(page)).toBe('Try again');
-  // The download page is reachable by remote from Try again: above it, in
-  // the window's text, so Up.
-  for (let i = 0; i < 3 && (await focused(page)) !== 'Open the ffmpeg download page ↗'; i++) {
-    await press(page, 'ArrowUp');
-  }
-  await expect.poll(() => focused(page)).toBe('Open the ffmpeg download page ↗');
-});
-
-test('Windows: Settings installs ffmpeg, and its status turns green', async ({ page }) => {
-  await open(page, 'windows');
+/** Settings → Intros & credits, by keys from Home. */
+async function toIntrosSettings(page: Page): Promise<void> {
   await press(page, 'ArrowUp', 2);
   await press(page, 'ArrowRight', 5);
   await expect.poll(() => focused(page)).toBe('Settings');
@@ -94,36 +35,53 @@ test('Windows: Settings installs ffmpeg, and its status turns green', async ({ p
   await expect.poll(() => focused(page)).toBe('Intros & credits');
   await press(page, 'Enter');
   await expect(page.locator('.settings-section h2').first()).toHaveText('Intros & credits');
+  // Into the section, when the ring stayed in the list of sections.
   if (await page.evaluate(() => Boolean(document.querySelector('.settings-nav .focused')))) {
     await press(page, 'ArrowRight');
   }
-  // The section says what it found before the ring goes down it: the button
-  // is the install one only once ffmpeg has been looked for.
+}
+
+test('Windows: Skrin’s own ffmpeg is found; Home says nothing, Settings says whose', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('kinemaMockFfmpegFound', '1'));
+  await open(page, 'windows');
+  await expect(page.locator('body')).not.toContainText('ffmpeg is missing');
+  await toIntrosSettings(page);
   const section = page.locator('.settings-content');
-  await expect(section).toContainText('Could not find ffmpeg');
-  for (let i = 0; i < 12 && (await focused(page)) !== 'Install ffmpeg'; i++) {
+  await expect(section.locator('.settings-ok').first()).toContainText(
+    'Using the ffmpeg that comes with Skrin'
+  );
+  // Nothing to install or download: ffmpeg is just there.
+  await expect(section).not.toContainText('Install ffmpeg');
+  await expect(section).not.toContainText('download page');
+  await expect(section).not.toContainText('winget');
+  // The path field is still reachable by remote, and a path typed there wins.
+  for (let i = 0; i < 12 && !(await onPathField(page)); i++) {
     await press(page, 'ArrowDown');
   }
-  await expect.poll(() => focused(page)).toBe('Install ffmpeg');
-  await expect(section).toContainText('Could not find ffmpeg');
-  await expect(section).toContainText('about 110 MB');
+  await expect.poll(() => onPathField(page)).toBe(true);
+});
 
+test('No ffmpeg at all: Home’s notice opens Settings at the path, which says what to do', async ({
+  page,
+}) => {
+  await open(page, 'windows');
+  await toFfmpegNotice(page, 'Settings');
+  await expect(page.locator('body')).not.toContainText('Install ffmpeg');
   await press(page, 'Enter');
-  await expect(section.locator('.settings-ok').first()).toContainText('Found ffmpeg at', {
-    timeout: 10_000,
-  });
-  await expect(section).toContainText('ffmpeg is installed');
-  // Nothing left to install: the button is the download page again, and the
-  // ring is still in the section.
-  await expect(section).not.toContainText('Install ffmpeg');
-  await expect.poll(() => focused(page)).toBeTruthy();
+  await expect(page.locator('.settings-section h2').first()).toHaveText('Intros & credits');
+  const section = page.locator('.settings-content');
+  await expect(section).toContainText('Could not find ffmpeg');
+  await expect(section).toContainText('installing Skrin again brings it back');
+  await expect.poll(() => onPathField(page)).toBe(true);
 });
 
 test("an ffmpeg without HEVC or E-AC-3 (Fedora's own) is found, and what it costs is said", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('kinemaMockFfmpegFound', '1');
+    localStorage.setItem('kinemaMockFfmpegFound', 'path');
     localStorage.setItem('kinemaMockFfmpegLacks', 'hevc,eac3');
   });
   await open(page, 'linux');
@@ -144,11 +102,11 @@ test("an ffmpeg without HEVC or E-AC-3 (Fedora's own) is found, and what it cost
   await expect(section).toContainText('the picture shape is not measured');
 });
 
-test('Linux: Home still sends ffmpeg to Settings; nothing offers to install it', async ({
+test('Linux: Home sends a missing ffmpeg to Settings; nothing offers to install it', async ({
   page,
 }) => {
   await open(page, 'linux');
-  await toFfmpegNotice(page, 'How to add it');
+  await toFfmpegNotice(page, 'Settings');
   await expect(page.locator('body')).not.toContainText('Install ffmpeg');
   await expect(page.locator('body')).not.toContainText('winget');
 });

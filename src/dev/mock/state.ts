@@ -26,7 +26,9 @@ export const live = {
   defaultAppsOpened: 0,
   mockHttpBodySent: false,
   mockHttpUrl: '',
-  ffmpegInstalled: flag('kinemaMockFfmpegFound') === '1',
+  ffmpegFound: ({ '1': 'own', path: 'path' } as Record<string, string>)[
+    flag('kinemaMockFfmpegFound') ?? ''
+  ] as 'own' | 'path' | undefined,
   screenSwitched: false,
   mockLastMatch: null as unknown,
   playlistTick: 0,
@@ -1698,14 +1700,12 @@ export const IMPORT_REPORT = {
  */
 export const SLOW_FFMPEG = flag('kinemaMockSlowFfmpeg') === '1';
 /**
- * The one-press ffmpeg install (Windows): `kinemaMockWinget` is `missing` for
- * a Windows without winget, `fail` for an install that fails; otherwise it
- * installs, in about two seconds, after which ffmpeg is found.
- * `kinemaMockFfmpegFound=1`: ffmpeg is there from the start.
+ * Which ffmpeg the mock finds. None by default, so Home's notice and
+ * Settings' warning stay in the checks; `kinemaMockFfmpegFound=1`: the one
+ * that comes with Skrin; `=path`: a person's own, found by its path.
  */
-export const WINGET = flag('kinemaMockWinget');
-export const MOCK_FFMPEG_PATH =
-  'C:\\Users\\you\\AppData\\Local\\Microsoft\\WinGet\\Links\\ffmpeg.exe';
+export const MOCK_OWN_FFMPEG = 'C:\\Users\\you\\AppData\\Local\\Skrin\\ffmpeg.exe';
+export const MOCK_FFMPEG_PATH = 'C:\\tools\\ffmpeg\\bin\\ffmpeg.exe';
 /** Under `kinemaMockEmpty`: whether a folder has been added, then scanned,
  * and which (the picker's, or the one chosen in Skrin's own browser). */
 export const emptyLibrary = { hasRoot: !EMPTY, scanned: false, path: 'C:\\fixture' };

@@ -984,6 +984,18 @@ changed nothing anyone could see, with no error either way. **Do:** every count
 or pick of a title's files says `AND m.missing = 0`; a page a removal touches
 reads itself again (`filesChanged`).
 
+### A made-up test season finds no intro and no credits, with no error (round 19)
+
+The analysis ran on three generated episodes and wrote empty markers. Two
+reasons, neither reported: Chromaprint finds nothing to match in steady sine
+tones, so a shared intro of plain tones is not "in common"; and the credits
+are only looked for when the episode is longer than the end window (480 s)
+plus the intro window, so a 7-minute clip never has its end read at all.
+New files are also held back for 5 minutes (the settling rule). **Do:** give
+a test season melody-like shared audio (`aevalsrc` with stepping notes),
+episodes of 20 minutes or more, and backdate the files (`touch -d`) or wait;
+`analyse::tests::calibrate_against_a_real_season` prints what was read.
+
 ## Child processes
 
 ### Draining stdout and stderr in sequence can deadlock
@@ -1010,8 +1022,45 @@ poster rather than the film — which has no HDR10+, no Dolby Vision RPU, and
 reports neither missing. **Do:** skip `attached_pic` streams, and select the
 film by its absolute index (`-select_streams 3`), as `probe.rs` does.
 
+### `-frames:v 1` counts frames at the output, not what a filter saw (2026-12-18)
+
+`aspect.rs` cut each sample point at one frame with `-frames:v 1` on the
+output, after `cropdetect`. Filters run ahead of the output: a second keyframe
+often reached cropdetect before the output stopped taking frames, so a point
+measured one frame or two, at random, and the same film measured differently
+twice (9 of 49 files, in single samples). Nothing said so. **Do:** cut inside
+the graph, before what measures (`trim=end_frame=1`), as `measure` now does.
+
+### Raw frames out of ffmpeg: repeated frames, and `gray` is not the luma (2026-12-18)
+
+Two traps met in one command (`aspect.rs` `measure`), each giving numbers that
+look fine. **Repeats:** frames with gaps between them (one per sample point,
+through `concat`) written as `-f rawvideo` are repeated to fill the time
+between them, as for any constant-rate output: eight frames came out as 96,
+in uneven runs, so one point outvoted the rest. `-fps_mode passthrough`
+writes each frame once. **Range:** `format=gray` / `-pix_fmt gray` is
+full-range grey, so a limited-range picture is stretched on the way (black 16
+becomes 0, 30 becomes 16): every brightness limit moves. To read the luma as
+stored, take planar YUV at the source's depth (`yuv420p`, `yuv420p10le`) and
+use the first plane.
+
+### A small ffmpeg's `filter_units` copies nothing from HEVC without `hevc_metadata` (2026-12-18)
+
+Built with `--disable-everything`, `filter_units` reads HEVC only when the
+`hevc_metadata` bitstream filter is built too, though nothing calls it. Without
+it the Dolby Vision / HDR10+ copy (`dynamic_hdr.rs`) is empty, exit 0, no
+message. `scripts/build-ffmpeg.sh` lists it for that reason.
+
+### `ffmpeg -version` prints every configure option, the prefix too (2026-12-18)
+
+A build configured with `--prefix=$HOME/...` carries the builder's user name
+in every copy shipped, readable by anyone who runs `-version`.
+`scripts/build-ffmpeg.sh` configures a fixed `/opt/skrin-ffmpeg` and installs
+with `DESTDIR`.
+
 ### `cropdetect` ignores the first two frames it is given
 
+(Skrin no longer runs cropdetect, which is GPL; kept for anyone who does.)
 Its `skip` option defaults to 2. Fed one or two frames — one keyframe per
 sample point, as `aspect.rs` does — it prints nothing at all and exits 0, and
 every file measures as "no answer". **Do:** `skip=0`.

@@ -81,9 +81,12 @@ To build the portable app and put a shortcut on the desktop:
 npm run app:build
 ```
 
-`ffmpeg` on `PATH` is optional; without it the app's own intro/credits detection
-and the reading of each file's picture and sound format are skipped, and
-everything else works.
+Skrin's own small ffmpeg is built from pinned source by
+`scripts/build-ffmpeg.sh` (Linux or WSL; `bash scripts/build-ffmpeg.sh win`
+for Windows, `linux` for Linux, into `src-tauri/lib/ffmpeg`, about 6 minutes);
+`npm run app:build` needs it there. A dev run without it uses the ffmpeg on
+`PATH`, or none: then the app's own intro/credits detection and the reading of
+each file's picture and sound format are skipped, and everything else works.
 
 Released builds carry Skrin's own TMDB key, added at build time from a
 repository secret and never committed. A build from source has none, and
@@ -707,18 +710,18 @@ reasoning is in [docs/DESIGN.md](docs/DESIGN.md) and [docs/HISTORY.md](docs/HIST
 - **Forced subtitles show with subtitles off**, in the language being spoken,
   as on a disc. A switch turns this off.
 - **No third-party binaries in the repo or the bundle, beyond the player
-  itself.** The Windows ZIP and installer carry libmpv — an unmodified LGPL
-  build, which anyone may replace — and its small wrapper (built unmodified
-  from its pinned source), because Skrin cannot play a
-  film without them; Linux uses the system's mpv, and Android Google's Media3.
-  Nothing else: the app may *invoke* a tool the user installed themselves, at
-  a path they chose. It downloads nothing, and depends on nothing else being
-  present. On Windows one button installs ffmpeg: Skrin still downloads
-  nothing itself — on that press, and only then, it asks Windows' own package
-  manager (winget) to install Gyan's build, which then belongs to winget, not
-  to Skrin, and stays if Skrin is removed. The winget package for Skrin declares
-  Gyan's ffmpeg as a dependency, so installing Skrin through winget installs
-  it too, without the press; this is deliberate and the README says so.
+  itself and Skrin's own small ffmpeg.** The Windows ZIP and installer carry
+  libmpv — an unmodified LGPL build, which anyone may replace — and its small
+  wrapper (built unmodified from its pinned source), because Skrin cannot play
+  a film without them; Linux uses the system's mpv, and Android Google's
+  Media3. Since 0.26.0 Windows and Linux also carry a small **LGPL** ffmpeg and
+  ffprobe of our own (with dav1d), built from pinned source by
+  `scripts/build-ffmpeg.sh` with only what Skrin calls for, so finding intros
+  and credits and reading each file's facts work with no set-up. A path set in
+  Settings still wins over it; it is never put on `PATH`. Nothing else: the app
+  may *invoke* a tool the user installed themselves (Skiptro, another ffmpeg),
+  at a path they chose. It downloads nothing, and depends on nothing else being
+  present. The binaries are never committed: CI builds them for each release.
   One exception, for building only: the Android project's
   `gradle/wrapper/gradle-wrapper.jar` (Gradle's own 59 KB starter, which
   every Android project keeps). It runs on the build machine and is never
