@@ -4042,3 +4042,7 @@ somewhere plain: a marker file in `%APPDATA%\com.kinema.app\offer-off`, not a
 settings row. The same call also runs for an update (`/UPDATE`), so it must
 read the marker or an update would silently turn the offer back on. Windows:
 `APPDATA` is the only path it can build without an `AppHandle`.
+
+### A reading that saw frames always answers a Dolby Vision record (round 19)
+
+`dynamic_hdr::Reading::dolby_vision()` returns `Some` (rpus 0) for any reading with frames, HDR10+-only files included, while the probe's `Video.dolby_vision` is `None` for them. The `probe_cost` test compared the two and failed on HDR10+ files, with any ffmpeg. The interface is safe because `add_dynamic` stores the record only when ffprobe found Dolby Vision. **Do:** compare the two only where the file has Dolby Vision. Also, a file may carry HDR10+ only in its first seconds: sampling ten points mid-film then finds none.
