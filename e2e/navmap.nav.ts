@@ -1149,26 +1149,23 @@ async function walkSystem(ctx: Ctx): Promise<void> {
         await quiet(p);
       }
       out.push(await w(p, 'first-run-videos', 'First start, page 2: where are your videos?', KB));
-      // Movies' folder browser, one folder chosen: Use this folder.
-      if (await pressUntil(p, 'ArrowUp', isLabel(/^Movies/), 4)) {
+      // The folder browser is the page: open the first place, then Use this folder.
+      const place = (await rawLeaves(p)).find((l) => l.key.startsWith('folder-item-'));
+      if (place) {
+        await p.evaluate(`window.__navw.focusAndSettle(${JSON.stringify(place.key)})`);
         await press(p, 'Enter');
         await drawn(p);
         await quiet(p);
-        out.push(await w(p, 'first-run-folders', 'First start: Skrin’s own folder browser', KB));
-        const place = (await rawLeaves(p)).find((l) => /^folder-item|^place|^item/.test(l.key) || l.key.includes('place'));
-        if (place) {
-          await p.evaluate(`window.__navw.focusAndSettle(${JSON.stringify(place.key)})`);
-          await press(p, 'Enter');
-          await drawn(p);
-          await quiet(p);
-        }
-        await p.evaluate("window.__navw.focusAndSettle('folder-use')");
+        out.push(await w(p, 'first-run-folders', 'First start: inside a folder (Use this folder)', KB));
+        if (!(await pressUntil(p, 'ArrowUp', isLabel(/^Use /), 6))) await p.evaluate("window.__navw.focusAndSettle('folder-use')");
         await press(p, 'Enter');
         await drawn(p);
         await quiet(p);
       }
       out.push(await w(p, 'first-run', 'First start, page 2 (one folder added)', KB));
-      if (!(await pressUntil(p, 'ArrowDown', isLabel('Scan my library'), 8))) return out;
+      let scan = false;
+      for (const dir of ['ArrowDown', 'ArrowUp', 'ArrowRight']) scan = scan || (await pressUntil(p, dir, isLabel(/^(Scan my library|Continue)$/), 8));
+      if (!scan) await p.evaluate("window.__navw.focusAndSettle('first-start-scan')");
       await press(p, 'Enter');
       await drawn(p);
       await quiet(p);

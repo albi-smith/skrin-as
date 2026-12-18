@@ -1442,6 +1442,22 @@ function TopNav({
     // The top of the page: the ring here brings the page back to it.
     pageTop: true,
   });
+  // The bar's real height, for whatever sticks under it (a title page's Back,
+  // detail.css): its padding, its buttons and the safe area are not one
+  // number at every size, so it is measured, not written down twice.
+  useEffect(() => {
+    const bar = ref.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty('--top-nav-h', `${bar.getBoundingClientRect().height}px`);
+    publish();
+    const watch = new ResizeObserver(publish);
+    watch.observe(bar);
+    return () => {
+      watch.disconnect();
+      root.style.removeProperty('--top-nav-h');
+    };
+  }, [ref]);
 
   // A scan is the only long-running thing the app does on its own, so it says
   // so at the end of the bar rather than interrupting anything. Otherwise that

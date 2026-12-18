@@ -8,7 +8,7 @@
  * `kinemaMockPeople` (a cast, a collection).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { focused, openPosterStep, press, ringCovers, settled } from './kb';
+import { focused, openPosterStep, press, ringCovers, settled, tvMode } from './kb';
 
 interface Ring {
   key: string | null;
@@ -223,3 +223,22 @@ test('a dialog holds the ring: arrows and Tab stay in it, Back gives it to the b
   await expect.poll(() => focused(page)).toBe('More');
   expectSeen(await ring(page), 'back on the button');
 });
+
+// The sticky Back sits below the top bar, measured, at any window size: its
+// offset is the bar's own height (`--top-nav-h`, Browse.tsx), not a number.
+for (const [width, height, tv] of [[1280, 480, false], [1280, 720, false], [1920, 1080, false], [1920, 1080, true]] as const) {
+  test(`a show's page: the stuck Back is clear of the top bar at ${width}×${height}${tv ? ', TV mode' : ''}`, async ({ page }) => {
+    await open(page, height);
+    await page.setViewportSize({ width, height });
+    if (tv) await tvMode(page);
+    await openTitle(page, 'TV shows', 'Example Show');
+    for (let i = 0; i < 12 && (await ring(page)).scroll === 0; i++) await step(page, 'ArrowDown', `Down ${i + 1}`);
+    expect((await ring(page)).scroll).toBeGreaterThan(0);
+    const gap = await page.evaluate(
+      () =>
+        document.querySelector('.detail > .back-button')!.getBoundingClientRect().top -
+        document.querySelector('.top-nav')!.getBoundingClientRect().bottom
+    );
+    expect(gap).toBeGreaterThanOrEqual(0);
+  });
+}

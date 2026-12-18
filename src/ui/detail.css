@@ -82,7 +82,7 @@
    scrolling (Tab from outside, a link). */
 .detail > .back-button {
   position: sticky;
-  top: calc(3.25rem + var(--safe-top));
+  top: var(--top-nav-h, calc(3.25rem + var(--safe-top)));
   display: inline-flex;
   align-items: center;
   gap: var(--gap-3);

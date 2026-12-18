@@ -345,19 +345,15 @@
       "Clearer speech: off": { "U": "Even out the volume: Off", "D": "Audio", "L": "·", "R": "·" }
     },
     "first-run": {
-      "MoviesChoosing now": { "U": "·", "D": "TV shows", "L": "·", "R": "Videos" },
-      "Videos": { "U": "·", "D": "Local disk (C:)", "L": "MoviesChoosing now", "R": "·" },
-      "TV shows": { "U": "MoviesChoosing now", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "Videos" },
-      "Local disk (C:)": { "U": "Videos", "D": "Media (D:)", "L": "MoviesChoosing now", "R": "·" },
-      "Media (D:)": { "U": "Local disk (C:)", "D": "A network folderType its address", "L": "MoviesChoosing now", "R": "·" },
-      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Get a free key ↗", "L": "·", "R": "Videos" },
-      "A network folderType its address": { "U": "Media (D:)", "D": "Choose in the Windows folder window…", "L": "MoviesChoosing now", "R": "·" },
-      "Choose in the Windows folder window…": { "U": "A network folderType its address", "D": "·", "L": "MoviesChoosing now", "R": "·" },
-      "Get a free key ↗": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
-      "TMDB API key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
-      "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "Videos" },
-      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "Videos" },
-      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "Videos" }
+      "MoviesC:\\Users\\me\\Videos": { "U": "·", "D": "TV shows", "L": "·", "R": "·" },
+      "TV shows": { "U": "MoviesC:\\Users\\me\\Videos", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "·" },
+      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Scan my library", "L": "·", "R": "·" },
+      "Scan my library": { "U": "Home videos and the restKept as they are, without ", "D": "Get a free key ↗", "L": "·", "R": "·" },
+      "Get a free key ↗": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
+      "TMDB API key": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
+      "Save key": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "·" },
+      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "·" },
+      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "·" }
     },
     "setup-1": {
       "Next": { "U": "·", "D": "Every receiver", "L": "·", "R": "Finish later" },
@@ -381,10 +377,10 @@
       "Off": { "U": "✓Show a Skip button", "D": "·", "L": "✓Look them up", "R": "·" }
     },
     "setup-3": {
-      "Next": { "U": "·", "D": "Connect SIMKL", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "Connect SIMKL", "L": "Next", "R": "·" },
-      "Connect SIMKL": { "U": "Next", "D": "Connect Trakt", "L": "·", "R": "·" },
-      "Connect Trakt": { "U": "Connect SIMKL", "D": "·", "L": "·", "R": "·" }
+      "Yes, use them": { "U": "·", "D": "Go to my library", "L": "·", "R": "Leave them as they are" },
+      "Leave them as they are": { "U": "·", "D": "Go to my library", "L": "Yes, use them", "R": "Choose one by one" },
+      "Choose one by one": { "U": "·", "D": "Go to my library", "L": "Leave them as they are", "R": "·" },
+      "Go to my library": { "U": "Yes, use them", "D": "·", "L": "·", "R": "·" }
     },
     "setup-4": {
       "Next": { "U": "·", "D": "The username, not the email address", "L": "·", "R": "Finish later" },
@@ -688,6 +684,19 @@
       "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "Videos" },
       "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "Videos" },
       "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "Videos" }
+    },
+    "first-run-folders": {
+      "MoviesChoosing now": { "U": "·", "D": "TV shows", "L": "·", "R": "Phone" },
+      "Use “Videos”": { "U": "·", "D": "Phone", "L": "MoviesChoosing now", "R": "Up a folder" },
+      "Up a folder": { "U": "·", "D": "Phone", "L": "Use “Videos”", "R": "·" },
+      "TV shows": { "U": "MoviesChoosing now", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "Phone" },
+      "Phone": { "U": "Use “Videos”", "D": "·", "L": "MoviesChoosing now", "R": "·" },
+      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Get a free key ↗", "L": "·", "R": "Phone" },
+      "Get a free key ↗": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
+      "TMDB API key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
+      "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "Phone" },
+      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "Phone" },
+      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "Phone" }
     }
   },
   "linux": {
@@ -1013,19 +1022,15 @@
       "Clearer speech: off": { "U": "Even out the volume: Off", "D": "Audio", "L": "·", "R": "·" }
     },
     "first-run": {
-      "MoviesChoosing now": { "U": "·", "D": "TV shows", "L": "·", "R": "Videos" },
-      "Videos": { "U": "·", "D": "Local disk (C:)", "L": "MoviesChoosing now", "R": "·" },
-      "TV shows": { "U": "MoviesChoosing now", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "Videos" },
-      "Local disk (C:)": { "U": "Videos", "D": "Media (D:)", "L": "MoviesChoosing now", "R": "·" },
-      "Media (D:)": { "U": "Local disk (C:)", "D": "A network folderType its address", "L": "MoviesChoosing now", "R": "·" },
-      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Get a free key ↗", "L": "·", "R": "Videos" },
-      "A network folderType its address": { "U": "Media (D:)", "D": "Choose in the Linux folder window…", "L": "MoviesChoosing now", "R": "·" },
-      "Choose in the Linux folder window…": { "U": "A network folderType its address", "D": "·", "L": "MoviesChoosing now", "R": "·" },
-      "Get a free key ↗": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
-      "TMDB API key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
-      "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "Videos" },
-      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "Videos" },
-      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "Videos" }
+      "MoviesC:\\Users\\me\\Videos": { "U": "·", "D": "TV shows", "L": "·", "R": "·" },
+      "TV shows": { "U": "MoviesC:\\Users\\me\\Videos", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "·" },
+      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Scan my library", "L": "·", "R": "·" },
+      "Scan my library": { "U": "Home videos and the restKept as they are, without ", "D": "Get a free key ↗", "L": "·", "R": "·" },
+      "Get a free key ↗": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
+      "TMDB API key": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
+      "Save key": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "·" },
+      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "·" },
+      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "·" }
     },
     "setup-1": {
       "Next": { "U": "·", "D": "Every receiver", "L": "·", "R": "Finish later" },
@@ -1043,10 +1048,10 @@
       "Off": { "U": "✓Show a Skip button", "D": "·", "L": "✓Look them up", "R": "·" }
     },
     "setup-3": {
-      "Next": { "U": "·", "D": "Connect SIMKL", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "Connect SIMKL", "L": "Next", "R": "·" },
-      "Connect SIMKL": { "U": "Next", "D": "Connect Trakt", "L": "·", "R": "·" },
-      "Connect Trakt": { "U": "Connect SIMKL", "D": "·", "L": "·", "R": "·" }
+      "Yes, use them": { "U": "·", "D": "Go to my library", "L": "·", "R": "Leave them as they are" },
+      "Leave them as they are": { "U": "·", "D": "Go to my library", "L": "Yes, use them", "R": "Choose one by one" },
+      "Choose one by one": { "U": "·", "D": "Go to my library", "L": "Leave them as they are", "R": "·" },
+      "Go to my library": { "U": "Yes, use them", "D": "·", "L": "·", "R": "·" }
     },
     "setup-4": {
       "Next": { "U": "·", "D": "The username, not the email address", "L": "·", "R": "Finish later" },
@@ -1349,6 +1354,19 @@
       "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "Videos" },
       "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "Videos" },
       "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "Videos" }
+    },
+    "first-run-folders": {
+      "MoviesChoosing now": { "U": "·", "D": "TV shows", "L": "·", "R": "Phone" },
+      "Use “Videos”": { "U": "·", "D": "Phone", "L": "MoviesChoosing now", "R": "Up a folder" },
+      "Up a folder": { "U": "·", "D": "Phone", "L": "Use “Videos”", "R": "·" },
+      "TV shows": { "U": "MoviesChoosing now", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "Phone" },
+      "Phone": { "U": "Use “Videos”", "D": "·", "L": "MoviesChoosing now", "R": "·" },
+      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Get a free key ↗", "L": "·", "R": "Phone" },
+      "Get a free key ↗": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
+      "TMDB API key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
+      "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "Phone" },
+      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "Phone" },
+      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "Phone" }
     }
   },
   "android": {
@@ -1623,25 +1641,30 @@
       "English, Commentary with the directorDolby Digital": { "U": "EnglishDolby Atmos (Digital Plus), 5.1", "D": "Audio", "L": "·", "R": "·" }
     },
     "first-run-folders": {
-      "Cancel": { "U": "·", "D": "USB driveUSB drive or card", "L": "·", "R": "·" },
-      "USB driveUSB drive or card": { "U": "Cancel", "D": "Internal shared storageThis device", "L": "·", "R": "·" },
-      "Internal shared storageThis device": { "U": "USB driveUSB drive or card", "D": "Network drivesA NAS, or a folder shared by a compu", "L": "·", "R": "·" },
-      "Network drivesA NAS, or a folder shared by a compu": { "U": "Internal shared storageThis device", "D": "Allow all files", "L": "·", "R": "·" },
-      "Allow all files": { "U": "Network drivesA NAS, or a folder shared by a compu", "D": "·", "L": "·", "R": "·" }
-    },
-    "first-run": {
-      "MoviesChoosing now": { "U": "·", "D": "TV shows", "L": "·", "R": "USB driveUSB drive or card" },
-      "USB driveUSB drive or card": { "U": "·", "D": "Internal shared storageThis device", "L": "MoviesChoosing now", "R": "·" },
-      "TV shows": { "U": "MoviesChoosing now", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "USB driveUSB drive or card" },
-      "Internal shared storageThis device": { "U": "USB driveUSB drive or card", "D": "Network drivesA NAS, or a folder shared by a compu", "L": "MoviesChoosing now", "R": "·" },
-      "Network drivesA NAS, or a folder shared by a compu": { "U": "Internal shared storageThis device", "D": "Allow all files", "L": "MoviesChoosing now", "R": "·" },
-      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Get a free key ↗", "L": "·", "R": "USB driveUSB drive or card" },
-      "Allow all files": { "U": "Network drivesA NAS, or a folder shared by a compu", "D": "·", "L": "MoviesChoosing now", "R": "·" },
+      "MoviesChoosing now": { "U": "·", "D": "TV shows", "L": "·", "R": "Films" },
+      "Use “USB drive”": { "U": "·", "D": "Films", "L": "MoviesChoosing now", "R": "Up a folder" },
+      "Up a folder": { "U": "·", "D": "Films", "L": "Use “USB drive”", "R": "·" },
+      "TV shows": { "U": "MoviesChoosing now", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "Films" },
+      "Films": { "U": "Use “USB drive”", "D": "Photos", "L": "MoviesChoosing now", "R": "·" },
+      "Photos": { "U": "Films", "D": "TV", "L": "MoviesChoosing now", "R": "·" },
+      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Get a free key ↗", "L": "·", "R": "Films" },
+      "TV": { "U": "Photos", "D": "·", "L": "MoviesChoosing now", "R": "·" },
       "Get a free key ↗": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
       "TMDB API key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
-      "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "USB driveUSB drive or card" },
-      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "USB driveUSB drive or card" },
-      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "USB driveUSB drive or card" }
+      "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "Films" },
+      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "Films" },
+      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "Films" }
+    },
+    "first-run": {
+      "Movies/storage/1A2B-3C4D": { "U": "·", "D": "TV shows", "L": "·", "R": "·" },
+      "TV shows": { "U": "Movies/storage/1A2B-3C4D", "D": "Home videos and the restKept as they are, without ", "L": "·", "R": "·" },
+      "Home videos and the restKept as they are, without ": { "U": "TV shows", "D": "Scan my library", "L": "·", "R": "·" },
+      "Scan my library": { "U": "Home videos and the restKept as they are, without ", "D": "Get a free key ↗", "L": "·", "R": "·" },
+      "Get a free key ↗": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "·", "R": "TMDB API key" },
+      "TMDB API key": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "Get a free key ↗", "R": "Save key" },
+      "Save key": { "U": "Scan my library", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "·" },
+      "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "·" },
+      "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "·" }
     },
     "library": {
       "Folders": { "U": "Library", "D": "Play all #1", "L": "Home videos", "R": "New playlist" },
@@ -1906,6 +1929,9 @@
       "Save key": { "U": "Home videos and the restKept as they are, without ", "D": "Send nothing about my videos. There will be no pos", "L": "TMDB API key", "R": "USB driveUSB drive or card" },
       "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "USB driveUSB drive or card" },
       "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "USB driveUSB drive or card" }
+    },
+    "setup-3": {
+      "Go to my library": { "U": "·", "D": "·", "L": "·", "R": "·" }
     }
   }
 }
