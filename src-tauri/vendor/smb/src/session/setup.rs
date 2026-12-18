@@ -239,6 +239,21 @@ where
                 ));
             }
         }
+        // Some servers (MikroTik RouterOS) end NTLM with a bare accept-completed
+        // and no mechListMIC. This reply already passed signature or decryption
+        // checks with the session key (receive_setup_response, and
+        // validate_setup_response for a non-guest SUCCESS), which proves the
+        // server derived the same key. Never for guest or null sessions.
+        if !self.authenticator.authentication_completed()?
+            && !response.session_flags.is_guest_or_null_session()
+            && self
+                .authenticator
+                .complete_without_server_mic(&response.buffer)?
+        {
+            log::warn!(
+                "Server completed NTLM sign-in without the final SPNEGO mechListMIC; accepted on the verified signed reply."
+            );
+        }
         if !self.authenticator.authentication_completed()? {
             return Err(Error::InvalidState(
                 "SMB session setup succeeded before SSPI authentication completed.".into(),

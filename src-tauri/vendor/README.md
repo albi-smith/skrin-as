@@ -41,6 +41,32 @@ released pair passes the credit and shutdown tests and concurrent reads
 recover after a lost reply on signed SMB 2.0.2. Retain the separate TCP
 latency and slow-link fixes above until upstream covers those too.
 
+### Sign-in without the server's final SPNEGO check (#44)
+
+MikroTik RouterOS (CHR 7.25.3 reproduced) ends an NTLM sign-in with a
+signed SESSION_SETUP success whose SPNEGO reply is only accept-completed:
+no mechListMIC. sspi-rs then never reports the exchange complete and
+`complete_authentication` failed with "SMB session setup succeeded before
+SSPI authentication completed". Samba's client, libsmb2 (VLC), jcifs-ng
+and SMBJ all accept this reply.
+
+`Authenticator::complete_without_server_mic` (`src/session/authenticator.rs`),
+called from `complete_authentication` (`src/session/setup.rs`), accepts it
+only when all of these hold: NTLM is the only mechanism offered (so the
+mechanism list has nothing to downgrade; a test decodes the offer), SSPI
+holds a session key and is waiting only for the server's MIC, the final
+token is exactly a NegTokenResp with accept-completed (optionally a
+supportedMech) and nothing else, the session is not guest or null, and the
+SUCCESS reply already passed signature or decryption checks with the
+session key (`verify_plain_incoming`, `validate_setup_response`). A MIC
+that is present but wrong still fails. It logs a warning when used. Proven 2026-12-18 on RouterOS CHR 7.25.3
+(named read-only account, guest off): without it the real-share test fails
+with the #44 error; with it the real-share and share-scan tests pass.
+
+Drop this once sspi-rs / smb-rs accept a missing final MIC themselves
+([sspi-rs #640](https://github.com/Devolutions/sspi-rs/issues/640)).
+Tests: `cargo test --lib authenticator` with the command above.
+
 ## Copied whole (not on crates.io)
 
 | Crate | From | Licence | Left out |

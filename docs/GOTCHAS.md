@@ -3863,12 +3863,14 @@ one server one share at a time.
   Use direct SMB2 negotiation for both the check and the kept connection.
   This still offers SMB 3. The loopback test in `netshare.rs` checks both.
 - **Sign-in (#44).** "Session setup succeeded before SSPI authentication
-  completed" also happens with named accounts. The server said success
-  while the client still needed to verify the exchange. One possible cause
-  is a missing final integrity token (see
+  completed" also happens with named accounts. MikroTik RouterOS ends NTLM
+  with a signed success whose SPNEGO reply has no final integrity token
+  (mechListMIC; see
   [sspi-rs #640](https://github.com/Devolutions/sspi-rs/issues/640)).
-  The error alone cannot identify the cause. Keep verification enabled
-  and never retry a named account as a guest.
+  The patched `smb` accepts exactly that case and nothing looser
+  (src-tauri/vendor/README.md). If the error still appears, the reply
+  differed: find out how before widening the check. Never retry a named
+  account as a guest.
 - **Reading a film.** smb-rs sends the requested buffer length as-is.
   Respect the server's maximum read size and the 64 KiB limit without
   multi-credit support. Test a read spanning several blocks and a seek
