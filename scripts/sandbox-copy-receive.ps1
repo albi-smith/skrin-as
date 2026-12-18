@@ -35,7 +35,7 @@ $exe = 'src-tauri\target\release\skrin.exe', 'src-tauri\target\fast\release\skri
     Sort-Object { (Get-Item $_).LastWriteTime } | Select-Object -Last 1
 if (-not $exe) { throw 'No release build: run npm run app:build:test first.' }
 
-$stage = Join-Path $env:TEMP ('skrin-sandbox-copy-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stage = Join-Path $env:TEMP ('skrin-sandbox\' + 'skrin-sandbox-copy-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $app = Join-Path $stage 'app'
 New-Item -ItemType Directory $app | Out-Null
 Copy-Item $exe $app

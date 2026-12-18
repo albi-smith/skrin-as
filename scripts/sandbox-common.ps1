@@ -21,6 +21,10 @@
       . (Join-Path $here 'webview2.ps1')
   If the engine is not there inside the sandbox, that stops the run with a
   line in result.txt (and DONE) before any app can open the error box.
+  Every sandbox script stages its run under %TEMP%\skrin-sandbox\: one
+  folder, so a virus scanner that removes the inner script (one
+  did, 2026-12-18, and the run waited out its timeout with no result) needs
+  one plain folder exception; some scanners take no wildcard there.
 #>
 
 function Add-SandboxWebView2([Parameter(Mandatory = $true)][string]$Stage) {

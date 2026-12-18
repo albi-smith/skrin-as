@@ -52,7 +52,7 @@ if (-not (Test-Path $sandbox)) {
 $setup = if ($Installer) { @(Get-Item $Installer) } else { @(Get-ChildItem (Join-Path $root 'src-tauri\target\release\bundle\nsis\*-setup.exe')) }
 if ($setup.Count -ne 1) { throw 'Expected one installer in src-tauri\target\release\bundle\nsis.' }
 
-$stage = Join-Path $env:TEMP ('kinema-sandbox-installer-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stage = Join-Path $env:TEMP ('skrin-sandbox\' + 'kinema-sandbox-installer-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory $stage | Out-Null
 . (Join-Path $PSScriptRoot 'sandbox-common.ps1')
 $webview = Add-SandboxWebView2 $stage
@@ -163,7 +163,7 @@ try {
     Places '  after install:'
     $u = Get-ItemProperty $uninstallKey -ErrorAction SilentlyContinue
     if ($u) { Say "  Apps entry: $($u.DisplayName) $($u.DisplayVersion) by $($u.Publisher); uninstall: $($u.UninstallString)" }
-    $exe = Get-ChildItem $installDir -Filter '*.exe' | Where-Object { $_.Name -ne 'uninstall.exe' } | Select-Object -First 1
+    $exe = Get-ChildItem $installDir -Filter '*.exe' | Where-Object { $_.Name -notin 'uninstall.exe', 'ffmpeg.exe', 'ffprobe.exe' } | Select-Object -First 1
     Say "  program: $($exe.FullName)"
     & reg export HKCU\Software (Join-Path $here 'installed.reg') /y | Out-Null
 

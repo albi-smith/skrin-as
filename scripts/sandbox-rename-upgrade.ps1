@@ -37,7 +37,7 @@ if (-not (Test-Path $sandbox)) {
 $setup = if ($Installer) { @(Get-Item $Installer) } else { @(Get-ChildItem (Join-Path $root 'src-tauri\target\release\bundle\nsis\*-setup.exe')) }
 if ($setup.Count -ne 1) { throw 'Expected one installer in src-tauri\target\release\bundle\nsis.' }
 
-$stage = Join-Path $env:TEMP ('skrin-sandbox-rename-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stage = Join-Path $env:TEMP ('skrin-sandbox\' + 'skrin-sandbox-rename-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory $stage | Out-Null
 . (Join-Path $PSScriptRoot 'sandbox-common.ps1')
 $webview = Add-SandboxWebView2 $stage

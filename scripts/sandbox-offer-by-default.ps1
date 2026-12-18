@@ -47,7 +47,7 @@ if (-not (Test-Path $sandbox)) {
 $setup = if ($Installer) { @(Get-Item $Installer) } else { @(Get-ChildItem (Join-Path $root 'src-tauri\target\release\bundle\nsis\*-setup.exe')) }
 if ($setup.Count -ne 1) { throw 'Expected one installer in src-tauri\target\release\bundle\nsis.' }
 
-$stage = Join-Path $env:TEMP ('kinema-sandbox-offer-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stage = Join-Path $env:TEMP ('skrin-sandbox\' + 'kinema-sandbox-offer-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory $stage | Out-Null
 . (Join-Path $PSScriptRoot 'sandbox-common.ps1')
 $webview = Add-SandboxWebView2 $stage
@@ -171,7 +171,7 @@ try {
     # 1. Silent install; Skrin never started.
     $p = Start-Process $setupExe -ArgumentList '/S' -PassThru -Wait
     Say "1 silent install: exit $($p.ExitCode)"
-    $exe = Get-ChildItem $installDir -Filter '*.exe' | Where-Object { $_.Name -ne 'uninstall.exe' } | Select-Object -First 1
+    $exe = Get-ChildItem $installDir -Filter '*.exe' | Where-Object { $_.Name -notin 'uninstall.exe', 'ffmpeg.exe', 'ffprobe.exe' } | Select-Object -First 1
     $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\Kinema.Video\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
     Say "  offered with Skrin never started: $(Offered); command: $cmd"
     Say "  names this program: $($cmd -like "*$($exe.Name)*"); memory file: $(Test-Path $marker)"

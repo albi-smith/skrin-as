@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 $sandbox = Join-Path $env:WINDIR 'System32\WindowsSandbox.exe'
 if (-not (Test-Path $sandbox)) { throw 'Windows Sandbox is not switched on.' }
 
-$stage = Join-Path $env:TEMP ('skrin-sandbox-selfupdate-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stage = Join-Path $env:TEMP ('skrin-sandbox\' + 'skrin-sandbox-selfupdate-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory $stage | Out-Null
 . (Join-Path $PSScriptRoot 'sandbox-common.ps1')
 $webview = Add-SandboxWebView2 $stage

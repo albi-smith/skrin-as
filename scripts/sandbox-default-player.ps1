@@ -46,7 +46,7 @@ if (-not (Test-Path $sandbox)) {
 $exe = Join-Path $root 'src-tauri\target\release\skrin.exe'
 if (-not (Test-Path $exe)) { throw 'No release build: run npx tauri build first.' }
 
-$stage = Join-Path $env:TEMP ('kinema-sandbox-player-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stage = Join-Path $env:TEMP ('skrin-sandbox\' + 'kinema-sandbox-player-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $app = Join-Path $stage 'app'
 New-Item -ItemType Directory $app | Out-Null
 Copy-Item $exe $app
