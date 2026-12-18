@@ -951,7 +951,6 @@ async function walkSystem(ctx: Ctx): Promise<void> {
         origins: (l) => !base.has(l.key),
       })
     );
-    const queue = new Set((await rawLeaves(p)).map((l) => l.key));
     // The first item of the queue, by the arrows from the Review button.
     await p.evaluate("window.__navw.focusAndSettle('settings-review-button')");
     await press(p, 'ArrowDown');

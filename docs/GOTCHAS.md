@@ -4046,3 +4046,30 @@ read the marker or an update would silently turn the offer back on. Windows:
 ### A reading that saw frames always answers a Dolby Vision record (round 19)
 
 `dynamic_hdr::Reading::dolby_vision()` returns `Some` (rpus 0) for any reading with frames, HDR10+-only files included, while the probe's `Video.dolby_vision` is `None` for them. The `probe_cost` test compared the two and failed on HDR10+ files, with any ffmpeg. The interface is safe because `add_dynamic` stores the record only when ffprobe found Dolby Vision. **Do:** compare the two only where the file has Dolby Vision. Also, a file may carry HDR10+ only in its first seconds: sampling ten points mid-film then finds none.
+
+### A self-test plan's `openAfter` does not open the player; use the `play` action
+
+A plan with `path` and `openAfter` (ms) left the app on Home on Windows and
+Linux: no `start-file`, every `probe` answered null, and the plan "passed". On
+a slow PC the first Enter of the plan landed on Home's hero and opened some
+other film, which looked like the plan working. **Do:** open the file with
+`{"do":"play","at":N}` and set `ao=null` a few seconds after it; check the
+report for `mpv:start-file` before trusting any probe. `play` starts from 0 (no
+resume point), so resume is proven with the MCP on Windows instead.
+
+### `PATH=/usr/local/bin:/usr/sbin:/sbin` still has ffmpeg on Fedora and Debian
+
+On merged-usr systems `/usr/sbin` and `/sbin` are `/usr/bin`, so a "PATH without
+ffmpeg" built from them finds the system ffmpeg, and a test of the bundled one
+passes by accident. With only `/usr/local/bin` Skrin aborts. **Do:** to prove
+the bundled ffmpeg, move `/usr/bin/ffmpeg` and `ffprobe` aside for the run
+(restore after) and keep a negative control: move `/usr/lib/skrin/ffmpeg` too
+and the detection must say "ffmpeg not found".
+
+### Copy a library with its `-wal` and `-shm` when the app has just closed
+
+A copy of `library.db` alone from a self-test folder is missing everything the
+run wrote (a scan's 4 new files were not there), and putting an edited
+`library.db` back beside the old `-wal` can corrupt it. **Do:** copy all three,
+edit locally, `pragma wal_checkpoint(truncate)`, and delete the remote `-wal` and
+`-shm` before putting the one file back.
