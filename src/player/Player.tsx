@@ -541,7 +541,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     skipPrompt,
     performSkip,
     upNext,
-    upNextCounting: countdown !== null,
+    upNextAtEnd: countdown !== null || asking || held,
     steps,
     osdFocus,
     enterOsdFocus,
