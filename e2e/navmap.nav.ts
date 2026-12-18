@@ -740,13 +740,20 @@ async function walkSystem(ctx: Ctx): Promise<void> {
     return w(p, 'videos', 'A Videos folder (its own files, then a group per sub-folder)', KB);
   });
 
-  // Library → Folders: the places, then the first one opened.
+  // Library (round 19): the list at the left (folders, then Playlists), the
+  // actions at the top of the content (Folders, New playlist, Manage folders).
+  // Walk to a control by the arrows, trying each way; the probe stands on it
+  // only if the arrows never get there (the map itself reports reachability).
+  const reach = async (p: Page, label: string | RegExp, key: string) => {
+    for (const dir of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft']) {
+      if (await pressUntil(p, dir, isLabel(label), 6)) return true;
+    }
+    return (await p.evaluate<string>(`window.__navw.focusAndSettle(${JSON.stringify(key)})`)) === key;
+  };
   const toFolders = async (p: Page) => {
     if (!(await openFromTopBar(p, 'Library'))) return false;
     await quiet(p);
-    // The row above the folder tiles (0.22.0): Playlists, then Add a folder / Folders.
-    if (!(await pressUntil(p, 'ArrowUp', isLabel('Playlists'), 3))) return false;
-    if (!(await pressUntil(p, 'ArrowRight', (c) => /^(Add a folder|Folders)/.test(c.label), 2))) return false;
+    if (!(await reach(p, /^(Add a folder|Folders)$/, 'library:folders'))) return false;
     await press(p, 'Enter');
     await p.waitForFunction("window.__nav.leaves().some((l) => l.key.startsWith('folders-place:'))", undefined, { timeout: 8000 });
     await quiet(p);
@@ -769,7 +776,7 @@ async function walkSystem(ctx: Ctx): Promise<void> {
   const toPlaylists = async (p: Page) => {
     if (!(await openFromTopBar(p, 'Library'))) return false;
     await quiet(p);
-    if (!(await pressUntil(p, 'ArrowUp', isLabel('Playlists'), 3))) return false;
+    if (!(await reach(p, 'Playlists', 'library:playlists'))) return false;
     await press(p, 'Enter');
     await p.waitForFunction("window.__nav.leaves().some((l) => l.key.startsWith('playlist:'))", undefined, { timeout: 8000 });
     await quiet(p);
@@ -1113,77 +1120,59 @@ async function walkSystem(ctx: Ctx): Promise<void> {
     return w(p, 'player-tracks', 'The Audio & subtitles panel', how, { only: (l) => !before.has(l.key) });
   });
 
-  // First run and the setup pages (an empty library).
+  // First start (round 19 H6), an empty library: how it looks (only where
+  // there is a window), where the videos are (the folder browser is the
+  // page), and what the equipment found, over the first scan.
   await screen(
     ctx,
     'first-run',
-    'First run',
+    'First start',
     {
       flags: { kinemaMockEmpty: '1' },
       noTv: true,
       ready: async (p) => {
-        await p.waitForFunction("window.__nav.leaves().length > 1 && document.querySelector('.first-run') !== null", undefined, { timeout: 20_000 });
+        await p.waitForFunction("window.__nav.leaves().length > 1 && document.querySelector('.first-start') !== null", undefined, { timeout: 20_000 });
       },
     },
     async (p) => {
       const out: ScreenResult[] = [];
       const android = ctx.system === 'android';
-      // The quiet line above the first question, and its page (round 11).
-      if (await pressUntil(p, 'ArrowUp', isLabel('Keep everything on this computer'), 3)) {
-        await press(p, 'Enter');
-        await drawn(p);
-        await quiet(p);
-        out.push(await w(p, 'first-run-keep', 'First run: Keep everything on this computer', KB));
-        await pressUntil(p, 'ArrowRight', isLabel('Back'), 2);
-        await press(p, 'Enter');
-        await drawn(p);
-        await quiet(p);
-      }
+      await quiet(p);
       if (!android) {
-        await pressUntil(p, 'ArrowDown', isLabel('A TV, from the sofa'), 4);
+        out.push(await w(p, 'first-run-look', 'First start, page 1: how should Skrin look?', KB));
+        // On a TV (the first seat) answers it, and the page of folders opens.
+        let onTv = false;
+        for (const dir of ['ArrowLeft', 'ArrowUp', 'ArrowDown']) onTv = onTv || (await pressUntil(p, dir, isLabel(/^On a TV/), 3));
+        if (!onTv) await p.evaluate("window.__navw.focusAndSettle('first-start-seat:tv')");
         await press(p, 'Enter');
         await drawn(p);
-        await press(p, 'ArrowDown');
+        await quiet(p);
       }
-      await pressUntil(p, 'ArrowDown', isLabel('Add movies folder'), 4);
+      out.push(await w(p, 'first-run-videos', 'First start, page 2: where are your videos?', KB));
+      // Movies' folder browser, one folder chosen: Use this folder.
+      if (await pressUntil(p, 'ArrowUp', isLabel(/^Movies/), 4)) {
+        await press(p, 'Enter');
+        await drawn(p);
+        await quiet(p);
+        out.push(await w(p, 'first-run-folders', 'First start: Skrin’s own folder browser', KB));
+        const place = (await rawLeaves(p)).find((l) => /^folder-item|^place|^item/.test(l.key) || l.key.includes('place'));
+        if (place) {
+          await p.evaluate(`window.__navw.focusAndSettle(${JSON.stringify(place.key)})`);
+          await press(p, 'Enter');
+          await drawn(p);
+          await quiet(p);
+        }
+        await p.evaluate("window.__navw.focusAndSettle('folder-use')");
+        await press(p, 'Enter');
+        await drawn(p);
+        await quiet(p);
+      }
+      out.push(await w(p, 'first-run', 'First start, page 2 (one folder added)', KB));
+      if (!(await pressUntil(p, 'ArrowDown', isLabel('Scan my library'), 8))) return out;
       await press(p, 'Enter');
       await drawn(p);
-      if (android) {
-        await quiet(p);
-        out.push(
-          await w(p, 'first-run-folders', 'First run: Skrin’s own folder browser', KB)
-        );
-        await press(p, 'Enter');
-        await press(p, 'ArrowUp');
-        await press(p, 'Enter');
-        await drawn(p);
-      }
       await quiet(p);
-      out.push(
-        await w(p, 'first-run', 'First run (one folder added)', {
-          how: 'keyboard',
-          note: android ? 'Android has no “where will you watch” question.' : 'Answered “A TV, from the sofa”, then added a folder.',
-        })
-      );
-      if (!(await pressUntil(p, 'ArrowDown', isLabel('Scan my library'), 6))) return out;
-      await press(p, 'Enter');
-      for (let i = 0; i < 7; i++) {
-        await p.waitForSelector('.setup-pages h1', { timeout: 6000 }).catch(() => null);
-        if ((await p.locator('.setup-pages h1').count()) === 0) break;
-        const title = ((await p.locator('.setup-pages h1').first().textContent()) ?? `page ${i + 1}`).trim();
-        await drawn(p);
-        await quiet(p);
-        out.push(
-          await w(p, `setup-${i + 1}`, `Setup page ${i + 1}: ${title}`, KB)
-        );
-        if (!(await pressUntil(p, 'ArrowUp', (c) => /^(Next|Done|Finish)/.test(c.label), 6))) {
-          const next = (await rawLeaves(p)).find((l) => /^(Next|Done|Finish)/.test(l.label));
-          if (!next) break;
-          await p.evaluate(`window.__navw.focusAndSettle(${JSON.stringify(next.key)})`);
-        }
-        await press(p, 'Enter');
-        await drawn(p);
-      }
+      out.push(await w(p, 'setup-3', 'First start, page 3: Skrin does the rest', KB));
       return out;
     }
   );
