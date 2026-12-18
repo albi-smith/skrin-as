@@ -120,7 +120,10 @@ choose, B for Back, Y to play or pause, LB/RB to switch tabs.
 - **Plays through mpv** — the same engine as the standalone player — with
   hardware decoding, HDR tone mapping, PGS subtitles and 4K remuxes. On
   Android it plays through Android's own media player (Media3) instead, which
-  takes Dolby Vision and sound for a receiver straight from the system.
+  takes Dolby Vision and sound for a receiver straight from the system. A PC
+  never sends a Dolby Vision signal: the picture is made into HDR10 or SDR,
+  with a profile 7 enhancement layer merged where the player can, and the
+  playback details say which.
 - **Reads from a NAS or a USB drive** as easily as from a local disk: SMB
   shares are browsed and signed in to from inside Skrin, and a share that is
   switched off is left alone rather than treated as an empty library.
@@ -141,14 +144,20 @@ choose, B for Back, Y to play or pause, LB/RB to switch tabs.
   them through; import and export `.m3u` lists on Windows and Linux. Add a whole season, or
   one episode with the + on its row.
 - **Remembers where you were**, per file, and offers the next episode.
+- **Profiles for each person at home** (Settings → Profiles): their own
+  watched marks, resume points, Continue watching and accounts. A child's
+  profile sees only the folders a grown-up ticked, up to an age rating, with
+  a daily watch time if you want one. A library can be copied to another
+  device (Settings → Advanced → Receive a library).
 - **Tells SIMKL and Trakt what you watched**, if you connect them: whatever you
   finish in Skrin is added to your account. Connecting is a code on screen and a
   tap on your phone. With Trakt connected, Skrin also continues where you
   stopped on another device (a switch in Settings turns it off); SIMKL only
   receives.
 - **Keeps a safety copy** of your watch history, resume points and hand-made
-  matches once a week, and puts one back from Settings if the library is ever
-  damaged.
+  matches once a week and before every upgrade, and puts one back from
+  Settings if the library is ever damaged (see
+  [When something goes wrong](TROUBLESHOOTING.md#if-your-library-is-damaged-or-an-upgrade-went-wrong)).
 - **Skips intros, recaps and credits**, from two community databases, from
   chapter markers, or by fingerprinting a season's audio and finding what the
   episodes share. Where a film has a scene after its credits, Skip takes you

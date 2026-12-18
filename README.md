@@ -65,7 +65,9 @@ keeps your library and settings.*
   list IMDb publishes for everyone, and sends nothing about your library
   anywhere. Settings → Privacy lists every service Skrin can contact, what it
   sends and what stops it.
-- **Continue watching and the next episode**, remembered per file.
+- **Continue watching and the next episode**, remembered per file and per
+  person: **profiles** for each person at home, and a child's profile limited
+  by age rating, folders and daily watch time.
 - **Skips intros, recaps and credits**, from two community databases, chapter
   markers, or the episodes' own audio.
 - **Badges say what the file really holds**: resolution, Dolby Vision profile,

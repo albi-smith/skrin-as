@@ -52,3 +52,27 @@ report are welcome through
 Code and documentation changes are welcome too; [CONTRIBUTING.md](../CONTRIBUTING.md)
 says how to build, check and submit one. Anything exploitable goes to
 [SECURITY.md](../SECURITY.md), not a public issue.
+
+## If your library is damaged or an upgrade went wrong
+
+Skrin keeps **safety copies** of your library: what you have watched, where
+you stopped, profiles and the matches you corrected by hand. Your films are
+never part of it, and never touched.
+
+- **When:** once a week (the last four are kept) and before every upgrade
+  (the last three). A copy is only kept once it is complete and checked, so a
+  copy cut short by a crash or a full disk is never offered.
+- **Putting one back:** Settings → Advanced → Safety copies → **Restore**.
+  Skrin closes; start it again and the library is as the copy was. The library
+  it replaced is kept among the copies, so a restore can be undone.
+- **If Skrin cannot open the library at all** (after a crash, or after going
+  back to an older version), it says why when it starts and offers the newest
+  good copy, or the one made before the upgrade.
+- **Not in a copy:** the sign-ins to Trakt, SIMKL and OpenSubtitles, and your
+  own TMDB or OMDb key. Sign in again after a restore.
+- **Where they are:** the `backups` folder next to the logs
+  (`%APPDATA%\com.kinema.app\backups\` on Windows,
+  `~/.local/share/com.kinema.app/backups/` on Linux). They are on the same disk
+  as Skrin: to survive a broken disk, copy that folder somewhere else now and
+  then. To move everything to another device, Settings → Advanced →
+  **Receive a library** is the easier way.

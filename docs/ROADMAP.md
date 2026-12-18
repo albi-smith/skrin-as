@@ -15,77 +15,76 @@ The order, roughly. Films and TV shows come first, because they are what
 Skrin is used for every evening; playing every file as accurately as the
 equipment allows is what Skrin is, so that work follows close behind.
 
-**Solid first.** 0.15.0 replaced the way Skrin moves between controls with
-its own system, so remote, keyboard and mouse go to the same place on every
-screen and every system, and rebuilt the tests behind it. Next is the same
-for **Android**: a round that only fixes what is broken on TV boxes (focus,
-the remote, what testers reported), nothing new.
+**Proven, not only built.** Skrin gained features faster than they could be
+tried on real equipment, so from 0.26.0 every release has three parts:
+building, proving and reaching people. Before each release, a review that
+looks only for what happens when things fail halfway or happen at once. A
+public page of what has been tested on which equipment — tried by a person on
+the TV or receiver, reported, tested only in an emulator, or not tried yet —
+and a short test anyone can run on their own setup. Until something has been
+tried on real equipment, the release notes say so.
+
+**Android, reliable.** Android downloads now match Windows. After 0.26.0 comes
+a round that only makes what is there dependable on TV boxes: network drives
+old and new, typing with a remote, installing and updating, and playback that
+recovers when a share drops out. No new Android features in that round.
 
 **Ready for newcomers.** A code-signed Windows download, so Windows no longer
-asks whether to run it — waiting on a free signing service for open-source
-projects. The rest of this step is done in 0.13.0: direct downloads from the
-[website](https://skrin.org/), Send a report, the guides, the
-"what leaves your computer" page, Settings grouped by what you want and a
-search box in Settings.
+asks whether to run it. The free signing service for open-source projects
+looks for projects people already know, so this comes with growth. The first
+evening made shorter and measured: from adding a folder to a film playing,
+with the rest organised in the background. **Translations**: the
+interface's text gathered in one place after 0.26.0, then translated by
+people who speak the language.
 
-**Everyday films and TV.** Most of it is done in 0.14.0 and 0.15.0 (see the
-[changelog](../CHANGELOG.md)). Still to come: pictures on the seek bar;
-subtitle timing done automatically (by hand is in 0.15.0); volume levelling
-and the dialogue lift on Android; trailers playing inside Skrin on Linux
-too, which is being tried; the rest of the title page (more like this,
-extras); and bringing in what you watched from Jellyfin, Emby or Plex by
-signing in rather than with an API key. Then **keep everything on this
-computer**: one choice that stops every online lookup, with titles matched
-against a catalogue downloaded once, so nothing sent anywhere says what is
-in your library.
+**Plays anything, accurately.** Dolby Vision checked end to end by testers
+with Dolby Vision screens; 3D (below); an **expert drawer** listing every
+decision Skrin made and why; and **Check my setup**, which plays short
+reference clips (downloaded when you ask, from their official source) and
+reports what really reached the screen and the receiver, keeping what was
+measured, what the equipment reported and what you saw apart. The projector
+work below.
 
-**Plays anything, accurately.** Dolby Vision checked end to end on the
-desktop; 3D (below); more of the raw facts — what the TV and receiver said
-about themselves, and the exact player settings chosen — as text you can copy
-into a forum post; an **expert drawer** listing every decision Skrin made and
-why, with overrides for facts about your equipment (never for taste), for
-troubleshooting and edge cases; a live bitrate graph and an HDR brightness
-graph; and **Check my setup**, which plays short reference clips (downloaded
-when you ask, from their official source) and reports what really reached the
-screen and the receiver. The projector work below.
+**Evenings and ownership.** A health page for your collection — drives that
+are gone, uncertain matches, unreadable files, a share that keeps dropping
+out, films on one disk only, and how recent your safety copy is; channels made
+from your own library; a cinema evening, with a trailer from your own shelf
+before the feature; a watching diary; a shelf for the physical side of a
+collection — editions, and discs not yet ripped; your phone as a keyboard and
+remote, with no app to install; Home Assistant, so the lights follow the film.
+And **two-way Trakt and SIMKL sync** (today Skrin only sends; how often it
+syncs and which side wins when they disagree is being designed first).
 
-**Evenings and ownership.** Channels made from your own library, with
-something already playing when you turn one on; a health page for your
-collection — files gone, changed or unreadable, a share that keeps dropping
-out, films that exist on one disk only; a cinema evening, with a trailer from
-your own shelf before the feature; a watching diary; a shelf for the physical
-side of a collection — editions, and discs not yet ripped; Home Assistant,
-so the lights follow the film; and your phone as a keyboard, remote and second
-screen, with no app to install. And **two-way Trakt and SIMKL sync**, so
-what you watch on another device shows as watched in Skrin too (today
-Skrin only sends; how often it syncs and which side wins when they disagree
-is being designed first).
-
-**Further out.** Music — a good player first (a library, bit-perfect and
-gapless playback, a window showing the signal path), the specialist parts
-later; profiles for each person in a household; syncing watch state through a
-WebDAV folder of your own; a Jellyfin server as a source beside your folders,
-played directly, never transcoded (Plex after a check of its terms); and
-themes and layouts for the interface — never for the film's picture.
+**Later, once the above is dependable.** Not before the middle of 2027, and
+only when newcomers manage on their own, recovery keeps everyone's history,
+and the tested-equipment page has real results: music — a good player first
+(a library, bit-perfect and gapless playback, a window showing the signal
+path), the specialist parts later; syncing watch state between devices
+through a folder of your own; a Jellyfin server as a source beside your
+folders, played directly, never transcoded (Plex after a check of its terms);
+and themes and layouts for the interface — never for the film's picture.
 
 **Being looked into, nothing promised:** handing a film over to Skrin on
 another TV in the house; watching together with a friend, each from their own
 copy; and searching in plain words ("the heist film with the twist").
 
-(Done in 0.12.0: Trakt resume points, so a
-film stopped on one device continues on another; the next and previous file in
-a folder when a video was opened from Explorer; **Videos** folders for home
-videos and clips, with a picture taken from the file, under a Library tab; and
-**Folders**, browsing drives and shares inside Skrin and playing anything in
-them; and **playlists**, with `.m3u` import and export on desktops. Done in 0.11.0: a
-Windows installer beside the ZIP; Blu-ray folders and disc images on Windows
-and Linux; Skrin as a video player on Windows — open a file from Explorer,
-or drop it on the window; and a film or show no database lists, kept under
-its own name from Needs attention.)
+(Done since 0.12.0, among much else — see the [changelog](../CHANGELOG.md):
+**profiles** for each person, with a child's profile limited by age rating,
+folders and daily time, and copying a library to another device (0.24.0);
+graphs of bitrate and brightness in the playback details, Android's badges
+(0.23.0); **Copy facts** and correcting a fact about your equipment (0.22.0);
+**keep everything on this computer**, matching titles against a catalogue
+downloaded once, and seek previews on Android (0.21.0); seek previews on
+Windows and Linux, fixing subtitle timing automatically, *More like this* and
+*Extras* on title pages (0.20.0); volume levelling and a dialogue lift on the
+desktop (0.15.0). Earlier: Trakt resume points, Videos folders, Folders,
+playlists, a Windows installer, Blu-ray folders and disc images, Skrin as a
+video player.)
 
-**Android**, an early version (beta) since 0.10.0, gets the fix round above
-next. Its other open items: the badges on a film's page, intro detection from the
-audio, Blu-ray folders, disc images and 4K UHD `.m2ts` files. See [Other platforms](#other-platforms).
+**Android**, an early version (beta) since 0.10.0. Besides the round above,
+its open items: intro detection from the audio, volume levelling and the
+dialogue lift, Blu-ray folders, disc images and 4K UHD `.m2ts` files. See
+[Other platforms](#other-platforms).
 
 ---
 
@@ -185,11 +184,6 @@ reasons in full.
   installed them; Skrin never ships or downloads them.
 - **Looking up a whole library in TheIntroDB at once.** It is asked about one
   episode at a time, when that episode is played, on its terms.
-- **Translations of the interface.** Skrin is in English, which nearly everyone
-  who uses software like it reads, and a translation is work on every release.
-  A pull request from someone who wants Skrin in their language is welcome;
-  open an issue first, since the interface's text would need gathering in one
-  place before it can be translated.
 - **Automatic updates.** Skrin says when a new version is out, and you
   download it when you choose. On Linux the `.deb` and `.rpm` are the system's
   own package format, which is how Linux users expect to install a program and
@@ -254,7 +248,10 @@ useful contribution there is.
   4K HDR TV with an AV receiver. Other TVs, receivers, graphics cards (AMD,
   Intel and NVIDIA should behave identically), and projectors are unknown.
 - **Dolby Vision files.** Profiles 5, 7 and 8 are handled in code and named in
-  the stats panel (`i`), but no Dolby Vision file has been played end to end.
+  the playback details (`i`), but no Dolby Vision file has been checked end to
+  end on a Dolby Vision screen. On a PC no Dolby Vision signal is sent at all:
+  the picture is made into HDR10 or SDR, with a profile 7 enhancement layer
+  merged where the player can, and the details say which.
   The detail page's badge — the profile, and FEL or MEL for profile 7 — has
   been checked against dovi_tool's sample data, not against a real disc.
 - **The picture and sound badges on more files.** DTS:X, DD+ Atmos, HDR10+,

@@ -34,7 +34,8 @@ code is arranged for one.
 | Screen switching (refresh rate, resolution) | ✓ | ✓ on GNOME, Cinnamon, KDE Plasma, Sway, Hyprland and the other wlroots desktops | one switch, "Match the screen to the film" |
 | HDR switched on for an HDR film | ✓ | ✓ on GNOME and KDE Plasma, by Hyprland itself, and on Sway 1.12 or later (not yet tried on a real TV); needs a driver that offers HDR ([HDR on Linux](INSTALL.md#hdr-on-linux)) | by Android itself |
 | Sleep / shut down | ✓ | ✓ where the system allows it without a password (logind) | — |
-| Badges on a film's page, intro detection from the audio | ✓ | ✓ | not yet |
+| Badges on a film's page | ✓ | ✓ | ✓ from what Android reads of the file (since 0.23.0) |
+| Intro detection from the audio | ✓ | ✓ | not yet |
 | Blu-ray `.m2ts` files | ✓ 1080p and 4K UHD HDR; track languages where the disc's `BDMV` folder is beside the file | plays through mpv, not yet tried with a whole film | 1080p plays; 4K UHD not yet |
 | Blu-ray folders (`BDMV`), disc images (`.iso`) | ✓ the main film, with chapters and track languages; no menus | ✓ through the system's mpv | not yet |
 | Encrypted Blu-ray discs (AACS, BD+) | not played; Skrin says so | not played; Skrin says so | — |
