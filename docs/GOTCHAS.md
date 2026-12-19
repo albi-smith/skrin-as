@@ -4047,15 +4047,16 @@ read the marker or an update would silently turn the offer back on. Windows:
 
 `dynamic_hdr::Reading::dolby_vision()` returns `Some` (rpus 0) for any reading with frames, HDR10+-only files included, while the probe's `Video.dolby_vision` is `None` for them. The `probe_cost` test compared the two and failed on HDR10+ files, with any ffmpeg. The interface is safe because `add_dynamic` stores the record only when ffprobe found Dolby Vision. **Do:** compare the two only where the file has Dolby Vision. Also, a file may carry HDR10+ only in its first seconds: sampling ten points mid-film then finds none.
 
-### A self-test plan's `openAfter` does not open the player; use the `play` action
+### A self-test plan's `openAfter` is in seconds, not milliseconds
 
-A plan with `path` and `openAfter` (ms) left the app on Home on Windows and
-Linux: no `start-file`, every `probe` answered null, and the plan "passed". On
-a slow PC the first Enter of the plan landed on Home's hero and opened some
-other film, which looked like the plan working. **Do:** open the file with
-`{"do":"play","at":N}` and set `ao=null` a few seconds after it; check the
-report for `mpv:start-file` before trusting any probe. `play` starts from 0 (no
-resume point), so resume is proven with the MCP on Windows instead.
+`"openAfter": 2000` waited 2000 seconds: the app stayed on Home, no
+`start-file`, every `probe` answered null, and the plan "passed" (round 19 P,
+Windows and Linux). On a slow PC an Enter from the plan then landed on Home's
+hero and opened some other film, which looked like the plan working. **Do:**
+`"openAfter": 2` (or the `play` action), set `ao=null` as early as the file is
+open, and check the report for `mpv:start-file` before trusting any probe. With
+a `fileId` in the plan, leaving by Escape and `play` again resumes where it was
+left (proven on the Linux test PC).
 
 ### `PATH=/usr/local/bin:/usr/sbin:/sbin` still has ffmpeg on Fedora and Debian
 
