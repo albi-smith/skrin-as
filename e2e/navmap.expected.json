@@ -358,38 +358,11 @@
       "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "·" },
       "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "·" }
     },
-    "setup-1": {
-      "Next": { "U": "·", "D": "Every receiver", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "Every receiver", "L": "Next", "R": "·" },
-      "Every receiver": { "U": "Next", "D": "Every screen that can #1", "L": "·", "R": "Only Mock AV receiver (HDMI)" },
-      "Only Mock AV receiver (HDMI)": { "U": "Next", "D": "Every screen that can #1", "L": "Every receiver", "R": "Off #1" },
-      "Off #1": { "U": "Next", "D": "Every screen that can #1", "L": "Only Mock AV receiver (HDMI)", "R": "·" },
-      "Every screen that can #1": { "U": "Every receiver", "D": "Every screen that can #2", "L": "·", "R": "Only Mock 4K HDR TV #1" },
-      "Only Mock 4K HDR TV #1": { "U": "Every receiver", "D": "Every screen that can #2", "L": "Every screen that can #1", "R": "Off #2" },
-      "Off #2": { "U": "Every receiver", "D": "Every screen that can #2", "L": "Only Mock 4K HDR TV #1", "R": "·" },
-      "Every screen that can #2": { "U": "Every screen that can #1", "D": "·", "L": "·", "R": "Only Mock 4K HDR TV #2" },
-      "Only Mock 4K HDR TV #2": { "U": "Every screen that can #1", "D": "·", "L": "Every screen that can #2", "R": "Off #3" },
-      "Off #3": { "U": "Every screen that can #1", "D": "·", "L": "Only Mock 4K HDR TV #2", "R": "·" }
-    },
-    "setup-2": {
-      "Next": { "U": "·", "D": "✓Show a Skip button", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "✓Show a Skip button", "L": "Next", "R": "·" },
-      "✓Show a Skip button": { "U": "Next", "D": "✓Look them up", "L": "·", "R": "Skip them" },
-      "Skip them": { "U": "Next", "D": "✓Look them up", "L": "✓Show a Skip button", "R": "·" },
-      "✓Look them up": { "U": "✓Show a Skip button", "D": "·", "L": "·", "R": "Off" },
-      "Off": { "U": "✓Show a Skip button", "D": "·", "L": "✓Look them up", "R": "·" }
-    },
     "setup-3": {
       "Yes, use them": { "U": "·", "D": "Go to my library", "L": "·", "R": "Leave them as they are" },
       "Leave them as they are": { "U": "·", "D": "Go to my library", "L": "Yes, use them", "R": "Choose one by one" },
       "Choose one by one": { "U": "·", "D": "Go to my library", "L": "Leave them as they are", "R": "·" },
       "Go to my library": { "U": "Yes, use them", "D": "·", "L": "·", "R": "·" }
-    },
-    "setup-4": {
-      "Next": { "U": "·", "D": "The username, not the email address", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "The username, not the email address", "L": "Next", "R": "·" },
-      "The username, not the email address": { "U": "Next", "D": "Your OpenSubtitles password", "L": "·", "R": "·" },
-      "Your OpenSubtitles password": { "U": "The username, not the email address", "D": "·", "L": "·", "R": "·" }
     },
     "library": {
       "Folders": { "U": "Library", "D": "Play all #1", "L": "Home videos", "R": "New playlist" },
@@ -556,13 +529,6 @@
       "Get a free TMDB key ↗": { "U": "Settings", "D": "Paste your TMDB key", "L": "Posters & ratings", "R": "·" },
       "Paste your TMDB key": { "U": "Get a free TMDB key ↗", "D": "Paste your OMDb key", "L": "Posters & ratings", "R": "·" },
       "Paste your OMDb key": { "U": "Paste your TMDB key", "D": "·", "L": "Posters & ratings", "R": "·" }
-    },
-    "setup-5": {
-      "Finish": { "U": "·", "D": "Install ffmpeg", "L": "·", "R": "·" },
-      "Install ffmpeg": { "U": "Finish", "D": "ffmpeg", "L": "·", "R": "·" },
-      "ffmpeg": { "U": "Install ffmpeg", "D": "Get a free key ↗", "L": "·", "R": "·" },
-      "Get a free key ↗": { "U": "ffmpeg", "D": "OMDb API key", "L": "·", "R": "·" },
-      "OMDb API key": { "U": "Get a free key ↗", "D": "·", "L": "·", "R": "·" }
     },
     "files-and-title": {
       "Season 1 2 files · Season 1 · C:\\fixture": { "U": "Close", "D": "Season 2 2 files · Season 2 · C:\\fixture", "L": "·", "R": "·" },
@@ -1045,32 +1011,11 @@
       "Send nothing about my videos. There will be no pos": { "U": "Get a free key ↗", "D": "What leaves your computer", "L": "·", "R": "·" },
       "What leaves your computer": { "U": "Send nothing about my videos. There will be no pos", "D": "·", "L": "·", "R": "·" }
     },
-    "setup-1": {
-      "Next": { "U": "·", "D": "Every receiver", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "Every receiver", "L": "Next", "R": "·" },
-      "Every receiver": { "U": "Next", "D": "·", "L": "·", "R": "Only Mock AV receiver (HDMI)" },
-      "Only Mock AV receiver (HDMI)": { "U": "Next", "D": "·", "L": "Every receiver", "R": "Off" },
-      "Off": { "U": "Next", "D": "·", "L": "Only Mock AV receiver (HDMI)", "R": "·" }
-    },
-    "setup-2": {
-      "Next": { "U": "·", "D": "✓Show a Skip button", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "✓Show a Skip button", "L": "Next", "R": "·" },
-      "✓Show a Skip button": { "U": "Next", "D": "✓Look them up", "L": "·", "R": "Skip them" },
-      "Skip them": { "U": "Next", "D": "✓Look them up", "L": "✓Show a Skip button", "R": "·" },
-      "✓Look them up": { "U": "✓Show a Skip button", "D": "·", "L": "·", "R": "Off" },
-      "Off": { "U": "✓Show a Skip button", "D": "·", "L": "✓Look them up", "R": "·" }
-    },
     "setup-3": {
       "Yes, use them": { "U": "·", "D": "Go to my library", "L": "·", "R": "Leave them as they are" },
       "Leave them as they are": { "U": "·", "D": "Go to my library", "L": "Yes, use them", "R": "Choose one by one" },
       "Choose one by one": { "U": "·", "D": "Go to my library", "L": "Leave them as they are", "R": "·" },
       "Go to my library": { "U": "Yes, use them", "D": "·", "L": "·", "R": "·" }
-    },
-    "setup-4": {
-      "Next": { "U": "·", "D": "The username, not the email address", "L": "·", "R": "Finish later" },
-      "Finish later": { "U": "·", "D": "The username, not the email address", "L": "Next", "R": "·" },
-      "The username, not the email address": { "U": "Next", "D": "Your OpenSubtitles password", "L": "·", "R": "·" },
-      "Your OpenSubtitles password": { "U": "The username, not the email address", "D": "·", "L": "·", "R": "·" }
     },
     "library": {
       "Folders": { "U": "Library", "D": "Play all #1", "L": "Home videos", "R": "New playlist" },
@@ -1237,13 +1182,6 @@
       "Get a free TMDB key ↗": { "U": "Settings", "D": "Paste your TMDB key", "L": "Posters & ratings", "R": "·" },
       "Paste your TMDB key": { "U": "Get a free TMDB key ↗", "D": "Paste your OMDb key", "L": "Posters & ratings", "R": "·" },
       "Paste your OMDb key": { "U": "Paste your TMDB key", "D": "·", "L": "Posters & ratings", "R": "·" }
-    },
-    "setup-5": {
-      "Finish": { "U": "·", "D": "Open the ffmpeg download page ↗", "L": "·", "R": "·" },
-      "Open the ffmpeg download page ↗": { "U": "Finish", "D": "ffmpeg", "L": "·", "R": "·" },
-      "ffmpeg": { "U": "Open the ffmpeg download page ↗", "D": "Get a free key ↗", "L": "·", "R": "·" },
-      "Get a free key ↗": { "U": "ffmpeg", "D": "OMDb API key", "L": "·", "R": "·" },
-      "OMDb API key": { "U": "Get a free key ↗", "D": "·", "L": "·", "R": "·" }
     },
     "files-and-title": {
       "Season 1 2 files · Season 1 · C:\\fixture": { "U": "Close", "D": "Season 2 2 files · Season 2 · C:\\fixture", "L": "·", "R": "·" },
