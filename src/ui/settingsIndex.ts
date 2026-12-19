@@ -87,6 +87,12 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     section: 'playback',
+    label: 'Movement',
+    about: 'animation fade slide transition motion reduce light slow device',
+    values: ['On', 'Off'],
+  },
+  {
+    section: 'playback',
     label: 'High contrast',
     about: 'accessibility low vision eyesight readable text contrast outline focus',
     values: ['Off', 'On'],

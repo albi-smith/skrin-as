@@ -79,6 +79,7 @@ import { pageToTop } from './focusScroll';
 import FocusGroup, { FocusProvider } from './FocusGroup';
 import { setTvMode, useTvMode } from './tv';
 import { setLook, useLook, type LookSetting } from './lightLook';
+import { movementSetting, setMovement, type MovementSetting } from './movement';
 import { highContrast, setContrast } from './contrast';
 import {
   addLibraryRoot,
@@ -491,6 +492,7 @@ export default function Settings({
     if (searchOpen && tvMode) focusTo('osk:a');
   }, [searchOpen, tvMode]);
   const look = useLook();
+  const [moveSetting, setMoveSetting] = useState<MovementSetting>(movementSetting);
   const [contrast, setContrastState] = useState(highContrast);
   const can = useCapabilities();
   const scan = useScanStatus();
@@ -1244,6 +1246,26 @@ export default function Settings({
                       : look.measuring
                         ? 'Auto is still looking at how this device draws.'
                         : `Auto chose ${look.reason}.`
+                  }
+                />
+                {/* One switch for every movement (movement.ts); Light and the
+                    system's "reduce motion" turn it off by themselves. */}
+                <ChoiceRow<MovementSetting>
+                  label="Movement"
+                  choices={[
+                    { value: 'on', label: 'On' },
+                    { value: 'off', label: 'Off' },
+                  ]}
+                  value={moveSetting}
+                  onChange={(v) => {
+                    setMoveSetting(v);
+                    setMovement(v);
+                  }}
+                  note="A short fade when a title's page or a panel opens and closes, and the picture lifting as you move along a row. Off, everything just appears."
+                  hint={
+                    look.light
+                      ? 'The Light look keeps movement off.'
+                      : undefined
                   }
                 />
                 <ChoiceRow

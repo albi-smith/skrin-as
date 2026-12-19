@@ -11,6 +11,7 @@ import { useFocusGroup } from '../ui/focusGroups';
 import { formatTime } from '../ui/format';
 import type { Chapter } from './engine';
 import { chapterAt, chapterName } from './chapters';
+import { useLeaveMovement } from '../ui/movement';
 
 /** The panel: a dialog on the focus engine, which lands on the chapter playing. */
 export const CHAPTER_PANEL_KEY = 'player-chapter-panel';
@@ -38,6 +39,7 @@ export default function ChapterPanel({
     focusKey: CHAPTER_PANEL_KEY,
     current: chapterKey(Math.max(0, current)),
   });
+  useLeaveMovement(ref, 'slide');
 
   return (
     <FocusProvider value={focusKey}>

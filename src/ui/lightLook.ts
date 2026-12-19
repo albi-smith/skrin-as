@@ -295,6 +295,11 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** For code that follows the look without React (movement.ts). */
+export function onLookChange(fn: () => void): () => void {
+  return subscribe(fn);
+}
+
 export function useLook(): LookState {
   return useSyncExternalStore(subscribe, () => state);
 }

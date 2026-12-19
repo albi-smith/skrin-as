@@ -34,6 +34,7 @@ import {
 import { areasOf, filmAndHere, shownRow, tie, type Area } from './statsShown';
 import { FilmFrame, Sun } from '../ui/FactMark';
 import '../ui/stats.css';
+import { useLeaveMovement } from '../ui/movement';
 
 /** Its close button, where the ring lands when it opens from Audio & subtitles. */
 export const STATS_CLOSE_KEY = 'player-stats-close';
@@ -122,6 +123,7 @@ function WidePanel({
     modal: dialog,
     passOver: dialog ? undefined : ALL_ARROWS,
   });
+  useLeaveMovement(ref, 'slide');
 
   // How tall the panel is, for what stands above it (stats.css: Skip, Up next).
   useLayoutEffect(() => {
@@ -760,6 +762,7 @@ function ListPanel({
     modal: dialog,
     passOver: dialog ? undefined : ALL_ARROWS,
   });
+  useLeaveMovement(ref, 'slide');
   return (
     <FocusProvider value={focusKey}>
       <aside className="stats-panel" ref={ref}>

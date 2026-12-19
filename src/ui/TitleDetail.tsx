@@ -72,6 +72,7 @@ import {
   type Title,
   type TitleDetail,
 } from './api';
+import { useLeaveMovement } from './movement';
 
 /** What a Play press on this page asks for. */
 export interface PlayRequest {
@@ -230,6 +231,7 @@ export default function TitleDetailView({
   // (it is the largest file), so the series branch was unreachable.
   const oneSeason = new Set(detail?.episodes.map((e) => e.season)).size <= 1;
   const { ref, focusKey } = useNavGroup({ kind: 'column' }, { focusKey: DETAIL_FOCUS_KEY });
+  useLeaveMovement(ref, 'fade');
   // Keep everything on this computer: nothing here reaches YouTube, and
   // TMDB's "More like this" is not shown.
   const offline = useOffline() !== false;

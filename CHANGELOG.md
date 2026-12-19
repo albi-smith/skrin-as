@@ -7,6 +7,10 @@ makes no stability promises.
 
 ## [Unreleased]
 
+### New
+
+- **A little movement** (GitHub #39). A title's page fades in and out, a panel beside the film (Audio & subtitles, Episodes, Chapters, Stats for nerds) fades and slides in from the right, and the picture lifts a touch quicker as you move along a row. Nothing ever waits for it: the page and the highlight are there the moment you press. It is off with your system's reduced-motion setting, in the Light look, and with the new **Movement** switch in Settings → Playback.
+
 ### Fixed
 
 - **Home: every row's name opens its full list** (except Continue watching), short rows and Playlists included, with the same look everywhere. The names are also a stop for the keyboard and remote: Up from the first card reaches the name, Enter opens the list, Back returns to it.

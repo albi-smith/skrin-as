@@ -949,6 +949,11 @@ export const settings = new ProfiledSettings([['tmdb_api_key', 'fixture']]);
 {
   const look = typeof localStorage !== 'undefined' ? localStorage.getItem('kinemaMockLook') : null;
   if (look) settings.set('look', look);
+  // Movement (movement.ts) is off in the mock unless a flow turns it on
+  // (`kinemaMockMovement` = 'on', e2e/movement.e2e.ts): a fade or a lift mid-way
+  // would be what the other flows measure and photograph.
+  const movement = typeof localStorage !== 'undefined' ? localStorage.getItem('kinemaMockMovement') : null;
+  settings.set('movement', movement === 'on' ? 'on' : 'off');
   // `kinemaMockStepDown`: a remembered step-down memory (player/stepDown.ts),
   // for the Settings reset (e2e/step-down-reset.e2e.ts).
   const steps =

@@ -237,6 +237,8 @@ async function boot(
 ): Promise<Page> {
   const flags = { ...(b.flags ?? {}) };
   if (b.system !== 'windows') flags.kinemaMockSystem = b.system;
+  // NAV_MOTION=on: the walk with movement on (the mock starts with it off), to show the ring guard is not moved by it.
+  if (process.env.NAV_MOTION === 'on') flags.kinemaMockMovement = 'on';
   const id = JSON.stringify(flags);
   let context = ctx.contexts.get(id);
   if (!context) {

@@ -12,6 +12,7 @@ import { useFolderRequest } from './library/folders';
 import Shortcuts from './ui/Shortcuts';
 import { setShortcutsOpen, useShortcutsOpen } from './ui/shortcutsState';
 import { loadLook } from './ui/lightLook';
+import { loadMovement, watchMovement } from './ui/movement';
 import { loadContrast } from './ui/contrast';
 import { loadTvMode, setTvMode, useTvMode } from './ui/tv';
 import ProfilePicker from './ui/ProfilePicker';
@@ -170,6 +171,13 @@ export default function App() {
   // The light look (lightLook.ts): decided once, a moment after Home appears.
   useEffect(() => {
     void loadLook();
+  }, []);
+
+  // Movement (movement.ts): the switch in Settings, the Light look and the
+  // system's "reduce motion" decide whether anything moves.
+  useEffect(() => {
+    watchMovement();
+    void loadMovement();
   }, []);
 
   // High contrast (contrast.ts), before anything is read on screen.

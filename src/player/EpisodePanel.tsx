@@ -23,6 +23,7 @@ import {
   type Playing,
   type Season,
 } from './seasonList';
+import { useLeaveMovement } from '../ui/movement';
 
 /** The panel: a closed menu on the focus engine, which lands on the episode playing. */
 export const EPISODE_PANEL_KEY = 'player-episode-panel';
@@ -58,6 +59,7 @@ export default function EpisodePanel({
     focusKey: EPISODE_PANEL_KEY,
     current: landOn,
   });
+  useLeaveMovement(ref, 'slide');
 
   // Another season's rows replace these: the ring goes onto its switch first
   // (GOTCHAS, focus parked on an unmounted component).

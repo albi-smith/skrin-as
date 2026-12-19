@@ -1,0 +1,65 @@
+/*
+ * Movement (GitHub #39, round 20 M; movement.ts). Everything here is
+ * cosmetic and reads one thing: `:root[data-motion='on']`, which movement.ts
+ * sets only when the Settings switch is on, the look is not Light and the
+ * system is not asking for less motion. Without it nothing here applies, and
+ * Skrin looks and behaves as it did.
+ *
+ * Nothing waits for any of it: a screen is mounted, and the ring on it, at the
+ * key press. Opening is an animation on the new element; closing is a copy of
+ * the old one left behind (`.leaving`, inert, no pointer events) that fades
+ * out by itself. Opacity and a small translate only, never a background on
+ * html, body or #root: the window is transparent for mpv.
+ *
+ * What the owner picked (2026-12-19): a title's page, a 120 ms fade; a panel
+ * beside the film, a 180 ms fade with a 24 px slide from the right; the card's
+ * lift along a row, 120 ms (ui.css `.card`).
+ */
+
+@keyframes move-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes move-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes move-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes move-slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* ---- opening: a title's page, a panel -------------------------------------- */
+:root[data-motion='on'] .detail:not(.leaving) {
+  animation: move-fade-in 120ms ease-out backwards;
+}
+:root[data-motion='on'] :is(.track-panel, .stats-panel):not(.leaving) {
+  animation: move-slide-in 180ms ease-out backwards;
+}
+
+/* ---- closing: the same, in reverse, on a copy that is already not the page ---- */
+:root[data-motion='on'] .leaving {
+  pointer-events: none;
+}
+:root[data-motion='on'] .leaving-fade {
+  z-index: 15;
+  animation: move-fade-out 120ms ease-in forwards;
+}
+:root[data-motion='on'] .leaving-slide {
+  animation: move-slide-out 180ms ease-in forwards;
+}
+
+/* ---- off: the lift of a card and the other fades stand still ----------------- */
+:root[data-motion='off'] :is(.card, .continue-body, .see-all-card, .stats-panel.stats-wide, .detail-fade) {
+  transition: none;
+}

@@ -906,7 +906,7 @@ html {
   flex: 0 0 var(--card);
   width: var(--card);
   cursor: pointer;
-  transition: transform 140ms ease;
+  transition: transform 120ms ease;
 }
 
 .card:hover,
@@ -1100,7 +1100,7 @@ html {
 
 .continue-body {
   cursor: pointer;
-  transition: transform 140ms ease;
+  transition: transform 120ms ease;
 }
 
 .continue-body:hover,

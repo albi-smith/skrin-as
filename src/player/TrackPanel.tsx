@@ -23,6 +23,7 @@ import { SUB_BIG_STEP_MS, SUB_STEP_MS, subDelayLabel } from './subDelay';
 import type { AutoTiming } from './useSubDelay';
 import { nextSize, sizeLabel, type SubStyle } from './subtitleStyle';
 import { atNormal, speedLabel, spdifHeldForSpeed, stepSpeed } from './speed';
+import { useLeaveMovement } from '../ui/movement';
 
 /**
  * "Find subtitles online" — present only when this copy of Skrin has an
@@ -275,6 +276,7 @@ export default function TrackPanel({
     focusKey: TRACK_PANEL_KEY,
     current: tabKey(tab),
   });
+  useLeaveMovement(ref, 'slide');
   // A tab's rows go as another tab opens: the ring is put on the new tab
   // first (GOTCHAS, focus parked on an unmounted component). Lists opened
   // under a button close with their tab.
