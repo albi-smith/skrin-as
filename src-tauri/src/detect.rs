@@ -405,13 +405,14 @@ fn run_analysis(
         tail.push(line);
     };
 
-    let (ffmpeg_path, root_id) = {
+    let (configured, root_id) = {
         let db = app.state::<Db>();
         let Ok(conn) = db.0.lock() else {
             say("could not read settings".into());
             return step("analyse", None, tail);
         };
-        let ffmpeg_path = crate::ffmpeg::resolve(setting(&conn, crate::ffmpeg::PATH_KEY).as_deref());
+        // Which ffmpeg runs is found after the lock is let go (R26-05).
+        let configured = setting(&conn, crate::ffmpeg::PATH_KEY);
         let root_id: Option<i64> = conn
             .query_row(
                 "SELECT id FROM library_roots WHERE path = ?1",
@@ -419,8 +420,9 @@ fn run_analysis(
                 |r| r.get(0),
             )
             .ok();
-        (ffmpeg_path, root_id)
+        (configured, root_id)
     };
+    let ffmpeg_path = crate::ffmpeg::resolve(configured.as_deref());
 
     let Some(root_id) = root_id else {
         say(format!("no library root matches {root_path}"));

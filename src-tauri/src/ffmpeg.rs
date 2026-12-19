@@ -20,6 +20,62 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Duration;
+
+/// How long a `-version` question may take. A first start of an ffmpeg on a
+/// network share or behind an antivirus scan takes seconds; one that has not
+/// answered after this is not going to, and must not hold anything up (R26-05).
+const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// [`CHECK_TIMEOUT`], except in a test run: a full run starts hundreds of
+/// processes at below-normal priority (`no_window`) on a busy machine, where
+/// starting a `.cmd` has taken over a minute; a test that wants the timeout
+/// asks for its own (`*_within`).
+fn check_timeout() -> Duration {
+    if cfg!(test) {
+        Duration::from_secs(900)
+    } else {
+        CHECK_TIMEOUT
+    }
+}
+
+/// Run `command` for at most `timeout`: whether it succeeded and what it wrote
+/// to stdout; `None` when it could not be started or did not finish (it is
+/// killed). Stdout is read on the side so a full pipe cannot stall it.
+fn run_within(command: &mut Command, timeout: Duration) -> Option<(bool, Vec<u8>)> {
+    use std::io::Read;
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let mut out = child.stdout.take()?;
+    let (send, recv) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = out.read_to_end(&mut bytes);
+        let _ = send.send(bytes);
+    });
+    let deadline = std::time::Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            // Out of time, or cannot be asked: not an answer.
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    // A grandchild holding the pipe open (a shell wrapper) must not hold us.
+    let bytes = recv.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
+    Some((status.success(), bytes))
+}
 
 /// Setting key: where ffmpeg is, when it is not simply on `PATH`.
 pub const PATH_KEY: &str = "ffmpeg_path";
@@ -98,24 +154,35 @@ fn rank(ffmpeg: &Path) -> u8 {
 
 /// Skrin's own when it is there and no worse than the system's, else the
 /// system's; with nothing of our own, the system's.
+///
+/// A whole pair of our own (rank 2) cannot be beaten, so the system's is not
+/// even started: an `ffmpeg` on `PATH` that stalls (a wrapper, a share gone
+/// away) would otherwise be waited for on every scan (R26-05).
 fn pick(own: Option<PathBuf>, system: PathBuf) -> PathBuf {
     match own {
-        Some(own) if rank(&own) >= rank(&system) => own,
-        Some(_) | None => system,
+        Some(own) => {
+            let own_rank = rank(&own);
+            if own_rank == 2 || own_rank >= rank(&system) {
+                own
+            } else {
+                system
+            }
+        }
+        None => system,
     }
 }
 
 /// Whether the ffprobe beside this ffmpeg runs. Without it no duration is
 /// known, so no credits are looked for and a Library picture is taken at 0 s.
 pub fn has_probe(ffmpeg: &Path) -> bool {
+    has_probe_within(ffmpeg, check_timeout())
+}
+
+fn has_probe_within(ffmpeg: &Path, timeout: Duration) -> bool {
     let mut command = Command::new(probe_binary(ffmpeg));
-    command
-        .arg("-version")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+    command.arg("-version");
     no_window(&mut command);
-    command.status().map(|s| s.success()).unwrap_or(false)
+    run_within(&mut command, timeout).is_some_and(|(ok, _)| ok)
 }
 
 /// The ffmpeg shipped with Skrin, when it is there.
@@ -177,13 +244,14 @@ pub(crate) fn probe_binary(ffmpeg: &Path) -> PathBuf {
 /// "ffmpeg not found" is one clear message instead of two hundred identical
 /// failures.
 pub fn is_available(ffmpeg: &Path) -> bool {
+    is_available_within(ffmpeg, check_timeout())
+}
+
+fn is_available_within(ffmpeg: &Path, timeout: Duration) -> bool {
     let mut command = Command::new(ffmpeg);
-    command
-        .arg("-version")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+    command.arg("-version");
     no_window(&mut command);
-    command.status().map(|s| s.success()).unwrap_or(false)
+    run_within(&mut command, timeout).is_some_and(|(ok, _)| ok)
 }
 
 /// The oldest ffmpeg that can measure a picture: `-fps_mode` came with 5.1.
@@ -204,17 +272,13 @@ pub fn parse_version(text: &str) -> Option<(u32, u32)> {
 /// The version this ffmpeg reports, when it can be asked and says one.
 pub fn version(ffmpeg: &Path) -> Option<(u32, u32)> {
     let mut command = Command::new(ffmpeg);
-    command
-        .arg("-version")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+    command.arg("-version");
     no_window(&mut command);
-    let output = command.output().ok()?;
-    if !output.status.success() {
+    let (ok, stdout) = run_within(&mut command, check_timeout())?;
+    if !ok {
         return None;
     }
-    parse_version(&String::from_utf8_lossy(&output.stdout))
+    parse_version(&String::from_utf8_lossy(&stdout))
 }
 
 /// Whether this ffmpeg is too old to measure a picture with.
@@ -695,6 +759,61 @@ pub(crate) mod tests {
         assert_eq!(parse_version("ffmpeg version git-2024-05-01 Copyright"), None);
         assert!(parse_version("ffmpeg version 5.0.3").unwrap() < MEASURE_MIN_VERSION);
         assert!(parse_version("ffmpeg version 5.1").unwrap() >= MEASURE_MIN_VERSION);
+    }
+
+    /// A program that leaves a marker file when it is started, and then waits
+    /// `secs` seconds before answering: a system ffmpeg that stalls.
+    fn stalling_program(dir: &Path, name: &str, secs: u32, marker: &Path) -> PathBuf {
+        std::fs::create_dir_all(dir).unwrap();
+        if cfg!(windows) {
+            let path = dir.join(format!("{name}.cmd"));
+            let text = format!(
+                "@echo off\r\necho started> \"{}\"\r\nping -n {} 127.0.0.1 >nul\r\nexit /b 0\r\n",
+                marker.display(),
+                secs + 1
+            );
+            std::fs::write(&path, text).unwrap();
+            path
+        } else {
+            let path = dir.join(name);
+            let text = format!("#!/bin/sh\necho started > '{}'\nsleep {secs}\nexit 0\n", marker.display());
+            std::fs::write(&path, text).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            path
+        }
+    }
+
+    /// R26-05: with our own ffmpeg + ffprobe whole, the system's is never
+    /// started: it cannot win, and a wrapper that stalls would hold the scan.
+    #[test]
+    fn a_whole_own_copy_is_picked_without_starting_the_system_one() {
+        let own = test_dir("nostart-own");
+        let system = test_dir("nostart-system");
+        let mine = fake_program(&own, "ffmpeg", "ffmpeg version 8.0", 0);
+        fake_program(&own, "ffprobe", "ffprobe version 8.0", 0);
+        let marker = test_dir("nostart-marker");
+        std::fs::create_dir_all(&marker).unwrap();
+        let marker = marker.join("started");
+        let theirs = stalling_program(&system, "ffmpeg", 5, &marker);
+        assert_eq!(pick(Some(mine.clone()), theirs), mine);
+        assert!(!marker.exists(), "the system ffmpeg was started");
+    }
+
+    /// R26-05: a version check that never answers gives up, as "does not run".
+    #[test]
+    fn a_stalled_version_check_gives_up() {
+        let dir = test_dir("stall");
+        let stalled = stalling_program(&dir, "ffmpeg", 60, &dir.join("started"));
+        let started = std::time::Instant::now();
+        assert!(!is_available_within(&stalled, Duration::from_millis(300)));
+        assert!(!has_probe_within(&stalled, Duration::from_millis(300)));
+        // Gave up long before the 60 s it would have taken (a loaded machine
+        // takes seconds to start anything).
+        assert!(started.elapsed() < Duration::from_secs(45), "{:?}", started.elapsed());
     }
 
     /// R26-01b: the old ffmpeg runs and answers `-version`, and is called out.

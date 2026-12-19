@@ -1103,12 +1103,13 @@ pub async fn probe_library(app: tauri::AppHandle) -> Result<ProbeReport, String>
         return Ok(ProbeReport::default());
     };
 
-    let (ffmpeg, files) = {
+    // Only the reading is done under the database lock; which ffmpeg runs is
+    // found below, off it (it starts programs: R26-05).
+    let (configured, files) = {
         let db = app.state::<Db>();
         let conn = db.0.lock().map_err(to_string_err)?;
-        let configured = crate::settings::setting(&conn, crate::ffmpeg::PATH_KEY);
         (
-            crate::ffmpeg::resolve(configured.as_deref()),
+            crate::settings::setting(&conn, crate::ffmpeg::PATH_KEY),
             pending(&conn).map_err(to_string_err)?,
         )
     };
@@ -1118,6 +1119,7 @@ pub async fn probe_library(app: tauri::AppHandle) -> Result<ProbeReport, String>
 
     crate::jobs::off_main_background(move || {
         let _running = running;
+        let ffmpeg = crate::ffmpeg::resolve(configured.as_deref());
         if !available(&ffmpeg) {
             crate::log!(
                 "probe: ffprobe not found beside {}; {} file(s) left unread",

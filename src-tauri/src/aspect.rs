@@ -391,12 +391,14 @@ pub async fn measure_pictures(app: tauri::AppHandle) -> Result<MeasureReport, St
         return Ok(MeasureReport::default());
     };
 
-    let (ffmpeg, files) = {
+    // Only the reading is done under the database lock. Which ffmpeg runs is
+    // found below, off it: that starts programs, and one that stalls must not
+    // hold a progress save or a library read (R26-05).
+    let (configured, files) = {
         let db = app.state::<Db>();
         let conn = db.0.lock().map_err(to_string_err)?;
-        let configured = crate::settings::setting(&conn, crate::ffmpeg::PATH_KEY);
         (
-            crate::ffmpeg::resolve(configured.as_deref()),
+            crate::settings::setting(&conn, crate::ffmpeg::PATH_KEY),
             candidates(&conn).map_err(to_string_err)?,
         )
     };
@@ -406,6 +408,7 @@ pub async fn measure_pictures(app: tauri::AppHandle) -> Result<MeasureReport, St
 
     crate::jobs::off_main_background(move || {
         let _running = running;
+        let ffmpeg = crate::ffmpeg::resolve(configured.as_deref());
         if !crate::ffmpeg::is_available(&ffmpeg) {
             return Ok(MeasureReport {
                 unavailable: true,
