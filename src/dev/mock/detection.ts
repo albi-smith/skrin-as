@@ -136,10 +136,18 @@ export const detectionHandlers: Record<string, Handler> = {
     const configured = String(a.configured ?? '').trim();
     const status =
       live.ffmpegFound === 'own' && !configured
-        ? { resolved: MOCK_OWN_FFMPEG, available: true, bundled: true }
+        ? { resolved: MOCK_OWN_FFMPEG, available: true, bundled: true, problem: null, version: '8.0', own_damaged: false }
         : live.ffmpegFound === 'path' || (live.ffmpegFound === 'own' && configured)
-          ? { resolved: configured || MOCK_FFMPEG_PATH, available: true, bundled: false }
-          : { resolved: configured || 'ffmpeg', available: false, bundled: false };
+          ? {
+              resolved: configured || MOCK_FFMPEG_PATH,
+              available: true,
+              bundled: false,
+              // `kinemaMockFfmpegProblem=too_old|no_ffprobe`
+              problem: (flag('kinemaMockFfmpegProblem') as 'too_old' | 'no_ffprobe' | null) || null,
+              version: flag('kinemaMockFfmpegProblem') === 'too_old' ? '4.4' : '8.0',
+              own_damaged: false,
+            }
+          : { resolved: configured || 'ffmpeg', available: false, bundled: false, problem: null, version: null, own_damaged: false };
     return SLOW_FFMPEG
       ? new Promise((resolve) => window.setTimeout(() => resolve(status), 3000))
       : status;

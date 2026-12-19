@@ -56,11 +56,66 @@ pub(crate) fn no_window(_command: &mut Command) {}
 /// Which ffmpeg to run: the path set in Settings, as given, found or not (it
 /// is what the person said); else the one shipped with Skrin; else plain
 /// `ffmpeg`, for `PATH` to find.
+///
+/// Between the last two, what each *can do* decides and the order only breaks
+/// a tie: a damaged copy of our own (a quarantined DLL, a partly deleted
+/// folder) must not hide a working ffmpeg on `PATH`, and a copy without its
+/// ffprobe loses to one that has both. A path set in Settings is never
+/// second-guessed: it is what the person said.
 pub fn resolve(configured: Option<&str>) -> PathBuf {
     match configured.map(str::trim).filter(|s| !s.is_empty()) {
         Some(path) => PathBuf::from(path),
-        None => bundled().unwrap_or_else(|| PathBuf::from("ffmpeg")),
+        None => pick(bundled(), PathBuf::from("ffmpeg")),
     }
+}
+
+/// How much of what Skrin needs one ffmpeg can do: 2 runs and has its ffprobe,
+/// 1 runs, 0 does not run. Remembered for half a minute: `resolve` is asked
+/// per file in places, and each answer is two process starts.
+fn rank(ffmpeg: &Path) -> u8 {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    use std::time::{Duration, Instant};
+    static KNOWN: OnceLock<Mutex<HashMap<PathBuf, (Instant, u8)>>> = OnceLock::new();
+    let known = KNOWN.get_or_init(Default::default);
+    if let Some((at, rank)) = known.lock().ok().and_then(|k| k.get(ffmpeg).copied()) {
+        if at.elapsed() < Duration::from_secs(30) {
+            return rank;
+        }
+    }
+    let rank = if !is_available(ffmpeg) {
+        0
+    } else if has_probe(ffmpeg) {
+        2
+    } else {
+        1
+    };
+    if let Ok(mut k) = known.lock() {
+        k.insert(ffmpeg.to_path_buf(), (Instant::now(), rank));
+    }
+    rank
+}
+
+/// Skrin's own when it is there and no worse than the system's, else the
+/// system's; with nothing of our own, the system's.
+fn pick(own: Option<PathBuf>, system: PathBuf) -> PathBuf {
+    match own {
+        Some(own) if rank(&own) >= rank(&system) => own,
+        Some(_) | None => system,
+    }
+}
+
+/// Whether the ffprobe beside this ffmpeg runs. Without it no duration is
+/// known, so no credits are looked for and a Library picture is taken at 0 s.
+pub fn has_probe(ffmpeg: &Path) -> bool {
+    let mut command = Command::new(probe_binary(ffmpeg));
+    command
+        .arg("-version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    no_window(&mut command);
+    command.status().map(|s| s.success()).unwrap_or(false)
 }
 
 /// The ffmpeg shipped with Skrin, when it is there.
@@ -103,7 +158,13 @@ pub(crate) fn under_test() -> PathBuf {
 pub(crate) fn probe_binary(ffmpeg: &Path) -> PathBuf {
     match ffmpeg.parent().filter(|p| !p.as_os_str().is_empty()) {
         Some(dir) => {
-            let name = if cfg!(windows) { "ffprobe.exe" } else { "ffprobe" };
+            // A `.cmd` shim stands in for the program in tests; real ones are `.exe`.
+            let shim = ffmpeg.extension().is_some_and(|e| e == "cmd");
+            let name = match (cfg!(windows), shim) {
+                (true, true) => "ffprobe.cmd",
+                (true, false) => "ffprobe.exe",
+                _ => "ffprobe",
+            };
             dir.join(name)
         }
         None => PathBuf::from("ffprobe"),
@@ -125,6 +186,59 @@ pub fn is_available(ffmpeg: &Path) -> bool {
     command.status().map(|s| s.success()).unwrap_or(false)
 }
 
+/// The oldest ffmpeg that can measure a picture: `-fps_mode` came with 5.1.
+pub const MEASURE_MIN_VERSION: (u32, u32) = (5, 1);
+
+/// `(major, minor)` from `ffmpeg -version`'s first line: "ffmpeg version
+/// 4.4.2-0ubuntu0.22.04.1", "n6.1.1", "7.0-static". A development build
+/// ("N-123456-gabc", "git-2024-…") has no number and is taken as new (None).
+pub fn parse_version(text: &str) -> Option<(u32, u32)> {
+    let word = text.lines().next()?.split_whitespace().nth(2)?;
+    let word = word.strip_prefix(['n', 'v']).unwrap_or(word);
+    let mut parts = word.split(|c: char| !c.is_ascii_digit());
+    let major: u32 = parts.next()?.parse().ok()?;
+    let minor: u32 = parts.next().and_then(|m| m.parse().ok()).unwrap_or(0);
+    Some((major, minor))
+}
+
+/// The version this ffmpeg reports, when it can be asked and says one.
+pub fn version(ffmpeg: &Path) -> Option<(u32, u32)> {
+    let mut command = Command::new(ffmpeg);
+    command
+        .arg("-version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    no_window(&mut command);
+    let output = command.output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    parse_version(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Whether this ffmpeg is too old to measure a picture with.
+pub fn too_old_to_measure(ffmpeg: &Path) -> bool {
+    version(ffmpeg).is_some_and(|v| v < MEASURE_MIN_VERSION)
+}
+
+/// What is wrong with an ffmpeg that runs, for Settings: `too_old` (older
+/// than [`MEASURE_MIN_VERSION`], so pictures cannot be measured) or
+/// `no_ffprobe` (no durations: no credits, a black Library picture). None
+/// when it does everything, and when it does not run (that has its own words).
+pub fn problem(ffmpeg: &Path) -> Option<&'static str> {
+    if !is_available(ffmpeg) {
+        return None;
+    }
+    if too_old_to_measure(ffmpeg) {
+        return Some("too_old");
+    }
+    if !has_probe(ffmpeg) {
+        return Some("no_ffprobe");
+    }
+    None
+}
+
 /// What Settings shows next to the ffmpeg path field.
 #[derive(serde::Serialize)]
 pub struct FfmpegStatus {
@@ -133,6 +247,13 @@ pub struct FfmpegStatus {
     pub available: bool,
     /// The one shipped with Skrin is the one in use.
     pub bundled: bool,
+    /// It runs but cannot do all Skrin needs: `too_old` or `no_ffprobe`
+    /// ([`problem`]).
+    pub problem: Option<String>,
+    /// The version it reports, e.g. "4.4", when it says one.
+    pub version: Option<String>,
+    /// Skrin's own copy is there but damaged, and another is in use.
+    pub own_damaged: bool,
 }
 
 /// Whether the configured ffmpeg works, answered while the user is still
@@ -152,6 +273,10 @@ pub async fn ffmpeg_status(configured: Option<String>) -> Result<FfmpegStatus, S
             resolved: path.display().to_string(),
             available: is_available(&path),
             bundled: bundled().is_some_and(|own| own == path),
+            problem: problem(&path).map(str::to_string),
+            version: version(&path).map(|(a, b)| format!("{a}.{b}")),
+            own_damaged: configured.as_deref().is_none_or(|c| c.trim().is_empty())
+                && bundled().is_some_and(|own| own != path && rank(&own) < 2),
         })
     })
     .await
@@ -370,7 +495,7 @@ fn parse_black_line(line: &str, offset: f64) -> Option<(f64, f64)> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A real line, copied from ffmpeg 8.1.2 running over this library.
@@ -482,5 +607,103 @@ mod tests {
     #[test]
     fn a_bare_ffmpeg_yields_a_bare_ffprobe() {
         assert_eq!(probe_binary(Path::new("ffmpeg")), PathBuf::from("ffprobe"));
+    }
+
+    /// A program that prints `stdout` and exits with `code`, for tests: a
+    /// `.cmd` on Windows, a shell script elsewhere. `name` is `ffmpeg` or
+    /// `ffprobe`; the folder is the caller's.
+    pub(crate) fn fake_program(dir: &Path, name: &str, stdout: &str, code: i32) -> PathBuf {
+        std::fs::create_dir_all(dir).unwrap();
+        if cfg!(windows) {
+            let path = dir.join(format!("{name}.cmd"));
+            let mut text = String::from("@echo off\r\n");
+            for line in stdout.lines() {
+                text.push_str(&format!("echo {line}\r\n"));
+            }
+            text.push_str(&format!("exit /b {code}\r\n"));
+            std::fs::write(&path, text).unwrap();
+            path
+        } else {
+            let path = dir.join(name);
+            std::fs::write(&path, format!("#!/bin/sh\ncat <<'EOT'\n{stdout}\nEOT\nexit {code}\n")).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            path
+        }
+    }
+
+    pub(crate) fn test_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("skrin-ffmpeg-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    /// R26-02a: our own ffmpeg is there but will not run (a quarantined DLL);
+    /// a whole one on PATH is used instead of "ffmpeg is missing".
+    #[test]
+    fn a_damaged_own_copy_does_not_hide_a_working_one() {
+        let own = test_dir("damaged-own");
+        let system = test_dir("damaged-system");
+        let broken = fake_program(&own, "ffmpeg", "", 1);
+        fake_program(&own, "ffprobe", "ffprobe version 8.0", 0);
+        let working = fake_program(&system, "ffmpeg", "ffmpeg version 8.0", 0);
+        fake_program(&system, "ffprobe", "ffprobe version 8.0", 0);
+        assert_eq!(pick(Some(broken), working.clone()), working);
+    }
+
+    /// R26-02b: ffprobe gone from our own folder: a complete one wins, and
+    /// the missing one is reported, never silent.
+    #[test]
+    fn an_own_copy_without_ffprobe_loses_to_a_whole_one_and_is_reported() {
+        let own = test_dir("noprobe-own");
+        let system = test_dir("noprobe-system");
+        let lame = fake_program(&own, "ffmpeg", "ffmpeg version 8.0", 0);
+        let whole = fake_program(&system, "ffmpeg", "ffmpeg version 8.0", 0);
+        fake_program(&system, "ffprobe", "ffprobe version 8.0", 0);
+        assert_eq!(problem(&lame), Some("no_ffprobe"));
+        assert_eq!(problem(&whole), None);
+        assert_eq!(pick(Some(lame), whole.clone()), whole);
+    }
+
+    /// The settled order holds when both are equally good, and a lame own
+    /// copy is still better than nothing.
+    #[test]
+    fn own_comes_first_on_a_tie_and_beats_nothing() {
+        let own = test_dir("tie-own");
+        let system = test_dir("tie-system");
+        let mine = fake_program(&own, "ffmpeg", "ffmpeg version 8.0", 0);
+        fake_program(&own, "ffprobe", "ffprobe version 8.0", 0);
+        let theirs = fake_program(&system, "ffmpeg", "ffmpeg version 8.0", 0);
+        fake_program(&system, "ffprobe", "ffprobe version 8.0", 0);
+        assert_eq!(pick(Some(mine), theirs), own.join(if cfg!(windows) { "ffmpeg.cmd" } else { "ffmpeg" }));
+
+        let lame_dir = test_dir("tie-lame");
+        let lame = fake_program(&lame_dir, "ffmpeg", "ffmpeg version 8.0", 0);
+        let none = test_dir("tie-none").join("ffmpeg");
+        assert_eq!(pick(Some(lame.clone()), none), lame);
+    }
+
+    #[test]
+    fn versions_are_read_from_the_first_line() {
+        assert_eq!(parse_version("ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright"), Some((4, 4)));
+        assert_eq!(parse_version("ffmpeg version n6.1.1 Copyright"), Some((6, 1)));
+        assert_eq!(parse_version("ffmpeg version 8.0-static"), Some((8, 0)));
+        assert_eq!(parse_version("ffmpeg version N-123456-gabcdef Copyright"), None);
+        assert_eq!(parse_version("ffmpeg version git-2024-05-01 Copyright"), None);
+        assert!(parse_version("ffmpeg version 5.0.3").unwrap() < MEASURE_MIN_VERSION);
+        assert!(parse_version("ffmpeg version 5.1").unwrap() >= MEASURE_MIN_VERSION);
+    }
+
+    /// R26-01b: the old ffmpeg runs and answers `-version`, and is called out.
+    #[test]
+    fn an_ffmpeg_older_than_5_1_is_called_too_old() {
+        let dir = test_dir("old");
+        let old = fake_program(&dir, "ffmpeg", "ffmpeg version 4.4.2-0ubuntu0.22.04.1", 0);
+        fake_program(&dir, "ffprobe", "ffprobe version 4.4.2", 0);
+        assert!(is_available(&old));
+        assert_eq!(problem(&old), Some("too_old"));
     }
 }

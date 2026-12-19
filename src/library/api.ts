@@ -161,6 +161,12 @@ export interface FfmpegStatus {
   available: boolean;
   /** Skrin's own ffmpeg is the one in use. */
   bundled: boolean;
+  /** It runs but cannot do all Skrin needs (ffmpeg.rs `problem`). */
+  problem: 'too_old' | 'no_ffprobe' | null;
+  /** The version it reports, e.g. "4.4". */
+  version: string | null;
+  /** Skrin's own copy is there but damaged, and another is in use. */
+  own_damaged: boolean;
 }
 
 /**

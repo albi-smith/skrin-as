@@ -123,8 +123,15 @@ pub fn shape(samples: &[(u32, u32)], pixel_shape: f64) -> Option<Shape> {
     Some(Shape { main, alt })
 }
 
-/// Measure one file. `None` when it cannot be measured — too short, no
-/// usable frames, or ffmpeg failed — which is kept, not retried.
+/// ffmpeg did not finish measuring: it would not start, or exited with an
+/// error (a share that dropped mid-run, an ffmpeg that rejects an option).
+/// Not an answer about the file, so it is never kept: see [`settle`].
+#[derive(Debug, PartialEq, Eq)]
+pub struct Failed;
+
+/// Measure one file. `Ok(None)` when the file has no shape to find — too
+/// short, or no usable frames — which is kept as an answer. `Err(Failed)`
+/// when ffmpeg could not be run to the end, which is retried next time.
 ///
 /// ffmpeg hands over each sample point's frame raw, all in one pipe;
 /// [`crate::crop::picture_size`] finds the picture in its brightness plane.
@@ -145,13 +152,19 @@ pub fn shape(samples: &[(u32, u32)], pixel_shape: f64) -> Option<Shape> {
 /// and two votes from one scene would let a single burned-in subtitle count
 /// as a taller shape the film opens up to. A point that yields no frame (no
 /// keyframe after it) is one sample fewer, never a sample out of place.
-pub fn measure(ffmpeg: &Path, video: &Path, details: &MediaDetails) -> Option<Shape> {
-    let stream = details.video.as_ref()?;
-    let index = stream.stream_index?;
-    let duration = details.duration_secs.filter(|d| *d > 60.0)?;
+pub fn measure(ffmpeg: &Path, video: &Path, details: &MediaDetails) -> Result<Option<Shape>, Failed> {
+    let Some(stream) = details.video.as_ref() else {
+        return Ok(None);
+    };
+    let Some(index) = stream.stream_index else {
+        return Ok(None);
+    };
+    let Some(duration) = details.duration_secs.filter(|d| *d > 60.0) else {
+        return Ok(None);
+    };
     let (width, height) = (stream.width as usize, stream.height as usize);
     if width < 16 || height < 16 {
-        return None;
+        return Ok(None);
     }
     let (depth, pix_fmt, sample_bytes) = match stream.bit_depth {
         Some(d) if d > 8 => (10, "yuv420p10le", 2),
@@ -188,8 +201,8 @@ pub fn measure(ffmpeg: &Path, video: &Path, details: &MediaDetails) -> Option<Sh
         .stderr(Stdio::null());
     crate::ffmpeg::no_window(&mut command);
 
-    let mut child = command.spawn().ok()?;
-    let mut out = child.stdout.take()?;
+    let mut child = command.spawn().map_err(|_| Failed)?;
+    let mut out = child.stdout.take().ok_or(Failed)?;
     // 4:2:0: the brightness plane, then two quarter-size colour planes.
     let plane = width * height * sample_bytes;
     let chroma = width.div_ceil(2) * height.div_ceil(2) * sample_bytes;
@@ -202,15 +215,33 @@ pub fn measure(ffmpeg: &Path, video: &Path, details: &MediaDetails) -> Option<Sh
         }
     }
     drop(out);
-    if !child.wait().ok()?.success() {
-        return None;
+    if !child.wait().map_err(|_| Failed)?.success() {
+        return Err(Failed);
     }
     let samples: Vec<(u32, u32)> = samples
         .into_iter()
         // A picture of almost nothing is a black frame, not a shape.
         .filter(|(w, h)| *w * 5 >= stream.width && *h * 5 >= stream.height)
         .collect();
-    shape(&samples, pixel_shape)
+    Ok(shape(&samples, pixel_shape))
+}
+
+/// Keep what one measurement answered, and say whether a shape was found.
+/// A [`Failed`] run is left alone — the file stays unmeasured, so the next
+/// scan tries again (a share that was asleep, an ffmpeg that has since been
+/// replaced); only a finished run, with or without a shape, is saved.
+fn settle(
+    conn: &Connection,
+    file_id: i64,
+    result: Result<Option<Shape>, Failed>,
+) -> rusqlite::Result<bool> {
+    match result {
+        Err(Failed) => Ok(false),
+        Ok(shape) => {
+            save(conn, file_id, shape)?;
+            Ok(shape.is_some())
+        }
+    }
 }
 
 // ---- which files, and keeping the answer --------------------------------------
@@ -335,6 +366,10 @@ pub struct MeasureReport {
     pub measured: usize,
     /// ffmpeg was not found, so nothing was measured.
     pub unavailable: bool,
+    /// ffmpeg is older than 5.1, so nothing was measured.
+    pub too_old: bool,
+    /// Runs that did not finish; those files are tried again next scan.
+    pub failed: usize,
 }
 
 /// Tauri command: measure what needs measuring. The scan's last step.
@@ -374,6 +409,15 @@ pub async fn measure_pictures(app: tauri::AppHandle) -> Result<MeasureReport, St
                 ..MeasureReport::default()
             });
         }
+        // `-fps_mode` is ffmpeg 5.1's: an older one fails every run. Say so
+        // rather than try every film, and keep none of it (Settings says why).
+        if crate::ffmpeg::too_old_to_measure(&ffmpeg) {
+            crate::log!("aspect: {} is older than ffmpeg 5.1; nothing measured", ffmpeg.display());
+            return Ok(MeasureReport {
+                too_old: true,
+                ..MeasureReport::default()
+            });
+        }
 
         let started = std::time::Instant::now();
         // Progress counts films and seasons — what is actually measured —
@@ -400,20 +444,23 @@ pub async fn measure_pictures(app: tauri::AppHandle) -> Result<MeasureReport, St
             if !path.is_file() {
                 continue;
             }
-            let shape = measure(&ffmpeg, &path, &file.details);
-            if shape.is_some() {
+            let result = measure(&ffmpeg, &path, &file.details);
+            if result.is_err() {
+                report.failed += 1;
+            }
+            let db = app.state::<Db>();
+            let conn = db.0.lock().map_err(to_string_err)?;
+            if settle(&conn, file.id, result).map_err(to_string_err)? {
                 report.measured += 1;
                 if let Some(season) = file.season {
                     seasons_done.insert(season);
                 }
             }
-            let db = app.state::<Db>();
-            let conn = db.0.lock().map_err(to_string_err)?;
-            save(&conn, file.id, shape).map_err(to_string_err)?;
         }
         crate::log!(
-            "aspect: measured {} picture(s) in {:.1}s",
+            "aspect: measured {} picture(s), {} failed (tried again next scan), in {:.1}s",
             report.measured,
+            report.failed,
             started.elapsed().as_secs_f64()
         );
         Ok(report)
@@ -657,6 +704,57 @@ mod tests {
         assert_eq!(shape_for_file(&conn, 1), None);
     }
 
+    /// A file the measurement will really start ffmpeg for.
+    fn long_film() -> MediaDetails {
+        MediaDetails {
+            duration_secs: Some(7200.0),
+            video: Some(crate::probe::Video {
+                stream_index: Some(0),
+                codec: "hevc".into(),
+                width: 1920,
+                height: 1080,
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+
+    fn picture_version(conn: &Connection, id: i64) -> Option<i64> {
+        conn.query_row("SELECT picture_version FROM media_probe WHERE file_id = ?1", [id], |r| r.get(0))
+            .unwrap()
+    }
+
+    /// R26-01: ffmpeg exits with an error (a share that dropped mid-run, or a
+    /// Settings ffmpeg older than 5.1 that rejects `-fps_mode`). Nothing is
+    /// saved, and the file is offered again on the next scan.
+    #[test]
+    fn a_failed_ffmpeg_run_is_retried_not_kept() {
+        let dir = crate::ffmpeg::tests::test_dir("measure-fails");
+        let broken = crate::ffmpeg::tests::fake_program(&dir, "ffmpeg", "Unrecognized option 'fps_mode'.", 1);
+        let conn = library();
+        let result = measure(&broken, Path::new("film.mkv"), &long_film());
+        assert_eq!(result, Err(Failed));
+        assert!(!settle(&conn, 1, result).unwrap());
+        assert_eq!(picture_version(&conn, 1), None);
+        assert!(candidate_ids(&conn).contains(&1));
+        // A program that is not there at all is the same: not an answer.
+        assert_eq!(measure(&dir.join("nothing"), Path::new("film.mkv"), &long_film()), Err(Failed));
+    }
+
+    /// The other half: a run that finishes and finds no shape (an all-black
+    /// clip) is an answer, and is kept.
+    #[test]
+    fn a_finished_run_with_no_shape_is_kept() {
+        let dir = crate::ffmpeg::tests::test_dir("measure-blank");
+        let blank = crate::ffmpeg::tests::fake_program(&dir, "ffmpeg", "", 0);
+        let conn = library();
+        let result = measure(&blank, Path::new("film.mkv"), &long_film());
+        assert_eq!(result, Ok(None));
+        assert!(!settle(&conn, 1, result).unwrap());
+        assert_eq!(picture_version(&conn, 1), Some(MEASURE_VERSION));
+        assert!(!candidate_ids(&conn).contains(&1));
+    }
+
     /// For developers: the shape of each file in `SKRIN_MEASURE_FILES`
     /// (paths separated by `|`), measured as a scan would, with
     /// `SKRIN_TEST_FFMPEG` or the ffmpeg on PATH. `--ignored --nocapture`.
@@ -673,7 +771,7 @@ mod tests {
             let file = crate::disc::readable(Path::new(path));
             let shape = crate::probe::probe(&ffmpeg, &file)
                 .ok()
-                .and_then(|d| measure(&ffmpeg, &file, &d));
+                .and_then(|d| measure(&ffmpeg, &file, &d).ok().flatten());
             println!("{:?} {:.1}s {path}", shape, started.elapsed().as_secs_f64());
         }
     }
@@ -701,9 +799,9 @@ mod tests {
         // SKRIN_TEST_FFMPEG names it (the clip above needs a full ffmpeg).
         let measuring = crate::ffmpeg::under_test();
         let details = crate::probe::probe(&measuring, &file).expect("probe");
-        let shape = measure(&measuring, &file, &details);
+        let shape = measure(&measuring, &file, &details).expect("ffmpeg finished");
         // Measured twice, the same: exactly one frame per point.
-        assert_eq!(shape, measure(&measuring, &file, &details));
+        assert_eq!(Ok(shape), measure(&measuring, &file, &details));
         let _ = std::fs::remove_dir_all(&dir);
         let shape = shape.expect("a shape");
         assert!(close(shape.main, 2.4), "{shape:?}");

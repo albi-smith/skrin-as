@@ -72,6 +72,35 @@ export function ffmpegFoundWords(resolved: string, bundled: boolean): string {
     : 'Found ffmpeg in the folders the system searches for programs (PATH).';
 }
 
+/**
+ * What Settings adds under "Found ffmpeg…" when that ffmpeg runs but cannot do
+ * everything (ffmpeg.rs `problem`): measuring a picture needs ffmpeg 5.1 or
+ * newer (`-fps_mode`); without ffprobe beside it no film's length is known.
+ * Also said when Skrin's own copy is damaged and another one is in use.
+ */
+export function ffmpegProblemWords(status: {
+  problem: 'too_old' | 'no_ffprobe' | null;
+  version: string | null;
+  own_damaged: boolean;
+}): string | null {
+  const words: string[] = [];
+  if (status.own_damaged) {
+    words.push(
+      'The ffmpeg that comes with Skrin is damaged (a file missing, perhaps removed by a virus scanner), so the one found on this computer is used instead. Installing Skrin again brings it back.'
+    );
+  }
+  if (status.problem === 'too_old') {
+    words.push(
+      `This ffmpeg${status.version ? ` (version ${status.version})` : ''} is too old: Skrin needs ffmpeg 5.1 or newer to measure a film's picture, so the picture shape is not measured, and Skrin will try again once the ffmpeg is newer. Point to a newer ffmpeg here, or leave the field empty to use the one that comes with Skrin.`
+    );
+  } else if (status.problem === 'no_ffprobe') {
+    words.push(
+      "ffprobe is missing beside this ffmpeg, so the length of a film is not known: end credits are not looked for, and a Library picture is taken from the very start of the film, often black. Put ffprobe in the same folder as ffmpeg, or leave the field empty to use the one that comes with Skrin."
+    );
+  }
+  return words.length > 0 ? words.join(' ') : null;
+}
+
 const VIDEO_FORMATS: Record<string, string> = { hevc: 'HEVC', h264: 'H.264' };
 const SOUND_FORMATS: Record<string, string> = {
   eac3: 'E-AC-3',

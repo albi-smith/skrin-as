@@ -42,7 +42,7 @@ import ProfilesSection from './ProfilesSection';
 import FocusButton from './FocusButton';
 import UpdateNotice from './UpdateNotice';
 import { FfmpegLacks } from './FfmpegLacks';
-import { ffmpegFoundWords } from './ffmpegNotice';
+import { ffmpegFoundWords, ffmpegProblemWords } from './ffmpegNotice';
 import { count, formatBytes } from './format';
 import FocusInput from './FocusInput';
 import ProxySection from './ProxySection';
@@ -1485,9 +1485,17 @@ export default function Settings({
                         run. A wrong path used to stay silent for minutes and then
                         surface as somebody else's failure. */}
                     {ffmpeg && (
-                      <p className={ffmpeg.available ? 'settings-ok' : 'settings-warn'}>
+                      <p
+                        className={
+                          ffmpeg.available && !ffmpegProblemWords(ffmpeg)
+                            ? 'settings-ok'
+                            : 'settings-warn'
+                        }
+                      >
                         {ffmpeg.available
-                          ? ffmpegFoundWords(ffmpeg.resolved, ffmpeg.bundled)
+                          ? [ffmpegFoundWords(ffmpeg.resolved, ffmpeg.bundled), ffmpegProblemWords(ffmpeg)]
+                              .filter(Boolean)
+                              .join(' ')
                           : `Could not find ffmpeg (looked for "${ffmpeg.resolved}"). ` +
                             (ffmpegPath.trim()
                               ? 'Check the path, or leave the field empty to use the one that comes with Skrin. '
