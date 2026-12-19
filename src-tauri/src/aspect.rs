@@ -333,6 +333,10 @@ fn save(conn: &Connection, file_id: i64, shape: Option<Shape>) -> rusqlite::Resu
 }
 
 /// The measured shape for a file: its own, or for an episode, its season's.
+/// Only a measurement of the current [`MEASURE_VERSION`] counts, the file's own
+/// included: an episode skipped because its season is measured is never
+/// measured again, so its obsolete row must not outvote the season's fresh one
+/// (R26-06). Nothing current is no shape: it says only what is known.
 pub fn shape_for_file(conn: &Connection, file_id: i64) -> Option<Shape> {
     conn.query_row(
         "SELECT p.picture_aspect, p.picture_aspect_alt
@@ -345,9 +349,10 @@ pub fn shape_for_file(conn: &Connection, file_id: i64) -> Option<Shape> {
                               WHERE t.id = f.title_id AND t.kind = 'series'))
            JOIN media_probe p ON p.file_id = m.id
           WHERE f.id = ?1 AND p.picture_aspect IS NOT NULL
+            AND p.picture_version >= ?2
           ORDER BY (m.id = f.id) DESC
           LIMIT 1",
-        params![file_id],
+        params![file_id, MEASURE_VERSION],
         |r| {
             Ok(Shape {
                 main: r.get(0)?,
@@ -683,6 +688,31 @@ mod tests {
         assert_eq!(shape_for_file(&conn, 4), Some(SCOPE));
         assert_eq!(shape_for_file(&conn, 7).unwrap().main, 1.78);
         // A film has only its own.
+        assert_eq!(shape_for_file(&conn, 1), None);
+    }
+
+    /// R26-06: a season measured afresh through one episode is not outvoted
+    /// by an older episode's obsolete (version 1) row, which is never
+    /// measured again because its season is complete.
+    #[test]
+    fn a_fresh_season_measurement_beats_an_obsolete_episode_row() {
+        let conn = library();
+        save(&conn, 3, Some(SCOPE)).unwrap();
+        conn.execute("UPDATE media_probe SET picture_version = 1 WHERE file_id = 3", []).unwrap();
+        save(&conn, 2, Some(Shape { main: 1.78, alt: None })).unwrap();
+        // The season is complete, so file 3 is not measured again ...
+        assert!(!candidate_ids(&conn).contains(&3));
+        // ... and reads the season's current value, never its own old 2.40.
+        assert_eq!(shape_for_file(&conn, 3).unwrap().main, 1.78);
+        assert_eq!(shape_for_file(&conn, 2).unwrap().main, 1.78);
+    }
+
+    /// An obsolete row on its own is not a known shape.
+    #[test]
+    fn an_obsolete_row_alone_reads_as_unknown() {
+        let conn = library();
+        save(&conn, 1, Some(SCOPE)).unwrap();
+        conn.execute("UPDATE media_probe SET picture_version = 1 WHERE file_id = 1", []).unwrap();
         assert_eq!(shape_for_file(&conn, 1), None);
     }
 
