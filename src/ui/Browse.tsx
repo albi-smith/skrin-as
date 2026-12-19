@@ -7,7 +7,7 @@
  */
 import { describeError, userError } from './errors';
 import { scanBarWords } from '../library/scanWords';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Home, { HERO_PLAY_FOCUS_KEY } from './Home';
 import { SCAN_IGNORE_KEY, SCAN_OK_KEY, SCAN_REMOVE_KEY } from './HomeNotices';
 import TitleDetailView from './TitleDetail';
@@ -151,6 +151,8 @@ type View =
   | { name: 'player'; target: PlaybackTarget };
 
 
+/** The OK of the error line: what a remote presses to put it away. */
+const ERROR_OK_KEY = 'browse-error-ok';
 const NAV_FOCUS_KEY = 'top-nav';
 const GRID_FOCUS_KEY = 'grid-view';
 
@@ -241,6 +243,8 @@ export default function Browse() {
   const [something, setSomething] = useState<Pool | null>(null);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
+  /** Where the ring was when the error came, for OK to give it back. */
+  const errorFrom = useRef<string | null>(null);
   /** The startup scan could not run at all. Not an error — see below. */
   const [scanFailed, setScanFailed] = useState<ScanTrouble | null>(null);
   /** The startup scan's problems, put into words as they stand (scanTrouble.ts). */
@@ -248,6 +252,26 @@ export default function Browse() {
   /** Videos Skrin would not guess at, for the notice on Home and the badge. */
   const reviewCount = useReviewCount();
   const scanTrouble = scanFailed ?? describeScanTrouble(scanErrors, reviewCount > 0);
+  const dismissError = useCallback(() => {
+    const back = errorFrom.current;
+    errorFrom.current = null;
+    const onOk = navFocused() === ERROR_OK_KEY;
+    setError(null);
+    if (onOk && back && back !== ERROR_OK_KEY) navFocus(back);
+  }, []);
+  // A new error takes the ring (remembering where it was); a different
+  // screen of Browse leaves the old one behind.
+  useLayoutEffect(() => {
+    if (!error) return;
+    const at = navFocused();
+    if (at !== ERROR_OK_KEY) errorFrom.current = at;
+    navFocus(ERROR_OK_KEY);
+  }, [error]);
+  const [errorView, setErrorView] = useState(view);
+  if (errorView !== view) {
+    setErrorView(view);
+    setError(null);
+  }
   const dismissScanTrouble = useCallback(() => {
     // OK by remote takes its own notice away, with the ring to Play rather
     // than the next notice's button. A click with the ring elsewhere leaves
@@ -1092,8 +1116,13 @@ export default function Browse() {
         />
 
         {error && (
-          <div className="browse-error" onClick={() => setError(null)}>
+          <div className="browse-error" onClick={dismissError}>
             {error}
+            {/* The error stays until put away, so a remote must be able to:
+                OK takes the ring when the error comes, and gives it back. */}
+            <FocusButton focusKey={ERROR_OK_KEY} className="notice-pill" onSelect={dismissError}>
+              OK
+            </FocusButton>
           </div>
         )}
 

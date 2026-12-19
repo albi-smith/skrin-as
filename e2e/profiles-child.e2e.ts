@@ -218,3 +218,24 @@ for (const way of WAYS) {
     await expect(rating.locator('.choice')).toHaveText([/No limit/, /^✓?A$/, /^✓?7$/, /^✓?11$/, /^✓?15$/]);
   });
 }
+
+// R26-09: a child's "missing video" stays until put away, and a remote has to be able to.
+for (const way of WAYS.filter((w) => w !== 'mouse')) {
+  test(`${way}: a child's missing-video error is put away with arrows and OK, without leaving Browse`, async ({
+    page,
+  }) => {
+    await prepare(page, way, house({ roots: [7] }, { kinemaMockGone: 'not_found' }));
+    await startAsBen(page, way);
+    await pressPlay(page, way);
+    const error = page.locator('.browse-error');
+    await expect(error).toContainText('This video is missing');
+    // Nothing opened, and the ring is on the error's OK, not stuck behind it.
+    await expect(page.locator('.player')).toHaveCount(0);
+    await expect.poll(() => focusKey(page)).toBe('browse-error-ok');
+    await step(page, way, 'ok');
+    await expect(error).toHaveCount(0);
+    // Still on Home, with the ring back where it was.
+    await homeReady(page);
+    await expect.poll(() => focusKey(page)).toBe('hero-play');
+  });
+}

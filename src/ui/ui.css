@@ -476,6 +476,10 @@ html {
   border-radius: var(--corner-medium);
   background: var(--bad);
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-5);
 }
 
 /* Amber, not red. A folder that did not answer is a fact about the network,
