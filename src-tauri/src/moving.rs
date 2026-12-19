@@ -127,12 +127,15 @@ pub struct MoveReport {
     pub settings: usize,
     /// Profiles the file had and this library did not: made.
     pub profiles_added: usize,
+    /// A child's folders in the file that are not here, exactly: left out of
+    /// what the child may see, listed so a grown-up can add them by hand.
+    pub folders_missing: Vec<String>,
 }
 
 /// Where the sending device's files and folders are on this one, found by
 /// Copy a library (copying.rs) from share + path inside the library folder +
-/// size. Given, it replaces the guess by a folder's last name; what it lacks
-/// is left out (and listed on the screen), never guessed.
+/// size. Given, it replaces the plain path match; what it lacks is left out
+/// (and listed on the screen), never guessed.
 #[derive(Debug, Default, Clone)]
 pub struct PathMap {
     /// A library folder there → the same folder here.
@@ -586,17 +589,28 @@ pub(crate) fn found_profile(conn: &Connection, p: &MovedProfile) -> Result<Optio
 }
 
 /// The profile here for one in the file: found, else made. Whether it was made.
-fn profile_for(conn: &Connection, p: &MovedProfile, paths: Option<&PathMap>) -> Result<(i64, bool), String> {
+fn profile_for(
+    conn: &Connection,
+    p: &MovedProfile,
+    paths: Option<&PathMap>,
+    report: &mut MoveReport,
+) -> Result<(i64, bool), String> {
     match found_profile(conn, p)? {
         Some(id) => Ok((id, false)),
-        None => Ok((make_profile(conn, p, paths)?, true)),
+        None => Ok((make_profile(conn, p, paths, report)?, true)),
     }
 }
 
 /// A new profile for one in the file, with its child rules (and a child's
-/// folders: by the path map when copied, else by path, else by the folder's
-/// name). A name taken here gets a number.
-fn make_profile(conn: &Connection, p: &MovedProfile, paths: Option<&PathMap>) -> Result<i64, String> {
+/// folders: by the path map when copied, else by the same path, never by a
+/// look-alike: a folder that is not here exactly is granted nothing and goes
+/// to `report.folders_missing`). A name taken here gets a number.
+fn make_profile(
+    conn: &Connection,
+    p: &MovedProfile,
+    paths: Option<&PathMap>,
+    report: &mut MoveReport,
+) -> Result<i64, String> {
     let by = |sql: &str, v: &str| -> Result<Option<i64>, String> {
         conn.query_row(sql, [v], |r| r.get(0)).optional().map_err(to_string_err)
     };
@@ -623,22 +637,27 @@ fn make_profile(conn: &Connection, p: &MovedProfile, paths: Option<&PathMap>) ->
             .map_err(to_string_err)?
             .collect::<rusqlite::Result<Vec<_>>>()
             .map_err(to_string_err)?;
-        let last = |path: &str| file_name_of(path.trim_end_matches(['/', '\\'])).to_lowercase();
-        let found: Vec<i64> = p
-            .folders
-            .iter()
-            .filter_map(|f| match paths {
-                Some(map) => {
-                    let to = map.roots.get(f)?;
-                    here.iter().find(|(_, path)| path == to).map(|(id, _)| *id)
-                }
-                None => here
-                    .iter()
-                    .find(|(_, path)| path == f)
-                    .or_else(|| here.iter().find(|(_, path)| last(path) == last(f)))
+        let mut found = Vec::new();
+        for f in &p.folders {
+            let id = match paths {
+                Some(map) => map
+                    .roots
+                    .get(f)
+                    .and_then(|to| here.iter().find(|(_, path)| path == to))
                     .map(|(id, _)| *id),
-            })
-            .collect();
+                // The library's own idea of one folder (`comparable`: case
+                // follows the kind of path), not a folder of the same name.
+                None => {
+                    let want = crate::library::comparable(f);
+                    here.iter().find(|(_, path)| crate::library::comparable(path) == want).map(|(id, _)| *id)
+                }
+            };
+            match id {
+                Some(id) => found.push(id),
+                None if !report.folders_missing.contains(f) => report.folders_missing.push(f.clone()),
+                None => {}
+            }
+        }
         // An empty or entirely unmapped selection must replace the defaults too.
         crate::profiles::set_roots(conn, made.id, &found)?;
     }
@@ -682,8 +701,8 @@ pub fn import_with(
                 Some(Choice::Skip) => continue,
                 Some(Choice::Into { id }) if here.contains(id) => (*id, false),
                 Some(Choice::Into { .. }) => return Err("That profile is no longer here.".into()),
-                Some(Choice::New) => (make_profile(&tx, p, paths)?, true),
-                None => profile_for(&tx, p, paths)?,
+                Some(Choice::New) => (make_profile(&tx, p, paths, &mut report)?, true),
+                None => profile_for(&tx, p, paths, &mut report)?,
             };
             report.profiles_added += usize::from(made);
             crate::profiles::with(id, || {
@@ -1166,9 +1185,82 @@ mod tests {
                 folders,
                 ..Default::default()
             };
-            let id = make_profile(&conn, &profile, None).unwrap();
+            let mut report = MoveReport::default();
+            let id = make_profile(&conn, &profile, None, &mut report).unwrap();
             assert!(crate::profiles::roots(&conn, id).unwrap().is_empty());
+            assert_eq!(report.folders_missing, profile.folders);
         }
+    }
+
+    /// A device whose only film folder is `/adult/Movies` (id 9, one film no
+    /// rating covers), and a Move file whose child may see `folders` only.
+    fn child_import(folders: &[&str], here: &[(i64, &str)]) -> (Connection, MoveReport, i64) {
+        let mut conn = library("child-folders");
+        conn.execute_batch("DELETE FROM media_files; DELETE FROM library_roots;").unwrap();
+        for (id, path) in here {
+            conn.execute(
+                "INSERT INTO library_roots (id, path, kind, added_at) VALUES (?1, ?2, 'movies', 0)",
+                params![id, path],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO media_files (id, root_id, path, parent_dir, file_name, extension, size_bytes,
+                     modified_at, first_seen_at, last_seen_at, match_status, parsed_title)
+                 VALUES (?1, ?1, ?2, ?3, 'private.mkv', 'mkv', 5, 0, 0, 0, 'parsed', 'private')",
+                params![id, format!("{path}/private.mkv"), path],
+            )
+            .unwrap();
+        }
+        let file = MoveFile {
+            kinema_move: FORMAT,
+            profiles: vec![MovedProfile {
+                uid: "child-uid".into(),
+                name: "Kid".into(),
+                is_child: true,
+                // No rating ceiling: only the folders limit this child.
+                folders: folders.iter().map(|f| f.to_string()).collect(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let report = import(&mut conn, &file).unwrap();
+        let kid = crate::profiles::list(&conn).unwrap().into_iter().find(|p| p.name == "Kid").unwrap().id;
+        (conn, report, kid)
+    }
+
+    fn visible_files(conn: &Connection, profile: i64) -> i64 {
+        conn.query_row(
+            concat!("SELECT COUNT(*) FROM media_files m WHERE ", crate::profiles::folder_allowed!("?1")),
+            [profile],
+            |r| r.get(0),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_child_is_never_granted_a_folder_that_only_shares_a_name() {
+        // `/kids/Movies` there; only `/adult/Movies` here (the same last name).
+        let (conn, report, kid) = child_import(&["/kids/Movies"], &[(9, "/adult/Movies")]);
+        assert!(crate::profiles::roots(&conn, kid).unwrap().is_empty());
+        assert_eq!(visible_files(&conn, kid), 0, "the adult folder's film is not theirs");
+        assert_eq!(report.folders_missing, vec!["/kids/Movies".to_string()]);
+    }
+
+    #[test]
+    fn a_child_is_granted_the_same_folder_and_not_one_that_differs_only_in_case_on_linux() {
+        // Positive control: the very same path is the same folder.
+        let (conn, report, kid) = child_import(&["/kids/Movies"], &[(9, "/adult/Movies"), (4, "/kids/Movies")]);
+        assert_eq!(crate::profiles::roots(&conn, kid).unwrap(), vec![4]);
+        assert_eq!(visible_files(&conn, kid), 1);
+        assert!(report.folders_missing.is_empty(), "{report:?}");
+        // A POSIX path keeps its case (the library tells two such roots apart).
+        let (conn, report, kid) = child_import(&["/kids/Movies"], &[(4, "/Kids/Movies")]);
+        assert!(crate::profiles::roots(&conn, kid).unwrap().is_empty());
+        assert_eq!(report.folders_missing, vec!["/kids/Movies".to_string()]);
+        // A Windows path is the same folder however its case or slashes are written.
+        let (conn, report, kid) = child_import(&[r"D:\Kids\Movies"], &[(4, "d:/kids/movies/")]);
+        assert_eq!(crate::profiles::roots(&conn, kid).unwrap(), vec![4]);
+        assert!(report.folders_missing.is_empty(), "{report:?}");
     }
 
     #[test]
@@ -1209,8 +1301,10 @@ mod tests {
         assert!(kid_here.is_child);
         assert_eq!(kid_here.rating_ceiling.as_deref(), Some("11"));
         assert_eq!(kid_here.daily_minutes, Some(40));
-        // The child's folder found by its name under another path.
-        assert_eq!(crate::profiles::roots(&new, kid_here.id).unwrap(), vec![1]);
+        // The child's folder is not here under that path (only one of the same
+        // name is): granted nothing, and said.
+        assert!(crate::profiles::roots(&new, kid_here.id).unwrap().is_empty());
+        assert_eq!(report.folders_missing, vec!["C:/films".to_string()]);
         assert_eq!(rows_of(&new, 1), vec![("100".to_string(), 1)]);
         assert_eq!(rows_of(&new, kid_here.id), vec![("200".to_string(), 0)]);
         let kid_list: i64 = new

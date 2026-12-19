@@ -14,6 +14,8 @@ export interface MoveReport {
   hand_waiting: number;
   playlists: number;
   settings: number;
+  /** A child's folders that are not here, exactly: not allowed for them. */
+  folders_missing?: string[];
 }
 
 interface ReadyMatch {
@@ -87,6 +89,14 @@ export function moveWords(r: MoveReport): string {
     words += ` ${n(r.hand_waiting, 'match made by hand waits', 'matches made by hand wait')} for ${
       r.hand_waiting === 1 ? 'its file' : 'their files'
     } to be found by a scan.`;
+  }
+  const missing = r.folders_missing ?? [];
+  if (missing.length > 0) {
+    words += ` ${
+      missing.length === 1 ? 'A folder a child may see is' : 'Folders a child may see are'
+    } not here under the same path, so nothing in ${
+      missing.length === 1 ? 'it is' : 'them is'
+    } allowed for them until you choose a folder here: ${missing.join(', ')}.`;
   }
   return `${words} Sign in to SIMKL or Trakt again here; nothing is sent twice.`;
 }

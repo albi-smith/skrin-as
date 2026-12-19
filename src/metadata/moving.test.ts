@@ -17,4 +17,12 @@ describe('moveWords', () => {
     expect(words).toContain('2 matches made by hand wait for their files');
     expect(words).toContain('Sign in to SIMKL or Trakt again');
   });
+
+  it('lists the folders of a child that are not here and so are not allowed', () => {
+    const base = { history: 0, chosen: 0, hand_applied: 0, hand_waiting: 0, playlists: 0, settings: 0 };
+    expect(moveWords(base)).not.toContain('a child may see');
+    const words = moveWords({ ...base, folders_missing: ['/kids/Movies'] });
+    expect(words).toContain('A folder a child may see is not here under the same path');
+    expect(words).toContain('/kids/Movies');
+  });
 });
