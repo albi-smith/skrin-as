@@ -224,6 +224,7 @@ pub(crate) fn absorb_destination(
 /// - `subtitle_files`: both kept; an identical row is not doubled.
 /// - `worth_a_look`, `worth_a_look_todo`, `playlist_items`: both kept, the
 ///   kept row's own entry on a clash.
+#[cfg(test)]
 pub(crate) const PER_FILE_TABLES: &[&str] = &[
     "analysed_segments",
     "media_probe",
