@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One evening with Skrin — Skrin</title>
+<meta name="description" content="A 20 minute test to run on your own equipment, and how to report what you saw.">
+<link rel="canonical" href="https://skrin.org/test.html">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="color-scheme" content="dark">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Skrin">
+<meta property="og:title" content="One evening with Skrin — Skrin">
+<meta property="og:description" content="A 20 minute test to run on your own equipment, and how to report what you saw.">
+<meta property="og:url" content="https://skrin.org/test.html">
+<meta property="og:image" content="https://skrin.org/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="One evening with Skrin — Skrin">
+<meta name="twitter:description" content="A 20 minute test to run on your own equipment, and how to report what you saw.">
+<meta name="twitter:image" content="https://skrin.org/img/og.jpg">
+
+<script>document.documentElement.className+=" js"</script>
+<link rel="stylesheet" href="style.css">
+<style>
+main h1{font-size:clamp(2.2rem,6vw,3.6rem);max-width:22ch}
+main h2{font-size:clamp(1.5rem,3.4vw,2rem);margin-top:48px;max-width:none}
+main .list{max-width:44rem;margin:18px 0 0;padding-left:1.2em;color:#cfcfd8;display:grid;gap:12px}
+main .list ul{margin:10px 0 0;padding-left:1.2em;display:grid;gap:6px}
+main code{font-family:var(--mono);font-size:.92em;color:#fff;overflow-wrap:anywhere}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="Skrin, back to the top">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg>
+      <span>Skrin</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="./#why">Why Skrin</a>
+      <a href="./#setup">Sets itself up</a>
+      <a href="./#for-you">Is it for you?</a>
+      <a href="./#faq">FAQ</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <a class="btn small primary" href="./#download">Download</a>
+  </div>
+</header>
+
+<main id="main">
+<section>
+  <div class="wrap">
+    <p class="chap">Guide · Testing</p>
+    <h1>One evening with Skrin</h1>
+    <p class="intro">About 20 minutes on your own equipment. Do what applies to your setup and skip what does not. At the end, fill in the <a href="https://github.com/basswaves/skrin/issues/new?template=device_report.yml">device report</a>. "It all worked" is as useful as a problem, and what you tell us goes on the <a href="results.html">Tested setups</a> page, without your name unless you want credit.</p>
+    <p class="intro">The most useful thing you can report is a <b>difference</b>: Skrin says one thing, and your TV or receiver says another.</p>
+
+    <h2>The test</h2>
+    <ol class="list">
+      <li><b>Install</b> from the <a href="https://github.com/basswaves/skrin/releases/latest">release page</a>. Note anything that stopped you: a warning, a missing piece.</li>
+      <li><b>Add a folder</b> (local, USB or a network share). Roughly how long until the first film could be played?</li>
+      <li><b>Play a film</b> from the start for two minutes. Then check:
+        <ul>
+          <li>Did the TV change its refresh rate for a 24p film? (Press the TV's info button.)</li>
+          <li>An HDR film: did the TV show HDR, or Dolby Vision?</li>
+          <li>A surround track: what does the receiver or soundbar display say?</li>
+          <li>Open <b>Playback details</b> on a computer and compare what it says with what the TV and receiver say.</li>
+        </ul>
+      </li>
+      <li><b>Seek</b> forward and back a few times. Pause for a minute, then resume.</li>
+      <li><b>Subtitles and audio:</b> switch the sound track, and switch subtitles on and off.</li>
+      <li><b>Stop, close Skrin and open it again.</b> Is the film in Continue watching, at the right place?</li>
+      <li><b>A TV episode to its end.</b> Does Up next work with one press?</li>
+      <li><b>Do steps 3 to 7 again with only the remote,</b> or only the mouse, or only the keyboard: whichever you do not normally use.</li>
+      <li><b>Network share only:</b> unplug or sleep the NAS in the middle of a film, wake it, and see what Skrin says and whether it carries on.</li>
+      <li><b>Copy facts.</b> In Settings, open <b>Your equipment</b> and press <b>Copy facts</b>. Paste it into the device report.</li>
+    </ol>
+
+    <h2>What is never asked</h2>
+    <p class="intro">The names of your films, file paths, serial numbers and accounts. Copy facts leaves them out: screen and sound-device names and ids are removed, and file names and paths are never in it.</p>
+
+    <h2>Where the result goes</h2>
+    <p class="intro">In the <a href="https://github.com/basswaves/skrin/issues/new?template=device_report.yml">device report</a>. For each thing you tried it asks what happened and how you checked, and how sure you are: you saw it on the TV or receiver, Skrin said so, or you think so. Only the first counts as verified on <a href="results.html">Tested setups</a>. If something is clearly broken, the <a href="https://github.com/basswaves/skrin/issues/new?template=bug_report.yml">bug report</a> is better, because it asks for the logs.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="./"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg><span>Skrin</span></a>
+      <p>A free local media library and video player. MIT licence. This page loads nothing from other sites and has no analytics.</p>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="https://github.com/basswaves/skrin">Source on GitHub</a></li>
+        <li><a href="https://github.com/basswaves/skrin/releases/latest">Latest release</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/docs/ROADMAP.md">Roadmap</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Guides</h4>
+      <ul>
+        <li><a href="file-names.html">How Skrin reads file names</a></li>
+        <li><a href="blu-ray.html">How to rip DVDs, Blu-rays and 4K discs</a></li>
+        <li><a href="results.html">Tested setups</a></li>
+        <li><a href="test.html">One evening with Skrin</a></li>
+        <li><a href="privacy.html">Privacy policy</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Help &amp; feedback</h4>
+      <ul>
+        <li><a href="https://github.com/basswaves/skrin/discussions">Discussions</a></li>
+        <li><a href="https://github.com/basswaves/skrin/issues/new/choose">Report a bug or a device</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security &amp; privacy</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
+      </ul>
+    </div>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -11,6 +11,10 @@ body:
         been tried grows. Android TV boxes and phones, other TVs and receivers,
         other Linux desktops and very large libraries are the most wanted.
 
+        The 20 minute test is on [One evening with Skrin](https://skrin.org/test.html).
+        What you report goes on [Tested setups](https://skrin.org/results.html),
+        without your name unless you ask for credit. Skip any area you did not try.
+
         If something is broken, the [bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml)
         form asks for the logs and is the better place.
 
@@ -44,21 +48,167 @@ body:
     validations:
       required: true
 
-  - type: checkboxes
-    id: worked
+  - type: textarea
+    id: copy_facts
     attributes:
-      label: What you tried, and it worked
+      label: Copy facts
+      description: >
+        Settings → Your equipment → Copy facts, pasted here. No titles, file
+        paths or serial numbers are in it. Optional, and very useful.
+      render: text
+
+  - type: markdown
+    attributes:
+      value: |
+        ## What you tried
+        For each area: what happened, and how you know. Leave an area on
+        "Didn't try" if it does not apply.
+
+  - type: dropdown
+    id: share
+    attributes:
+      label: Network share connected (NAS, router USB drive, PC share)
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: share_how
+    attributes:
+      label: How did you check the share?
+      placeholder: It listed my folders
+
+  - type: dropdown
+    id: refresh
+    attributes:
+      label: 24p played without judder (the TV switched refresh rate)
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: refresh_how
+    attributes:
+      label: How did you check the refresh rate?
+      placeholder: The TV's info screen showed 23.976 or 24 Hz
+
+  - type: dropdown
+    id: hdr
+    attributes:
+      label: HDR10 reached the TV
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: hdr_how
+    attributes:
+      label: How did you check HDR10?
+      placeholder: The TV showed an HDR badge or its info screen said HDR
+
+  - type: dropdown
+    id: dv
+    attributes:
+      label: Dolby Vision (profile 5, 7 or 8)
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: dv_how
+    attributes:
+      label: How did you check Dolby Vision, and which profile?
+      placeholder: The TV showed Dolby Vision, or Skrin's Playback details said …
+
+  - type: dropdown
+    id: passthrough
+    attributes:
+      label: Sound passthrough (TrueHD, Atmos, DTS-HD, DTS:X)
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: passthrough_how
+    attributes:
+      label: How did you check the sound?
+      placeholder: The receiver's display showed the format
+
+  - type: dropdown
+    id: three_d
+    attributes:
+      label: 3D (side by side or frame packing)
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: three_d_how
+    attributes:
+      label: How did you check 3D?
+      placeholder: The TV went into 3D mode
+
+  - type: dropdown
+    id: control
+    attributes:
+      label: The whole test with the remote alone, the mouse alone, or the keyboard alone
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: control_how
+    attributes:
+      label: Which one, and what could you not reach?
+      placeholder: Remote alone; everything worked
+
+  - type: dropdown
+    id: resume
+    attributes:
+      label: Resume the next day, and the next episode
+      options:
+        - Didn't try
+        - Worked
+        - Didn't work
+      default: 0
+  - type: input
+    id: resume_how
+    attributes:
+      label: How did you check resuming?
+      placeholder: Continue watching showed the film at the right place
+
+  - type: checkboxes
+    id: also
+    attributes:
+      label: Also tried, and it was fine
       description: Tick what you tried and found fine. Leave the rest.
       options:
         - label: Installed it and it started
         - label: Added a folder and scanned (local disk, USB drive or network share)
         - label: Posters and descriptions arrived, titles were matched correctly
-        - label: Played a film or episode
-        - label: HDR or Dolby Vision looked right on the TV
-        - label: Sound reached the receiver as it should (Atmos, DTS, TrueHD)
         - label: Subtitles and audio tracks
-        - label: Everything worked with the remote or keyboard alone
         - label: Skipping an intro or credits
+
+  - type: dropdown
+    id: sure
+    attributes:
+      label: How sure are you of what you reported above?
+      description: >
+        Only the first answer counts as verified on hardware on Tested setups.
+        The second is listed as reported.
+      options:
+        - I saw it on the TV or receiver
+        - Skrin said so
+        - I think so
+    validations:
+      required: true
 
   - type: textarea
     id: notes

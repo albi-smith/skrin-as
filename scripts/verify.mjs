@@ -100,7 +100,9 @@ if (!all && groups.size === 0) {
     const ui = files.some(
       (f) => /^(src|e2e)\//.test(f) && !/\.test\.tsx?$/.test(f) && !f.startsWith('src/trust/')
     ) || files.some((f) => /^(package-lock\.json|playwright\.config\.ts|index\.html)$/.test(f));
+    const site = files.some((f) => /^site\/(results\.(json|html)|file-names\.html)$|^scripts\/results-page\.mjs$/.test(f));
     if (js) groups.add('js').add('build');
+    if (site) groups.add('site');
     if (rust) groups.add('rust');
     if (ui) groups.add('ui');
     if (groups.size === 0 && !privacyList) {
@@ -109,7 +111,7 @@ if (!all && groups.size === 0) {
     }
   }
 }
-if (all) for (const g of ['js', 'build', 'rust', 'ui']) groups.add(g);
+if (all) for (const g of ['js', 'build', 'rust', 'ui', 'site']) groups.add(g);
 
 const cargo = 'cargo';
 const manifest = '--manifest-path src-tauri/Cargo.toml';
@@ -125,6 +127,10 @@ if (groups.has('js')) {
   lanes.push([{ name: 'style', cmd: 'node scripts/style-check.mjs' }]);
   lanes.push([{ name: 'eslint', cmd: 'npx eslint --cache --cache-location .verify/eslintcache .' }]);
   lanes.push([{ name: 'vitest', cmd: 'npx vitest run --reporter=dot' }]);
+}
+if (groups.has('site')) {
+  // The public "Tested setups" page is written from site/results.json.
+  lanes.push([{ name: 'site results', cmd: 'node scripts/results-page.mjs --check' }]);
 }
 if (groups.has('build')) {
   // `npm run build` is `tsc && vite build`; tsc already runs above.

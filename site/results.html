@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tested setups — Skrin</title>
+<meta name="description" content="What has been tried with Skrin on real equipment, how each result was checked, and what is still unknown.">
+<link rel="canonical" href="https://skrin.org/results.html">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="color-scheme" content="dark">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Skrin">
+<meta property="og:title" content="Tested setups — Skrin">
+<meta property="og:description" content="What has been tried with Skrin on real equipment, how each result was checked, and what is still unknown.">
+<meta property="og:url" content="https://skrin.org/results.html">
+<meta property="og:image" content="https://skrin.org/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tested setups — Skrin">
+<meta name="twitter:description" content="What has been tried with Skrin on real equipment, how each result was checked, and what is still unknown.">
+<meta name="twitter:image" content="https://skrin.org/img/og.jpg">
+
+<script>document.documentElement.className+=" js"</script>
+<link rel="stylesheet" href="style.css">
+<style>
+main h1{font-size:clamp(2.2rem,6vw,3.6rem);max-width:22ch}
+main h2{font-size:clamp(1.5rem,3.4vw,2rem);margin-top:48px;max-width:none}
+main .list{max-width:48rem;margin:18px 0 0;padding-left:0;list-style:none;color:#cfcfd8;display:grid;gap:10px}
+main .tw{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+main table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:46rem}
+main th,main td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+main th{font:600 .72rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+main tr:last-child td{border-bottom:0}
+main td:nth-child(1){min-width:12rem}
+main td:nth-child(2){min-width:18rem}
+main .st{display:inline-block;min-width:1.4em;font-weight:700;color:var(--accent-text)}
+main .st-unknown{color:var(--dim)}
+main .st-problem{color:#ff8a7a}
+main .st-verified{color:#7fdc9a}
+main td i{color:var(--dim)}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="Skrin, back to the top">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg>
+      <span>Skrin</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="./#why">Why Skrin</a>
+      <a href="./#setup">Sets itself up</a>
+      <a href="./#for-you">Is it for you?</a>
+      <a href="./#faq">FAQ</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <a class="btn small primary" href="./#download">Download</a>
+  </div>
+</header>
+
+<main id="main">
+<section>
+  <div class="wrap">
+    <p class="chap">Guide · Testing</p>
+    <h1>Tested setups</h1>
+    <p class="intro">Skrin has no tracking, so the only way anyone learns whether it works on a setup is a person saying so. This page lists what has been tried, <b>how</b> each result was checked, and what nobody has tried yet. Updated 2026-12-19, for Skrin 0.26.0.</p>
+    <p class="intro">Only a result a person saw on the TV's or receiver's own display counts as verified. A row more than three releases old is marked as possibly changed. Want to add yours? <a href="test.html">One evening with Skrin</a> is a 20 minute test, and the <a href="https://github.com/basswaves/skrin/issues/new?template=device_report.yml">device report</a> is where the result goes. "It all worked" is as useful as a problem.</p>
+
+    <h2>What the marks mean</h2>
+    <ul class="list">
+      <li><span class="st st-verified" aria-hidden="true">✔</span> <b>Verified on hardware.</b> A person saw it on the TV's or receiver's own display.</li>
+      <li><span class="st st-reported" aria-hidden="true">◐</span> <b>Reported.</b> A person says it worked, from what Skrin itself shows.</li>
+      <li><span class="st st-automated" aria-hidden="true">◇</span> <b>Emulator or automated only.</b> It passes our tests, with no real device yet.</li>
+      <li><span class="st st-problem" aria-hidden="true">✖</span> <b>Known problem.</b> With the report and what is being done.</li>
+      <li><span class="st st-unknown" aria-hidden="true">?</span> <b>Unknown.</b> Not tried yet. Most of this page is that at the start, and that is the honest state.</li>
+    </ul>
+
+    <h2 id="android">Android TV boxes and TVs</h2>
+    <p class="intro">Network shares, playback, HDR, sound passthrough and the remote.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Setup</th><th>Result</th><th>How it was checked</th><th>Skrin</th><th>Date</th><th>Report</th></tr></thead>
+        <tbody>
+        <tr>
+          <td>Fire TV 4K Max, a share on a PC (user name and password)</td>
+          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> Connected and plays. The reporter typed the details with the Fire TV phone app, because the keyboard would not open from the remote.</td>
+          <td>Reporter's words</td>
+          <td>0.25.0</td>
+          <td>2026-12-19</td>
+          <td><a href="https://github.com/basswaves/skrin/issues/45">#45</a></td>
+        </tr>
+        <tr>
+          <td>Fire TV, typing the share's details with the remote alone</td>
+          <td><span class="st st-problem" title="Known problem" aria-label="Known problem">✖</span> Fixed in 0.26.0 with a Keyboard button beside every network field. Not confirmed on a real Fire TV yet.</td>
+          <td></td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td><a href="https://github.com/basswaves/skrin/issues/45">#45</a></td>
+        </tr>
+        <tr>
+          <td>Mi Box 3, a USB drive on a MikroTik router</td>
+          <td><span class="st st-problem" title="Known problem" aria-label="Known problem">✖</span> Could not connect. Fixed in 0.26.0 and tried against a virtual RouterOS 7.25.3 here, not on a real router yet.</td>
+          <td>Virtual router</td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td><a href="https://github.com/basswaves/skrin/issues/44">#44</a></td>
+        </tr>
+        <tr>
+          <td>Android TV 9 and Android TV 16 emulators</td>
+          <td><span class="st st-automated" title="Emulator or automated only" aria-label="Emulator or automated only">◇</span> Automated tests pass.</td>
+          <td>Automated tests</td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Foldable phone, touch and full-screen playback</td>
+          <td><span class="st st-problem" title="Known problem" aria-label="Known problem">✖</span> Touch and full-screen problems reported. 0.26.0 keeps menu taps clear of system bars and cutouts. The inner screen is not confirmed.</td>
+          <td></td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td><a href="https://github.com/basswaves/skrin/issues/41">#41</a></td>
+        </tr>
+        <tr>
+          <td>Shield, Chromecast with Google TV, other boxes</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="shares">Network shares</h2>
+    <p class="intro">NAS brands, router USB drives and PC shares, over SMB 2 and 3.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Setup</th><th>Result</th><th>How it was checked</th><th>Skrin</th><th>Date</th><th>Report</th></tr></thead>
+        <tbody>
+        <tr>
+          <td>A router that only speaks SMB 2.0.2</td>
+          <td><span class="st st-problem" title="Known problem" aria-label="Known problem">✖</span> &quot;Nothing answers as a network drive&quot;. Fixed in 0.26.0 and tried against a test server that answers 2.0.2, not on a real router yet.</td>
+          <td>Test server</td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td><a href="https://github.com/basswaves/skrin/issues/46">#46</a></td>
+        </tr>
+        <tr>
+          <td>MikroTik RouterOS 7.25.3, signed in with a named account</td>
+          <td><span class="st st-automated" title="Emulator or automated only" aria-label="Emulator or automated only">◇</span> Connects, lists and reads in 0.26.0 against a virtual router.</td>
+          <td>Virtual router</td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td><a href="https://github.com/basswaves/skrin/issues/44">#44</a></td>
+        </tr>
+        <tr>
+          <td>NAS brands (Synology, QNAP, TrueNAS and others)</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>A NAS that sleeps or drops its connection mid-film</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="windows">Windows PCs</h2>
+    <p class="intro">Graphics maker, refresh-rate switching, HDR, sound passthrough and 3D.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Setup</th><th>Result</th><th>How it was checked</th><th>Skrin</th><th>Date</th><th>Report</th></tr></thead>
+        <tbody>
+        <tr>
+          <td>AMD graphics, switching refresh rate and HDR on a TV</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Intel graphics, switching refresh rate and HDR on a TV</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>NVIDIA graphics, switching refresh rate and HDR on a TV</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Two monitors, switching one and restoring the other</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Changed in 0.26.0. Not tried on a real second monitor.</td>
+          <td></td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="linux">Linux desktops</h2>
+    <p class="intro">Desktop, Wayland or X11, the player overlay and display restore.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Setup</th><th>Result</th><th>How it was checked</th><th>Skrin</th><th>Date</th><th>Report</th></tr></thead>
+        <tbody>
+        <tr>
+          <td>Ubuntu 26.04, GNOME on Wayland</td>
+          <td><span class="st st-problem" title="Known problem" aria-label="Known problem">✖</span> Overlay problem reported. Waiting for the reporter's details.</td>
+          <td></td>
+          <td></td>
+          <td>2026-12-19</td>
+          <td><a href="https://github.com/basswaves/skrin/issues/40">#40</a></td>
+        </tr>
+        <tr>
+          <td>KDE, other desktops, X11</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>ARM64 packages (.deb, .rpm, folder)</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Built by the release workflow. Nobody has run them yet.</td>
+          <td></td>
+          <td>0.26.0</td>
+          <td>2026-12-19</td>
+          <td></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="formats">Formats</h2>
+    <p class="intro">What reaches the screen and speakers. A format is not marked verified until a person has seen it on a real TV or receiver.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Setup</th><th>Result</th><th>How it was checked</th><th>Skrin</th><th>Date</th><th>Report</th></tr></thead>
+        <tbody>
+        <tr>
+          <td>23.976 and 24 Hz refresh switching</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>HDR10</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Dolby Vision profile 5</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Dolby Vision profile 7, minimal enhancement layer</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Dolby Vision profile 7, full enhancement layer (merged, or base layer only)</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet. Skrin's panel says which of the two it did.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Dolby Vision profile 8</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>TrueHD with Atmos, DTS-HD, DTS:X passthrough</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>3D, side by side and frame packing</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="./"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg><span>Skrin</span></a>
+      <p>A free local media library and video player. MIT licence. This page loads nothing from other sites and has no analytics.</p>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="https://github.com/basswaves/skrin">Source on GitHub</a></li>
+        <li><a href="https://github.com/basswaves/skrin/releases/latest">Latest release</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/docs/ROADMAP.md">Roadmap</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Guides</h4>
+      <ul>
+        <li><a href="file-names.html">How Skrin reads file names</a></li>
+        <li><a href="blu-ray.html">How to rip DVDs, Blu-rays and 4K discs</a></li>
+        <li><a href="results.html">Tested setups</a></li>
+        <li><a href="test.html">One evening with Skrin</a></li>
+        <li><a href="privacy.html">Privacy policy</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Help &amp; feedback</h4>
+      <ul>
+        <li><a href="https://github.com/basswaves/skrin/discussions">Discussions</a></li>
+        <li><a href="https://github.com/basswaves/skrin/issues/new/choose">Report a bug or a device</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security &amp; privacy</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
+      </ul>
+    </div>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners.</p>
+  </div>
+</footer>
+</body>
+</html>

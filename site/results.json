@@ -1,0 +1,73 @@
+{
+  "updated": "2026-12-19",
+  "skrin": "0.26.0",
+  "legend": [
+    { "status": "verified", "mark": "✔", "name": "Verified on hardware", "text": "A person saw it on the TV's or receiver's own display." },
+    { "status": "reported", "mark": "◐", "name": "Reported", "text": "A person says it worked, from what Skrin itself shows." },
+    { "status": "automated", "mark": "◇", "name": "Emulator or automated only", "text": "It passes our tests, with no real device yet." },
+    { "status": "problem", "mark": "✖", "name": "Known problem", "text": "With the report and what is being done." },
+    { "status": "unknown", "mark": "?", "name": "Unknown", "text": "Not tried yet. Most of this page is that at the start, and that is the honest state." }
+  ],
+  "tables": [
+    {
+      "id": "android",
+      "title": "Android TV boxes and TVs",
+      "intro": "Network shares, playback, HDR, sound passthrough and the remote.",
+      "rows": [
+        { "setup": "Fire TV 4K Max, a share on a PC (user name and password)", "status": "reported", "result": "Connected and plays. The reporter typed the details with the Fire TV phone app, because the keyboard would not open from the remote.", "how": "Reporter's words", "version": "0.25.0", "date": "2026-12-19", "issue": 45 },
+        { "setup": "Fire TV, typing the share's details with the remote alone", "status": "problem", "result": "Fixed in 0.26.0 with a Keyboard button beside every network field. Not confirmed on a real Fire TV yet.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": 45 },
+        { "setup": "Mi Box 3, a USB drive on a MikroTik router", "status": "problem", "result": "Could not connect. Fixed in 0.26.0 and tried against a virtual RouterOS 7.25.3 here, not on a real router yet.", "how": "Virtual router", "version": "0.26.0", "date": "2026-12-19", "issue": 44 },
+        { "setup": "Android TV 9 and Android TV 16 emulators", "status": "automated", "result": "Automated tests pass.", "how": "Automated tests", "version": "0.26.0", "date": "2026-12-19", "issue": null },
+        { "setup": "Foldable phone, touch and full-screen playback", "status": "problem", "result": "Touch and full-screen problems reported. 0.26.0 keeps menu taps clear of system bars and cutouts. The inner screen is not confirmed.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": 41 },
+        { "setup": "Shield, Chromecast with Google TV, other boxes", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null }
+      ]
+    },
+    {
+      "id": "shares",
+      "title": "Network shares",
+      "intro": "NAS brands, router USB drives and PC shares, over SMB 2 and 3.",
+      "rows": [
+        { "setup": "A router that only speaks SMB 2.0.2", "status": "problem", "result": "\"Nothing answers as a network drive\". Fixed in 0.26.0 and tried against a test server that answers 2.0.2, not on a real router yet.", "how": "Test server", "version": "0.26.0", "date": "2026-12-19", "issue": 46 },
+        { "setup": "MikroTik RouterOS 7.25.3, signed in with a named account", "status": "automated", "result": "Connects, lists and reads in 0.26.0 against a virtual router.", "how": "Virtual router", "version": "0.26.0", "date": "2026-12-19", "issue": 44 },
+        { "setup": "NAS brands (Synology, QNAP, TrueNAS and others)", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "A NAS that sleeps or drops its connection mid-film", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null }
+      ]
+    },
+    {
+      "id": "windows",
+      "title": "Windows PCs",
+      "intro": "Graphics maker, refresh-rate switching, HDR, sound passthrough and 3D.",
+      "rows": [
+        { "setup": "AMD graphics, switching refresh rate and HDR on a TV", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "Intel graphics, switching refresh rate and HDR on a TV", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "NVIDIA graphics, switching refresh rate and HDR on a TV", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "Two monitors, switching one and restoring the other", "status": "unknown", "result": "Changed in 0.26.0. Not tried on a real second monitor.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": null }
+      ]
+    },
+    {
+      "id": "linux",
+      "title": "Linux desktops",
+      "intro": "Desktop, Wayland or X11, the player overlay and display restore.",
+      "rows": [
+        { "setup": "Ubuntu 26.04, GNOME on Wayland", "status": "problem", "result": "Overlay problem reported. Waiting for the reporter's details.", "how": "", "version": "", "date": "2026-12-19", "issue": 40 },
+        { "setup": "KDE, other desktops, X11", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "ARM64 packages (.deb, .rpm, folder)", "status": "unknown", "result": "Built by the release workflow. Nobody has run them yet.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": null }
+      ]
+    },
+    {
+      "id": "formats",
+      "title": "Formats",
+      "intro": "What reaches the screen and speakers. A format is not marked verified until a person has seen it on a real TV or receiver.",
+      "rows": [
+        { "setup": "23.976 and 24 Hz refresh switching", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "HDR10", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "Dolby Vision profile 5", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "Dolby Vision profile 7, minimal enhancement layer", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "Dolby Vision profile 7, full enhancement layer (merged, or base layer only)", "status": "unknown", "result": "Not confirmed by a tester yet. Skrin's panel says which of the two it did.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "Dolby Vision profile 8", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "TrueHD with Atmos, DTS-HD, DTS:X passthrough", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "3D, side by side and frame packing", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null }
+      ]
+    }
+  ]
+}
