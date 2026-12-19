@@ -213,9 +213,33 @@ pub(crate) fn absorb_destination(
     }
 }
 
-/// Deleting the duplicate cascades to its playback rows. First take each
-/// person's newest resume point (the original wins ties), keeping a watched
-/// mark through a rewatch just as playback::store_progress does.
+/// Every table tied to a file by id, and what happens to the duplicate's rows
+/// when two rows become one (INVARIANTS 1.7). A test fails when a new table
+/// references `media_files` without being listed here.
+/// - `playback_state` (per profile): each person's newest resume point.
+/// - `skip_markers`, `analysed_segments`, `media_probe` (one row per file,
+///   about the same bytes): the newer row wins, the kept row on a tie.
+/// - `remote_skip_answers` (one row per file and service): the newer answer
+///   per service.
+/// - `subtitle_files`: both kept; an identical row is not doubled.
+/// - `worth_a_look`, `worth_a_look_todo`, `playlist_items`: both kept, the
+///   kept row's own entry on a clash.
+pub(crate) const PER_FILE_TABLES: &[&str] = &[
+    "analysed_segments",
+    "media_probe",
+    "playback_state",
+    "playlist_items",
+    "remote_skip_answers",
+    "skip_markers",
+    "subtitle_files",
+    "worth_a_look",
+    "worth_a_look_todo",
+];
+
+/// Deleting the duplicate cascades to its rows, so everything it holds is
+/// carried over first (`PER_FILE_TABLES`). Each person's newest resume point
+/// (the original wins ties), keeping a watched mark through a rewatch just as
+/// playback::store_progress does.
 fn absorb_file(tx: &Transaction<'_>, keep: i64, other: i64) -> rusqlite::Result<usize> {
     tx.prepare_cached(
         "INSERT INTO playback_state
@@ -232,6 +256,47 @@ fn absorb_file(tx: &Transaction<'_>, keep: i64, other: i64) -> rusqlite::Result<
             updated_at = MAX(updated_at, excluded.updated_at)",
     )?
     .execute(params![keep, other])?;
+    for (table, at) in [
+        ("skip_markers", "checked_at"),
+        ("analysed_segments", "analysed_at"),
+        ("media_probe", "probed_at"),
+    ] {
+        tx.prepare_cached(&format!(
+            "DELETE FROM {table} WHERE file_id = ?1 AND EXISTS
+                (SELECT 1 FROM {table} AS o WHERE o.file_id = ?2 AND o.{at} > {table}.{at})"
+        ))?
+        .execute(params![keep, other])?;
+    }
+    tx.prepare_cached(
+        "DELETE FROM remote_skip_answers WHERE file_id = ?1 AND EXISTS
+            (SELECT 1 FROM remote_skip_answers AS o
+              WHERE o.file_id = ?2 AND o.source = remote_skip_answers.source
+                AND o.fetched_at > remote_skip_answers.fetched_at)",
+    )?
+    .execute(params![keep, other])?;
+    for table in [
+        "skip_markers",
+        "analysed_segments",
+        "media_probe",
+        "remote_skip_answers",
+        "worth_a_look",
+        "worth_a_look_todo",
+    ] {
+        // A clash left behind goes with the duplicate.
+        tx.prepare_cached(&format!("UPDATE OR IGNORE {table} SET file_id = ?1 WHERE file_id = ?2"))?
+            .execute(params![keep, other])?;
+    }
+    tx.prepare_cached(
+        "UPDATE subtitle_files SET media_file_id = ?1 WHERE media_file_id = ?2
+            AND NOT EXISTS (SELECT 1 FROM subtitle_files AS k
+                             WHERE k.media_file_id = ?1 AND k.language = subtitle_files.language
+                               AND k.forced = subtitle_files.forced
+                               AND k.os_file_id IS subtitle_files.os_file_id
+                               AND k.path IS subtitle_files.path)",
+    )?
+    .execute(params![keep, other])?;
+    tx.prepare_cached("UPDATE playlist_items SET file_id = ?1 WHERE file_id = ?2")?
+        .execute(params![keep, other])?;
     tx.prepare_cached("DELETE FROM media_files WHERE id = ?1")?
         .execute([other])
 }
@@ -911,6 +976,95 @@ mod tests {
         assert_eq!(resume(&lib, old), 456.0);
     }
 
+    /// What the duplicate row holds besides progress, as R26-03 found it lost.
+    fn give_per_file_rows(lib: &Lib, id: i64, subtitle: &str, at: i64) {
+        lib.conn.execute_batch(&format!(
+            "INSERT INTO subtitle_files (media_file_id, language, forced, os_file_id, path, fetched_at)
+                 VALUES ({id}, 'dan', 0, 99, '{subtitle}', {at});
+             INSERT INTO skip_markers (file_id, intro_start, intro_end, intro_source, local_key, checked_at)
+                 VALUES ({id}, 61.0, 95.0, 'introdb', 'k{id}', {at});
+             INSERT INTO remote_skip_answers (file_id, source, intro_start, intro_end, fetched_at)
+                 VALUES ({id}, 'introdb', 61.0, 95.0, {at});
+             INSERT INTO analysed_segments (file_id, intro_start, intro_end, file_size, file_mtime, analysed_at)
+                 VALUES ({id}, 60.0, 94.0, 31, 0, {at});
+             INSERT INTO media_probe (file_id, size_bytes, modified_at, probe_version, probed_at, details)
+                 VALUES ({id}, 31, 0, 1, {at}, '{{\"from\":{id}}}');
+             INSERT OR IGNORE INTO worth_a_look (file_id, why) VALUES ({id}, 'w{id}');"
+        )).unwrap();
+    }
+
+    fn per_file_rows(lib: &Lib, id: i64) -> Vec<String> {
+        let one = |sql: &str| -> Vec<String> {
+            let mut stmt = lib.conn.prepare(sql).unwrap();
+            stmt.query_map([id], |r| r.get::<_, String>(0)).unwrap().map(Result::unwrap).collect()
+        };
+        [
+            "SELECT 'subtitle '||path FROM subtitle_files WHERE media_file_id = ?1 ORDER BY path",
+            "SELECT 'marker '||local_key FROM skip_markers WHERE file_id = ?1",
+            "SELECT 'answer '||fetched_at FROM remote_skip_answers WHERE file_id = ?1",
+            "SELECT 'analysed '||analysed_at FROM analysed_segments WHERE file_id = ?1",
+            "SELECT 'probe '||details FROM media_probe WHERE file_id = ?1",
+            "SELECT 'look '||why FROM worth_a_look WHERE file_id = ?1",
+            "SELECT 'playlist '||position FROM playlist_items WHERE file_id = ?1",
+        ]
+        .iter()
+        .flat_map(|sql| one(sql))
+        .collect()
+    }
+
+    /// R26-03: the new place was scanned first; someone downloaded a subtitle
+    /// for the new row and its markers were fetched. Following the move keeps
+    /// the old row and must carry all of that over, newest per table.
+    #[test]
+    fn following_a_move_carries_the_duplicates_subtitles_markers_and_probe() {
+        let mut lib = Lib::new("per-file", &[("Shows/Episode.mkv", 31), ("Other/Episode.mkv", 31)]);
+        let old = lib.id("Shows/Episode.mkv");
+        let new = lib.id("Other/Episode.mkv");
+        lib.conn.execute("UPDATE media_files SET missing = 1 WHERE id = ?1", [old]).unwrap();
+        give_per_file_rows(&lib, old, "old.srt", 5);
+        give_per_file_rows(&lib, new, "new.srt", 9);
+        lib.conn.execute_batch(&format!(
+            "INSERT INTO playlists (id, name, created_at, updated_at) VALUES (1, 'P', 0, 0);
+             INSERT INTO playlist_items (playlist_id, position, file_id, path) VALUES (1, 3, {new}, 'x');
+             INSERT INTO profiles (id, name) VALUES (2, 'Other');
+             INSERT INTO playback_state (profile_id, file_id, position_secs, completed, updated_at)
+                 VALUES (1, {old}, 10, 0, 5), (2, {new}, 20, 0, 9);"
+        )).unwrap();
+
+        assert_eq!(follow(&mut lib.conn, &[new]).unwrap(), vec![old]);
+        assert_eq!(per_file_rows(&lib, old), vec![
+            "subtitle new.srt".to_string(),
+            "subtitle old.srt".into(),
+            format!("marker k{new}"),
+            "answer 9".into(),
+            "analysed 9".into(),
+            format!("probe {{\"from\":{new}}}"),
+            format!("look w{old}"),
+            "playlist 3".into(),
+        ]);
+        // Each person's progress stays theirs.
+        let progress: Vec<(i64, f64)> = {
+            let mut stmt = lib.conn.prepare(
+                "SELECT profile_id, position_secs FROM playback_state WHERE file_id = ?1 ORDER BY profile_id",
+            ).unwrap();
+            stmt.query_map([old], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(Result::unwrap).collect()
+        };
+        assert_eq!(progress, vec![(1, 10.0), (2, 20.0)]);
+    }
+
+    /// INVARIANTS 1.7: a table tied to a file by id that `absorb_file` does not
+    /// know about would be cascaded away without anyone deciding so.
+    #[test]
+    fn every_table_tied_to_a_file_has_a_rule_when_two_rows_become_one() {
+        let lib = Lib::new("fk-list", &[]);
+        let mut stmt = lib.conn.prepare(
+            "SELECT DISTINCT m.name FROM sqlite_master AS m, pragma_foreign_key_list(m.name) AS f
+              WHERE m.type = 'table' AND f.\"table\" = 'media_files' ORDER BY m.name",
+        ).unwrap();
+        let found: Vec<String> = stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert_eq!(found, PER_FILE_TABLES);
+    }
+
     /// A copy to another library folder gets a new time: the same name and
     /// size are enough, one against one. Two such files are not.
     #[test]
@@ -1093,6 +1247,25 @@ mod tests {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         ).unwrap();
         assert_eq!(kept, (ids[0], 321.0, 1800.0, true, 42));
+    }
+
+    /// R26-03 through Settings → Folders: the duplicate's subtitle and markers
+    /// follow the kept row instead of being cascaded away.
+    #[test]
+    fn it_moved_onto_a_folder_added_since_keeps_the_copies_subtitles() {
+        let (mut lib, ids) = moved_away("trap-subs");
+        lib.conn
+            .execute("INSERT INTO library_roots (id, path, kind, added_at) VALUES (3, ?1, 'tv', 0)", [lib.path("Moved")])
+            .unwrap();
+        scan_all(&mut lib.conn).unwrap();
+        let duplicate = lib.id("Moved/Show/S01E01.mkv");
+        give_per_file_rows(&lib, duplicate, "fetched.srt", 9);
+        let there = lib.path("Moved");
+        assert_eq!(move_root(&mut lib.conn, 1, &there).unwrap(), Moved { files: 3, replaced: 3 });
+        let rows = per_file_rows(&lib, ids[0]);
+        assert!(rows.contains(&"subtitle fetched.srt".to_string()), "{rows:?}");
+        assert!(rows.contains(&format!("marker k{duplicate}")), "{rows:?}");
+        assert!(rows.contains(&format!("look w{duplicate}")), "{rows:?}");
     }
 
     #[test]
