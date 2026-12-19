@@ -38,8 +38,11 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use tauri::{Emitter, Manager};
 
-/// Raise to measure every picture again, after a change to how.
-pub const MEASURE_VERSION: i64 = 1;
+/// Raise to measure every picture again, after a change to how. Measured
+/// again lazily: a file comes up as a candidate at the scan after (no bulk
+/// run). 2 (0.26.0): `cropdetect` replaced by our own measurement, exactly
+/// one frame per sample point; 1 was 0.25.0's.
+pub const MEASURE_VERSION: i64 = 2;
 
 const PROGRESS_EVENT: &str = "measure-progress";
 
@@ -739,6 +742,24 @@ mod tests {
         assert!(candidate_ids(&conn).contains(&1));
         // A program that is not there at all is the same: not an answer.
         assert_eq!(measure(&dir.join("nothing"), Path::new("film.mkv"), &long_film()), Err(Failed));
+    }
+
+    /// R26-08: a picture measured by 0.25.0 (version 1) is a candidate again,
+    /// and when it is measured anew the new version is what is saved.
+    #[test]
+    fn a_measurement_from_the_old_method_is_measured_again() {
+        let conn = library();
+        save(&conn, 1, Some(SCOPE)).unwrap();
+        assert!(!candidate_ids(&conn).contains(&1));
+        conn.execute("UPDATE media_probe SET picture_version = 1 WHERE file_id = 1", []).unwrap();
+        assert!(candidate_ids(&conn).contains(&1));
+        // A season whose only measurement is the old one is measured again too.
+        save(&conn, 2, Some(SCOPE)).unwrap();
+        conn.execute("UPDATE media_probe SET picture_version = 1 WHERE file_id = 2", []).unwrap();
+        assert!(candidate_ids(&conn).contains(&2));
+        save(&conn, 1, Some(SCOPE)).unwrap();
+        assert_eq!(picture_version(&conn, 1), Some(MEASURE_VERSION));
+        assert!(MEASURE_VERSION > 1);
     }
 
     /// The other half: a run that finishes and finds no shape (an all-black
