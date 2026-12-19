@@ -6,10 +6,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mpv, press } from './kb';
 
-function focused(page: Page): Promise<string | undefined> {
+function focused(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.querySelector('.focused');
-    return el instanceof HTMLInputElement ? `[${el.placeholder}]` : el?.textContent?.trim();
+    return el instanceof HTMLInputElement ? `[${el.placeholder}]` : el?.textContent?.trim() ?? '';
   });
 }
 

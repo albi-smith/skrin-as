@@ -34,10 +34,10 @@ async function infoKey(page: Page): Promise<void> {
 }
 
 /** The control the focus ring is on: its spoken name, else its text. */
-function focused(page: Page): Promise<string | undefined> {
+function focused(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.querySelector('.focused');
-    return el?.getAttribute('aria-label') ?? el?.textContent?.trim();
+    return el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '';
   });
 }
 

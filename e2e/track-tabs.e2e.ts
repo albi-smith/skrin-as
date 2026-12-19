@@ -17,10 +17,10 @@ async function press(page: Page, key: string, times = 1): Promise<void> {
   }
 }
 
-function focused(page: Page): Promise<string | undefined> {
+function focused(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.querySelector('.focused');
-    return el?.getAttribute('aria-label') ?? el?.textContent?.trim();
+    return el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '';
   });
 }
 

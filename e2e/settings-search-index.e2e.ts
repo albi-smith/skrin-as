@@ -71,8 +71,8 @@ const SYSTEMS = {
   android: { kinemaMockSystem: 'android' },
 };
 
-function focused(page: Page): Promise<string | undefined> {
-  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim());
+function focused(page: Page): Promise<string> {
+  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim() ?? '');
 }
 
 /** What is wrong between the open section and the search list, as words. */

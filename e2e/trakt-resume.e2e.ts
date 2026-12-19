@@ -7,8 +7,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { press } from './kb';
 
-function focused(page: Page): Promise<string | undefined> {
-  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim());
+function focused(page: Page): Promise<string> {
+  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim() ?? '');
 }
 
 const ROW = 'Continue where you stopped on another device';

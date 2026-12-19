@@ -10,8 +10,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fromMore, press, openTrackTab } from './kb';
 
-function focused(page: Page): Promise<string | undefined> {
-  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim());
+function focused(page: Page): Promise<string> {
+  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim() ?? '');
 }
 
 async function moveTo(page: Page, key: 'ArrowDown' | 'ArrowUp' | 'ArrowRight', text: string) {

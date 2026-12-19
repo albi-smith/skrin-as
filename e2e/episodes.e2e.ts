@@ -11,10 +11,10 @@ import { mpv, pause } from './kb';
 import { padTap, stubPads } from './pad';
 
 /** The control with the ring, by the name a screen reader says (its label, else its text). */
-function focused(page: Page): Promise<string | undefined> {
+function focused(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.querySelector('.focused');
-    return el?.getAttribute('aria-label') ?? el?.textContent?.trim();
+    return el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '';
   });
 }
 

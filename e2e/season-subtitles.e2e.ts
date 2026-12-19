@@ -14,10 +14,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { pause } from './kb';
 import { padTap, stubPads } from './pad';
 
-function focused(page: Page): Promise<string | undefined> {
+function focused(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.querySelector('.focused');
-    return el?.getAttribute('aria-label') ?? el?.textContent?.trim();
+    return el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '';
   });
 }
 

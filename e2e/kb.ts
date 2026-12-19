@@ -108,8 +108,8 @@ export function focusTree(page: Page): Promise<TreeNode[]> {
 }
 
 /** The text of the control the focus ring is on. */
-export function focused(page: Page): Promise<string | undefined> {
-  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim());
+export function focused(page: Page): Promise<string> {
+  return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim() ?? '');
 }
 
 export interface FakeMpv {
