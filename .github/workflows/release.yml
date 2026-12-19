@@ -194,6 +194,8 @@ jobs:
           # schema 1.28.0 (winget-pkgs asks for it) and warns about its header URL;
           # winget-pkgs checks with its own, newer one. Real errors have other codes.
           if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335192) { throw "winget validate failed ($LASTEXITCODE)." }
+          # The step ends with the last program's code; a warnings-only answer is a pass.
+          $global:LASTEXITCODE = 0
 
       - uses: actions/upload-artifact@v7
         with:
