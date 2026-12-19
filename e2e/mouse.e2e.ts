@@ -348,7 +348,7 @@ test('add without a match by mouse, rename it, and send it back', async ({ page 
   await row.getByRole('button', { name: 'Add without a match' }).click();
   await expect(page.getByText('Added “The Wedding” to Movies without a match.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Movies', exact: true }).click();
+  await page.locator('.top-nav').getByRole('button', { name: 'Movies', exact: true }).click();
   await page.locator('.card', { hasText: 'The Wedding' }).first().click();
   await expect(page.locator('.detail h1')).toHaveText('The Wedding');
   await expect(page.locator('.detail-meta')).toContainText('2021');
@@ -419,7 +419,7 @@ test('right-click: Copy on marked text, a text field keeps its own menu, nothing
     page.evaluate((k) => (window as unknown as Record<string, unknown[]>)[k], key);
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Movies', exact: true }).click();
+  await page.locator('.top-nav').getByRole('button', { name: 'Movies', exact: true }).click();
   await page.locator('.card').first().click();
   const title = page.locator('.detail h1');
   await expect(title).toBeVisible();

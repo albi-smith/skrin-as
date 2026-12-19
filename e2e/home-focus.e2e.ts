@@ -390,3 +390,36 @@ test('Down from each of the title’s buttons on Home goes to the same place bel
   expect(below[0]).not.toMatch(/^(hero|nav)/);
   expect(new Set(below).size).toBe(1);
 });
+
+test('a row heading is a stop of its own: Up from the cards reaches it, Enter opens the list, Back returns to the same heading (round 20 B)', async ({ page }) => {
+  await open(page, 'windows');
+  for (let i = 0; i < 30 && !(await ring(page)).key?.startsWith('rail:Movies:'); i++) {
+    await press(page, 'ArrowDown');
+    await settled(page);
+  }
+  await press(page, 'ArrowUp');
+  await settled(page);
+  expect((await ring(page)).key).toBe('rail:Movies:heading');
+  expectSeen(await ring(page), 'on the heading');
+  expect(await ringDrawn(page), 'a ring on the heading').toBe(true);
+  await press(page, 'ArrowDown');
+  await settled(page);
+  expect((await ring(page)).key).toMatch(/^rail:Movies:\d+/);
+  await press(page, 'ArrowUp');
+  await settled(page);
+  await press(page, 'Enter');
+  await expect(page.locator('.home')).toHaveCount(0);
+  await press(page, 'Escape');
+  await expect.poll(() => focusKey(page)).toBe('rail:Movies:heading');
+});
+
+test('every row heading but Continue watching is a button that opens its list', async ({ page }) => {
+  await open(page, 'windows');
+  const rails = await page.locator('.home .rail:visible .rail-heading').evaluateAll((els) =>
+    els.map((e) => ({ name: e.textContent ?? '', button: Boolean(e.querySelector('button.rail-heading-link')) }))
+  );
+  expect(rails.length).toBeGreaterThan(1);
+  for (const r of rails) {
+    expect(r.button, r.name).toBe(!r.name.startsWith('Continue watching'));
+  }
+});

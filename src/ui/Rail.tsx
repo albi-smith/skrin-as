@@ -8,7 +8,7 @@
  * on the page, several times over once the genre rails repeat the same titles.
  * Nobody scrolls a rail of five hundred anyway; that is what the grid is for.
  */
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import Card from './Card';
 import FocusButton from './FocusButton';
 import { FocusProvider } from './FocusGroup';
@@ -32,13 +32,61 @@ interface Props {
   noFlag?: boolean;
 }
 
+/**
+ * A row's heading, as a control for a mouse, a keyboard and a remote alike:
+ * the one look (underline and an arrow on hover or the ring) in every row
+ * that opens its list. Round 20 B: before, only rows holding more than they
+ * show had it, so some names clicked and some did not.
+ */
+export function RailHeading({
+  heading,
+  count,
+  shown,
+  label,
+  focusKey,
+  onOpen,
+}: {
+  heading: string;
+  count: number;
+  shown: number;
+  label: string;
+  focusKey: string;
+  onOpen: () => void;
+}) {
+  return (
+    <h2 className="rail-heading">
+      <FocusButton focusKey={focusKey} className="rail-heading-link" title={label} onSelect={onOpen}>
+        {heading}
+      </FocusButton>
+      {count > shown && <span className="rail-count">{count}</span>}
+    </h2>
+  );
+}
+
+/** The cards of a row: a row of its own inside the rail, so the heading above is one Up away. */
+export function RailCards({ children }: { children: ReactNode }) {
+  const { ref, focusKey } = useNavGroup<HTMLDivElement>({ kind: 'row', remember: true });
+  return (
+    <FocusProvider value={focusKey}>
+      <div ref={ref}>
+        <RailTrack>{children}</RailTrack>
+      </div>
+    </FocusProvider>
+  );
+}
+
+/** A rail's own area: its heading above its cards; arriving lands on the card last on. */
+export function useRailArea(empty: boolean, firstCardKey: string | null) {
+  return useNavGroup<HTMLElement>(
+    { kind: 'column', remember: true, current: firstCardKey, disabled: empty },
+    { focusable: !empty }
+  );
+}
+
 export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLabel, noFlag }: Props) {
   // Not a place to move to while empty — see ContinueRail.tsx. A row that
   // comes back to the card last on (NAV-MAP, agreed 2026-10-11).
-  const { ref, focusKey } = useNavGroup(
-    { kind: 'row', remember: true, disabled: titles.length === 0 },
-    { focusable: titles.length > 0 }
-  );
+  const { ref, focusKey } = useRailArea(titles.length === 0, titles[0] ? `rail:${heading}:${titles[0].id}` : null);
 
   // Empty, still its element, unseen: the focus area measures it once, at
   // mount ("Component added without a node reference" otherwise). Same shape
@@ -53,30 +101,26 @@ export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLab
 
   const shown = titles.slice(0, RAIL_LIMIT);
   const hasMore = Boolean(onSeeAll) && (titles.length > shown.length || Boolean(openLabel));
+  const label = openLabel ?? `See all ${titles.length}`;
+  const open = () => onSeeAll?.(heading, titles);
 
   return (
     <FocusProvider value={focusKey}>
       <section className="rail" ref={ref} aria-label={heading}>
-        <h2 className="rail-heading">
-          {/* The heading opens the whole shelf, as See all does, for a mouse
-              that cannot reach the end of the row (GitHub #12). Out of the
-              focus tree: See all is the remote's way there. */}
-          {hasMore ? (
-            <button
-              type="button"
-              tabIndex={-1}
-              className="rail-heading-link"
-              title={openLabel ?? `See all ${titles.length}`}
-              onClick={() => onSeeAll?.(heading, titles)}
-            >
-              {heading}
-            </button>
-          ) : (
-            heading
-          )}
-          {hasMore && titles.length > shown.length && <span className="rail-count">{titles.length}</span>}
-        </h2>
-        <RailTrack>
+        {/* Every row's heading opens its list but Continue watching's (no Rail). */}
+        {onSeeAll ? (
+          <RailHeading
+            heading={heading}
+            count={titles.length}
+            shown={shown.length}
+            label={label}
+            focusKey={`rail:${heading}:heading`}
+            onOpen={open}
+          />
+        ) : (
+          <h2 className="rail-heading">{heading}</h2>
+        )}
+        <RailCards>
           {shown.map((title) => (
             <Card
               key={title.id}
@@ -86,21 +130,15 @@ export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLab
               focusKey={`rail:${heading}:${title.id}`}
             />
           ))}
-          {/* At the end of the row rather than beside the heading: that is
-              where you arrive having scrolled to the end, and it keeps the
-              rail one straight line for a D-pad. Next to the heading it would
-              sit above the cards and compete with moving to the rail above. */}
+          {/* At the end of the row: where you arrive having scrolled to the
+              end, and it keeps the rail one straight line for a D-pad. */}
           {hasMore && (
-            <FocusButton
-              focusKey={`rail:${heading}:see-all`}
-              className="see-all-card"
-              onSelect={() => onSeeAll?.(heading, titles)}
-            >
+            <FocusButton focusKey={`rail:${heading}:see-all`} className="see-all-card" onSelect={open}>
               <span className="see-all-arrow">→</span>
-              <span className="see-all-label">{openLabel ?? `See all ${titles.length}`}</span>
+              <span className="see-all-label">{label}</span>
             </FocusButton>
           )}
-        </RailTrack>
+        </RailCards>
       </section>
     </FocusProvider>
   );

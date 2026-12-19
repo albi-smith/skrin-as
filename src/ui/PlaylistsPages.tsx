@@ -25,7 +25,7 @@ import { navFocus } from './focusStore';
 import { count } from './format';
 import { runtimeLabel } from './aboutTitle';
 import { userError } from './errors';
-import RailTrack from './RailTrack';
+import { RailCards, RailHeading, useRailArea } from './Rail';
 import { useCapabilities } from '../capabilities';
 import type { PlaybackTarget } from '../player/api';
 import {
@@ -522,7 +522,7 @@ function PlaylistRow({
  * ContinueRail, for the same reason). Selecting a tile opens the playlist;
  * its Play carries on there (owner, 2026-10-18).
  */
-export function PlaylistsRail({ onOpen }: { onOpen: (id: number) => void }) {
+export function PlaylistsRail({ onOpen, onOpenAll }: { onOpen: (id: number) => void; onOpenAll: () => void }) {
   const [lists, setLists] = useState<PlaylistSummary[]>([]);
   useEffect(() => {
     let live = true;
@@ -533,10 +533,7 @@ export function PlaylistsRail({ onOpen }: { onOpen: (id: number) => void }) {
       live = false;
     };
   }, []);
-  const { ref, focusKey } = useNavGroup(
-    { kind: 'row', remember: true, disabled: lists.length === 0 },
-    { focusable: lists.length > 0 }
-  );
+  const { ref, focusKey } = useRailArea(lists.length === 0, lists[0] ? `rail:Playlists:${lists[0].id}` : null);
 
   // Empty (or still loading), still its element, unseen: as Rail.tsx says.
   if (lists.length === 0) {
@@ -549,12 +546,19 @@ export function PlaylistsRail({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <FocusProvider value={focusKey}>
       <section className="rail" ref={ref} aria-label="Playlists">
-        <h2 className="rail-heading">Playlists</h2>
-        <RailTrack>
+        <RailHeading
+          heading="Playlists"
+          count={lists.length}
+          shown={lists.length}
+          label="All playlists"
+          focusKey="rail:Playlists:heading"
+          onOpen={onOpenAll}
+        />
+        <RailCards>
           {lists.map((list) => (
-            <PlaylistTile key={list.id} list={list} onSelect={() => onOpen(list.id)} />
+            <PlaylistTile key={list.id} list={list} focusKey={`rail:Playlists:${list.id}`} onSelect={() => onOpen(list.id)} />
           ))}
-        </RailTrack>
+        </RailCards>
       </section>
     </FocusProvider>
   );

@@ -7,6 +7,10 @@ makes no stability promises.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Home: every row's name opens its full list** (except Continue watching), short rows and Playlists included, with the same look everywhere. The names are also a stop for the keyboard and remote: Up from the first card reaches the name, Enter opens the list, Back returns to it.
+
 ## [0.26.0] — 2026-12-19
 
 ### New

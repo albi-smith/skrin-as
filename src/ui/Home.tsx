@@ -67,6 +67,8 @@ interface Props {
   onAddFolder?: () => void;
   /** A playlist's tile on its rail (PlaylistsPages.tsx). */
   onOpenPlaylist: (id: number) => void;
+  /** The Playlists row's heading: the playlists screen. */
+  onOpenPlaylists: () => void;
   /** A kept smart collection's page (CollectionPage.tsx). */
   onOpenCollection: (id: string) => void;
   /** First start's page to show, in front of everything else here. */
@@ -300,6 +302,7 @@ function HomeRows({
   onSeeAll,
   onPlaySomething,
   onOpenPlaylist,
+  onOpenPlaylists,
   onOpenCollection,
   setupStep,
   reviewCount,
@@ -404,7 +407,7 @@ function HomeRows({
     ),
     // Hidden while empty, as every rail is (Rail.tsx).
     mylist: () => <Rail heading="My list" noFlag titles={myList} onSelect={onSelect} onSeeAll={onSeeAll} />,
-    playlists: () => <PlaylistsRail onOpen={onOpenPlaylist} />,
+    playlists: () => <PlaylistsRail onOpen={onOpenPlaylist} onOpenAll={onOpenPlaylists} />,
     collections: () =>
       ownRails.map((c) => (
         <Rail

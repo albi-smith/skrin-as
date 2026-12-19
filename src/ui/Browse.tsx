@@ -1162,6 +1162,7 @@ export default function Browse() {
             }}
             onAddFolder={() => openView({ name: 'settings', section: 'folders' })}
             onOpenPlaylist={(id) => openView({ name: 'playlist', id })}
+            onOpenPlaylists={() => openView({ name: 'playlists' })}
             onOpenCollection={(id) => openView({ name: 'collection', id })}
             setupStep={setupStep}
             onSetupClosed={closeSetup}
