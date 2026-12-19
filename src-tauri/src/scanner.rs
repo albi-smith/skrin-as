@@ -228,6 +228,33 @@ fn write_transaction(conn: &mut Connection) -> rusqlite::Result<rusqlite::Transa
     conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
 }
 
+/// How many batches of a library folder's files a scan has written. A file
+/// seen and left as it was gets no new `last_seen_at` (nothing else reads it,
+/// and writing every row of the library at every launch is what that was
+/// dropped for; a changed one may get the same second as before), so a removal of a missing file
+/// (missing_file.rs), which decides on that value, could not tell that a scan
+/// had just found the file again, and would hide it (review 0.26.0, finding
+/// 07). It reads this before it checks the disk and again inside its own write,
+/// and does nothing if a scan has seen files of that folder in between. In
+/// memory, by folder path: the scan and the removal are one process, and a
+/// count that restarts at zero is only ever compared with one from the same run.
+fn sightings_of() -> &'static std::sync::Mutex<HashMap<String, u64>> {
+    static SIGHTINGS: std::sync::OnceLock<std::sync::Mutex<HashMap<String, u64>>> =
+        std::sync::OnceLock::new();
+    SIGHTINGS.get_or_init(Default::default)
+}
+
+/// See [`sightings_of`].
+pub(crate) fn sightings(root_path: &str) -> u64 {
+    let counts = sightings_of().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    counts.get(root_path).copied().unwrap_or(0)
+}
+
+fn note_sighting(root_path: &str) {
+    let mut counts = sightings_of().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    *counts.entry(root_path.to_string()).or_default() += 1;
+}
+
 // What a test does between a scan reading its roots and walking them: another
 // connection removes and adds a library folder.
 #[cfg(test)]
@@ -812,6 +839,9 @@ fn write_batch(
             }
         }
     }
+    // Inside the transaction, so a removal that takes the write lock after
+    // this commit sees it (`sightings`).
+    note_sighting(root_path);
     tx.commit()
 }
 

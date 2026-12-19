@@ -215,20 +215,33 @@ fn remove(
     check: impl FnOnce(&str, &str) -> Result<(), String>,
 ) -> Result<(), String> {
     const CHANGED: &str = "The library changed. Play the title again.";
-    let (root, seen): (String, i64) = {
+    let (root, seen, sightings): (String, i64, u64) = {
         let conn = db.0.lock().map_err(to_string_err)?;
-        conn.query_row(
-            "SELECT r.path, m.last_seen_at FROM media_files m
-               JOIN library_roots r ON r.id = m.root_id
-              WHERE m.id = ?1 AND m.path = ?2",
-            params![file_id, path],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .map_err(|_| CHANGED.to_string())?
+        let (root, seen): (String, i64) = conn
+            .query_row(
+                "SELECT r.path, m.last_seen_at FROM media_files m
+                   JOIN library_roots r ON r.id = m.root_id
+                  WHERE m.id = ?1 AND m.path = ?2",
+                params![file_id, path],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(|_| CHANGED.to_string())?;
+        let sightings = crate::scanner::sightings(&root);
+        (root, seen, sightings)
     };
     check(&root, path)?;
-    let conn = db.0.lock().map_err(to_string_err)?;
-    let changed = conn
+    let mut conn = db.0.lock().map_err(to_string_err)?;
+    // The write lock first: a scan writing now finishes before this reads its
+    // count, or finds the row hidden after and shows it again.
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(to_string_err)?;
+    // A scan that saw the folder's files since the disk check may have seen
+    // this one come back, without changing its row (`scanner::sightings`).
+    if crate::scanner::sightings(&root) != sightings {
+        return Err(CHANGED.into());
+    }
+    let changed = tx
         .execute(
             "UPDATE media_files SET missing = 1
               WHERE id = ?1 AND path = ?2 AND last_seen_at = ?3
@@ -239,6 +252,7 @@ fn remove(
     if changed == 0 {
         return Err(CHANGED.into());
     }
+    tx.commit().map_err(to_string_err)?;
     crate::log!("missing file: row {file_id} removed from the library");
     Ok(())
 }
@@ -323,11 +337,22 @@ fn remove_after_check(
         }
         (candidates, roots)
     };
+    let sightings: Vec<(String, u64)> =
+        roots.values().map(|root| (root.clone(), crate::scanner::sightings(root))).collect();
 
     check(folder, &roots)?;
 
     let mut conn = db.0.lock().map_err(to_string_err)?;
-    let tx = conn.transaction().map_err(to_string_err)?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(to_string_err)?;
+    // As in `remove`: a scan of these folders since the check may have found
+    // the files again without changing their rows.
+    if sightings.iter().any(|(root, count)| crate::scanner::sightings(root) != *count) {
+        return Err("The library changed while the folder was checked. Nothing was removed; \
+                    try again."
+            .into());
+    }
     let mut count = 0;
     {
         let mut mark = tx
@@ -801,5 +826,47 @@ mod tests {
         let missing: i64 =
             lib.conn.query_row("SELECT missing FROM media_files WHERE id = ?1", [id], |r| r.get(0)).unwrap();
         assert_eq!(missing, 1);
+    }
+    /// Review 0.26.0, finding 07: the file comes back, unchanged, after the
+    /// disk check said it was gone, and a scan sees it before the removal
+    /// writes. Its row is left exactly as it was, so the removal must learn
+    /// of the scan another way, and leave the file in the library.
+    #[test]
+    fn a_file_a_scan_finds_again_during_the_check_is_not_removed() {
+        let mut lib = Lib::new("found-again", &[("Films/Back.mkv", 11), ("Films/Keep.mkv", 3)]);
+        let db = removal_db(&lib);
+        let id = lib.id("Films/Back.mkv");
+        let path = lib.path("Films/Back.mkv");
+        lib.mv("Films/Back.mkv", "Aside.mkv");
+        let result = remove(&db, id, &path, |root, file| {
+            still_missing(root, file)?;
+            lib.mv("Aside.mkv", "Films/Back.mkv");
+            let report = crate::scanner::scan_all(&mut lib.conn).unwrap();
+            assert_eq!((report.files_unchanged, report.files_missing), (2, 0));
+            Ok(())
+        });
+        assert!(result.is_err(), "the removal says the library changed");
+        let missing: i64 =
+            lib.conn.query_row("SELECT missing FROM media_files WHERE id = ?1", [id], |r| r.get(0)).unwrap();
+        assert_eq!(missing, 0);
+    }
+
+    /// The same for a folder taken out as emptied (#33).
+    #[test]
+    fn files_a_scan_finds_again_during_the_folder_check_are_not_removed() {
+        let mut lib = Lib::new("folder-found-again", &[("Films/Gone/A.mkv", 3), ("Films/Keep.mkv", 4)]);
+        let db = removal_db(&lib);
+        let folder = lib.path("Films/Gone");
+        lib.mv("Films/Gone/A.mkv", "Aside.mkv");
+        let result = remove_after_check(&db, &folder, |folder, roots| {
+            still_empty(folder, roots)?;
+            lib.mv("Aside.mkv", "Films/Gone/A.mkv");
+            crate::scanner::scan_all(&mut lib.conn).unwrap();
+            Ok(())
+        });
+        assert!(result.is_err());
+        let missing: i64 =
+            lib.conn.query_row("SELECT COUNT(*) FROM media_files WHERE missing = 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(missing, 0);
     }
 }
