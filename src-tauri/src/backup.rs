@@ -358,26 +358,59 @@ pub fn failed_open_message(
 /// Refuse a copy that is damaged or too new for this Skrin, before it
 /// replaces anything.
 pub(crate) fn check_copy(path: &Path) -> Result<(), String> {
+    examine(path).map_err(|fault| match fault {
+        Fault::Damaged(why) | Fault::NotNow(why) => why,
+    })
+}
+
+/// Whether a copy is certainly damaged: `Some(true)` for a file that is not a
+/// database, fails its check or is not a whole Skrin library; `Some(false)`
+/// for a good copy; `None` for one that is from a newer Skrin or could not be
+/// read just now (in use, a disk error), which is no reason to delete it.
+pub(crate) fn copy_is_damaged(path: &Path) -> Option<bool> {
+    match examine(path) {
+        Ok(()) => Some(false),
+        Err(Fault::Damaged(_)) => Some(true),
+        Err(Fault::NotNow(_)) => None,
+    }
+}
+
+enum Fault {
+    Damaged(String),
+    NotNow(String),
+}
+
+fn examine(path: &Path) -> Result<(), Fault> {
+    let failed = |what: &str| {
+        let what = what.to_string();
+        move |e: rusqlite::Error| {
+            let why = format!("The safety copy could not be {what}: {e}");
+            match e.sqlite_error_code() {
+                Some(rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt) => {
+                    Fault::Damaged(why)
+                }
+                _ => Fault::NotNow(why),
+            }
+        }
+    };
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|e| format!("The safety copy could not be opened: {e}"))?;
+        .map_err(failed("opened"))?;
     let verdict: String = conn
         .query_row("PRAGMA quick_check", [], |r| r.get(0))
-        .map_err(|e| format!("The safety copy could not be checked: {e}"))?;
+        .map_err(failed("checked"))?;
     if verdict != "ok" {
-        return Err(format!("The safety copy is damaged ({verdict})."));
+        return Err(Fault::Damaged(format!("The safety copy is damaged ({verdict}).")));
     }
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
-        .map_err(|e| format!("The safety copy could not be read: {e}"))?;
+        .map_err(failed("read"))?;
     if version > SCHEMA_VERSION {
-        return Err("The safety copy is from a newer Skrin than this one.".to_string());
+        return Err(Fault::NotNow("The safety copy is from a newer Skrin than this one.".to_string()));
     }
     // Even a zero-byte file passes quick_check. Match the declared version
     // against Skrin's own migrations, without requiring any rows to exist.
-    if version < 1 || !matches_schema(&conn, version as usize)
-        .map_err(|e| format!("The safety copy could not be checked: {e}"))?
-    {
-        return Err("The safety copy is not a complete Skrin library.".to_string());
+    if version < 1 || !matches_schema(&conn, version as usize).map_err(failed("checked"))? {
+        return Err(Fault::Damaged("The safety copy is not a complete Skrin library.".to_string()));
     }
     Ok(())
 }

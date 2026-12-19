@@ -1412,8 +1412,29 @@ fn leave_secrets_out(copy: &Path) -> Result<(), DbError> {
     clean().map_err(|e| DbError::Backup(format!("{}: {e}", copy.display())))
 }
 
-/// Keep the newest [`BACKUPS_KEPT`] copies. Best effort: a copy that cannot be
-/// deleted costs disk space, not correctness, so failures are ignored.
+/// Keep the newest `keep` good copies of one series (`copies`, newest first;
+/// `good` already published by the caller and not in the list). A damaged copy
+/// goes once a good copy newer than it exists: until then it may be the only
+/// material for a rescue. A copy from a newer Skrin, or one that could not be
+/// read just now, is neither counted nor deleted. Best effort: a copy that
+/// cannot be deleted costs disk space, not correctness.
+fn prune_series(copies: impl IntoIterator<Item = std::path::PathBuf>, keep: usize, mut good: usize) {
+    for path in copies {
+        let drop = match crate::backup::copy_is_damaged(&path) {
+            Some(false) => {
+                good += 1;
+                good > keep
+            }
+            Some(true) => good > 0,
+            None => false,
+        };
+        if drop {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+}
+
+/// Keep the newest [`BACKUPS_KEPT`] copies made before an upgrade.
 fn prune_backups(dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     let mut copies: Vec<(std::time::SystemTime, std::path::PathBuf)> = entries
@@ -1428,12 +1449,7 @@ fn prune_backups(dir: &Path) {
         .collect();
 
     copies.sort_by_key(|copy| std::cmp::Reverse(copy.0));
-    for (_, old) in copies.into_iter()
-        .filter(|(_, path)| crate::backup::check_copy(path).is_ok())
-        .skip(BACKUPS_KEPT)
-    {
-        let _ = std::fs::remove_file(old);
-    }
+    prune_series(copies.into_iter().map(|(_, path)| path), BACKUPS_KEPT, 0);
 }
 
 /// The weekly copies, named `library-auto-v<schema>-<seconds>.db`. A separate
@@ -1510,12 +1526,11 @@ fn periodic_backup_at(
     publish_backup(conn, &target)?;
 
     // The newly published copy takes one slot.
-    for (_, old) in copies.into_iter()
-        .filter(|(_, path)| path != &target && crate::backup::check_copy(path).is_ok())
-        .skip(AUTO_KEPT - 1)
-    {
-        let _ = std::fs::remove_file(old);
-    }
+    prune_series(
+        copies.into_iter().map(|(_, path)| path).filter(|path| path != &target),
+        AUTO_KEPT,
+        1,
+    );
     Ok(Some(target))
 }
 
@@ -2275,6 +2290,49 @@ mod tests {
         assert_eq!(kept.len(), AUTO_KEPT);
         assert!(kept[0].ends_with(&format!("-{}.db", 1_000_000 + 3 * WEEK)), "{kept:?}");
         assert!(backups.join("library-v9-5.db").exists());
+    }
+
+    /// R26-04: a damaged copy older than a good one is removed; one newer than
+    /// every good copy, and one from a newer Skrin, are left alone.
+    #[test]
+    fn damaged_weekly_copies_go_once_a_good_copy_is_newer() {
+        let (dir, writer) = library_on_disk("weekly-damaged", SCHEMA_VERSION);
+        let backups = dir.join(BACKUP_DIR);
+        for week in 1..=3 {
+            periodic_backup_at(&writer, &backups, week * WEEK).unwrap().unwrap();
+        }
+        let zero = backups.join("library-auto-v43-1.db");
+        std::fs::write(&zero, []).unwrap();
+        let truncated = backups.join(format!("library-auto-v{SCHEMA_VERSION}-2.db"));
+        let whole = std::fs::read(backups.join(format!("library-auto-v{SCHEMA_VERSION}-{WEEK}.db"))).unwrap();
+        std::fs::write(&truncated, &whole[..whole.len() / 2]).unwrap();
+        let newer_skrin = backups.join("library-auto-v999-3.db");
+        std::fs::copy(backups.join(format!("library-auto-v{SCHEMA_VERSION}-{WEEK}.db")), &newer_skrin).unwrap();
+        Connection::open(&newer_skrin).unwrap().execute_batch("PRAGMA user_version=999").unwrap();
+
+        periodic_backup_at(&writer, &backups, 4 * WEEK).unwrap().unwrap();
+        assert!(!zero.exists(), "a zero-byte copy is removed");
+        assert!(!truncated.exists(), "a truncated copy is removed");
+        assert!(newer_skrin.exists(), "a newer Skrin's copy is not this one's to delete");
+        let good = auto_copies(&backups).into_iter()
+            .filter(|(_, p)| crate::backup::check_copy(p).is_ok()).count();
+        assert_eq!(good, AUTO_KEPT);
+
+        // Damaged, and newer than every good copy: kept until a good one follows.
+        let (dir2, writer2) = library_on_disk("weekly-only-damaged", SCHEMA_VERSION);
+        let backups2 = dir2.join(BACKUP_DIR);
+        std::fs::create_dir_all(&backups2).unwrap();
+        let only = backups2.join(format!("library-v{SCHEMA_VERSION}-1.db"));
+        std::fs::write(&only, b"not a database at all, but all there is").unwrap();
+        prune_backups(&backups2);
+        assert!(only.exists(), "the only copy is never deleted for being damaged");
+        let fresh = backups2.join(format!("library-v{}-2.db", SCHEMA_VERSION - 1));
+        publish_backup(&writer2, &fresh).unwrap();
+        // Same second on a fast disk: make the order certain.
+        let older = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        std::fs::File::options().write(true).open(&only).unwrap().set_modified(older).unwrap();
+        prune_backups(&backups2);
+        assert!(!only.exists() && fresh.exists());
     }
 
     #[test]
