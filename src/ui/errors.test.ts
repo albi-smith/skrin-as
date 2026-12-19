@@ -130,6 +130,16 @@ describe('a network drive’s refusal', () => {
     );
   });
 
+  it('says a refused guest session as a wrong user name, never as the library’s text (#46)', () => {
+    const raw =
+      'Could not reach 192.168.1.1: Unexpected Message, Message not signed or encrypted, but signing is required for the session!';
+    expect(describeError(raw)).toBe('192.168.1.1 did not accept that user name and password.');
+    expect(describeError('192.168.1.1 needs a sign-in first: sign-in not accepted: the server offered only a guest session')).toBe(
+      '192.168.1.1 did not accept that user name and password.'
+    );
+    expect(describeError(raw)).not.toMatch(/signed|signing|Unexpected/i);
+  });
+
   it('keeps the code of one it has no words for, for a report', () => {
     expect(describeError(`could not read smb://nas/films: ${smb('c0000999')}`)).toBe(
       'nas refused with an error Skrin has no words for yet (code 0xc0000999). Try again, or send a report.'

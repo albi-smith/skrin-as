@@ -297,7 +297,7 @@ fn connect(addr: &Address) -> io::Result<Arc<Server>> {
     let mut shares = server.shares.lock().unwrap_or_else(|e| e.into_inner());
     let share = addr.share.to_lowercase();
     if !shares.contains(&share) {
-        server.client.share_connect(&addr.share_unc()?, &login.user, login.password).map_err(to_io)?;
+        server.client.share_connect(&addr.share_unc()?, &login.user, login.password).map_err(sign_in_io)?;
         shares.insert(share);
     }
     drop(shares);
@@ -488,6 +488,27 @@ fn parse(path: &str) -> io::Result<Address> {
     Address::parse(path).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, format!("not a share address: {path}")))
 }
 
+/// Marker in the text of a refused sign-in that the server answered with a
+/// guest session (see `sign_in_io`); errors.ts words it.
+const GUEST_REFUSED: &str = "sign-in not accepted: the server offered only a guest session";
+
+/// A failed sign-in. A server that does not know the user name may fall back
+/// to a guest session, whose replies are unsigned; the library refuses those
+/// ("Message not signed or encrypted, but signing is required for the
+/// session!") because Skrin never turns signing off. The server did answer, and
+/// what it said is "not you": the same as a wrong password, so it is told
+/// apart as a refusal, not as an unreachable server.
+fn sign_in_io(e: smb::Error) -> io::Error {
+    if is_guest_refusal(&e) {
+        return io::Error::new(io::ErrorKind::PermissionDenied, GUEST_REFUSED);
+    }
+    to_io(e)
+}
+
+fn is_guest_refusal(e: &smb::Error) -> bool {
+    matches!(e, smb::Error::InvalidMessage(m) if m.contains("signing is required for the session"))
+}
+
 /// The library's errors as the kinds the rest of Skrin already tells apart:
 /// not there, not allowed, anything else.
 fn to_io(e: smb::Error) -> io::Error {
@@ -542,6 +563,40 @@ mod tests {
 
     fn addr_of(path: &str) -> Address {
         Address::parse(path).unwrap()
+    }
+
+    #[test]
+    fn an_unsigned_guest_reply_is_a_refused_sign_in() {
+        // The library's own text, as a tester saw it (GitHub #46).
+        let unsigned = smb::Error::InvalidMessage(
+            "Message not signed or encrypted, but signing is required for the session!".to_string(),
+        );
+        let e = sign_in_io(unsigned);
+        assert_eq!(e.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(e.to_string(), GUEST_REFUSED);
+        // Other invalid messages stay what they were.
+        let other = sign_in_io(smb::Error::InvalidMessage("Message not for this session!".to_string()));
+        assert_ne!(other.kind(), io::ErrorKind::PermissionDenied);
+    }
+
+    /// Against a real server that requires signing and maps unknown users to
+    /// guest (Samba: `server signing = mandatory`, `map to guest = Bad User`),
+    /// named in `KINEMA_TEST_GUEST_SERVER` (`host:port`), with a real user in
+    /// `KINEMA_TEST_SHARE_USER` / `KINEMA_TEST_SHARE_PASSWORD`. Passes without it.
+    #[test]
+    fn a_wrong_user_name_on_a_signing_server_is_a_refused_sign_in() {
+        let Ok(server) = std::env::var("KINEMA_TEST_GUEST_SERVER") else { return };
+        logins_loaded();
+        set_login(&server, "nobody-by-that-name", "wrong");
+        let e = try_sign_in(&server).expect_err("a user the server does not know must be refused");
+        eprintln!("wrong user: kind {:?}: {e}", e.kind());
+        assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{e}");
+        let user = std::env::var("KINEMA_TEST_SHARE_USER").unwrap_or_default();
+        let pass = std::env::var("KINEMA_TEST_SHARE_PASSWORD").unwrap_or_default();
+        if !user.is_empty() {
+            set_login(&server, &user, &pass);
+            try_sign_in(&server).expect("the real user signs in");
+        }
     }
 
     #[test]

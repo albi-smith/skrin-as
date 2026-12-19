@@ -10,6 +10,7 @@ makes no stability promises.
 ### Fixed
 
 - **Home: every row's name opens its full list** (except Continue watching), short rows and Playlists included, with the same look everywhere. The names are also a stop for the keyboard and remote: Up from the first card reaches the name, Enter opens the list, Back returns to it.
+- **A wrong user name on a network drive now says so** (GitHub #46). A router that does not know the user name answers with a guest session; Skrin showed the library's own sentence ("Message not signed or encrypted…") and said it could not reach the drive. It now says the drive did not accept that user name and password.
 
 ## [0.26.0] — 2026-12-19
 

@@ -97,6 +97,15 @@ export function smbWords(raw: string): string {
   }
 }
 
+function guestRefused(raw: string): string {
+  const server =
+    /(?:could not ask|could not reach) (\S+?)[: ]/i.exec(raw)?.[1] ??
+    /^(\S+) needs a sign-in/.exec(raw)?.[1] ??
+    /smb:\/\/([^/\\\s:]+)/i.exec(raw)?.[1] ??
+    'The network drive';
+  return `${server} did not accept that user name and password.`;
+}
+
 const RULES: [RegExp, string | ((raw: string) => string)][] = [
   // The server replied with success before the client could verify sign-in.
   // This also happens with named accounts. It doesn't identify a guest.
@@ -104,6 +113,11 @@ const RULES: [RegExp, string | ((raw: string) => string)][] = [
     /SMB session setup succeeded before SSPI authentication completed/i,
     'The network drive answered, but Skrin couldn’t verify the sign-in. Check for a software update on the device sharing the folder, or try sharing it from another computer.',
   ],
+  // A server that does not know the user name answers with a guest session,
+  // which Skrin refuses (it never turns signing off): to the person, the same
+  // as a wrong password. netshare.rs marks it; the library's own sentence is
+  // matched too, for a refusal that reached the screen another way (#46).
+  [/sign-in not accepted: the server offered only a guest session|signing is required for the session/i, guestRefused],
   [/(?:message status|with status): [^(]*\(0x[0-9a-f]{8}\)/i, smbWords],
   [
     /input\/output error|stale file handle/i,
