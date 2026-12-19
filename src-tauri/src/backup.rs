@@ -40,6 +40,17 @@ const LOGS: [(&str, &str); 2] = [
     ("library.db-shm", "library.db-shm.restoring"),
 ];
 
+/// The one of those that holds committed changes, for saying where they are.
+const WAITING_LOG: &str = "library.db-wal.restoring";
+
+/// How often an undoing that is refused is tried at start-up, and the pause
+/// between tries.
+const ROLLBACK_TRIES: u32 = 4;
+#[cfg(not(test))]
+const ROLLBACK_PAUSE: std::time::Duration = std::time::Duration::from_millis(400);
+#[cfg(test)]
+const ROLLBACK_PAUSE: std::time::Duration = std::time::Duration::ZERO;
+
 #[derive(Serialize, Debug, PartialEq, Clone)]
 pub struct BackupCopy {
     /// The file name, which is also what [`request_restore`] takes.
@@ -116,10 +127,23 @@ pub struct Restored {
 /// The note is removed first: a restore that fails once must not fail again at
 /// every start.
 ///
+/// An interrupted swap is undone before anything else, and while that cannot be
+/// finished this returns an error, leaves the note where it is and changes
+/// nothing more: [`rollback_unfinished`] is then true, and the library must not
+/// be opened, because it would be missing what its log held.
+///
 /// An error is the whole message for the person, and says what became of the
 /// library.
 pub fn apply_pending_restore(data_dir: &Path) -> Result<Option<Restored>, String> {
-    finish_interrupted_swap(data_dir);
+    // A lock on a log is usually a program that lets go in a moment.
+    let mut tries = 0;
+    while let Err(stuck) = finish_interrupted_swap(data_dir) {
+        tries += 1;
+        if tries >= ROLLBACK_TRIES {
+            return Err(stuck);
+        }
+        std::thread::sleep(ROLLBACK_PAUSE);
+    }
 
     let marker = data_dir.join(MARKER);
     let Ok(name) = std::fs::read_to_string(&marker) else {
@@ -158,13 +182,34 @@ pub fn put_back(data_dir: &Path, name: &str) -> Result<Restored, String> {
             let _ = std::fs::remove_file(&aside);
             Err(not_changed(reason))
         }
-        Err(SwapFailed::LogsLeftAside(reason)) => Err(format!(
-            "The safety copy could not be put back, and Skrin could not put everything \
-             back as it was. The library's latest changes may be missing from it now. A \
-             complete copy of it is kept with the safety copies, under Settings, Advanced.\n\n\
-             {reason}"
-        )),
+        Err(SwapFailed::LogsLeftAside(reason)) => Err(unfinished_message(data_dir, &reason)),
     }
+}
+
+/// What to say when the library's logs are still waiting, and so the library is
+/// not opened.
+fn unfinished_message(data_dir: &Path, detail: &str) -> String {
+    format!(
+        "Skrin did not open your library.\n\nA restore was cut short, and Skrin could not \
+         put the library's latest changes back in place: something else is using a file in \
+         the library's folder, often a backup tool or antivirus. Opened now, the library \
+         would be missing those changes.\n\nNothing has been deleted. The changes are kept \
+         in {WAITING_LOG} in {}. Close any program that may be using it, or restart the \
+         computer, then start Skrin again. Do not move or delete files in that folder.\n\n\
+         {detail}",
+        data_dir.display()
+    )
+}
+
+/// Whether a swap was cut short and its logs are still waiting to go back. The
+/// library is then the old file without them, so it must not be opened until
+/// [`apply_pending_restore`] has finished the undoing.
+///
+/// This is the whole record of it, and it is on disk: the incoming copy is only
+/// removed once every log is back, and never while one is still waiting.
+pub fn rollback_unfinished(data_dir: &Path) -> bool {
+    data_dir.join(INCOMING).exists()
+        && LOGS.iter().any(|(_, waiting)| data_dir.join(waiting).exists())
 }
 
 /// How a swap failed, for saying so truthfully.
@@ -228,39 +273,59 @@ fn undo_logs(
     incoming: &Path,
     reason: String,
 ) -> SwapFailed {
-    let _ = std::fs::remove_file(incoming);
+    // The incoming copy is what says, at the next start, that the logs are
+    // waiting to go back and are not left-overs. It goes only once every one is
+    // back, never before: removed first, a refusal here read as "restore
+    // finished" on the start after, and the waiting log was deleted.
+    let mut stuck = Vec::new();
     for (log, waiting) in moved {
         if let Err(e) = std::fs::rename(data_dir.join(waiting), data_dir.join(log)) {
             crate::log!("backup: could not put {log} back: {e}");
-            return SwapFailed::LogsLeftAside(format!("{reason}\n({log}: {e})"));
+            stuck.push(format!("{log}: {e}"));
         }
     }
-    SwapFailed::Undone(reason)
+    if stuck.is_empty() {
+        let _ = std::fs::remove_file(incoming);
+        SwapFailed::Undone(reason)
+    } else {
+        SwapFailed::LogsLeftAside(format!("{reason}\n({})", stuck.join("; ")))
+    }
 }
 
-/// A swap cut short by a power cut. With the incoming copy still under its
-/// temporary name the library was never replaced, and its logs go back; without
-/// it the swap had finished, and they are left-overs.
-fn finish_interrupted_swap(data_dir: &Path) {
+/// A swap cut short, by a power cut or by a refusal that could not be undone on
+/// the spot. With the incoming copy still under its temporary name the library
+/// was never replaced, and its logs go back; without it the swap had finished,
+/// and they are left-overs.
+///
+/// A log that will not go back is an error, and everything is kept as it is
+/// (the incoming copy above all, which is what tells the next start that this
+/// is an undoing and not a finished swap) to be tried again.
+fn finish_interrupted_swap(data_dir: &Path) -> Result<(), String> {
     let incoming = data_dir.join(INCOMING);
     let unfinished = incoming.exists();
+    let mut stuck = Vec::new();
     for (log, waiting) in LOGS {
         let waiting = data_dir.join(waiting);
         if !waiting.exists() {
             continue;
         }
-        let tidied = if unfinished {
-            std::fs::rename(&waiting, data_dir.join(log))
-        } else {
-            std::fs::remove_file(&waiting)
-        };
-        if let Err(e) = tidied {
+        if unfinished {
+            if let Err(e) = std::fs::rename(&waiting, data_dir.join(log)) {
+                crate::log!("backup: could not put {log} back: {e}");
+                stuck.push(format!("{log}: {e}"));
+            }
+        } else if let Err(e) = std::fs::remove_file(&waiting) {
+            // Harmless where it is, under a name nothing reads.
             crate::log!("backup: could not tidy {}: {e}", waiting.display());
         }
+    }
+    if !stuck.is_empty() {
+        return Err(unfinished_message(data_dir, &stuck.join("; ")));
     }
     if unfinished {
         let _ = std::fs::remove_file(&incoming);
     }
+    Ok(())
 }
 
 /// The newest copy that is whole and that this Skrin can read, for offering
@@ -657,6 +722,110 @@ mod tests {
 
         assert!(!dir.join("library.db-wal").exists());
         assert!(!dir.join("library.db-wal.restoring").exists());
+    }
+
+    /// What a restore cut short leaves after the old log was moved aside: the
+    /// library file at its last checkpoint (position 10), the commit that only
+    /// the log holds (position 92) waiting under its other name, and the
+    /// incoming copy not yet in place.
+    fn interrupted_swap_with_92_only_in_the_log(name: &str) -> PathBuf {
+        let dir = folder(name);
+        let running = folder(&format!("{name}-running"));
+        library_at(&running.join("library.db"), 10.0);
+        let conn = Connection::open(running.join("library.db")).unwrap();
+        conn.execute_batch(
+            "PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;
+             PRAGMA wal_checkpoint(TRUNCATE);
+             UPDATE playback_state SET position_secs = 92 WHERE file_id = 1;",
+        )
+        .unwrap();
+        // Copied while the connection is open, which is how a crash leaves them.
+        std::fs::copy(running.join("library.db"), dir.join("library.db")).unwrap();
+        std::fs::copy(running.join("library.db-wal"), dir.join(WAITING_LOG)).unwrap();
+        drop(conn);
+        library_at(&dir.join(INCOMING), 500.0);
+        dir
+    }
+
+    /// Refuse the rename of the waiting log back, in a way that can be let go of.
+    fn block_with_a_folder(dir: &Path) -> Box<dyn FnOnce()> {
+        let in_the_way = dir.join("library.db-wal");
+        std::fs::create_dir(&in_the_way).unwrap();
+        std::fs::write(in_the_way.join("x"), b"x").unwrap();
+        Box::new(move || std::fs::remove_dir_all(in_the_way).unwrap())
+    }
+
+    /// Review 0.26.0, finding 04. Recovery fails once, then succeeds.
+    fn replay_a_failed_rollback(name: &str, block: fn(&Path) -> Box<dyn FnOnce()>) {
+        let dir = interrupted_swap_with_92_only_in_the_log(name);
+        let release = block(&dir);
+
+        // The first start: refused, and it says so.
+        let refused = apply_pending_restore(&dir).unwrap_err();
+        assert!(refused.starts_with("Skrin did not open your library."), "{refused}");
+        assert!(refused.contains(WAITING_LOG), "{refused}");
+        assert!(rollback_unfinished(&dir), "the library must not be opened as it is");
+        assert!(dir.join(WAITING_LOG).exists(), "the committed changes are kept");
+        assert!(dir.join(INCOMING).exists(), "the undoing is remembered");
+
+        // The start after that, still refused: not taken for a finished restore.
+        apply_pending_restore(&dir).unwrap_err();
+        assert!(rollback_unfinished(&dir));
+        assert!(dir.join(WAITING_LOG).exists());
+
+        release();
+        assert_eq!(apply_pending_restore(&dir), Ok(None));
+        assert!(!rollback_unfinished(&dir));
+        assert!(!dir.join(INCOMING).exists());
+        assert!(!dir.join(WAITING_LOG).exists());
+        assert_eq!(position_in(&dir.join("library.db")), 92.0, "what was committed is there");
+    }
+
+    #[test]
+    fn a_rollback_that_fails_is_kept_and_retried_not_taken_for_success() {
+        replay_a_failed_rollback("rollback-folder", block_with_a_folder);
+    }
+
+    /// The same with a lock as a backup tool or antivirus takes it (Windows error 32).
+    #[cfg(windows)]
+    #[test]
+    fn a_rollback_refused_by_a_file_lock_is_kept_and_retried() {
+        replay_a_failed_rollback("rollback-locked", |dir| {
+            let held = hold(&dir.join(WAITING_LOG));
+            Box::new(move || drop(held))
+        });
+    }
+
+    /// The undoing inside a swap that was refused follows the same rule: the
+    /// incoming copy stays while any log waits, and a restore asked for meanwhile
+    /// is not used up.
+    #[test]
+    fn an_undoing_that_cannot_finish_keeps_what_says_so() {
+        let dir = folder("undo-stuck");
+        library_at(&dir.join("library.db"), 900.0);
+        library_at(&dir.join(BACKUP_DIR).join("library-auto-v18-500.db"), 10.0);
+        std::fs::write(dir.join(INCOMING), b"copy").unwrap();
+        std::fs::write(dir.join("library.db-wal.restoring"), b"the log").unwrap();
+        std::fs::write(dir.join("library.db-shm.restoring"), b"memory").unwrap();
+        let release = block_with_a_folder(&dir);
+
+        let undone = undo_logs(&dir, &LOGS, &dir.join(INCOMING), "refused".to_string());
+
+        assert!(matches!(undone, SwapFailed::LogsLeftAside(_)), "{undone:?}");
+        assert!(dir.join(INCOMING).exists());
+        assert!(dir.join(WAITING_LOG).exists());
+        assert!(dir.join("library.db-shm").exists(), "the other log still went back");
+        assert!(rollback_unfinished(&dir));
+
+        request_restore(&dir, "library-auto-v18-500.db").unwrap();
+        apply_pending_restore(&dir).unwrap_err();
+        assert!(dir.join(MARKER).exists(), "the request waits for the undoing");
+        assert_eq!(position_in(&dir.join("library.db")), 900.0);
+
+        release();
+        assert!(apply_pending_restore(&dir).unwrap().is_some());
+        assert!(!dir.join(MARKER).exists());
+        assert_eq!(position_in(&dir.join("library.db")), 10.0);
     }
 
     /// The copy offered at start-up: the newest whole one this Skrin can read.

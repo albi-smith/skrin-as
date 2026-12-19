@@ -662,6 +662,17 @@ saying "not changed" (2026-11). Copying the database out of a *running* app has 
 trap, and it is why every copy here is `VACUUM INTO` and never a file copy (see
 `backup_before_upgrade`).
 
+**The undoing must be remembered too (review 0.26.0, finding 04).** A swap cut
+short leaves the old log under `library.db-wal.restoring` and the incoming copy
+under `library.db.restoring`; the next start renames the log back. When that
+rename was refused (a lock, Windows error 32) cleanup removed the incoming copy
+anyway, and the start after read "no incoming copy" as "the restore finished",
+deleting the log that held committed changes. **Do:** the incoming copy is the
+record, and it goes only once every log is back (`finish_interrupted_swap`,
+`undo_logs`). While one waits, `apply_pending_restore` retries, then fails;
+`rollback_unfinished` is true and `open_library` stops with a message instead of
+opening the library as it is without its log. A requested restore waits behind it.
+
 ### A folder that fails to list is not a folder with nothing in it
 
 A walk that carries on after a failed listing, then marks what it did not see as

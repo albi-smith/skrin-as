@@ -200,6 +200,13 @@ fn open_library(app: &tauri::AppHandle) -> Result<(), String> {
             Ok(None) => {}
             Err(reason) => {
                 log!("backup: restore failed: {reason}");
+                // The library's latest changes are in a log that could not be
+                // put back yet. Opening it now shows it without them, and the
+                // next start would take that for the way it is. Stop here, say
+                // so, and try again at the next start.
+                if backup::rollback_unfinished(&dir) {
+                    return Err(reason);
+                }
                 startup_dialog::tell(
                     app,
                     "The safety copy could not be put back",
