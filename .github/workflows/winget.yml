@@ -56,7 +56,10 @@ jobs:
           $date = (gh release view "v$env:VERSION" --json publishedAt --jq .publishedAt).Substring(0, 10)
           ./scripts/winget-manifest.ps1 -Version $env:VERSION -Sha256 $env:SETUP_SHA -OutDir winget -ReleaseDate $date -FileName $env:SETUP_NAME
           winget validate --manifest winget
-          if ($LASTEXITCODE -ne 0) { throw "winget validate failed ($LASTEXITCODE)." }
+          # 0x8A150028 is "valid, with warnings". The runner's winget can be older than
+          # schema 1.28.0 (winget-pkgs asks for it) and warns about its header URL;
+          # winget-pkgs checks with its own, newer one. Real errors have other codes.
+          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335192) { throw "winget validate failed ($LASTEXITCODE)." }
           Get-Content winget\*.yaml
 
       - name: Submit to winget-pkgs

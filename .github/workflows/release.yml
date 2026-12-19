@@ -190,7 +190,10 @@ jobs:
           ./scripts/winget-manifest.ps1 -Version $env:VERSION -Sha256 $env:SETUP_SHA -OutDir winget
           if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget is not on this runner.' }
           winget validate --manifest winget
-          if ($LASTEXITCODE -ne 0) { throw "winget validate failed ($LASTEXITCODE)." }
+          # 0x8A150028 is "valid, with warnings". The runner's winget can be older than
+          # schema 1.28.0 (winget-pkgs asks for it) and warns about its header URL;
+          # winget-pkgs checks with its own, newer one. Real errors have other codes.
+          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335192) { throw "winget validate failed ($LASTEXITCODE)." }
 
       - uses: actions/upload-artifact@v7
         with:

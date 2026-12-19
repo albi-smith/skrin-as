@@ -36,7 +36,7 @@ $ErrorActionPreference = 'Stop'
 
 # The id stays from the old name, so winget offers Skrin as an update.
 $id = 'Basswaves.Kinema'
-$manifestVersion = '1.10.0'
+$manifestVersion = '1.28.0'
 $repo = 'https://github.com/basswaves/skrin'
 $url = "$repo/releases/download/v$Version/$FileName"
 
