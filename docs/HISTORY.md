@@ -5908,3 +5908,22 @@ stretched the picture's range; docs/GOTCHAS.md, "Raw frames out of ffmpeg".)
 The licence's duties are the ones libmpv already had: a notice,
 and the source — both tarballs and the script attached to every release. The
 winget dependency on Gyan's ffmpeg and the install button went with it.
+
+## A child's folder by its exact path only (0.26.0 review, 2026-12-19)
+
+A review before 0.26.0 found two ways a moved or copied child could be given a
+folder that was not theirs. Move matched a child's folder by its path, else by
+the folder's last name: a child limited to `/kids/Movies`, moved to a device
+whose only film folder is `/adult/Movies`, was given the adult folder. And
+Copy compared a folder's path in lower case, so on Linux `/kids/Movies` and
+`/Kids/Movies`, two different folders, were one. A wrong folder is worse than
+none here (the same rule as a wrong match): a child's folder is now granted
+only when the folder here is the same one by the library's own rule
+(`library::comparable`, which keeps a POSIX path's case and folds a Windows
+path's or a share's), never by a look-alike. A folder that is not here is
+granted nothing and is listed: in Copy's plan as before, and now also in what
+Move says when it is done. The folders a child may play are checked by the
+folder's id, so the plan and the player cannot disagree about case once the
+folder is chosen. A file inside a library folder is still matched without
+case, with its size; that only says where a file is, and a folder is found
+from its files only when all of them are in one folder here.

@@ -14,6 +14,10 @@ makes no stability promises.
 - **If you pressed Install ffmpeg in 0.25.0**, Skrin no longer uses the ffmpeg it installed through winget, and its uninstaller does not remove it: it can be uninstalled with `winget uninstall Gyan.FFmpeg.Essentials`.
 - **The picture's shape is measured the same every time.** Skrin now finds the black bars itself, in exactly one frame at each of eight points through the film; before, a point could see one frame or two, at random, so the same film could measure differently twice. The shapes found are the same as before.
 
+### Fixed
+
+- **A child moved or copied to another computer is never given a folder that only looks like theirs.** Move a library used to give a child a folder with the same last name when their own folder was not on the new computer, and Copy a library treated two Linux folders whose names differ only in capital letters as one. Now a child gets a folder only when it is the very same folder; one that is not there is listed, and the child sees nothing from it until you choose a folder for them.
+
 ## [0.25.0] — 2026-12-13
 
 ### New

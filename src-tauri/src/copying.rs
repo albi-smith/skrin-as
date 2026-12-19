@@ -90,15 +90,28 @@ pub struct SentFile {
 
 // ---- paths -------------------------------------------------------------------------
 
-/// A path as compared: `/`-separated, no outer `/`, lower case (a NAS's names
-/// are not case-sensitive; the size keeps two different files apart).
+/// A share's name or a path inside a library folder as compared: `/`-separated,
+/// no outer `/`, lower case (a NAS's names are not case-sensitive; the size
+/// keeps two different files apart). Never a whole local path: a library
+/// folder is one folder only as the library itself says ([`same_folder`]).
 fn norm(p: &str) -> String {
     p.replace('\\', "/").trim_matches('/').to_lowercase()
 }
 
+/// Whether two library folders are the same one, as the library decides it
+/// when a folder is added or merged (`library::comparable`): a POSIX path
+/// keeps its case, so `/kids/Movies` is not `/Kids/Movies` on Linux; a
+/// Windows path or a share does not. A child's folder is granted by this, so
+/// the plan and the folders the child may play agree.
+fn same_folder(a: &str, b: &str) -> bool {
+    crate::library::comparable(a) == crate::library::comparable(b)
+}
+
+/// The path inside its library folder, folded as [`norm`]; the folder itself
+/// must be `root` by [`same_folder`]'s rule.
 fn rel_of(root: &str, path: &str) -> Option<String> {
-    let (r, p) = (norm(root), norm(path));
-    p.strip_prefix(&r)?.strip_prefix('/').map(str::to_string)
+    let (r, p) = (crate::library::comparable(root), crate::library::comparable(path));
+    p.strip_prefix(&r)?.strip_prefix('/').map(norm)
 }
 
 fn join_share(share: &str, inner: &str) -> String {
@@ -278,7 +291,7 @@ pub fn map_paths(
             Some(ids) if ids.len() == 1 => ids.iter().next().and_then(|id| root_path.get(id)).map(|p| p.to_string()),
             _ => None,
         };
-        let by_path = || one(here_roots.iter().filter(|h| norm(&h.path) == norm(&r.path)).collect());
+        let by_path = || one(here_roots.iter().filter(|h| same_folder(&h.path, &r.path)).collect());
         match by_share.or_else(by_files).or_else(by_path) {
             Some(here) => {
                 map.roots.insert(r.path.clone(), here);
@@ -1191,6 +1204,69 @@ mod tests {
         assert_eq!(p.profiles[0].into, Some(1));
         assert_eq!(p.folders_missing, vec![r"Z:\Films".to_string()]);
         assert_eq!(p.unsure.len(), 2, "both named files are listed: no folder here");
+    }
+
+    /// A child allowed `sent` only, copied to a device whose library folders
+    /// are `here` (each holding a film of its own); no file in common. The
+    /// plan, and the child as taken in new.
+    fn copied_child(sent: &str, here: &[(i64, &str)]) -> (Plan, Vec<i64>, MoveReport) {
+        let from = library("send-case");
+        root(&from, 1, sent);
+        let kid = profiles::add(&from, "Kid", None, true).unwrap();
+        profiles::set_roots(&from, kid.id, &[1]).unwrap();
+        let copy = build(&from, "Desk").unwrap();
+        let copy: CopyFile = serde_json::from_str(&serde_json::to_string(&copy).unwrap()).unwrap();
+        assert!(copy.files.is_empty(), "no file to recognise a folder by");
+        let index = copy.library.profiles.iter().position(|p| p.name == "Kid").unwrap();
+
+        let mut to = library("recv-case");
+        for (id, path) in here {
+            root(&to, *id, path);
+            file(&to, 100 + id, *id, &format!("{path}/private.mkv"), 5, None);
+        }
+        let plan = plan(&to, &copy).unwrap();
+        let skip_others = (0..copy.library.profiles.len()).map(|i| (i, if i == index { Choice::New } else { Choice::Skip }));
+        let report = take_in(&mut to, &copy, &skip_others.collect()).unwrap();
+        let kid = id_of(&to, "Kid").unwrap();
+        (plan, profiles::roots(&to, kid).unwrap(), report)
+    }
+
+    #[test]
+    fn a_linux_folder_that_differs_only_in_case_is_another_folder_and_grants_nothing() {
+        let (plan, roots, report) = copied_child("/kids/Movies", &[(9, "/Kids/Movies")]);
+        assert_eq!(plan.folders_missing, vec!["/kids/Movies".to_string()], "{plan:?}");
+        assert!(roots.is_empty(), "the child may see nothing of /Kids/Movies");
+        assert_eq!(report.folders_missing, vec!["/kids/Movies".to_string()]);
+
+        // Positive control: the very same path is the same folder.
+        let (plan, roots, report) = copied_child("/kids/Movies", &[(9, "/Kids/Movies"), (4, "/kids/Movies")]);
+        assert!(plan.folders_missing.is_empty(), "{plan:?}");
+        assert_eq!(roots, vec![4]);
+        assert!(report.folders_missing.is_empty());
+
+        // A Windows folder is one folder however its case is written.
+        let (plan, roots, _) = copied_child(r"D:\Kids\Movies", &[(4, "d:/kids/movies")]);
+        assert!(plan.folders_missing.is_empty(), "{plan:?}");
+        assert_eq!(roots, vec![4]);
+    }
+
+    /// The plan's idea of one folder is the library's own: a folder there is
+    /// mapped by its path onto one here exactly when the library would call
+    /// the two the same root.
+    #[test]
+    fn the_plan_and_the_library_agree_on_which_folders_are_one() {
+        for (there, here, same) in [
+            ("/kids/Movies", "/Kids/Movies", false),
+            ("/kids/Movies", "/kids/Movies/", true),
+            ("/media/a", r"/media\a", false),
+            (r"D:\Kids", "d:/kids", true),
+            (r"\\NAS\Media\Kids", "//nas/media/kids", true),
+        ] {
+            assert_eq!(crate::library::comparable(there) == crate::library::comparable(here), same, "{there} {here}");
+            let (map, _, missing) = map_paths(&[sent_root(there, None)], &[], &[HereRoot { id: 1, path: here.into() }], &[]);
+            assert_eq!(map.roots.contains_key(there), same, "{there} {here}");
+            assert_eq!(missing.is_empty(), same, "{there} {here}");
+        }
     }
 
     #[test]
