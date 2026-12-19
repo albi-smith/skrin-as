@@ -759,7 +759,7 @@ mod tests {
         assert!(candidate_ids(&conn).contains(&2));
         save(&conn, 1, Some(SCOPE)).unwrap();
         assert_eq!(picture_version(&conn, 1), Some(MEASURE_VERSION));
-        assert!(MEASURE_VERSION > 1);
+        assert_ne!(picture_version(&conn, 1), Some(1));
     }
 
     /// The other half: a run that finishes and finds no shape (an all-black
