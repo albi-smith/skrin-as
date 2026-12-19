@@ -181,6 +181,68 @@ fn is_local_title_folder(dir: &Path) -> bool {
     is_title_folder(&name, names.iter().map(|(n, is_dir)| (n.as_str(), *is_dir)))
 }
 
+/// A scan walks the folder a root had when the scan began, and writes under
+/// that root's id. SQLite hands a deleted root's id to the next one added
+/// (`library_roots` has no AUTOINCREMENT), so a root removed and another added
+/// while a scan runs leaves the scan holding an id that now means a different
+/// folder: its files would be written under the new one, and whoever is allowed
+/// that folder would see them (review 0.26.0, finding 03). Every write of a
+/// scan therefore checks, inside its own write transaction, that the id still
+/// has the path that was walked, and the scan of that root stops if not.
+///
+/// Not an id that is never reused: that is a rebuilt `library_roots` and
+/// every table that points at it, for a check that is one statement.
+#[derive(Debug)]
+struct RootChanged;
+
+impl std::fmt::Display for RootChanged {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the library folder changed during the scan")
+    }
+}
+
+impl std::error::Error for RootChanged {}
+
+fn root_changed() -> rusqlite::Error {
+    rusqlite::Error::ToSqlConversionFailure(Box::new(RootChanged))
+}
+
+fn is_root_changed(e: &rusqlite::Error) -> bool {
+    matches!(e, rusqlite::Error::ToSqlConversionFailure(inner) if inner.is::<RootChanged>())
+}
+
+/// Whether library root `root_id` is still the folder at `root_path`. Read
+/// inside the write transaction that depends on it.
+fn root_is_still(conn: &Connection, root_id: i64, root_path: &str) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM library_roots WHERE id = ?1 AND path = ?2)",
+        params![root_id, root_path],
+        |r| r.get(0),
+    )
+}
+
+/// A write transaction that is the first thing to touch the database, so that
+/// what it checked is what it writes into: a deferred one reads, then fails
+/// with a busy snapshot when another connection wrote in between.
+fn write_transaction(conn: &mut Connection) -> rusqlite::Result<rusqlite::Transaction<'_>> {
+    conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+}
+
+// What a test does between a scan reading its roots and walking them: another
+// connection removes and adds a library folder.
+#[cfg(test)]
+thread_local! {
+    static AFTER_ROOTS_READ: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+fn after_roots_read() {
+    if let Some(hook) = AFTER_ROOTS_READ.with(|h| h.borrow_mut().take()) {
+        hook();
+    }
+}
+
 /// Scan every configured root, updating `media_files` in place.
 pub fn scan_all(conn: &mut Connection) -> rusqlite::Result<ScanReport> {
     let started = std::time::Instant::now();
@@ -191,6 +253,8 @@ pub fn scan_all(conn: &mut Connection) -> rusqlite::Result<ScanReport> {
         let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
     };
+    #[cfg(test)]
+    after_roots_read();
 
     for (root_id, root_path) in roots {
         report.roots_scanned += 1;
@@ -285,6 +349,25 @@ fn scan_root(
     root_path: &str,
     report: &mut ScanReport,
 ) -> rusqlite::Result<()> {
+    match walk_root(conn, root_id, root_path, report) {
+        // The folder was removed or replaced while it was walked: what was
+        // written before the change is gone with its root or was written
+        // while it was still this folder, and the next scan walks what is
+        // there now.
+        Err(e) if is_root_changed(&e) => {
+            crate::log!("scan: a library folder changed while it was scanned, left: {root_path}");
+            Ok(())
+        }
+        other => other,
+    }
+}
+
+fn walk_root(
+    conn: &mut Connection,
+    root_id: i64,
+    root_path: &str,
+    report: &mut ScanReport,
+) -> rusqlite::Result<()> {
     if crate::files::metadata(Path::new(root_path)).is_err() {
         // Offline share: leave everything under this root untouched rather
         // than marking a whole library missing because a NAS is asleep.
@@ -311,7 +394,7 @@ fn scan_root(
         seen_paths.insert(file.path.clone());
         pending.push(file);
         if pending.len() >= WRITE_BATCH {
-            write_batch(conn, root_id, now, &pending, report)?;
+            write_batch(conn, root_id, root_path, now, &pending, report)?;
             pending.clear();
         }
         Ok(())
@@ -323,7 +406,7 @@ fn scan_root(
     }
 
     if !pending.is_empty() {
-        write_batch(conn, root_id, now, &pending, report)?;
+        write_batch(conn, root_id, root_path, now, &pending, report)?;
     }
 
     // A folder that is there but holds no video at all, where the library has
@@ -631,11 +714,17 @@ fn has_known_files(conn: &Connection, root_id: i64) -> rusqlite::Result<bool> {
 fn write_batch(
     conn: &mut Connection,
     root_id: i64,
+    root_path: &str,
     now: i64,
     batch: &[SeenFile],
     report: &mut ScanReport,
 ) -> rusqlite::Result<()> {
-    let tx = conn.transaction()?;
+    let tx = write_transaction(conn)?;
+    // The id may have been given to another folder since the scan read it
+    // (`RootChanged`): nothing of this batch is written then.
+    if !root_is_still(&tx, root_id, root_path)? {
+        return Err(root_changed());
+    }
     {
         let mut select = tx.prepare(
             "SELECT id, size_bytes, modified_at, missing FROM media_files WHERE path = ?1",
@@ -850,11 +939,16 @@ fn mark_missing(
         hide.extend(gone.ids);
     }
 
-    let tx = conn.transaction()?;
+    let tx = write_transaction(conn)?;
+    if !root_is_still(&tx, root_id, root_path)? {
+        return Err(root_changed());
+    }
     {
-        let mut mark = tx.prepare("UPDATE media_files SET missing = 1 WHERE id = ?1")?;
+        // `root_id` as well: ids of files of another folder are not ours to hide.
+        let mut mark =
+            tx.prepare("UPDATE media_files SET missing = 1 WHERE id = ?1 AND root_id = ?2")?;
         for id in hide {
-            mark.execute(params![id])?;
+            mark.execute(params![id, root_id])?;
             report.hidden_ids.push(id);
             report.files_missing += 1;
         }
@@ -959,6 +1053,19 @@ mod tests {
         conn
     }
 
+    /// A batch written for the test database's one root.
+    fn write_to_root_1(
+        conn: &mut Connection,
+        now: i64,
+        batch: &[SeenFile],
+        report: &mut ScanReport,
+    ) -> rusqlite::Result<()> {
+        let path: String = conn
+            .query_row("SELECT path FROM library_roots WHERE id = 1", [], |r| r.get(0))
+            .unwrap();
+        write_batch(conn, 1, &path, now, batch, report)
+    }
+
     fn seen(size: i64, modified: i64) -> SeenFile {
         SeenFile {
             path: r"C:\media\Show S01E01.mkv".into(),
@@ -975,11 +1082,11 @@ mod tests {
     fn a_videos_folder_s_files_are_never_queued_for_parsing() {
         let mut conn = database("videos-kind");
         let mut report = ScanReport::default();
-        write_batch(&mut conn, 1, 0, &[seen(1, 1)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 0, &[seen(1, 1)], &mut report).unwrap();
         conn.execute("UPDATE library_roots SET kind = 'videos' WHERE id = 1", []).unwrap();
         let mut other = seen(2, 2);
         other.path = r"C:\media\Holiday.mp4".into();
-        write_batch(&mut conn, 1, 0, &[other], &mut report).unwrap();
+        write_to_root_1(&mut conn, 0, &[other], &mut report).unwrap();
         let status = |path: &str| -> String {
             conn.query_row("SELECT match_status FROM media_files WHERE path = ?1", params![path], |r| r.get(0))
                 .unwrap()
@@ -993,7 +1100,7 @@ mod tests {
     /// Record the file, then say it was watched to the end.
     fn watched_file(conn: &mut Connection, size: i64, modified: i64) -> i64 {
         let mut report = ScanReport::default();
-        write_batch(conn, 1, 0, &[seen(size, modified)], &mut report).unwrap();
+        write_to_root_1(conn, 0, &[seen(size, modified)], &mut report).unwrap();
 
         let id: i64 = conn
             .query_row("SELECT id FROM media_files", [], |r| r.get(0))
@@ -1026,7 +1133,7 @@ mod tests {
         let id = watched_file(&mut conn, 60_000_000, 100);
 
         let mut report = ScanReport::default();
-        write_batch(&mut conn, 1, 1, &[seen(500_000_000, 200)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 1, &[seen(500_000_000, 200)], &mut report).unwrap();
 
         assert_eq!(report.files_updated, 1);
         // The duration goes, though: it is what gets sent to TheIntroDB to tell
@@ -1044,7 +1151,7 @@ mod tests {
             .collect();
         let mut report = ScanReport::default();
         for batch in files.chunks(WRITE_BATCH) {
-            write_batch(&mut conn, 1, 0, batch, &mut report).unwrap();
+            write_to_root_1(&mut conn, 0, batch, &mut report).unwrap();
         }
         conn.execute_batch(
             "INSERT INTO playback_state (file_id, position_secs, duration_secs, completed, updated_at)
@@ -1057,7 +1164,7 @@ mod tests {
             .collect();
         let mut report = ScanReport::default();
         for batch in rewritten.chunks(WRITE_BATCH) {
-            write_batch(&mut conn, 1, 1, batch, &mut report).unwrap();
+            write_to_root_1(&mut conn, 1, batch, &mut report).unwrap();
         }
         assert_eq!(report.files_updated, 1200);
         let ticks: i64 = conn
@@ -1076,7 +1183,7 @@ mod tests {
         let id = watched_file(&mut conn, 500_000_000, 100);
 
         let mut report = ScanReport::default();
-        write_batch(&mut conn, 1, 1, &[seen(500_000_000, 999)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 1, &[seen(500_000_000, 999)], &mut report).unwrap();
 
         assert_eq!(report.files_updated, 1, "the row should still be updated");
         assert_eq!(completion(&conn, id), (1, Some(1450.0)));
@@ -1090,7 +1197,7 @@ mod tests {
         let id = watched_file(&mut conn, 500_000_000, 100);
 
         let mut report = ScanReport::default();
-        write_batch(&mut conn, 1, 1, &[seen(500_000_000, 100)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 1, &[seen(500_000_000, 100)], &mut report).unwrap();
 
         assert_eq!(report.files_unchanged, 1);
         assert_eq!(report.files_updated, 0);
@@ -1283,7 +1390,7 @@ mod tests {
         conn.execute("UPDATE media_files SET missing = 1", []).unwrap();
 
         let mut report = ScanReport::default();
-        write_batch(&mut conn, 1, 5, &[seen(500_000_000, 100)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 5, &[seen(500_000_000, 100)], &mut report).unwrap();
 
         assert_eq!(report.files_unchanged, 1);
         assert_eq!(seen_state(&conn), (5, false));
@@ -1296,7 +1403,7 @@ mod tests {
     fn a_changed_file_keeps_its_match() {
         let mut conn = database("keeps-match");
         let mut report = ScanReport::default();
-        write_batch(&mut conn, 1, 0, &[seen(500_000_000, 100)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 0, &[seen(500_000_000, 100)], &mut report).unwrap();
         conn.execute_batch(
             "INSERT INTO titles (id, kind, provider, provider_id, title, fetched_at)
                   VALUES (7, 'series', 'tmdb', '7', 'Show', 0);
@@ -1306,8 +1413,8 @@ mod tests {
         )
         .unwrap();
 
-        write_batch(&mut conn, 1, 1, &[seen(500_000_000, 999)], &mut report).unwrap();
-        write_batch(&mut conn, 1, 2, &[seen(600_000_000, 999)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 1, &[seen(500_000_000, 999)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 2, &[seen(600_000_000, 999)], &mut report).unwrap();
 
         let (status, title, reason, parsed): (String, Option<i64>, String, Option<String>) = conn
             .query_row(
@@ -1331,8 +1438,8 @@ mod tests {
     fn growing_a_file_that_was_never_played_is_harmless() {
         let mut conn = database("unplayed");
         let mut report = ScanReport::default();
-        write_batch(&mut conn, 1, 0, &[seen(60_000_000, 100)], &mut report).unwrap();
-        write_batch(&mut conn, 1, 1, &[seen(500_000_000, 200)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 0, &[seen(60_000_000, 100)], &mut report).unwrap();
+        write_to_root_1(&mut conn, 1, &[seen(500_000_000, 200)], &mut report).unwrap();
 
         let rows: i64 = conn
             .query_row("SELECT COUNT(*) FROM playback_state", [], |r| r.get(0))
@@ -1431,7 +1538,7 @@ mod tests {
             size: 1,
             modified: 0,
         };
-        write_batch(conn, 1, 0, &[file], &mut ScanReport::default()).unwrap();
+        write_to_root_1(conn, 0, &[file], &mut ScanReport::default()).unwrap();
         root
     }
 
@@ -1545,5 +1652,93 @@ mod tests {
         assert!(super::same_time(1000 + 3600, 1000));
         assert!(!super::same_time(1000, 1000 + 7200));
         assert!(!super::same_time(1000, 1001));
+    }
+
+    /// Review 0.26.0, finding 03: the last library folder removed and another
+    /// added while a scan runs. SQLite gives the new folder the old one's id;
+    /// the scan, still walking the old folder, must not write its files under
+    /// the new one, where a child allowed that folder would see them.
+    #[test]
+    fn a_folder_replaced_during_a_scan_gets_none_of_the_old_folder_s_files() {
+        let dir = std::env::temp_dir().join(format!("pn-scanner-replaced-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for folder in ["First", "Private", "Family"] {
+            std::fs::create_dir_all(dir.join(folder)).unwrap();
+        }
+        std::fs::write(dir.join("First").join("Show S01E01.mkv"), b"x").unwrap();
+        std::fs::write(dir.join("Private").join("A (2001).mkv"), b"xx").unwrap();
+        std::fs::write(dir.join("Private").join("B (2002).mkv"), b"xxx").unwrap();
+        let path = |folder: &str| dir.join(folder).to_string_lossy().into_owned();
+        let db = dir.join("library.db");
+        let mut conn = crate::db::open(&db).unwrap();
+        conn.execute(
+            "INSERT INTO library_roots (path, kind, added_at) VALUES (?1, 'tv', 0), (?2, 'movies', 0)",
+            params![path("First"), path("Private")],
+        )
+        .unwrap();
+        let private_id: i64 = conn
+            .query_row("SELECT id FROM library_roots WHERE path = ?1", [path("Private")], |r| r.get(0))
+            .unwrap();
+
+        // Between the scan reading its roots and walking them, as Settings
+        // does it: remove the private folder, add the family one.
+        let (db2, private, family) = (db.clone(), path("Private"), path("Family"));
+        AFTER_ROOTS_READ.with(|h| {
+            *h.borrow_mut() = Some(Box::new(move || {
+                let other = crate::db::open(&db2).unwrap();
+                other.execute("DELETE FROM library_roots WHERE path = ?1", [&private]).unwrap();
+                other
+                    .execute(
+                        "INSERT INTO library_roots (path, kind, added_at) VALUES (?1, 'movies', 0)",
+                        [&family],
+                    )
+                    .unwrap();
+            }))
+        });
+        let report = scan_all(&mut conn).unwrap();
+
+        let family_id: i64 = conn
+            .query_row("SELECT id FROM library_roots WHERE path = ?1", [path("Family")], |r| r.get(0))
+            .unwrap();
+        assert_eq!(family_id, private_id, "the case this is about: the id is reused");
+        let under_family: Vec<String> = {
+            let mut stmt = conn.prepare("SELECT path FROM media_files WHERE root_id = ?1").unwrap();
+            let rows = stmt.query_map([family_id], |r| r.get(0)).unwrap();
+            rows.map(Result::unwrap).collect()
+        };
+        assert!(under_family.is_empty(), "old folder's files under the new id: {under_family:?}");
+        let private_rows: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM media_files WHERE path LIKE ?1",
+                [format!("{}%", path("Private"))],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(private_rows, 0);
+        assert_eq!(report.files_added, 1, "the first folder is scanned as usual");
+        drop(conn);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A batch for a root whose id now names another folder writes nothing,
+    /// and nothing of that folder is marked missing either.
+    #[test]
+    fn a_write_for_a_root_that_is_no_longer_that_folder_is_refused() {
+        let mut conn = database("refused");
+        let root: String =
+            conn.query_row("SELECT path FROM library_roots WHERE id = 1", [], |r| r.get(0)).unwrap();
+        write_to_root_1(&mut conn, 0, &[seen(1, 1)], &mut ScanReport::default()).unwrap();
+        let err = write_batch(&mut conn, 1, "elsewhere", 0, &[seen(2, 2)], &mut ScanReport::default())
+            .unwrap_err();
+        assert!(is_root_changed(&err));
+        let seen_paths = HashSet::new();
+        let err = mark_missing(&mut conn, 1, "elsewhere", &seen_paths, &[], &mut ScanReport::default())
+            .unwrap_err();
+        assert!(is_root_changed(&err));
+        let (size, missing): (i64, i64) = conn
+            .query_row("SELECT size_bytes, missing FROM media_files", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!((size, missing), (1, 0));
+        assert!(root_is_still(&conn, 1, &root).unwrap());
     }
 }
