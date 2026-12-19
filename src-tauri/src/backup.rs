@@ -820,7 +820,12 @@ mod tests {
         request_restore(&dir, "library-auto-v18-500.db").unwrap();
         apply_pending_restore(&dir).unwrap_err();
         assert!(dir.join(MARKER).exists(), "the request waits for the undoing");
-        assert_eq!(position_in(&dir.join("library.db")), 900.0);
+        // Not read here: on Linux SQLite refuses a library whose log's name is
+        // the folder standing in the way.
+        assert!(
+            list(&dir).iter().all(|copy| copy.kind != "before_restore"),
+            "the requested restore did not start"
+        );
 
         release();
         assert!(apply_pending_restore(&dir).unwrap().is_some());
