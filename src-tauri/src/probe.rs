@@ -49,11 +49,13 @@ use tauri::{Emitter, Manager};
 /// 5: the chroma (`Video::chroma`). Not a re-read of everything: see
 ///    [`MIN_VERSION`] — only files whose stored profile leaves 4:2:2 / 4:4:4
 ///    possible are read again.
+/// 6: a Blu-ray-style file whose enhancement-layer stream has no Dolby Vision
+///    record, only an RPU in its frames. Computers only.
 /// 5, Android only: Atmos inside TrueHD and E-AC-3, from the sound's own
 ///    bytes (`object_audio.rs`). ffprobe already said so on a computer, so a
 ///    computer's library is not read again for it.
 #[cfg(not(target_os = "android"))]
-pub const PROBE_VERSION: i64 = 5;
+pub const PROBE_VERSION: i64 = 6;
 #[cfg(target_os = "android")]
 pub const PROBE_VERSION: i64 = 5;
 
@@ -453,6 +455,29 @@ fn split_enhancement_layer(streams: &[Stream]) -> Option<&Stream> {
     })
 }
 
+/// A second HEVC video stream that might be an enhancement layer whose
+/// configuration record is missing: some UHD Blu-ray remuxes carry the RPU in
+/// the frames of the 1080p stream (0x1015) but no record on it. Only a
+/// candidate — its first frames must show an RPU before it counts.
+fn unrecorded_enhancement_candidate(streams: &[Stream]) -> Option<&Stream> {
+    let main = main_video(streams)?;
+    if dolby_vision_config(main).is_some() || main.codec_name.as_deref() != Some("hevc") {
+        return None;
+    }
+    streams.iter().find(|s| {
+        s.kind() == "video" && s.index != main.index && s.codec_name.as_deref() == Some("hevc")
+    })
+}
+
+/// Whether frames' side data carry a Dolby Vision RPU.
+fn frames_carry_rpu(frames: &FramesOutput) -> bool {
+    frames
+        .frames
+        .iter()
+        .flat_map(|f| f.side_data_list.iter())
+        .any(|e| side_type(e) == "Dolby Vision Metadata")
+}
+
 /// What one frame's Dolby Vision RPU says: the profile it implies, and for a
 /// file with an enhancement layer, whether that layer is full or minimal.
 ///
@@ -740,7 +765,16 @@ pub fn probe(ffmpeg: &Path, video: &Path) -> Result<MediaDetails, String> {
 
     // A Blu-ray-style file keeps its RPU in the enhancement-layer stream:
     // its first frames' side data join the base layer's.
-    let el_index = split_enhancement_layer(&probe.streams).map(|s| s.index);
+    let recorded = split_enhancement_layer(&probe.streams).map(|s| s.index);
+    // No record on any stream: a second HEVC stream whose first frames carry
+    // an RPU is the enhancement layer all the same. Any failure → as before.
+    let candidate = if recorded.is_none() {
+        unrecorded_enhancement_candidate(&probe.streams).map(|s| s.index)
+    } else {
+        None
+    };
+    let el_index = recorded.or(candidate);
+    let mut el_is_split = true;
     let frames = match el_index {
         Some(index) => {
             let index = index.to_string();
@@ -756,6 +790,11 @@ pub fn probe(ffmpeg: &Path, video: &Path) -> Result<MediaDetails, String> {
             let el_frames = run_ffprobe(ffmpeg, &args, video)
                 .ok()
                 .and_then(|text| serde_json::from_str::<FramesOutput>(&text).ok());
+            // A candidate without an RPU is not an enhancement layer.
+            let el_frames = el_frames.filter(|f| recorded.is_some() || frames_carry_rpu(f));
+            if el_frames.is_none() && recorded.is_none() {
+                el_is_split = false;
+            }
             match (frames, el_frames) {
                 (Some(mut base), Some(el)) => {
                     base.frames.extend(el.frames);
@@ -766,6 +805,7 @@ pub fn probe(ffmpeg: &Path, video: &Path) -> Result<MediaDetails, String> {
         }
         None => frames,
     };
+    let el_index = el_index.filter(|_| el_is_split);
 
     let mut details = details_from(probe, frames);
     let duration = details.duration_secs;
@@ -853,7 +893,13 @@ pub(crate) fn pending(conn: &Connection) -> rusqlite::Result<Vec<Pending>> {
                  OR (p.probe_version < ?2
                      AND json_extract(p.details, '$.video.codec') IS NOT NULL
                      AND COALESCE(json_extract(p.details, '$.video.profile'), '')
-                         NOT IN ({FOUR_TWO_ZERO_PROFILES})))
+                         NOT IN ({FOUR_TWO_ZERO_PROFILES}))
+                 -- version 6: a disc-style HEVC file with no Dolby Vision may
+                 -- hold its RPU in a second stream without a record
+                 OR (p.probe_version < 6
+                     AND json_extract(p.details, '$.video.codec') = 'hevc'
+                     AND json_extract(p.details, '$.video.dolby_vision') IS NULL
+                     AND json_extract(p.details, '$.container') = 'mpegts'))
           ORDER BY (m.match_status = 'matched') DESC, m.id"
     ))?;
     let rows = statement.query_map(params![MIN_VERSION, PROBE_VERSION], |r| {
@@ -1519,6 +1565,34 @@ mod tests {
         assert_eq!((dv.profile, dv.level), (7, Some(6)));
         let streams: ProbeOutput = serde_json::from_str(BLURAY_SPLIT).unwrap();
         assert_eq!(split_enhancement_layer(&streams.streams).map(|s| s.index), Some(1));
+    }
+
+    /// The same disc when the enhancement-layer stream (0x1015) has no
+    /// configuration record: only its frames carry the RPU.
+    const BLURAY_NO_RECORD: &str = r#"{ "streams": [
+        { "index": 0, "id": "0x1011", "codec_name": "hevc", "profile": "Main 10",
+          "codec_type": "video", "width": 3840, "height": 2160, "pix_fmt": "yuv420p10le",
+          "color_transfer": "smpte2084", "r_frame_rate": "24000/1001" },
+        { "index": 1, "id": "0x1015", "codec_name": "hevc", "profile": "Main 10",
+          "codec_type": "video", "width": 1920, "height": 1080 }
+      ], "format": { "duration": "20.0" } }"#;
+
+    #[test]
+    fn an_enhancement_layer_without_a_record_is_dolby_vision_from_its_rpu() {
+        let streams: ProbeOutput = serde_json::from_str(BLURAY_NO_RECORD).unwrap();
+        // Not a recorded layer; a candidate to check for an RPU.
+        assert!(split_enhancement_layer(&streams.streams).is_none());
+        assert_eq!(unrecorded_enhancement_candidate(&streams.streams).map(|s| s.index), Some(1));
+        let frames: FramesOutput = serde_json::from_str(&fel()).unwrap();
+        assert!(frames_carry_rpu(&frames));
+        // Frames of both streams, as the reader joins them.
+        let dv = parse(BLURAY_NO_RECORD, Some(&fel())).video.unwrap().dolby_vision;
+        let dv = dv.expect("profile from the RPU alone");
+        assert_eq!((dv.profile, dv.enhancement_layer), (7, Some(EnhancementLayer::Full)));
+        // Without an RPU anywhere there is nothing to say.
+        assert!(parse(BLURAY_NO_RECORD, None).video.unwrap().dolby_vision.is_none());
+        let plain: FramesOutput = serde_json::from_str(r#"{ "frames": [ { "side_data_list": [] } ] }"#).unwrap();
+        assert!(!frames_carry_rpu(&plain));
     }
 
     #[test]
