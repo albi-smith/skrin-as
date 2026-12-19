@@ -99,8 +99,6 @@ struct Login {
 /// A kept connection to one server.
 struct Server {
     client: Arc<Client>,
-    /// Negotiated once per connection, including after waking a NAS.
-    read_size: std::sync::OnceLock<usize>,
     /// The shares it is signed in to, lower-cased. Locked while one is being
     /// signed in to: two sign-ins at once on one connection crashed inside the
     /// SMB library (a scan and a film starting together would do it).
@@ -288,7 +286,6 @@ fn connect(addr: &Address) -> io::Result<Arc<Server>> {
                 let config = client_config(addr.port, TIMEOUT);
                 Arc::new(Server {
                     client: Arc::new(Client::new(config)),
-                    read_size: Default::default(),
                     shares: Mutex::default(),
                 })
             })
@@ -401,6 +398,27 @@ fn read_size(max_read: u32, large_mtu: bool) -> usize {
     if max_read == 0 { SINGLE_CREDIT } else { ceiling.min(max_read as usize) }
 }
 
+/// What one connection negotiated that decides how much a read may ask for.
+#[derive(Clone, Copy)]
+struct Negotiated {
+    max_read: u32,
+    large_mtu: bool,
+}
+
+impl Negotiated {
+    fn of(info: &smb::connection::connection_info::ConnectionInfo) -> Negotiated {
+        Negotiated { max_read: info.negotiation.max_read_size, large_mtu: info.negotiation.caps.large_mtu() }
+    }
+}
+
+/// A file's read block, from the connection it was opened on. Never kept per
+/// server: a reconnect (a NAS that was waking, a router that came back on SMB
+/// 2.0.2 after 3.x) negotiates again, and a block from before it either
+/// crawls at 64 KiB or asks 2.0.2 for 1 MiB reads it refuses (R26-05).
+fn block_of(negotiated: Option<Negotiated>) -> usize {
+    negotiated.map_or(SINGLE_CREDIT, |n| read_size(n.max_read, n.large_mtu))
+}
+
 /// A file on a share, open for reading anywhere in it.
 pub struct RemoteFile {
     open: Open,
@@ -446,13 +464,10 @@ pub fn open(path: &str) -> io::Result<RemoteFile> {
             }
             _ => return Err(io::Error::new(io::ErrorKind::IsADirectory, format!("{path} is a folder"))),
         };
-        let block = *server.read_size.get_or_init(|| {
-            let connection = server.client.get_connection(&addr.server).ok();
-            let info = connection.as_ref().and_then(|c| c.conn_info());
-            info.map_or(SINGLE_CREDIT, |i| {
-                read_size(i.negotiation.max_read_size, i.negotiation.caps.large_mtu())
-            })
-        });
+        let block = match &open.0 {
+            Some(Resource::File(f)) => block_of(Some(Negotiated::of(f.handle().conn_info()))),
+            _ => block_of(None),
+        };
         Ok(RemoteFile { open, len, _server: server.clone(), block })
     })
 }
@@ -536,6 +551,23 @@ mod tests {
         assert_eq!(read_size(256 << 10, true), 256 << 10);
         assert_eq!(read_size(8 << 20, true), 1 << 20);
         assert_eq!(read_size(0, true), 65536);
+    }
+
+    /// R26-05: each file opened takes the block of the negotiation it was
+    /// opened on, on the same server entry, in the order a session meets them.
+    #[test]
+    fn the_read_block_follows_each_connection_not_the_first() {
+        let smb3 = Some(Negotiated { max_read: 8 << 20, large_mtu: true });
+        let smb202 = Some(Negotiated { max_read: 1 << 20, large_mtu: false });
+        // b: 3.1.1 with LARGE_MTU, then the router restarts and answers 2.0.2.
+        let opens: Vec<usize> = [smb3, smb202].into_iter().map(block_of).collect();
+        assert_eq!(opens, vec![1 << 20, 64 << 10]);
+        // a: the first open had no negotiation to read (the NAS was waking).
+        let opens: Vec<usize> = [None, smb3].into_iter().map(block_of).collect();
+        assert_eq!(opens, vec![64 << 10, 1 << 20]);
+        // Nothing on a server entry can hold a block from an earlier connection.
+        let server = Server { client: Arc::new(Client::new(client_config(None, TIMEOUT))), shares: Mutex::default() };
+        let Server { client: _, shares: _ } = &server;
     }
 
     /// An older router (#46) picks 2.0.2 straight away. Exercise the real

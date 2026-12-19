@@ -294,6 +294,12 @@ impl ResourceHandle {
         self.share_type
     }
 
+    /// Returns what the connection this resource was opened on negotiated.
+    /// (Skrin patch: a file's read size follows its own connection.)
+    pub fn conn_info(&self) -> &Arc<ConnectionInfo> {
+        &self.conn_info
+    }
+
     /// Returns the handle of the resource.
     // This is implemented to be "inhrited" by Deref impl of resources impls, to avoid boilerplate code.
     pub fn handle(&self) -> &ResourceHandle {

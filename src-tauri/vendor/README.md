@@ -41,6 +41,13 @@ released pair passes the credit and shutdown tests and concurrent reads
 recover after a lost reply on signed SMB 2.0.2. Retain the separate TCP
 latency and slow-link fixes above until upstream covers those too.
 
+### A resource says what its connection negotiated (R26-05)
+
+`ResourceHandle::conn_info()` (`src/resource.rs`) returns the negotiation of
+the connection the file was opened on. Skrin sizes each file's reads from it
+(`netshare::block_of`) instead of from the first connection to that server,
+which a reconnect on another dialect made wrong until a restart.
+
 ### Sign-in without the server's final SPNEGO check (#44)
 
 MikroTik RouterOS (CHR 7.25.3 reproduced) ends an NTLM sign-in with a
