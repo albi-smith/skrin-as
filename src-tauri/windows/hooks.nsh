@@ -15,6 +15,7 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro SkrinRemoveFfmpegDlls
   ${If} $UpdateMode <> 1
     ; Skrin must be closed first, so the clean-up is not undone by a
     ; Skrin that keeps running, or wasted on an uninstall that is cancelled.
@@ -56,7 +57,25 @@
 ; default_player.rs). An update leaves the old shortcuts, so they are taken
 ; here, unpinned first, with the old folder's address and Windows' cached
 ; name for the old program. Runs before any file is copied.
+; The installer lists each ffmpeg DLL by name (tauri.installer.conf.json), and
+; a later pin of ffmpeg has other names (avcodec-63.dll becomes avcodec-64.dll).
+; Neither an update, which only adds what its list names, nor the uninstaller,
+; which only removes it, would touch the old ones: so before anything is
+; copied, and before anything is removed, the ffmpeg library DLLs of any pin
+; go. Named by their prefixes, so nothing else in the folder is at risk.
+!macro SkrinRemoveFfmpegDlls
+  Delete "$INSTDIR\avcodec-*.dll"
+  Delete "$INSTDIR\avdevice-*.dll"
+  Delete "$INSTDIR\avfilter-*.dll"
+  Delete "$INSTDIR\avformat-*.dll"
+  Delete "$INSTDIR\avutil-*.dll"
+  Delete "$INSTDIR\postproc-*.dll"
+  Delete "$INSTDIR\swresample-*.dll"
+  Delete "$INSTDIR\swscale-*.dll"
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro SkrinRemoveFfmpegDlls
   ReadRegStr $R8 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Kinema" "UninstallString"
   ${If} $R8 != ""
     !insertmacro CheckIfAppIsRunning "kinema.exe" "Kinema"
