@@ -20,6 +20,12 @@ import {
 } from './state';
 import type { Handler } from './state';
 
+/** Answers of `ffmpeg_status` held back (`kinemaMockFfmpegHold`), each a way to let it go. */
+export const heldFfmpegStatus: Array<() => void> = [];
+export const releaseFfmpegStatus = (): void => {
+  for (const release of heldFfmpegStatus.splice(0)) release();
+};
+
 export const detectionHandlers: Record<string, Handler> = {
   // detection
   // Instant unless `kinemaMockSlowDetect` is set, so the scan's own pass can
@@ -134,8 +140,11 @@ export const detectionHandlers: Record<string, Handler> = {
   ffmpeg_lacks: () => (flag('kinemaMockFfmpegLacks') ?? '').split(',').filter(Boolean),
   ffmpeg_status: (a) => {
     const configured = String(a.configured ?? '').trim();
+    // `kinemaMockFfmpegMissing=<path>`: that one path does not run, whatever else is found.
     const status =
-      live.ffmpegFound === 'own' && !configured
+      configured && configured === flag('kinemaMockFfmpegMissing')
+        ? { resolved: configured, available: false, bundled: false, problem: null, version: null, own_damaged: false }
+        : live.ffmpegFound === 'own' && !configured
         ? { resolved: MOCK_OWN_FFMPEG, available: true, bundled: true, problem: null, version: '8.0', own_damaged: false }
         : live.ffmpegFound === 'path' || (live.ffmpegFound === 'own' && configured)
           ? {
@@ -148,6 +157,11 @@ export const detectionHandlers: Record<string, Handler> = {
               own_damaged: false,
             }
           : { resolved: configured || 'ffmpeg', available: false, bundled: false, problem: null, version: null, own_damaged: false };
+    // `kinemaMockFfmpegHold=<path>`: the answer for that path waits until the
+    // test lets it go (`__kinemaMock.releaseFfmpegStatus`), a slow check.
+    if (configured && configured === flag('kinemaMockFfmpegHold')) {
+      return new Promise((resolve) => heldFfmpegStatus.push(() => resolve(status)));
+    }
     return SLOW_FFMPEG
       ? new Promise((resolve) => window.setTimeout(() => resolve(status), 3000))
       : status;

@@ -623,12 +623,19 @@ export default function Settings({
   // debounce is about not running it per keystroke rather than about cost.
   useEffect(() => {
     if (!skiptroLoaded) return;
+    // An answer is for the path it was asked about. A slower one for an
+    // earlier path must not replace the newer path's (R26-08): when the field
+    // changes, this effect's answers are dropped.
+    let current = true;
     const id = window.setTimeout(() => {
       void ffmpegStatus(ffmpegPath.trim())
-        .then(setFfmpeg)
-        .catch(() => setFfmpeg(null));
+        .then((status) => current && setFfmpeg(status))
+        .catch(() => current && setFfmpeg(null));
     }, SKIPTRO_SAVE_DEBOUNCE_MS);
-    return () => window.clearTimeout(id);
+    return () => {
+      current = false;
+      window.clearTimeout(id);
+    };
   }, [skiptroLoaded, ffmpegPath]);
 
   // Keep the debounce and flush on Back. Only user edits enter this queue.

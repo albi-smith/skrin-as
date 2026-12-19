@@ -40,7 +40,7 @@ import {
 import { libraryHandlers } from './mock/library';
 import { metadataHandlers } from './mock/metadata';
 import { playbackHandlers } from './mock/playback';
-import { detectionHandlers } from './mock/detection';
+import { detectionHandlers, heldFfmpegStatus, releaseFfmpegStatus } from './mock/detection';
 import { settingsHandlers } from './mock/settings';
 import { pluginsHandlers } from './mock/plugins';
 export { listenerCounts } from './mock/state';
@@ -106,6 +106,8 @@ export function installMockBackend(): void {
       defaultsMade: live.defaultsMade,
     }),
     posterOf,
+    heldFfmpegStatus,
+    releaseFfmpegStatus,
   };
   document.title = 'Skrin (mock backend)';
 }
