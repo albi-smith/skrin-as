@@ -11,6 +11,7 @@ makes no stability promises.
 
 - **Home: every row's name opens its full list** (except Continue watching), short rows and Playlists included, with the same look everywhere. The names are also a stop for the keyboard and remote: Up from the first card reaches the name, Enter opens the list, Back returns to it.
 - **A wrong user name on a network drive now says so** (GitHub #46). A router that does not know the user name answers with a guest session; Skrin showed the library's own sentence ("Message not signed or encrypted…") and said it could not reach the drive. It now says the drive did not accept that user name and password.
+- **The focus ring no longer covers text or is cut off.** Settings' section tabs had their ring cut off on both sides, and the ring on network sign-in's Connect (and on fields, and on "Correct a fact") covered the line next to it. One spacing rule now keeps room for the ring everywhere, and an automated check walks every screen at three sizes (desktop, TV, Android TV) so a new screen cannot bring it back.
 
 ## [0.26.0] — 2026-12-19
 

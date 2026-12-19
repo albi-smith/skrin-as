@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { drawn, pause } from './kb';
 import { approve } from './navmapExpected';
+import { knownRingFails, ringKey, RING_ANDROID_TV, RING_DESKTOP, RING_HELPER, RING_TV, ringCheck, type RingVariant } from './ringGuard';
 import { writeReports } from './navmapReport';
 import { PARTS_DIR } from './navmapSetup';
 import {
@@ -218,6 +219,8 @@ interface Boot {
   flags?: Record<string, string>;
   /** Leave TV mode as the app starts (first run asks for it). */
   noTv?: boolean;
+  /** Only these systems have the screen (it still takes its number, so the others' numbers agree). */
+  systems?: System[];
   /** Wait for this instead of Home. */
   ready?: (page: Page) => Promise<void>;
 }
@@ -245,6 +248,7 @@ async function boot(
       for (const [k, v] of Object.entries(f)) localStorage.setItem(k, v);
     }, flags);
     await context.addInitScript(HELPERS);
+    await context.addInitScript(RING_HELPER);
     ctx.contexts.set(id, context);
   }
   const page = await context.newPage();
@@ -304,6 +308,8 @@ interface Walk {
   topBar?: boolean;
   /** Run before pressing from each control (the player brings its controls back up). */
   beforeLeaf?: (page: Page) => Promise<void>;
+  /** Set by `w`: which system this is, for the sizes the ring guard runs at. */
+  system?: System;
 }
 
 function groupOf(l: RawLeaf): string {
@@ -421,6 +427,7 @@ async function walk(
     trapped: [],
     flagCounts: {},
     reusedFrom: null,
+    ringFails: [],
   };
 
   // The same controls in the same places as another system's screen: the
@@ -508,6 +515,8 @@ async function walk(
     }
   }
 
+  result.ringFails = await ringGuard(page, name, leaves, opts, sample.kept);
+
   // Analysis.
   const walkedKeys = leaves.filter((l) => l.walked).map((l) => l.key);
   const landedOn = new Set(result.moves.filter((m) => m.to !== m.from).map((m) => m.to));
@@ -525,6 +534,63 @@ async function walk(
   }
   result.seconds = (Date.now() - t0) / 1000;
   return result;
+}
+
+// ---- the ring guard -----------------------------------------------------------------
+
+/** The sizes the ring guard runs at, per system (e2e/ringGuard.ts has the rule and the tolerances). */
+const RING_SIZES: Record<System, RingVariant[]> = {
+  windows: [RING_TV, RING_DESKTOP],
+  linux: [RING_TV],
+  android: [RING_TV, RING_ANDROID_TV],
+};
+
+/**
+ * Puts focus on each control of the screen in turn and lists where its ring
+ * covers text or another control, or is cut off by something that clips it;
+ * at each size of `RING_SIZES`, one line per failure. The page is put back as
+ * it was. Keys' focus only (`setFocus`), no mouse.
+ */
+async function ringGuard(
+  page: Page,
+  screenName: string,
+  leaves: LeafInfo[],
+  opts: Walk,
+  kept: Set<string>
+): Promise<string[]> {
+  const out: string[] = [];
+  const keys = leaves.filter((l) => kept.has(l.key) && (opts.topBar || !l.parents.includes('top-nav'))).map((l) => l.key);
+  const startSize = page.viewportSize() ?? { width: 1920, height: 1080 };
+  const startTv = await page.evaluate<boolean>(async () => {
+    const path = '/src/ui/tv.ts';
+    return (await import(/* @vite-ignore */ path)).isTvMode();
+  });
+  const sizes = RING_SIZES[opts.system ?? 'windows'];
+  for (const v of sizes) {
+    const changed = v.width !== startSize.width || v.height !== startSize.height || v.tv !== startTv;
+    if (changed) {
+      await page.setViewportSize({ width: v.width, height: v.height });
+      await page.evaluate(async (tv) => {
+        const path = '/src/ui/tv.ts';
+        await (await import(/* @vite-ignore */ path)).setTvMode(tv);
+      }, v.tv);
+      await quiet(page);
+    }
+    for (const key of keys) {
+      const got = await page.evaluate<string>(`window.__navw.focusAndSettle(${JSON.stringify(key)})`);
+      if (got !== key) continue; // the walk reports a control focus cannot reach
+      for (const f of await ringCheck(page)) out.push(`${screenName} | ${v.name} | ${f}`);
+    }
+    if (changed) {
+      await page.setViewportSize(startSize);
+      await page.evaluate(async (tv) => {
+        const path = '/src/ui/tv.ts';
+        await (await import(/* @vite-ignore */ path)).setTvMode(tv);
+      }, startTv);
+      await quiet(page);
+    }
+  }
+  return out;
 }
 
 // ---- held keys ---------------------------------------------------------------------
@@ -614,6 +680,7 @@ function skip(id: string, name: string, note: string): ScreenResult {
     trapped: [],
     flagCounts: {},
     reusedFrom: null,
+    ringFails: [],
   };
 }
 
@@ -660,8 +727,10 @@ async function screen(
 ): Promise<void> {
   const seq = ctx.seq++;
   if (ONLY && !ONLY.test(id)) return;
+  if (b.systems && !b.systems.includes(ctx.system)) return;
   if (!claim(ctx, seq)) return;
-  if (ctx.awaitWindows) {
+  // A screen Windows does not have is walked in full: there is nothing to wait for.
+  if (ctx.awaitWindows && (!b.systems || b.systems.includes('windows'))) {
     ctx.baselines.clear();
     for (const s of await windowsUnit(ctx.engine, seq)) ctx.baselines.set(s.id, s);
   }
@@ -710,7 +779,7 @@ const base = (ctx: Ctx, id: string) => ctx.baselines.get(id) ?? null;
 
 async function walkSystem(ctx: Ctx): Promise<void> {
   const w = (page: Page, id: string, name: string, how: Reached, opts?: Walk) =>
-    walk(page, id, name, how, opts, base(ctx, id));
+    walk(page, id, name, how, { ...opts, system: ctx.system }, base(ctx, id));
   const KB: Reached = { how: 'keyboard' };
 
   await screen(ctx, 'home', 'Home', {}, async (p) => w(p, 'home', 'Home', KB, { topBar: true }));
@@ -772,6 +841,49 @@ async function walkSystem(ctx: Ctx): Promise<void> {
     await quiet(p);
     return w(p, 'folders-in', 'Folders: inside a folder (add, up, folders, videos)', KB);
   });
+
+  // Network drives (Android's first start, where there is no drive yet): the list
+  // of servers, the typed address, and the sign-in whose Connect button sits
+  // right above its help line (round 20: the ring covered it).
+  {
+    const NET = {
+      systems: ['android' as System],
+      flags: { kinemaMockEmpty: '1' },
+      ready: async (page: Page) => {
+        await page.waitForFunction('window.__nav.leaves().length > 1', undefined, { timeout: 20_000 });
+        await page.evaluate(async () => {
+          const path = '/src/ui/tv.ts';
+          await (await import(/* @vite-ignore */ path)).setTvMode(true);
+        });
+        await quiet(page);
+      },
+    };
+    const toNetwork = async (p: Page) => {
+      if (!(await pressUntil(p, 'ArrowDown', (c) => /^Network drives/.test(c.label), 8))) return false;
+      await press(p, 'Enter');
+      await quiet(p);
+      return pressUntil(p, 'ArrowDown', (c) => /^Living room NAS/.test(c.label), 4);
+    };
+    await screen(ctx, 'network-places', 'Network drives (the servers found, Type an address)', NET, async (p) => {
+      if (!(await toNetwork(p))) return null;
+      return w(p, 'network-places', 'Network drives (the servers found, Type an address)', KB);
+    });
+    await screen(ctx, 'network-address', 'Network drives: the typed address', NET, async (p) => {
+      if (!(await toNetwork(p))) return null;
+      if (!(await pressUntil(p, 'ArrowDown', (c) => /^Type an address/.test(c.label), 4))) return null;
+      await press(p, 'Enter');
+      await p.waitForFunction("window.__nav.leaves().some((l) => l.key === 'net-address')", undefined, { timeout: 8000 });
+      await quiet(p);
+      return w(p, 'network-address', 'Network drives: the typed address', KB);
+    });
+    await screen(ctx, 'network-sign-in', 'Network drives: sign in to a server', NET, async (p) => {
+      if (!(await toNetwork(p))) return null;
+      await press(p, 'Enter');
+      await p.waitForFunction("window.__nav.leaves().some((l) => l.key === 'net-connect')", undefined, { timeout: 8000 });
+      await quiet(p);
+      return w(p, 'network-sign-in', 'Network drives: sign in to a server', KB);
+    });
+  }
 
   // Library → Playlists, then one playlist (the mock's "Evening").
   const PLAYLISTS = { flags: { kinemaMockPlaylists: '1' } };
@@ -1357,8 +1469,19 @@ test('write the map', async ({ browserName: _browserName }, info) => {
   if (process.env.NAV_APPROVE && (engine === 'edge' || !readSystem('edge', 'windows'))) {
     console.log(`approved ${approve(systems, filter)} screens into e2e/navmap.expected.json`);
   }
+  // The ring guard (ringGuard.ts): one line per control whose ring covers something or is cut off.
+  const ringFails = [...new Set(systems.flatMap((sys) => sys.screens.flatMap((sc) => (sc.ringFails ?? []).map((f) => `${sys.system}: ${f}`))))];
+  // Known, written-down failures (ringGuard.known.txt) are listed, not failed on; anything new fails.
+  const known = knownRingFails();
+  const fresh = ringFails.filter((f) => !known.has(ringKey(f)));
+  const gone = [...known].filter((k) => !ringFails.some((f) => ringKey(f) === k) && !ONLY && !ONLY_SYSTEMS);
+  if (ringFails.length) console.log(`RING GUARD: ${ringFails.length} failures, ${fresh.length} new\n${fresh.join('\n')}`);
+  if (gone.length) console.log(`RING GUARD: ${gone.length} known failures are gone; remove them from e2e/ringGuard.known.txt:\n${gone.join('\n')}`);
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, 'ring-guard.txt'), ringFails.join('\n') + (ringFails.length ? '\n' : ''));
   const differences = writeReports(OUT, engine, systems, (e, s) => readSystem(e, s), filter);
   if (!process.env.NAV_APPROVE) {
+    expect(fresh, `${fresh.length} focus rings cover text or another control, or are cut off (navmap-results/ring-guard.txt)`).toEqual([]);
     expect(differences, `${differences.length} moves differ from e2e/navmap.expected.json (see NAV-MAP.generated.md)`).toEqual([]);
   }
 });

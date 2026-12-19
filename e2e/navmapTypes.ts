@@ -66,6 +66,8 @@ export interface ScreenResult {
   flagCounts: Record<string, number>;
   /** When the moves were copied from another system's identical screen rather than pressed again. */
   reusedFrom: string | null;
+  /** The ring guard's failures (ringGuard.ts), one line each: size, control, what its ring covers or is cut by. */
+  ringFails?: string[];
 }
 
 export interface SystemResult {

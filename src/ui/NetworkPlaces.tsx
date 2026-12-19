@@ -172,7 +172,7 @@ function Address({ onStep }: { onStep: (next: NetStep) => void }) {
     }
   };
   return (
-    <div className="folder-note">
+    <div className="net-form">
       <NetworkInput
         label="The computer’s or the NAS’s address, or its name"
         focusKey="net-address"
@@ -219,7 +219,7 @@ function SignIn({ server, onStep }: { server: Server; onStep: (next: NetStep) =>
   // The keyboard's Enter moves on — from the password to Connect, which it
   // leaves for the person to press once they have looked (owner, 2026-10-04).
   return (
-    <div className="folder-note">
+    <div className="net-form">
       <NetworkInput
         label="User name"
         focusKey="net-user"

@@ -1947,6 +1947,33 @@ failed; the text was just covered. **Do:** keep `--ring-room` (ui.css)
 above and below rows of controls; `ringCovers` (e2e/kb.ts) lists any text
 the ring overlaps, and e2e/ring-room.e2e.ts walks screens with it.
 
+### Round 19's nav checks proved the ring could be reached, not that it could be seen (round 20, I)
+
+After the 0.26.0 glow-up the ring covered text again (a sign-in's Connect over
+its help line), and Settings' section tabs had it cut off on both sides. The
+many-step review of round 19 never saw it, for three reasons: the nav map
+measures *where focus goes* (reachability, under-the-bar, off-screen), never
+what the ring is painted over; `ringCovers` (kb.ts) looked at text, but only on
+the five screens somebody had once seen it on, in a few keys each; and the new
+look had replaced the `--ring-room` margins with its own spacing without
+anything noticing, because **nothing failed**. Clipping by an `overflow` box
+(the tabs' `padding: 3px` against a 7+ px ring) was never measured at all.
+
+**Do:** `e2e/ringGuard.ts` runs inside the nav walk (`npm run verify -- nav`):
+for every control of every screen, at TV 1920x1080, desktop 1920x1080 and
+Android TV 960x540, it takes the painted ring (outline + offset, box-shadow
+spread, the focus zoom already in the box) and fails on text under it, on the
+*content* of another control under it (edge-to-edge choices are fine, their
+padding is their own), and on any clipping ancestor or the window cutting it
+off. One line per failure in `navmap-results/ring-guard.txt`; tolerances are in
+that file only. The sticky top bar is the one overlay allowed over what
+scrolls beneath it (checked for clipping only). A new screen needs a nav-map
+entry (`navmap.nav.ts`), as any: the guard walks what the map walks, so a
+screen the map cannot reach is a screen the guard does not see (the network
+sign-in was one until round 20). Spacing is shared: a label above a field, a
+row of buttons, a form's stacked parts and every `overflow` box around a
+control keep `var(--ring-room)`.
+
 ### A button disabled while a press works has nowhere to take the ring back (round 8, G1)
 
 Needs attention's Link set `busy` while it fetched the show, which disabled

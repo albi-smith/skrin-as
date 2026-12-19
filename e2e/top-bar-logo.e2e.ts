@@ -31,7 +31,8 @@ test('Settings’ version sits at the foot of the section list', async ({ page }
   ]);
   if (!navBox || !versionBox || !lastButton) throw new Error('no layout');
   // At the bottom of the column (its padding aside)…
-  expect(navBox.y + navBox.height - (versionBox.y + versionBox.height)).toBeLessThan(8);
+  // (the list keeps the ring's room, ~10 px, as padding)
+  expect(navBox.y + navBox.height - (versionBox.y + versionBox.height)).toBeLessThan(16);
   // …and well apart from the last section, not right under it.
   expect(versionBox.y - (lastButton.y + lastButton.height)).toBeGreaterThan(40);
 });

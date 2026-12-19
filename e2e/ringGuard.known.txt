@@ -1,0 +1,46 @@
+# Focus-ring failures the guard (ringGuard.ts) found in round 20 and that are not fixed yet (INBOX 28).
+# One per line, as in navmap-results/ring-guard.txt; the file only shrinks. Do not add lines to hide a new screen's failure: fix it.
+android: A series’ page (seasons and episodes) | Android TV 960x540 | Back: overlaps control "Mark season watched"
+android: A series’ page (seasons and episodes) | Android TV 960x540 | Back: overlaps text "Mark season watched"
+android: A series’ page (seasons and episodes) | Android TV 960x540 | More: clipped by div.browse (top)
+android: A series’ page (seasons and episodes) | Android TV 960x540 | More: clipped by the window (top)
+android: A series’ page (seasons and episodes) | Android TV 960x540 | My list: clipped by div.browse (top)
+android: A series’ page (seasons and episodes) | Android TV 960x540 | My list: clipped by the window (top)
+android: A series’ page (seasons and episodes) | Android TV 960x540 | Play S01E01: clipped by div.browse (top)
+android: A series’ page (seasons and episodes) | Android TV 960x540 | Play S01E01: clipped by the window (top)
+android: A series’ page with several seasons | Android TV 960x540 | Audio & subtitles. Subtitles Off: clipped by div.browse (top)
+android: A series’ page with several seasons | Android TV 960x540 | Audio & subtitles. Subtitles Off: clipped by the window (top)
+android: A series’ page with several seasons | Android TV 960x540 | Audio & subtitles. Subtitles Off: overlaps control "Search"
+android: A series’ page with several seasons | Android TV 960x540 | Audio & subtitles. Subtitles Off: overlaps text "Search"
+android: A series’ page with several seasons | Android TV 960x540 | Play S01E01: overlaps text "hh:mm"
+android: A series’ page with several seasons | Android TV 960x540 | Play S01E01: overlaps text "Episode ends at"
+android: A series’ page with several seasons | TV 1920x1080 | Audio & subtitles. Subtitles Off: overlaps control "Search"
+android: A series’ page with several seasons | TV 1920x1080 | Audio & subtitles. Subtitles Off: overlaps text "Search"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps control "Library"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps control "Search"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps control "Settings"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps control "TV shows"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps text "Library"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps text "Search"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps text "Settings"
+android: Settings → Privacy | Android TV 960x540 | nav_r_: overlaps text "TV shows"
+android: The player’s controls while an episode plays | Android TV 960x540 | Audio & subtitles: overlaps text "Episodes"
+android: The player’s controls while an episode plays | TV 1920x1080 | Audio & subtitles: overlaps text "Episodes"
+linux: A series’ page with several seasons | TV 1920x1080 | Audio & subtitles. Subtitles Off: overlaps control "Search"
+linux: A series’ page with several seasons | TV 1920x1080 | Audio & subtitles. Subtitles Off: overlaps text "Search"
+linux: Settings → Picture & sound | TV 1920x1080 | Correct a fact: clipped by div.browse (bottom)
+linux: Settings → Picture & sound | TV 1920x1080 | Correct a fact: clipped by the window (bottom)
+linux: The player’s controls while an episode plays | TV 1920x1080 | Audio & subtitles: overlaps text "Episodes"
+windows: A series’ page with several seasons | TV 1920x1080 | Audio & subtitles. Subtitles Off: overlaps control "Search"
+windows: A series’ page with several seasons | TV 1920x1080 | Audio & subtitles. Subtitles Off: overlaps text "Search"
+windows: First start, page 2: where are your videos? | desktop 1920x1080 | Send nothing about my videos. There will: clipped by div.browse (bottom)
+windows: First start, page 2: where are your videos? | desktop 1920x1080 | Send nothing about my videos. There will: clipped by the window (bottom)
+windows: First start: inside a folder (Use this folder) | desktop 1920x1080 | Send nothing about my videos. There will: clipped by div.browse (bottom)
+windows: First start: inside a folder (Use this folder) | desktop 1920x1080 | Send nothing about my videos. There will: clipped by the window (bottom)
+windows: Settings → Picture & sound | TV 1920x1080 | Correct a fact: clipped by div.browse (bottom)
+windows: Settings → Picture & sound | TV 1920x1080 | Correct a fact: clipped by the window (bottom)
+windows: The Audio & subtitles panel | desktop 1920x1080 | Clearer speech: off: overlaps text "; clearer speech raises the centre chann"
+windows: The Audio & subtitles panel | desktop 1920x1080 | Sound 10 ms earlier: overlaps text "For this device: + plays the sound later"
+windows: The Audio & subtitles panel | desktop 1920x1080 | Sound 10 ms later: overlaps text "For this device: + plays the sound later"
+windows: The Audio & subtitles panel | desktop 1920x1080 | Sound to Mock onboard speakers: overlaps text "Each device keeps its own settings: pass"
+windows: The player’s controls while an episode plays | TV 1920x1080 | Audio & subtitles: overlaps text "Episodes"

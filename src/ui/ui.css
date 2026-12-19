@@ -1716,19 +1716,20 @@ html {
 .osk {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-2);
+  /* Keys apart by the ring's room: a key's ring is not drawn over its neighbours' letters. */
+  gap: var(--ring-room);
   margin-top: 0.875rem;
 }
 
 .osk-letters {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-2);
+  gap: var(--ring-room);
 }
 
 .osk-row {
   display: flex;
-  gap: var(--gap-2);
+  gap: var(--ring-room);
 }
 
 .osk-key {
@@ -1933,8 +1934,10 @@ html {
    * 2026-12-04). */
   min-height: calc(100vh - 9rem - var(--safe-top));
   overflow-y: auto;
-  padding: 3px;
-  margin: -3px;
+  /* Room for the ring on every side: an overflow box clips it (owner, 2026-12-19:
+   * the tabs' rings were cut off); checked by e2e/ringGuard.ts. */
+  padding: var(--ring-room);
+  margin: calc(-1 * var(--ring-room));
 }
 
 .settings-nav button {
@@ -2896,7 +2899,8 @@ html {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gap-4);
-  margin-bottom: 0.75rem;
+  /* Room above for the ring of the buttons in it: the line before is not covered. */
+  margin: var(--ring-room) 0 0.75rem;
 }
 
 .settings-toggle-row span {
@@ -2976,9 +2980,10 @@ html {
   font-size: var(--text-small);
 }
 
+/* The label above a field leaves the field's ring its room. */
 .settings-field > span {
   display: block;
-  margin-bottom: 0.3125rem;
+  margin-bottom: var(--ring-room);
 }
 
 .settings-input {
@@ -3123,7 +3128,7 @@ html {
 
 .equipment-notes,
 .equipment-formats {
-  margin: 0.35rem 0 0;
+  margin: 0.35rem 0 var(--ring-room);
   padding: 0;
   list-style: none;
   font-size: var(--text-note);
@@ -4590,6 +4595,25 @@ kbd {
 
 .folder-note p {
   margin: 0 0 0.75rem;
+}
+
+/* The network steps: fields, the button, the help line, each far enough from
+   the next for the ring (the ring on Connect covered the help line). */
+.net-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ring-room);
+  margin: 1rem 0 0;
+}
+
+.net-form > .settings-field {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.net-form > p {
+  margin: 0;
 }
 
 /* Network fields and their remote keyboard. */
