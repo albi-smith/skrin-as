@@ -2,7 +2,7 @@
 // "The first evening": a cold first run, timed, on a library copy.
 //
 //   node scripts/first-evening.mjs --movies <dir> [--shows <dir>] [--runs 3]
-//        [--mode scan|midscan] [--net open|black|refused] [--label <text>]
+//        [--mode scan|midscan|startup|folderadd] [--new <dir>] [--new-shows <dir>] [--net open|black|refused] [--label <text>]
 //        (--movies / --shows take several folders separated by |)
 //        [--exe <skrin.exe>] [--max-min 25] [--out <file.json>] [--done-after 3000]
 //
@@ -25,9 +25,20 @@
 //            pipeline got meanwhile); the player is closed, a second title is
 //            played while analysis is still running; the app is restarted and
 //            the first one is played again to see that it resumes.
+//   startup  (needs --new <dir>, a folder of films, and may have --new-shows) a first run on --movies
+//            to the end, then the app is stopped, the new films are put in a
+//            folder the library already holds, and the app is started again
+//            with the startup scan on (plan `startupScan`): the time until
+//            Home shows the new title, against the time the scan ends.
+//   folderadd  the same first run, then the app is started again (no startup
+//            scan), --new is added as a folder (addLibraryRoot, standing in
+//            for the system's folder window) and scanned with Settings ->
+//            Scan now; Home is opened at once and the time until it shows the
+//            new title is taken, against the time the scan ends.
 // Measures only: nothing here changes what Skrin does. Self-test mode itself
 // skips the startup scan and Skiptro (src-tauri/src/detect.rs), which is
-// why the first-run path (the Scan button) is what is timed.
+// why the first-run path (the Scan button) is what is timed; `startup` turns
+// the startup scan on with the plan's `startupScan` flag (src/selftest.ts).
 //
 // Silent: mpv's ao is set to null before every play and checked after
 // (skrin-test-app rule 1); WebView2 is muted by --mute-audio. No input device
@@ -40,7 +51,7 @@
 // Not in `npm run verify`: it takes minutes and reads real files.
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -124,6 +135,7 @@ async function connect(url) {
   const state = { socket, next: 1, waiting: new Map(), closed: false };
   socket.onmessage = (message) => {
     const reply = JSON.parse(message.data);
+    if (reply.method) state.onEvent?.(reply);
     const pending = reply.id && state.waiting.get(reply.id);
     if (!pending) return;
     state.waiting.delete(reply.id);
@@ -141,10 +153,10 @@ async function connect(url) {
 // ------------------------------------------------------------------ one app run
 
 /** Starts the app on `dataParent`/data and returns the handle. */
-async function launch(runDir, { net, blackhole }) {
+async function launch(runDir, { net, blackhole, startupScan = false }) {
   mkdirSync(runDir, { recursive: true });
   const planFile = join(runDir, 'plan.json');
-  writeFileSync(planFile, JSON.stringify({ interactive: true, path: '', fileId: null, titleId: null, seconds: 0 }));
+  writeFileSync(planFile, JSON.stringify({ interactive: true, startupScan, path: '', fileId: null, titleId: null, seconds: 0 }));
   mkdirSync(join(runDir, 'data'), { recursive: true });
   const library = join(runDir, 'data', 'library.db');
   // An empty file is a new database: the app builds its schema on it, and the
@@ -285,6 +297,12 @@ async function watch(app, db, done, { timeout = MAX_MS } = {}) {
       if (rows.probed > 0) app.mark('db_first_probe');
       if (rows.markers > 0) app.mark('db_first_marker');
       if (screen.cards > 0) app.mark('home_first_card', { cards: screen.cards, titlesInDb: rows.titles });
+      if (app.base) {
+        // A run on a library that already has titles (startup, folderadd):
+        // what counts is the first one more than there were.
+        if (rows.titles > app.base.titles) app.mark('new_title_in_db', { titles: rows.titles });
+        if (screen.nav && !screen.player && screen.cards > app.base.cards) app.mark('new_card_on_home', { cards: screen.cards, titlesInDb: rows.titles });
+      }
       if (screen.stage) {
         app.mark(`stage_${screen.stage}`);
         app.sawStage = true;
@@ -511,6 +529,131 @@ async function oneRun(index, blackhole) {
   return result;
 }
 
+// ------------------------------------------------------------------ growth runs
+
+const NEW_DIR = args.get('new');
+const NEW_SHOWS = args.get('new-shows');
+
+/** Puts a folder's files in `dest` as links where the disk allows (no copying time), else copies. */
+function bringIn(src, dest) {
+  mkdirSync(dest, { recursive: true });
+  for (const name of readdirSync(src)) {
+    const from = join(src, name);
+    const to = join(dest, name);
+    if (statSync(from).isDirectory()) bringIn(from, to);
+    else {
+      try {
+        linkSync(from, to);
+      } catch {
+        copyFileSync(from, to);
+      }
+    }
+  }
+}
+
+/**
+ * A folder added while Skrin is open, then scanned from Settings -> Scan now.
+ * The folder is added through the app's own addLibraryRoot, standing in for
+ * the system's folder window and the question where it goes (neither can be
+ * driven from outside: the window is the system's, and the IPC function the
+ * page calls it through is read-only); the scan is the real button, its code
+ * and the page's reading of the library after it are the app's own.
+ */
+async function addAndScanNow(app, folders) {
+  for (const [path, kind] of folders) await evaluate(app, `window.__kinemaSelfTest.call('addLibraryRoot', [${JSON.stringify(path)}, ${JSON.stringify(kind)}])`);
+  await click(app, '.top-nav button', 'Settings');
+  const scanButton = "[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Scan now')";
+  for (let i = 0; i < 30 && !(await evaluate(app, scanButton)); i++) {
+    if (i === 10) await click(app, 'button:not(.top-nav button)', 'Library').catch(() => {});
+    await sleep(200);
+  }
+  await until(app, scanButton, 10_000, 'the Scan now button');
+  app.mark('add_clicked');
+  await click(app, 'button', 'Scan now');
+}
+
+async function growthRun(index, blackhole) {
+  if (!NEW_DIR) throw new Error(`--mode ${MODE} needs --new <folder of films to add>`);
+  const runDir = join(work, `${LABEL}-${index}`);
+  rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const incoming = join(runDir, 'incoming');
+  const incomingShows = join(runDir, 'incoming-shows');
+  mkdirSync(incoming, { recursive: true });
+  mkdirSync(incomingShows, { recursive: true });
+  const result = { run: index, label: LABEL, marks: {}, plays: [], notes: [] };
+  // A first run to the end: this is the library the new title is added to.
+  let app = await launch(runDir, { net: NET, blackhole });
+  let db = null;
+  try {
+    await until(app, '!!window.__kinemaSelfTest', 30_000, 'the self-test hooks');
+    await until(app, "!!document.querySelector('.first-start')", 30_000, 'the setup page');
+    const roots = [...String(movies).split('|').map((d) => [d, 'movies']), ...(MODE === 'startup' ? [[incoming, 'movies'], ...(NEW_SHOWS ? [[incomingShows, 'tv']] : [])] : [])];
+    for (const [path, kind] of roots) await evaluate(app, `window.__kinemaSelfTest.call('addLibraryRoot', [${JSON.stringify(path)}, ${JSON.stringify(kind)}])`);
+    await click(app, '.fs-seat', 'On a computer');
+    await until(app, "document.querySelector('.first-start')?.dataset.step === 'videos'", 10_000, 'the folders page');
+    await sleep(500);
+    db = openDb(app.library);
+    await click(app, 'button', 'Scan my library');
+    let closing = false;
+    const end = await watch(app, db, async (snap) => {
+      if (!closing && snap.screen.step === 'found') app.mark('found_page');
+      if (!closing && app.marks.found_page && app.at() - ms(app.marks.found_page) >= DONE_AFTER) {
+        closing = true;
+        await click(app, 'button', 'Go to my library').catch(() => click(app, '.btn-primary'));
+      }
+      return !!app.marks.pipeline_done;
+    });
+    if (!app.marks.pipeline_done) throw new Error('the first run did not finish');
+    await sleep(1500);
+    const base = { titles: readDb(db).titles, cards: (await evaluate(app, SCREEN)).cards };
+    result.firstRun = { pipelineDoneMs: ms(app.marks.pipeline_done), ...base };
+    db.close();
+    await stopApp(app);
+
+    // The new films arrive: in a folder the library holds already (startup),
+    // or in one that is added next (folderadd).
+    const added = join(runDir, 'added');
+    const addedShows = join(runDir, 'added-shows');
+    bringIn(NEW_DIR, MODE === 'startup' ? incoming : added);
+    if (NEW_SHOWS) bringIn(NEW_SHOWS, MODE === 'startup' ? incomingShows : addedShows);
+
+    app = await launch(runDir, { net: NET, blackhole, startupScan: MODE === 'startup' });
+    app.base = base;
+    await until(app, '!!window.__kinemaSelfTest', 30_000, 'the hooks after restart');
+    await until(app, "document.querySelectorAll('.card').length > 0", 60_000, 'Home after restart');
+    db = openDb(app.library);
+    if (MODE === 'startup') {
+      // The scan is already on its way: the page being up is the start.
+      app.mark('scan_clicked');
+    } else {
+      await addAndScanNow(app, [[added, 'movies'], ...(NEW_SHOWS ? [[addedShows, 'tv']] : [])]);
+      app.marks.scan_clicked = app.marks.add_clicked;
+      await click(app, '.top-nav button', 'Home');
+      app.mark('home_opened');
+    }
+    await watch(app, db, async () => !!app.marks.pipeline_done);
+    result.finished = !!app.marks.pipeline_done;
+    if (!result.finished) result.notes.push(`pipeline not finished after ${Math.round(MAX_MS / 60000)} min`);
+    if (!app.marks.new_card_on_home) result.notes.push('the new title never showed on Home');
+    result.series = app.series;
+    result.marks = app.marks;
+    db.close();
+    await stopApp(app);
+  } catch (e) {
+    result.error = String(e);
+    result.marks = app.marks;
+    result.series = app.series;
+    result.endScreen = await evaluate(app, "document.body.innerText.slice(0, 600).replace(/\\s+/g, ' ')").catch(() => null);
+    try {
+      db?.close();
+    } catch {
+      // closed
+    }
+    await stopApp(app).catch(() => {});
+  }
+  return result;
+}
+
 // ------------------------------------------------------------------ the numbers
 
 const median = (xs) => {
@@ -554,9 +697,9 @@ console.log(`first evening: ${LABEL}, ${RUNS} run(s), exe ${exe}`);
 const results = [];
 for (let i = 1; i <= RUNS; i++) {
   console.log(`run ${i}/${RUNS} ...`);
-  const r = await oneRun(i, blackhole);
+  const r = MODE === 'startup' || MODE === 'folderadd' ? await growthRun(i, blackhole) : await oneRun(i, blackhole);
   results.push(r);
-  console.log(r.error ? `  failed: ${r.error}` : `  done: first card ${ms(r.marks.home_first_card)} ms, pipeline done ${ms(r.marks.pipeline_done) ?? 'not finished'} ms`);
+  console.log(r.error ? `  failed: ${r.error}` : `  done: first card ${ms(r.marks.home_first_card)} ms, new card ${ms(r.marks.new_card_on_home) ?? '-'} ms, pipeline done ${ms(r.marks.pipeline_done) ?? 'not finished'} ms`);
 }
 hole?.close();
 const summary = summarise(results);
