@@ -104,7 +104,7 @@ function WidePanel({
     if (compact) return;
     const onPad = (e: Event) => {
       // Audio & subtitles open beside it takes LB / RB for its own tabs.
-      if (document.querySelector('.track-panel')) return;
+      if (document.querySelector('.track-panel:not(.leaving)')) return;
       const step = (e as CustomEvent<number>).detail;
       const at = view.tabs.findIndex((t) => t.id === current.id);
       const next = view.tabs[Math.min(view.tabs.length - 1, Math.max(0, at + step))];

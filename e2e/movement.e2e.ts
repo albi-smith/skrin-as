@@ -73,6 +73,24 @@ for (const way of WAYS.filter((w) => w === 'remote' || w === 'keyboard')) {
     expect(await focusKey(page)).toBe(before);
   });
 
+  test(`LB/RB is not lost to the copy of a panel that has just closed (${way}, R27-07)`, async ({ page }) => {
+    await home(page, way);
+    await step(page, way, 'ok');
+    await expect(page.locator('.player')).toBeAttached();
+    await press(page, 'i');
+    await expect(page.locator('.stats-panel:not(.leaving)')).toBeAttached();
+    const tab = () => page.locator('.stats-panel:not(.leaving) [data-tab]').first().getAttribute('data-tab');
+    const first = await tab();
+    // Audio & subtitles just closed: only its fading copy is left.
+    await page.evaluate(() => {
+      const ghost = document.createElement('div');
+      ghost.className = 'track-panel leaving';
+      document.body.appendChild(ghost);
+      window.dispatchEvent(new CustomEvent('skrin-tab', { detail: 1 }));
+    });
+    await expect.poll(tab).not.toBe(first);
+  });
+
   test(`a panel beside the film opens and closes at the press (${way})`, async ({ page }) => {
     await home(page, way);
     await step(page, way, 'ok');

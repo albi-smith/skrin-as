@@ -81,10 +81,18 @@ export const movementSetting = (): MovementSetting => setting;
  * the real element is already gone.
  */
 export function leaveBehind(el: HTMLElement, kind: 'fade' | 'slide'): void {
-  if (!moves() || !el.isConnected || !el.parentElement) return;
+  // `data-motion` is set once the setting has loaded: before it, a copy would
+  // have no animation and stay opaque for the whole limit (R27-07).
+  if (!moves() || document.documentElement.dataset.motion !== 'on') return;
+  if (!el.isConnected || !el.parentElement) return;
   const box = el.getBoundingClientRect();
   if (box.width < 2 || box.height < 2) return;
   const copy = el.cloneNode(true) as HTMLElement;
+  // cloneNode drops scroll positions: note them, put them back once attached.
+  const scrolled: [number, number][] = [];
+  [el, ...Array.from(el.querySelectorAll<HTMLElement>('*'))].forEach((node, i) => {
+    if (node.scrollTop > 0) scrolled.push([i, node.scrollTop]);
+  });
   for (const node of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]) {
     node.removeAttribute('id');
     node.removeAttribute('autofocus');
@@ -109,6 +117,10 @@ export function leaveBehind(el: HTMLElement, kind: 'fade' | 'slide'): void {
   copy.addEventListener('animationend', done, { once: true });
   window.setTimeout(done, GHOST_LIMIT_MS);
   el.parentElement.appendChild(copy);
+  if (scrolled.length > 0) {
+    const nodes = [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))];
+    for (const [i, top] of scrolled) if (nodes[i]) nodes[i].scrollTop = top;
+  }
 }
 
 /**
