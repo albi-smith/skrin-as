@@ -412,6 +412,7 @@ function HomeRows({
       ownRails.map((c) => (
         <Rail
           key={c.id}
+          focusId={`collection:${c.id}`}
           heading={c.name}
           titles={c.titles}
           onSelect={onSelect}
@@ -434,11 +435,11 @@ function HomeRows({
       ),
     readymade: () =>
       readyRails.map((c) => (
-        <Rail key={c.name} heading={c.name} titles={c.titles} onSelect={onSelect} onSeeAll={onSeeAll} />
+        <Rail key={c.name} focusId={`ready:${c.name}`} heading={c.name} titles={c.titles} onSelect={onSelect} onSeeAll={onSeeAll} />
       )),
     genres: () =>
       genreRails.map(([genre, list]) => (
-        <Rail key={genre} heading={genre} titles={list} onSelect={onSelect} onSeeAll={onSeeAll} />
+        <Rail key={genre} focusId={`genre:${genre}`} heading={genre} titles={list} onSelect={onSelect} onSeeAll={onSeeAll} />
       )),
   };
 

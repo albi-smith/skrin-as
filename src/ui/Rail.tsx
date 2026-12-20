@@ -30,6 +30,11 @@ interface Props {
   openLabel?: string;
   /** My list's own row: its covers carry no flag. */
   noFlag?: boolean;
+  /**
+   * What the row's focus keys are built from, when its name is not unique: a
+   * collection or genre named "Playlists" would share keys with that row (R27-08).
+   */
+  focusId?: string;
 }
 
 /**
@@ -83,10 +88,13 @@ export function useRailArea(empty: boolean, firstCardKey: string | null) {
   );
 }
 
-export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLabel, noFlag }: Props) {
+/** One control's key in a row: the row's id, then the part. */
+export const railKey = (id: string, part: string | number) => `rail:${id}:${part}`;
+
+export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLabel, noFlag, focusId = heading }: Props) {
   // Not a place to move to while empty — see ContinueRail.tsx. A row that
   // comes back to the card last on (NAV-MAP, agreed 2026-10-11).
-  const { ref, focusKey } = useRailArea(titles.length === 0, titles[0] ? `rail:${heading}:${titles[0].id}` : null);
+  const { ref, focusKey } = useRailArea(titles.length === 0, titles[0] ? railKey(focusId, titles[0].id) : null);
 
   // Empty, still its element, unseen: the focus area measures it once, at
   // mount ("Component added without a node reference" otherwise). Same shape
@@ -114,7 +122,7 @@ export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLab
             count={titles.length}
             shown={shown.length}
             label={label}
-            focusKey={`rail:${heading}:heading`}
+            focusKey={railKey(focusId, 'heading')}
             onOpen={open}
           />
         ) : (
@@ -127,13 +135,13 @@ export default memo(function Rail({ heading, titles, onSelect, onSeeAll, openLab
               title={title}
               onSelect={onSelect}
               noFlag={noFlag}
-              focusKey={`rail:${heading}:${title.id}`}
+              focusKey={railKey(focusId, title.id)}
             />
           ))}
           {/* At the end of the row: where you arrive having scrolled to the
               end, and it keeps the rail one straight line for a D-pad. */}
           {hasMore && (
-            <FocusButton focusKey={`rail:${heading}:see-all`} className="see-all-card" onSelect={open}>
+            <FocusButton focusKey={railKey(focusId, 'see-all')} className="see-all-card" onSelect={open}>
               <span className="see-all-arrow">→</span>
               <span className="see-all-label">{label}</span>
             </FocusButton>
