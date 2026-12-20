@@ -2,7 +2,7 @@
 // "The first evening": a cold first run, timed, on a library copy.
 //
 //   node scripts/first-evening.mjs --movies <dir> [--shows <dir>] [--runs 3]
-//        [--mode scan|midscan|startup|folderadd] [--new <dir>] [--new-shows <dir>] [--net open|black|refused] [--label <text>]
+//        [--mode scan|midscan|startup|folderadd|big] [--titles 2000] [--cpu 1] [--new <dir>] [--new-shows <dir>] [--net open|black|refused] [--label <text>]
 //        (--movies / --shows take several folders separated by |)
 //        [--exe <skrin.exe>] [--max-min 25] [--out <file.json>] [--done-after 3000]
 //
@@ -35,6 +35,16 @@
 //            for the system's folder window) and scanned with Settings ->
 //            Scan now; Home is opened at once and the time until it shows the
 //            new title is taken, against the time the scan ends.
+//   big      what reading the whole library again costs on a big one (the
+//            read Home does about once a second while titles are named): a
+//            library of --titles dummy films (empty files, rows made to look
+//            as if named) plus 40 real film names to be named by the scan; a
+//            key is pressed along a rail at about 30 a second while the scan
+//            runs, with --cpu 4 slowing the page's thread 4x (Chrome's
+//            Emulation.setCPUThrottlingRate) as a stand-in for a weak TV box.
+//            Reports: reads, the time of each read at the bridge, the thread's
+//            busy time per read, long tasks, slow frames, the time from a key
+//            to the ring moving.
 // Measures only: nothing here changes what Skrin does. Self-test mode itself
 // skips the startup scan and Skiptro (src-tauri/src/detect.rs), which is
 // why the first-run path (the Scan button) is what is timed; `startup` turns
@@ -77,7 +87,7 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const movies = args.get('movies');
 const shows = args.get('shows');
-if (!movies && !shows) {
+if (!movies && !shows && args.get('mode') !== 'big') {
   console.error('usage: node scripts/first-evening.mjs --movies <dir> [--shows <dir>] [--runs 3] [--mode scan|midscan]');
   process.exit(2);
 }
@@ -654,6 +664,242 @@ async function growthRun(index, blackhole) {
   return result;
 }
 
+// ------------------------------------------------------------------ a big library
+
+const TITLES = Number(args.get('titles') ?? 2000);
+const CPU = Number(args.get('cpu') ?? 1);
+const REAL_FILMS = [
+  ['Heat', 1995], ['Casablanca', 1942], ['Alien', 1979], ['Inception', 2010], ['Gladiator', 2000], ['Titanic', 1997], ['Jaws', 1975],
+  ['Fargo', 1996], ['Memento', 2000], ['Se7en', 1995], ['Goodfellas', 1990], ['Platoon', 1986], ['Vertigo', 1958], ['Psycho', 1960],
+  ['Rocky', 1976], ['Amadeus', 1984], ['Chinatown', 1974], ['Braveheart', 1995], ['Unforgiven', 1992], ['Scarface', 1983],
+  ['Aliens', 1986], ['Predator', 1987], ['Top Gun', 1986], ['Big', 1988], ['Ghostbusters', 1984], ['Back to the Future', 1985],
+  ['The Matrix', 1999], ['Toy Story', 1995], ['Shrek', 2001], ['Up', 2009], ['Ratatouille', 2007], ['Coco', 2017], ['Frozen', 2013],
+  ['Moana', 2016], ['Cars', 2006], ['Brave', 2012], ['Tangled', 2010], ['Zootopia', 2016], ['Dune', 2021], ['Joker', 2019],
+];
+
+/** The page's own measurements, installed once and read as a window ends. */
+const WATCHERS = `(() => {
+  if (window.__fe) return true;
+  const fe = (window.__fe = { keys: [], keyAt: [], pending: [], last: null, long: [], frames: [], reads: [] });
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (!url.endsWith('/list_titles')) return realFetch(input, init);
+    const start = performance.now();
+    return realFetch(input, init).then((r) => { fe.reads.push([Math.round(start), Math.round(performance.now() - start)]); return r; });
+  };
+  addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow')) fe.pending.push(e.timeStamp); }, true);
+  new MutationObserver(() => {
+    const t = performance.now();
+    const key = document.querySelector('.focused')?.dataset.navKey ?? null;
+    if (key !== fe.last) {
+      fe.last = key;
+      // The ring moved for the latest key; an older one that moved nothing (the end of a rail) is dropped, so one such key does not skew every time after it.
+      const p = fe.pending.pop();
+      fe.dropped = (fe.dropped ?? 0) + fe.pending.length;
+      fe.pending.length = 0;
+      if (p != null) { fe.keys.push(Math.round((t - p) * 10) / 10); fe.keyAt.push(Math.round(t)); }
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  new PerformanceObserver((list) => { for (const e of list.getEntries()) fe.long.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: false });
+  let prev = performance.now();
+  const tick = (now) => { fe.frames.push(Math.round((now - prev) * 10) / 10); prev = now; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  return true;
+})()`;
+
+async function busySeconds(app) {
+  const { metrics } = await send(app, 'Performance.getMetrics');
+  const get = (n) => metrics.find((m) => m.name === n)?.value ?? 0;
+  return { task: get('TaskDuration'), script: get('ScriptDuration'), layout: get('LayoutDuration'), style: get('RecalcStyleDuration') };
+}
+
+/** Every read of the title list as the bridge saw it: its time from asked to answered. */
+function watchReads(app) {
+  app.reads = [];
+  app.alongside = {};
+  const open = new Map();
+  // Beside the title list, what the page asks with it each time (the traits of every file).
+  const WATCHED = ['list_titles', 'title_traits', 'continue_watching'];
+  app.cdp.onEvent = (event) => {
+    const p = event.params;
+    if (event.method === 'Network.requestWillBeSent') {
+      const name = WATCHED.find((n) => p.request.url.endsWith(`/${n}`));
+      if (name) open.set(p.requestId, { name, at: p.timestamp });
+    }
+    if (event.method === 'Network.loadingFinished' && open.has(p.requestId)) {
+      const { name, at } = open.get(p.requestId);
+      const took = Math.round((p.timestamp - at) * 1000);
+      if (name === 'list_titles') app.reads.push({ at: performance.now(), ms: took });
+      else (app.alongside[name] ??= []).push(took);
+      open.delete(p.requestId);
+    }
+  };
+  return send(app, 'Network.enable');
+}
+const listReads = (app, since) => Promise.resolve(app.reads.filter((r) => r.at >= since).map((r) => r.ms));
+
+async function keyDown(app, key, repeat) {
+  const codes = { ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, ArrowUp: 38 };
+  await send(app, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: codes[key], nativeVirtualKeyCode: codes[key], autoRepeat: repeat, modifiers: 0 });
+}
+async function keyUp(app, key) {
+  const codes = { ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, ArrowUp: 38 };
+  await send(app, 'Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: codes[key], nativeVirtualKeyCode: codes[key], modifiers: 0 });
+}
+
+/** A window: `held` sends an arrow along the rail at about 30 a second until `stop()`. */
+async function measureWindow(app, label, stop, { maxMs, keys }) {
+  await evaluate(app, 'Object.assign(window.__fe, { keys: [], keyAt: [], pending: [], long: [], frames: [], reads: [], dropped: 0 }); true');
+  const before = await busySeconds(app);
+  const t0 = performance.now();
+  let n = 0;
+  let dir = 'ArrowRight';
+  let run = 0;
+  const trail = [];
+  while (performance.now() - t0 < maxMs && !(await stop(performance.now() - t0))) {
+    if (keys) {
+      await keyDown(app, dir, run > 0);
+      run++;
+      n++;
+      if (run === 7) {
+        await keyUp(app, dir);
+        dir = dir === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+        run = 0;
+      }
+      await sleep(33);
+    } else {
+      await sleep(100);
+    }
+  }
+  if (run > 0) await keyUp(app, dir);
+  await sleep(400);
+  const secs = (performance.now() - t0) / 1000;
+  const after = await busySeconds(app);
+  const seen = await evaluate(app, 'JSON.stringify({ keys: __fe.keys, keyAt: __fe.keyAt, dropped: __fe.dropped ?? 0, reads: __fe.reads, long: __fe.long, frames: __fe.frames, pending: __fe.pending.length })').then(JSON.parse);
+  const reads = await listReads(app, t0);
+  const sorted = (a) => [...a].sort((x, y) => x - y);
+  const pct = (a, q) => (a.length ? sorted(a)[Math.min(a.length - 1, Math.floor(a.length * q))] : null);
+  const busyMs = (after.task - before.task) * 1000;
+  return {
+    label,
+    seconds: Math.round(secs * 10) / 10,
+    pressed: n,
+    moved: seen.keys.length,
+    keysThatMovedNothing: seen.dropped,
+    reads: reads.length,
+    readMs: { median: pct(reads, 0.5), max: reads.length ? Math.max(...reads) : null },
+    busyMs: Math.round(busyMs),
+    busyPerSecondMs: Math.round(busyMs / secs),
+    scriptMs: Math.round((after.script - before.script) * 1000),
+    layoutStyleMs: Math.round((after.layout - before.layout + after.style - before.style) * 1000),
+    longTasks: { n: seen.long.length, max: seen.long.length ? Math.max(...seen.long) : 0, over100: seen.long.filter((x) => x > 100).length },
+    frames: { n: seen.frames.length, over34: seen.frames.filter((x) => x > 34).length, over100: seen.frames.filter((x) => x > 100).length, max: seen.frames.length ? Math.max(...seen.frames) : 0 },
+    keyToRingMs: { median: pct(seen.keys, 0.5), p95: pct(seen.keys, 0.95), max: seen.keys.length ? Math.max(...seen.keys) : null },
+    // The slow keys (over 50 ms), each with the read that ended just before it (ms before the key; null if none within 1 s).
+    slowKeys: seen.keys
+      .map((lat, i) => ({ lat, at: seen.keyAt[i] }))
+      .filter((k) => k.lat > 50)
+      .map((k) => {
+        const before = seen.reads.map(([start, took]) => k.at - (start + took)).filter((d) => d >= -50 && d < 1000);
+        return { lat: k.lat, atS: Math.round(k.at / 100) / 10, readEndedMsBefore: before.length ? Math.min(...before) : null };
+      }),
+    alongside: Object.fromEntries(Object.entries(app.alongside).map(([k, v]) => [k, { n: v.length, medianMs: pct(v, 0.5), maxMs: Math.max(...v) }])),
+    pageReads: seen.reads.map(([start, took]) => ({ atS: Math.round(start / 100) / 10, took })),
+  };
+}
+
+async function bigRun(index, blackhole) {
+  const runDir = join(work, `${LABEL}-${index}`);
+  rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const fake = join(runDir, 'fake');
+  const incoming = join(runDir, 'incoming');
+  mkdirSync(fake, { recursive: true });
+  mkdirSync(incoming, { recursive: true });
+  for (let i = 1; i <= TITLES; i++) writeFileSync(join(fake, `Dummy Film ${i} (${1930 + (i % 90)}).mkv`), 'x'.repeat(2048));
+  const result = { run: index, label: LABEL, titles: TITLES, cpu: CPU, windows: [], notes: [] };
+  let app = await launch(runDir, { net: NET, blackhole });
+  let db = null;
+  try {
+    // The library's folders and the scan that finds the dummy files: through the app, as the first run does.
+    await until(app, '!!window.__kinemaSelfTest', 30_000, 'the self-test hooks');
+    await until(app, "!!document.querySelector('.first-start')", 30_000, 'the setup page');
+    for (const path of [fake, incoming]) await evaluate(app, `window.__kinemaSelfTest.call('addLibraryRoot', [${JSON.stringify(path)}, 'movies'])`);
+    await evaluate(app, "window.__kinemaSelfTest.call('scanLibrary', [])");
+    await stopApp(app);
+
+    // Each dummy file named as if the scan had matched it: a title row and the link.
+    const w = new DatabaseSync(app.library);
+    const files = w.prepare("SELECT id FROM media_files WHERE path LIKE ? ORDER BY id").all(`${fake}%`);
+    result.dummyFiles = files.length;
+    if (files.length < TITLES * 0.9) throw new Error(`the scan saw ${files.length} of ${TITLES} dummy files`);
+    const now = Math.floor(Date.now() / 1000);
+    const genres = ['Drama', 'Comedy', 'Action', 'Thriller', 'Sci-Fi', 'Horror', 'Family'];
+    w.exec('BEGIN');
+    const addTitle = w.prepare("INSERT INTO titles (kind, provider, provider_id, title, year, overview, genres, runtime_mins, rating, fetched_at) VALUES ('movie', 'wikidata', ?, ?, ?, ?, ?, 100, ?, ?)");
+    const link = w.prepare("UPDATE media_files SET title_id = ?, match_status = 'matched', parsed_at = ?, parsed_title = ?, parsed_year = ?, parsed_kind = 'movie', parsed_from = 'file', match_confidence = 0.99 WHERE id = ?");
+    files.forEach((f, i) => {
+      const year = 1930 + ((i + 1) % 90);
+      const name = `Dummy Film ${i + 1}`;
+      const t = addTitle.run(`DUMMY${i + 1}`, name, year, `A made-up film for measuring: ${'words '.repeat(30)}`, JSON.stringify([genres[i % 7], genres[(i + 3) % 7]]), 5 + (i % 50) / 10, now);
+      link.run(t.lastInsertRowid, now, name, year, f.id);
+    });
+    w.exec('COMMIT');
+    w.close();
+    // The real names the scan will find and name (the growth the page reads).
+    for (const [name, year] of REAL_FILMS) writeFileSync(join(incoming, `${name} (${year}).mkv`), 'x'.repeat(4096));
+
+    app = await launch(runDir, { net: NET, blackhole });
+    await until(app, '!!window.__kinemaSelfTest', 30_000, 'the hooks');
+    await until(app, "document.querySelectorAll('.card').length > 0", 60_000, 'Home with the big library');
+    await sleep(3000);
+    if (CPU !== 1) await send(app, 'Emulation.setCPUThrottlingRate', { rate: CPU });
+    await send(app, 'Performance.enable');
+    await watchReads(app);
+    await evaluate(app, WATCHERS);
+    result.homeCards = await evaluate(app, "document.querySelectorAll('.card').length");
+    // The ring onto a rail's first card.
+    for (let i = 0; i < 12; i++) {
+      const on = await evaluate(app, "(() => { const el = document.querySelector('.focused'); return !!el?.closest('.rail') && !!el.querySelector('.card-art'); })()");
+      if (on) break;
+      await keyDown(app, 'ArrowDown', false);
+      await keyUp(app, 'ArrowDown');
+      await sleep(400);
+    }
+    for (let i = 0; i < 25; i++) {
+      await keyDown(app, 'ArrowLeft', false);
+      await keyUp(app, 'ArrowLeft');
+      await sleep(60);
+    }
+    await sleep(500);
+    // Quiet: keys only, nothing being named.
+    result.windows.push(await measureWindow(app, 'keys, no scan', () => false, { maxMs: 8000, keys: true }));
+    // Quiet without keys (the page idle).
+    result.windows.push(await measureWindow(app, 'idle, no scan', () => false, { maxMs: 5000, keys: false }));
+    // The scan names 40 films while keys go along the rail.
+    db = openDb(app.library);
+    app.mark('scan_started');
+    await evaluate(app, "window.__kinemaSelfTest.call('runScanPipeline', []); true");
+    const named = () => (db.prepare('SELECT count(DISTINCT title_id) AS n FROM media_files WHERE title_id IS NOT NULL').get().n ?? 0) - TITLES;
+    let stage = null;
+    const scanDone = async () => {
+      stage = (await evaluate(app, SCREEN).catch(() => ({}))).stage ?? null;
+      if (stage === 'matching') app.sawStage = true;
+      // The titles are named once the scan is on to anything after matching.
+      return !!app.sawStage && stage !== null && stage !== 'matching' && stage !== 'parsing' && stage !== 'scanning';
+    };
+    const w1 = await measureWindow(app, 'keys, while titles are named', async (ms) => ms > 4000 && !args.get('window-s') && (await scanDone()), { maxMs: Number(args.get('window-s') ?? 45) * 1000, keys: true });
+    w1.titlesNamed = named();
+    result.windows.push(w1);
+    db.close();
+    await stopApp(app);
+  } catch (e) {
+    result.error = String(e);
+    await stopApp(app).catch(() => {});
+  }
+  return result;
+}
+
 // ------------------------------------------------------------------ the numbers
 
 const median = (xs) => {
@@ -697,8 +943,12 @@ console.log(`first evening: ${LABEL}, ${RUNS} run(s), exe ${exe}`);
 const results = [];
 for (let i = 1; i <= RUNS; i++) {
   console.log(`run ${i}/${RUNS} ...`);
-  const r = MODE === 'startup' || MODE === 'folderadd' ? await growthRun(i, blackhole) : await oneRun(i, blackhole);
+  const r = MODE === 'big' ? await bigRun(i, blackhole) : MODE === 'startup' || MODE === 'folderadd' ? await growthRun(i, blackhole) : await oneRun(i, blackhole);
   results.push(r);
+  if (MODE === 'big') {
+    console.log(r.error ? `  failed: ${r.error}` : `  ${r.windows.map((x) => `${x.label}: ${x.reads} reads (${x.readMs.median ?? '-'} ms), busy ${x.busyPerSecondMs} ms/s, long tasks ${x.longTasks.n} (max ${x.longTasks.max}), frames>34ms ${x.frames.over34}, key->ring ${x.keyToRingMs.median}/${x.keyToRingMs.p95}/${x.keyToRingMs.max} ms`).join('\n  ')}`);
+    continue;
+  }
   console.log(r.error ? `  failed: ${r.error}` : `  done: first card ${ms(r.marks.home_first_card)} ms, new card ${ms(r.marks.new_card_on_home) ?? '-'} ms, pipeline done ${ms(r.marks.pipeline_done) ?? 'not finished'} ms`);
 }
 hole?.close();

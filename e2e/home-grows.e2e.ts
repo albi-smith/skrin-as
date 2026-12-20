@@ -115,3 +115,35 @@ test('a held key goes on one card at a time while more titles come in at the fro
   expect(r.left).toBeGreaterThanOrEqual(-1);
   expect(r.right).toBeLessThanOrEqual(r.vw + 1);
 });
+
+test('a big library read again as it grows, on a page four times slower: every held key still moves the ring one card', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the CPU slow-down is Chrome DevTools');
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    localStorage.setItem('kinemaMockTitles', '2000');
+    localStorage.setItem('kinemaMockGrowing', '1');
+  });
+  await open(page, 'windows');
+  await grow(page, 1990);
+  await expect(page.locator(EXTRA).first()).toBeVisible();
+  await onARailOfFilms(page);
+  for (let i = 0; i < 25 && (await railOfRing(page)).at > 1; i++) await press(page, 'ArrowLeft');
+  await settled(page);
+  // The page's thread four times slower: a stand-in for a weak TV box.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  try {
+    await page.keyboard.down('ArrowRight');
+    for (let step = 0; step < 8; step++) {
+      if (step % 2 === 0) await grow(page, 3);
+      const before = await focusKey(page);
+      await page.keyboard.down('ArrowRight');
+      await expect.poll(() => focusKey(page), { message: `repeat ${step + 1} moved the ring` }).not.toBe(before);
+    }
+    await page.keyboard.up('ArrowRight');
+  } finally {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  }
+  await settled(page);
+  expect(await page.locator('.focused').count(), 'one ring').toBe(1);
+});

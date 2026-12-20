@@ -57,7 +57,7 @@ import {
   type ScanTrouble,
 } from './scanTrouble';
 import { removeEmptiedFolder } from '../library/missingFile';
-import { onLibraryGrew } from '../library/growth';
+import { onLibraryGrew, sizeOfLibrary } from '../library/growth';
 import { runScanPipeline, useScanStatus } from '../library/pipeline';
 import { setPlaybackActive } from '../library/playback';
 import { getTitleDetail, listTitles, powerAction, type Title } from './api';
@@ -664,6 +664,8 @@ export default function Browse() {
    * or more later (FIRST-EVENING-BASELINE.md). A read keeps the rows already
    * on screen (keepSame), so the ring stays on the card it is on.
    */
+  // A big library is read less often while it grows (growth.ts).
+  useEffect(() => sizeOfLibrary(titles.length), [titles.length]);
   const viewNow = useRef(view.name);
   useEffect(() => {
     viewNow.current = view.name;

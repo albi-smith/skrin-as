@@ -15,6 +15,21 @@
 
 /** At most one notice a second: Home reads the whole library each time. */
 export const GROWTH_EVERY_MS = 1000;
+/** ...and never less than a second apart per thousand titles, to this much at most. */
+const GROWTH_EVERY_MAX_MS = 5000;
+
+let every = GROWTH_EVERY_MS;
+
+/**
+ * How big the library is now, so a big one is read less often: a read of 2000
+ * titles took about 45 ms at the bridge with two more beside it (measured
+ * 2026-12-20), and a weak box takes several times that. A second for up to a
+ * thousand titles, two for two thousand, five at most; the last change is
+ * always shown, a moment later.
+ */
+export function sizeOfLibrary(titles: number): void {
+  every = Math.min(GROWTH_EVERY_MAX_MS, Math.max(GROWTH_EVERY_MS, titles));
+}
 
 const listeners = new Set<() => void>();
 let last = -Infinity;
@@ -31,7 +46,7 @@ function tell(): void {
  */
 export function libraryGrew(): void {
   if (timer !== null) return;
-  const wait = GROWTH_EVERY_MS - (Date.now() - last);
+  const wait = every - (Date.now() - last);
   if (wait <= 0) {
     tell();
     return;

@@ -30,6 +30,28 @@ describe('libraryGrew', () => {
     expect(heard).toHaveBeenCalledTimes(3);
   });
 
+  it('waits longer between notices the bigger the library, and still shows the last change', async () => {
+    const { libraryGrew, onLibraryGrew, sizeOfLibrary } = await import('./growth');
+    const heard = vi.fn();
+    onLibraryGrew(heard);
+    sizeOfLibrary(2000);
+
+    libraryGrew();
+    expect(heard).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10);
+    libraryGrew();
+    vi.advanceTimersByTime(1500);
+    expect(heard).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(600);
+    expect(heard).toHaveBeenCalledTimes(2);
+
+    // Never more than five seconds, however big.
+    sizeOfLibrary(100_000);
+    libraryGrew();
+    vi.advanceTimersByTime(5100);
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
   it('says nothing to one that has stopped listening', async () => {
     const { libraryGrew, onLibraryGrew } = await import('./growth');
     const heard = vi.fn();
