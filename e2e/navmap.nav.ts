@@ -96,12 +96,12 @@ const HELPERS = `
     }
   }
   W.__navw = {
-    async focusAndSettle(key) {
-      await W.__nav.setFocus(key);
+    async focusAndSettle(key, how) {
+      await W.__nav.setFocus(key, how);
       await settle(30, 800);
       if (W.__nav.current() !== key) {
         await sleep(120);
-        await W.__nav.setFocus(key);
+        await W.__nav.setFocus(key, how);
         await settle(30, 800);
       }
       return W.__nav.current();
@@ -579,7 +579,8 @@ async function ringGuard(
       await quiet(page);
     }
     for (const key of keys) {
-      const got = await page.evaluate<string>(`window.__navw.focusAndSettle(${JSON.stringify(key)})`);
+      // As a key move arrives (the scroll rule of a press), not as a landing: it is how a ring is reached.
+      const got = await page.evaluate<string>(`window.__navw.focusAndSettle(${JSON.stringify(key)}, 'key')`);
       if (got !== key) continue; // the walk reports a control focus cannot reach
       for (const f of await ringCheck(page)) out.push(`${screenName} | ${v.name} | ${f}`);
     }

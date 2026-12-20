@@ -36,3 +36,17 @@ test('Settings’ version sits at the foot of the section list', async ({ page }
   // …and well apart from the last section, not right under it.
   expect(versionBox.y - (lastButton.y + lastButton.height)).toBeGreaterThan(40);
 });
+
+// Round 20 (I2): on Home scrolled a little, the hero's year and genres showed through the top bar's
+// tabs, because the bar's shade faded out behind them. The shade must be full to the tabs' foot.
+test('Home: the top bar is shaded to the foot of its tabs, so scrolled text is not read through them', async ({ page }) => {
+  await open(page, 'windows');
+  const shaded = await page.evaluate(() => {
+    const bar = document.querySelector('.top-nav') as HTMLElement;
+    const r = bar.getBoundingClientRect();
+    const foot = Math.max(...Array.from(bar.querySelectorAll("button")).map((b) => b.getBoundingClientRect().bottom)) - r.top;
+    const stop = /(\d+(?:\.\d+)?)%,\s*(?:transparent|rgba\(0, 0, 0, 0\))/.exec(getComputedStyle(bar).backgroundImage);
+    return { foot: foot / r.height, stop: stop ? parseFloat(stop[1]) / 100 : 0 };
+  });
+  expect(shaded.stop).toBeGreaterThanOrEqual(shaded.foot);
+});

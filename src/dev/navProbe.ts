@@ -201,7 +201,7 @@ function box(key: string) {
 
 export function installNavProbe(): void {
   (window as unknown as { __nav: unknown }).__nav = {
-    setFocus: (key: string) => navHas(key) && navFocus(key),
+    setFocus: (key: string, how?: 'program' | 'pointer' | 'key') => navHas(key) && navFocus(key, how),
     current: () => navFocused(),
     /** Skrin's own engine answers the keys: a press is done when it returns. */
     answering: () => navAnswering(),

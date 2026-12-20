@@ -128,12 +128,12 @@ export const RING_HELPER = `
         const top = document.elementFromPoint((l + r) / 2, (t + bt) / 2);
         return !top || owner.contains(top) || focused.contains(top);
       };
-      // A bar drawn over the page by design (the sticky top bar, which the hero slides under)
+      // A bar drawn over the page by design (the sticky top bar, a title page's sticky Back)
       // is over whatever scrolls beneath it: only its clipping is checked, not what it is over.
       let overlay = false;
       for (let a = focused; a && a !== document.documentElement; a = a.parentElement) {
         const cs = getComputedStyle(a);
-        if ((cs.position === 'sticky' || cs.position === 'fixed') && cs.top === '0px') overlay = true;
+        if ((cs.position === 'sticky' || cs.position === 'fixed') && cs.top !== 'auto') overlay = true;
       }
       // (a) text
       const seen = new Set();
@@ -143,6 +143,9 @@ export const RING_HELPER = `
         const parent = n.parentElement;
         if (overlay || !text || !parent || focused.contains(parent) || parent.closest('script,style')) continue;
         if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        // A label kept for a screen reader only (a 1 px box, clipped) is not drawn.
+        const pb = parent.getBoundingClientRect();
+        if ((pb.width <= 2 || pb.height <= 2) && getComputedStyle(parent).overflow !== 'visible') continue;
         const range = document.createRange();
         range.selectNodeContents(n);
         for (const rc of Array.from(range.getClientRects())) {

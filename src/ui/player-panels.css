@@ -159,7 +159,7 @@
 
 .track-empty,
 .track-note {
-  margin: 0.25rem 0.75rem 0.75rem;
+  margin: var(--ring-room) 0.75rem 0.75rem;
   color: var(--quiet);
   font-size: var(--text-note);
   line-height: 1.4;

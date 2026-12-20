@@ -62,10 +62,13 @@
 
 /* The top bar over the picture: shaded, not blurred, so the picture has no
    hard edge across it, and dark enough behind the words for what scrolls
-   under them. Where `:has` is not known the bar is as on every page. */
+   under them. Where `:has` is not known the bar is as on every page. The
+   shade is full behind the tabs (to 85%: they end about 80% down) so a line
+   of the page scrolled under them, the hero's year and genres, is not read
+   through them (round 20, I2). */
 .browse:has(.detail) .top-nav,
 .browse:has(.hero) .top-nav {
-  background: linear-gradient(180deg, var(--shade-3) 60%, transparent);
+  background: linear-gradient(180deg, var(--shade-3) 85%, transparent);
   backdrop-filter: none;
 }
 
@@ -323,7 +326,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--gap-3);
+  gap: var(--ring-room);
   margin-right: 0.5rem;
 }
 .detail-ends {

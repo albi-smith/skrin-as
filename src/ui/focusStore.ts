@@ -251,8 +251,17 @@ function scrollFor(key: string, how: How, sinceLast: number): void {
   }
   const anchorKey = scrollAnchor(tree, key);
   const anchor = entries.get(anchorKey)?.node ?? leaf;
-  if (how === 'key' || how === 'tab') lineUp(anchor, leaf, duration);
-  else reveal(anchor, leaf);
+  if (how === 'key' || how === 'tab') {
+    lineUp(anchor, leaf, duration);
+    // The ring's own render can move what is above it (a hint that closes as
+    // the ring leaves a field): the rule above measured the page before it.
+    // Once it is drawn, a ring left under the bar is brought into sight.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (focused === key && leaf.isConnected) reveal(anchor, leaf);
+      })
+    );
+  } else reveal(anchor, leaf);
 }
 
 function setFocused(key: string, how: How): void {
@@ -718,7 +727,7 @@ export function navHas(key: string): boolean {
 }
 
 /** Put the ring on `key` (an area: by its rules). False when it is not here. */
-export function navFocus(key: string, how: 'program' | 'pointer' = 'program'): boolean {
+export function navFocus(key: string, how: 'program' | 'pointer' | 'key' = 'program'): boolean {
   generation++;
   let leaf = entries.has(key) ? enter(tree, key, memory) : null;
   if (!leaf) return false;

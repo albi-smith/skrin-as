@@ -1974,6 +1974,21 @@ sign-in was one until round 20). Spacing is shared: a label above a field, a
 row of buttons, a form's stacked parts and every `overflow` box around a
 control keep `var(--ring-room)`.
 
+### A ring measured the moment focus moved can be left under the bar (round 20, I2)
+
+Two traps that showed only once the guard focused each control *as a key move
+does* (`__navw.focusAndSettle(key, 'key')`; a programmatic focus uses `reveal`
+and never the keyline rule, so the first guard saw landings, not arrivals).
+(1) `lineUp` measures the page before React draws the focus's own render: a hint
+that closed as the ring left Privacy's field moved everything above it 240 px
+and the field ended under the top bar. `scrollFor` now looks again two frames
+later (`reveal`) and brings a ring left out of sight into it. (2) A label kept
+for a screen reader (a 1 px clipped span) still has text boxes that stick out
+of it: the guard skips such a parent, or every icon-only button looked like
+text under its neighbour's ring. And the Home/detail top bar's shade faded out
+behind the tabs (`60%`), so the hero's meta line scrolled under it read through
+them: shade to the tabs' foot (test in top-bar-logo.e2e.ts).
+
 ### A button disabled while a press works has nowhere to take the ring back (round 8, G1)
 
 Needs attention's Link set `busy` while it fetched the show, which disabled
