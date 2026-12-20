@@ -117,7 +117,12 @@ const RULES: [RegExp, string | ((raw: string) => string)][] = [
   // which Skrin refuses (it never turns signing off): to the person, the same
   // as a wrong password. netshare.rs marks it; the library's own sentence is
   // matched too, for a refusal that reached the screen another way (#46).
-  [/sign-in not accepted: the server offered only a guest session|signing is required for the session/i, guestRefused],
+  [
+    // The library's sentence counts only where nobody was reading a file: in
+    // a read or a scan it is one unsigned reply, not a wrong password (R27-03).
+    /sign-in not accepted: the server offered only a guest session|^(?!.*could not (?:read|open|play|scan|list)).*signing is required for the session/is,
+    guestRefused,
+  ],
   [/(?:message status|with status): [^(]*\(0x[0-9a-f]{8}\)/i, smbWords],
   [
     /input\/output error|stale file handle/i,

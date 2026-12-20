@@ -140,6 +140,12 @@ describe('a network drive’s refusal', () => {
     expect(describeError(raw)).not.toMatch(/signed|signing|Unexpected/i);
   });
 
+  it('does not call one unsigned reply during a read a wrong password (R27-03)', () => {
+    const raw =
+      'could not read smb://nas/films/x.mkv: Unexpected Message, Message not signed or encrypted, but signing is required for the session!';
+    expect(describeError(raw)).not.toMatch(/did not accept that user name/);
+  });
+
   it('keeps the code of one it has no words for, for a report', () => {
     expect(describeError(`could not read smb://nas/films: ${smb('c0000999')}`)).toBe(
       'nas refused with an error Skrin has no words for yet (code 0xc0000999). Try again, or send a report.'
