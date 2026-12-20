@@ -7,17 +7,21 @@ makes no stability promises.
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-20
+
 ### New
 
 - **A little movement** (GitHub #39). A title's page fades in and out, a panel beside the film (Audio & subtitles, Episodes, Chapters, Stats for nerds) fades and slides in from the right, and the picture lifts a touch quicker as you move along a row. Nothing ever waits for it: the page and the highlight are there the moment you press. It is off with your system's reduced-motion setting, in the Light look, and with the new **Movement** switch in Settings → Playback.
 
 ### Fixed
 
+- **Dolby Vision found on discs that carry it in a second video stream.** Some UHD Blu-ray copies (Dolby Vision profile 7, with the enhancement layer as its own stream) have no Dolby Vision record, only the data inside the frames, and Skrin showed them as HDR10. Skrin now reads the first frames of that stream, and the badge and Playback details say Dolby Vision 7 with FEL or MEL. Files already in your library are checked again once. Windows and Linux; Android plays these as HDR10, as before.
 - **Home shows new titles as the scan names them, not when it ends.** After a scan has found new films or shows, Home waited for the whole scan to finish before showing them: about 40 seconds with a handful of new files, minutes on a big library or a network drive. A folder scanned from Settings → Scan now was never shown on Home until you came back to it. Home, the grids and the Library pages now read the library again about once a second while the scan names titles, on the first start, on every start and for a folder added later, and a card or the focus ring you are on stays where it is. Measured on a test library: a new title is on Home about 5 seconds after the scan starts instead of about 40, and the first title of a first start about 2 seconds sooner.
 - **Home: every row's name opens its full list** (except Continue watching), short rows and Playlists included, with the same look everywhere. The names are also a stop for the keyboard and remote: Up from the first card reaches the name, Enter opens the list, Back returns to it.
 - **A wrong user name on a network drive now says so** (GitHub #46). A router that does not know the user name answers with a guest session; Skrin showed the library's own sentence ("Message not signed or encrypted…") and said it could not reach the drive. It now says the drive did not accept that user name and password.
 - **The focus ring no longer covers text or is cut off.** Settings' section tabs had their ring cut off on both sides, and the ring on network sign-in's Connect (and on fields, and on "Correct a fact") covered the line next to it. One spacing rule now keeps room for the ring everywhere, and an automated check walks every screen at three sizes (desktop, TV, Android TV) so a new screen cannot bring it back.
 - **No focus ring is left covering text or cut off, on any screen the check walks.** The last leftovers: the sound-offset and clearer-speech rows' notes in the player's panel, a ring left under the top bar after moving to Privacy's proxy field on a TV, and Home's top bar showing the hero's year and genres through its tabs when the page is scrolled a little.
+- **A damaged file can no longer hold up a scan.** Reading a file's details now gives up after a time limit instead of waiting for ever. On Android, some HEVC disc copies were checked again on every scan; they are now checked once.
 
 ## [0.26.0] — 2026-12-19
 

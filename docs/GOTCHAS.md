@@ -2255,6 +2255,18 @@ painted. The app's Linux WebKit (WebKitGTK) is a different port.
 **Do:** the pixel check skips WebKit on Windows only; the Linux run
 (`scripts\wsl.ps1`, CI) is the one that proves reflections in WebKit.
 
+### `NAV_ONLY` with a screen's exact id walks nothing and passes (round 20, N)
+
+`NAV_ONLY` filters the nav walk by screen id as a regex, and an opened item's
+screen has its own id (`settings-review-item`, not `settings-review`).
+`NAV_ONLY=settings-review-item` walked no screen at all, and
+`NAV_ONLY='^settings-review$'` walked the list but skipped the item, so both
+**passed** while the full walk failed on that item. One platform's entry of
+the expected map had been left stale since round 19 this way.
+
+**Do:** use a prefix (`NAV_ONLY='^settings-review'`) and check that the run's
+output names the screen you meant; a nav run that compares nothing is not a pass.
+
 ## Testing and tools
 
 ### Playwright's WebKit on Windows is not Linux's WebKit
