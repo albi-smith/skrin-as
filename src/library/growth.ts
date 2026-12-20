@@ -1,0 +1,51 @@
+/**
+ * "The library has more in it than a moment ago", said while a scan is still
+ * running, so Home can show a title the moment it has a name instead of when
+ * the whole scan (minutes on a first evening, longer on a network drive) ends.
+ *
+ * Measured on a first run (notes/research/FIRST-EVENING-BASELINE.md): the first
+ * title was in the database about 10 s after the Scan press and on Home 12 s
+ * after, because a timer read it every four seconds on the first run and
+ * nothing read it at all on a startup scan or a folder added later. One
+ * notice, throttled, for all three.
+ *
+ * Kept apart from pipeline.ts so a screen and the mock backend can hear it
+ * (or say it) without importing the whole pipeline.
+ */
+
+/** At most one notice a second: Home reads the whole library each time. */
+export const GROWTH_EVERY_MS = 1000;
+
+const listeners = new Set<() => void>();
+let last = -Infinity;
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+function tell(): void {
+  last = Date.now();
+  for (const listener of [...listeners]) listener();
+}
+
+/**
+ * Something was added that Home can show. Told at once when the last notice
+ * was a second ago or more, otherwise once, when the second is up.
+ */
+export function libraryGrew(): void {
+  if (timer !== null) return;
+  const wait = GROWTH_EVERY_MS - (Date.now() - last);
+  if (wait <= 0) {
+    tell();
+    return;
+  }
+  timer = setTimeout(() => {
+    timer = null;
+    tell();
+  }, wait);
+}
+
+/** Hear the library grow. Returns the way to stop. */
+export function onLibraryGrew(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}

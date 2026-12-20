@@ -44,6 +44,7 @@ import {
   recordParseError,
 } from './parse';
 import { parseInWorker } from './parseClient';
+import { libraryGrew } from './growth';
 import { onBackOnScreen, yieldToPlayback } from './playback';
 import { firstScanFinished, holdScreenIfFirstScan, letScreenGo, scanMovedOn } from './screenHold';
 import { cacheArtwork, findLocalPictures } from '../metadata/api';
@@ -384,12 +385,17 @@ export async function runScanPipeline(): Promise<ScanOutcome> {
       errors.push(String(e));
     }
     setStatus({ stage: 'matching', detail: '' });
-    const { matched, unmatched, errors: matchErrors } = await matchPending((progress) =>
+    // A title linked is a card Home can show: said as it happens, not at the
+    // end (growth.ts). `matched` starts again at 0 with each batch of files.
+    let linked = 0;
+    const { matched, unmatched, errors: matchErrors } = await matchPending((progress) => {
+      if (progress.matched > linked) libraryGrew();
+      linked = progress.matched;
       setStatus({
         stage: 'matching',
         detail: `${progress.groupsDone}/${progress.groupsTotal} · ${progress.currentTitle}`,
-      })
-    );
+      });
+    });
     for (const error of matchErrors) errors.push(error);
     // Once the titles are linked, so the database chooses its indexes by
     // them: statistics from before matching made Home take seconds on a big
@@ -448,6 +454,8 @@ export async function runScanPipeline(): Promise<ScanOutcome> {
     await findLocalPictures().catch((e: unknown) => console.warn('local pictures:', e));
     const art = online ? await cacheArtwork() : { stored: 0, failed: 0 };
     if (art.failed > 0) errors.push(`${count(art.failed, 'artwork download')} failed`);
+    // Details and pictures are in now: cards drawn without them take them.
+    libraryGrew();
 
     // Once after an update that changed the matching rules: matches the old
     // rules made are read again by name, and what reads differently waits in

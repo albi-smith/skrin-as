@@ -8,6 +8,8 @@ import type { About, CastMember, Episode, Studio, Title, TitleDetail } from '../
 import { isProfileKey } from '../../settings/profileKeys';
 /** What the handlers change as they run, kept here so every area file can. */
 export const live = {
+  /** `kinemaMockGrowing=1`: how many of the extra titles are named so far (growLibrary). */
+  extraShown: (flag('kinemaMockGrowing') === '1' ? 0 : null) as number | null,
   versionChoiceMock: null as { path: string; key: string } | null,
   mockProfile: 1,
   mockPin: flag('kinemaMockPin') as string | null,
@@ -1424,7 +1426,8 @@ export const extraTitles: StoredTitle[] = Array.from({ length: EXTRA_TITLES }, (
   // `kinemaMockLetters=1`: their names spread over the alphabet.
   title: `${flag('kinemaMockLetters') === '1' ? `${String.fromCharCode(65 + (i % 26))} ` : ''}Extra Film ${i + 1}`,
   year: 1950 + (i % 70),
-  added_at: 100 + i,
+  // `kinemaMockGrowing=1`: the newest of all, as a title just named is.
+  added_at: (flag('kinemaMockGrowing') === '1' ? 1_000_000_000 : 100) + i,
   genres: null,
   poster_url: null,
   poster_path: null,

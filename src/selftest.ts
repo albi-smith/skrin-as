@@ -509,6 +509,12 @@ export interface SelfTestPlan {
    * and `actions` are then ignored.
    */
   interactive?: boolean;
+  /**
+   * Run the scan Skrin runs at every start, which a self-test otherwise skips
+   * (it would run Skiptro and ffmpeg over real media): for timing what that
+   * scan shows on Home, on a library copy (scripts/first-evening.mjs).
+   */
+  startupScan?: boolean;
   /** Take a leak sample every this many seconds, from the start to the end. */
   leakEvery?: number;
   actions?: SelfTestAction[];

@@ -53,7 +53,9 @@ export const metadataHandlers: Record<string, Handler> = {
     later(
       EMPTY && (!emptyLibrary.scanned || flag('kinemaMockNoMatch') === '1')
         ? []
-        : [...titles, ...extraTitles].map(withWatchState).map(withoutRemoved)
+        : [...titles, ...extraTitles.slice(0, live.extraShown ?? undefined)]
+            .map(withWatchState)
+            .map(withoutRemoved)
     ),
   get_title_detail: (a) => titleDetail(num(a, 'titleId')),
   get_person: (a) => personOf(String(a?.personId)),

@@ -37,6 +37,7 @@ import {
   windowLog,
   live,
 } from './mock/state';
+import { libraryGrew } from '../library/growth';
 import { libraryHandlers } from './mock/library';
 import { metadataHandlers } from './mock/metadata';
 import { playbackHandlers } from './mock/playback';
@@ -87,6 +88,14 @@ export function installMockBackend(): void {
       emitEvent('tauri://resize', { width: 0, height: 0 });
     },
     openedLinks,
+    /**
+     * `kinemaMockGrowing=1` with `kinemaMockTitles`: the scan names `n` more of
+     * the extra titles, and says so as the pipeline does (growth.ts).
+     */
+    growLibrary: (n: number) => {
+      live.extraShown = (live.extraShown ?? 0) + n;
+      libraryGrew();
+    },
     screenLog,
     playback,
     settings,

@@ -57,6 +57,7 @@ import {
   type ScanTrouble,
 } from './scanTrouble';
 import { removeEmptiedFolder } from '../library/missingFile';
+import { onLibraryGrew } from '../library/growth';
 import { runScanPipeline, useScanStatus } from '../library/pipeline';
 import { setPlaybackActive } from '../library/playback';
 import { getTitleDetail, listTitles, powerAction, type Title } from './api';
@@ -634,7 +635,8 @@ export default function Browse() {
    */
   const firstScan = useCallback(() => {
     openSetup('found');
-    const reading = window.setInterval(() => void load(), 4000);
+    // What is found is read as it is named (the effect on `onLibraryGrew`
+    // below), not on a timer.
     void runScanPipeline()
       .then((outcome) => {
         if (outcome.status === 'failed') {
@@ -651,11 +653,31 @@ export default function Browse() {
         }
       })
       .catch((e) => console.warn('first scan:', e))
-      .finally(() => {
-        window.clearInterval(reading);
-        void load();
-      });
+      .finally(() => void load());
   }, [load, openSetup]);
+
+  /**
+   * Home, grids and the Folders page read the library again each time the scan
+   * names more of it (growth.ts, throttled to once a second): the first
+   * evening's startup scan, a folder added from Folders and the first scan
+   * above alike. Before, they read it once the whole scan had ended, a minute
+   * or more later (FIRST-EVENING-BASELINE.md). A read keeps the rows already
+   * on screen (keepSame), so the ring stays on the card it is on.
+   */
+  const viewNow = useRef(view.name);
+  useEffect(() => {
+    viewNow.current = view.name;
+  }, [view.name]);
+  useEffect(
+    () =>
+      onLibraryGrew(() => {
+        const at = viewNow.current;
+        if (at === 'home' || at === 'grid' || at === 'search' || at === 'library' || at === 'folders') {
+          void load();
+        }
+      }),
+    [load]
+  );
 
   /**
    * Re-read whenever Home is shown, not only when the shell mounts.
@@ -752,7 +774,7 @@ export default function Browse() {
     // Nor when started for a video: it would read every library folder for
     // a Skrin that closes as soon as the video is done.
     selfTestPlan()
-      .then((plan) => (plan || closeWhenDone.current ? null : runScanPipeline()))
+      .then((plan) => ((plan && !plan.startupScan) || closeWhenDone.current ? null : runScanPipeline()))
       .then((outcome) => {
         if (cancelled || outcome === null) return;
         if (outcome.status === 'failed') {
