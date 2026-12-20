@@ -52,6 +52,17 @@ describe('libraryGrew', () => {
     expect(heard).toHaveBeenCalledTimes(3);
   });
 
+  it('is not stopped by the wall clock being set back (R27-05)', async () => {
+    const { libraryGrew, onLibraryGrew, GROWTH_EVERY_MS } = await import('./growth');
+    const heard = vi.fn();
+    onLibraryGrew(heard);
+    libraryGrew();
+    vi.setSystemTime(Date.now() - 3_600_000);
+    libraryGrew();
+    vi.advanceTimersByTime(GROWTH_EVERY_MS + 10);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
   it('says nothing to one that has stopped listening', async () => {
     const { libraryGrew, onLibraryGrew } = await import('./growth');
     const heard = vi.fn();

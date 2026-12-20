@@ -36,7 +36,7 @@ let last = -Infinity;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 function tell(): void {
-  last = Date.now();
+  last = performance.now();
   for (const listener of [...listeners]) listener();
 }
 
@@ -46,7 +46,8 @@ function tell(): void {
  */
 export function libraryGrew(): void {
   if (timer !== null) return;
-  const wait = every - (Date.now() - last);
+  // A monotonic clock: the wall clock can be set back by an hour (R27-05).
+  const wait = every - (performance.now() - last);
   if (wait <= 0) {
     tell();
     return;
