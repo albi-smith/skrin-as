@@ -63,6 +63,19 @@ describe('libraryGrew', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('drops an older read that ends after a newer one (R27-06)', async () => {
+    const { latestRead } = await import('./growth');
+    const reads = latestRead();
+    const first = reads.begin();
+    const second = reads.begin();
+    expect(second()).toBe(true);
+    expect(first()).toBe(false);
+    // A read that began alone is current until another begins.
+    const third = reads.begin();
+    expect(third()).toBe(true);
+    expect(second()).toBe(false);
+  });
+
   it('says nothing to one that has stopped listening', async () => {
     const { libraryGrew, onLibraryGrew } = await import('./growth');
     const heard = vi.fn();

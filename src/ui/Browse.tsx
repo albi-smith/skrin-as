@@ -57,7 +57,7 @@ import {
   type ScanTrouble,
 } from './scanTrouble';
 import { removeEmptiedFolder } from '../library/missingFile';
-import { onLibraryGrew, sizeOfLibrary } from '../library/growth';
+import { latestRead, onLibraryGrew, sizeOfLibrary } from '../library/growth';
 import { runScanPipeline, useScanStatus } from '../library/pipeline';
 import { setPlaybackActive } from '../library/playback';
 import { getTitleDetail, listTitles, powerAction, type Title } from './api';
@@ -469,7 +469,9 @@ export default function Browse() {
 
   const shellRef = useRef<HTMLDivElement>(null);
 
+  const reads = useRef(latestRead());
   const load = useCallback(async () => {
+    const current = reads.current.begin();
     try {
       // Pages left half-way when the app was closed open again, read with the
       // first list so Home never shows the library for a moment before them.
@@ -481,11 +483,18 @@ export default function Browse() {
         setup,
         listLibraryRoots(),
       ]);
+      // The whole library sets the pace of the next read, not a child's share of it.
+      sizeOfLibrary(list.length);
+      // Said by the first read only; a later one must not lose it.
+      if (setupState === 'open') setSetupStep('found');
+      if (!current()) return;
       // A child's profile sees its own folders and titles only (child.ts).
       // A merge replaces the selected folder IDs while Settings is open.
       const now = currentProfile(profilesNow())?.is_child ? await loadProfiles() : profilesNow();
       const rules = rulesOf(currentProfile(now), now.roots);
       const country = rules ? await systemCountry() : null;
+      // A newer read began while this one waited: its answer is the one to show.
+      if (!current()) return;
       const ownFolders = rules ? folders.filter((r) => rootAllowed(r.id, rules)) : folders;
       setRoots((shown) => keepSame(shown, ownFolders, (r) => r.id));
       if (setupState === 'open') setSetupStep('found');
@@ -664,8 +673,6 @@ export default function Browse() {
    * or more later (FIRST-EVENING-BASELINE.md). A read keeps the rows already
    * on screen (keepSame), so the ring stays on the card it is on.
    */
-  // A big library is read less often while it grows (growth.ts).
-  useEffect(() => sizeOfLibrary(titles.length), [titles.length]);
   const viewNow = useRef(view.name);
   useEffect(() => {
     viewNow.current = view.name;

@@ -65,3 +65,18 @@ export function onLibraryGrew(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
+/**
+ * "Latest start wins" for reads that can overlap: `begin()` returns a check
+ * that is true only while no later read has begun. A read that finds its check
+ * false drops its answer, so an older list never covers a newer one (R27-06).
+ */
+export function latestRead(): { begin: () => () => boolean } {
+  let n = 0;
+  return {
+    begin() {
+      const mine = ++n;
+      return () => mine === n;
+    },
+  };
+}
