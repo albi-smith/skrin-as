@@ -967,10 +967,10 @@
     "settings-review-item": {
       "Fixture.Movie.1999.1080p.mkvMovie": { "U": "Settings", "D": "Sample Series2 files, TV series", "L": "·", "R": "Search for the right title" },
       "Sample Series2 files, TV series": { "U": "Fixture.Movie.1999.1080p.mkvMovie", "D": "How Skrin reads file names ↗", "L": "·", "R": "Search for the right title" },
-      "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" },
-      "Search for the right title": { "U": "Settings", "D": "·", "L": "Fixture.Movie.1999.1080p.mkvMovie", "R": "Keep them under their own name" },
-      "Keep them under their own name": { "U": "Settings", "D": "·", "L": "Search for the right title", "R": "Ignore these 2 files" },
-      "Ignore these 2 files": { "U": "Settings", "D": "·", "L": "Keep them under their own name", "R": "·" }
+      "Search for the right title": { "U": "Settings", "D": "·", "L": "Fixture.Movie.1999.1080p.mkvMovie", "R": "Keep it under its file name" },
+      "Keep it under its file name": { "U": "Settings", "D": "·", "L": "Search for the right title", "R": "Ignore this file" },
+      "Ignore this file": { "U": "Settings", "D": "·", "L": "Keep it under its file name", "R": "·" },
+      "How Skrin reads file names ↗": { "U": "Sample Series2 files, TV series", "D": "·", "L": "·", "R": "Search for the right title" }
     },
     "leave": {
       "Close Skrin": { "U": "Cancel", "D": "Put the PC to sleep", "L": "·", "R": "·" },
