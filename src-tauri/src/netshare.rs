@@ -751,6 +751,43 @@ mod tests {
         assert!(stat(&slow).is_ok());
     }
 
+    /// A file well past 16 MiB, read end to end from a real share and
+    /// checked by hash (#44: RouterOS reads over 16 MB). Named by
+    /// `KINEMA_TEST_SHARE_BIG` (an `smb://` file) and its SHA-256 in
+    /// `KINEMA_TEST_SHARE_BIG_SHA256`; passes without them.
+    #[test]
+    fn a_real_share_reads_a_big_file_to_the_last_byte() {
+        use sha2::{Digest, Sha256};
+        let (Some(_), Ok(big), Ok(want)) =
+            (test_share(), std::env::var("KINEMA_TEST_SHARE_BIG"), std::env::var("KINEMA_TEST_SHARE_BIG_SHA256"))
+        else {
+            return;
+        };
+        let file = open(&big).unwrap();
+        assert!(file.len() > 32 << 20, "a file over 32 MiB, not {}", file.len());
+        let mut hash = Sha256::new();
+        let mut buf = vec![0; std::env::var("KINEMA_TEST_SHARE_BIG_CHUNK").ok().and_then(|v| v.parse().ok()).unwrap_or(1 << 20)];
+        let (mut pos, mut tail) = (0u64, Vec::new());
+        while pos < file.len() {
+            let n = file.read_at(&mut buf, pos).unwrap_or_else(|e| panic!("the read at {pos} failed: {e}"));
+            assert!(n > 0, "the read stopped at {pos} of {}", file.len());
+            hash.update(&buf[..n]);
+            tail = buf[..n].to_vec();
+            pos += n as u64;
+        }
+        assert_eq!(pos, file.len());
+        let got: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(got, want.to_lowercase(), "the bytes read are the bytes stored");
+        // A seek to the last block gives the same bytes as the walk did.
+        let at = file.len() - tail.len() as u64;
+        let mut again = vec![0; tail.len()];
+        assert_eq!(file.read_at(&mut again, at).unwrap(), tail.len());
+        assert!(again == tail);
+        // And a read straddling 16 MiB.
+        let mut across = vec![0; buf.len()];
+        assert_eq!(file.read_at(&mut across, (16 << 20) - 512).unwrap(), across.len());
+    }
+
     /// Against a real share, when one is named (`test_share`).
     #[test]
     fn a_real_share_lists_reads_and_says_what_is_missing() {
