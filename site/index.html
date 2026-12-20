@@ -285,7 +285,7 @@
           <li><span class="n">01</span><div><b>The screen matches the film</b><span>Its refresh rate for smooth 24p, and HDR switched on for an HDR film.</span></div></li>
           <li><span class="n">02</span><div><b>Atmos, DTS:X and TrueHD go to a receiver untouched</b><span>When the receiver takes them.</span></div></li>
           <li><span class="n">03</span><div><b>Subtitles in your language</b><span>When the sound is in another, and none when it is not.</span></div></li>
-          <li><span class="n">04</span><div><b>A film is never matched to the wrong title</b><span>When Skrin is not sure, it puts the file aside for you to check instead of guessing.</span></div></li>
+          <li><span class="n">04</span><div><b>Uncertain matches go to you, not to a guess</b><span>When Skrin is not sure which film a file is, it puts the file aside for you to check instead of guessing.</span></div></li>
         </ul>
         <p class="intro rv">You answer a few plain questions once, on the first run, each with what it gives and what it costs, and each skippable. If you know what all this means, the setup is the part you get to skip, and the details are one key away.</p>
         <div class="frame rv" style="margin:1.5rem 0"><img src="img/settings.webp" width="1200" height="843" loading="lazy" decoding="async"
@@ -392,6 +392,8 @@
     <p class="chap rv">07 · Download</p>
     <h2 class="rv">Free. Pick your system.</h2>
     <p class="intro rv">Every release is on GitHub, with a checksum beside each file so you can check it is the one that was published.</p>
+    <p class="dl-note dl-phone rv">On a phone? Skrin runs on the computer or Android TV box you watch on, not on the phone. Open this page there, or copy the link to it: <a href="https://skrin.org/#download">skrin.org/#download</a></p>
+    <p class="dl-note rv">Posters and descriptions are looked up online (TMDB) by default. <b>Keep everything on this computer</b>, at the first run or in Settings → Privacy, turns that off. <a href="privacy.html">What leaves your computer</a></p>
     <p class="dl-note rv">Not sure it works on your equipment? <a href="results.html">Tested setups</a> lists what has been tried, how each result was checked, and what nobody has tried yet.</p>
     <div class="dl">
       <article data-for="windows" class="rv">
@@ -427,7 +429,7 @@
         <div class="sub">APK · early version</div>
         <p><strong>Made for Android TV boxes and TVs with Android TV or Google TV.</strong> Not made for phones and tablets yet.</p>
         <p>An early version, installed by hand: copy the <code>.apk</code> to the box (a USB stick works) and open it. Android asks once to allow installs from that source.</p>
-        <p>Tried so far on one TV box and an emulator, so reports from other boxes are especially welcome.</p>
+        <p>Reported working so far on a few TV boxes (<a href="results.html">tested setups</a>), so reports from other boxes are especially welcome.</p>
         <a class="btn primary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-android.apk">Download the APK</a>
       </article>
     </div>
@@ -500,7 +502,10 @@
 (function(){
   var html=document.documentElement, ua=navigator.userAgent||"";
   /* highlight the download that fits this device */
-  var os=/Android/i.test(ua)?"android":/Windows/i.test(ua)?"windows":/Linux|X11/i.test(ua)?"linux":"";
+  /* phones and tablets: Skrin runs on the PC or TV box you watch on, so never start a download here */
+  var phone=/iPhone|iPad|iPod/i.test(ua)||(/Android/i.test(ua)&&/Mobile/i.test(ua));
+  var os=phone?"":/Android/i.test(ua)?"android":/Windows/i.test(ua)?"windows":/Linux|X11/i.test(ua)?"linux":"";
+  if(phone)html.setAttribute("data-os","phone");
   if(os){
     html.setAttribute("data-os",os);
     var label={windows:"Windows",linux:"Linux",android:"Android TV"}[os];

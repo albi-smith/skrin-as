@@ -29,7 +29,7 @@ code is arranged for one.
 |---|---|---|---|
 | Builds and passes its tests | ✓ | ✓ | ✓ |
 | Library, matching, artwork, accounts | ✓ | ✓ | ✓ |
-| Playback, controls, remote keys | ✓ | ✓ | ✓ on one TV box and the emulator |
+| Playback, controls, remote keys | ✓ | ✓ | ✓ on our TV box and the emulator; users report more ([Tested setups](https://skrin.org/results.html)) |
 | Equipment check, sound straight to a receiver | ✓ | ✓ | by Android itself; Skrin shows what Android reports |
 | Screen switching (refresh rate, resolution) | ✓ | ✓ on GNOME, Cinnamon, KDE Plasma, Sway, Hyprland and the other wlroots desktops | one switch, "Match the screen to the film" |
 | HDR switched on for an HDR film | ✓ | ✓ on GNOME and KDE Plasma, by Hyprland itself, and on Sway 1.12 or later (not yet tried on a real TV); needs a driver that offers HDR ([HDR on Linux](INSTALL.md#hdr-on-linux)) | by Android itself |
@@ -50,11 +50,11 @@ always the TV layout, and folders are chosen in Skrin's own browser. It is
 made for TV devices; a phone or tablet may run it, but is not designed or
 tested for.
 
-**Tested:** one TV box and the Android TV emulator, with a remote — library,
+**Tested here:** one TV box and the Android TV emulator, with a remote — library,
 matching, network shares, playback of HDR, Dolby Vision and 1080p `.m2ts`
-files, subtitles. **Not yet tested:** other boxes, held keys on the
-box and the on-screen keyboard. **Missing:** the badges on a film's page,
-intro detection from the audio, and Blu-ray folders, disc images and 4K UHD
+files, subtitles, the badges on a film's page. **Reported by users:** other
+boxes, each with what was tried and how ([Tested setups](https://skrin.org/results.html)). **Not yet tested here:** held
+keys on a box and the on-screen keyboard. **Missing:** intro detection from the audio, and Blu-ray folders, disc images and 4K UHD
 `.m2ts` files (Skrin says before Play when a file cannot be opened on the
 device). Skrin is built on standard Android and Media3 APIs and falls back
 safely rather than being tested on every box; a setup that misbehaves is what

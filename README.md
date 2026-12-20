@@ -125,8 +125,8 @@ sound right without it becoming a project.
   and the ZIP, why Windows asks, checking a download's checksum, updates,
   removing Skrin, what HDR needs on Linux, and the certificate every Android
   release is signed with.
-- [Setting Skrin up](docs/SETUP.md) — the first run, the optional extras
-  (ffmpeg, Skiptro, OMDb, TheIntroDB, IntroDB, SIMKL, Trakt, OpenSubtitles),
+- [Setting Skrin up](docs/SETUP.md) — the first run, the ffmpeg Skrin
+  carries, the optional extras (Skiptro, OMDb, TheIntroDB, IntroDB, SIMKL, Trakt, OpenSubtitles),
   and how Skrin reads file names. The file-name guide is also at
   [skrin.org/file-names.html](https://skrin.org/file-names.html).
 - [Platform support](docs/PLATFORMS.md) — what works where, what has been

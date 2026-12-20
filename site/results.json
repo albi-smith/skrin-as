@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "skrin": "0.26.0",
   "legend": [
     { "status": "verified", "mark": "✔", "name": "Verified on hardware", "text": "A person saw it on the TV's or receiver's own display." },
@@ -27,7 +27,7 @@
       "title": "Network shares",
       "intro": "NAS brands, router USB drives and PC shares, over SMB 2 and 3.",
       "rows": [
-        { "setup": "A router that only speaks SMB 2.0.2", "status": "problem", "result": "\"Nothing answers as a network drive\". Fixed in 0.26.0 and tried against a test server that answers 2.0.2, not on a real router yet.", "how": "Test server", "version": "0.26.0", "date": "2026-12-19", "issue": 46 },
+        { "setup": "A router that only speaks SMB 2.0.2", "status": "reported", "result": "Before 0.26.0: \"Nothing answers as a network drive\". With 0.26.0 the reporter says it works on the real router, from a first test; long use not reported yet. A wrong user name gave a confusing message; 0.27.0 says the router did not accept the user name and password.", "how": "Reporter's words", "version": "0.26.0", "date": "2026-12-20", "issue": 46 },
         { "setup": "MikroTik RouterOS 7.25.3, signed in with a named account", "status": "automated", "result": "Connects, lists and reads in 0.26.0 against a virtual router.", "how": "Virtual router", "version": "0.26.0", "date": "2026-12-19", "issue": 44 },
         { "setup": "NAS brands (Synology, QNAP, TrueNAS and others)", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
         { "setup": "A NAS that sleeps or drops its connection mid-film", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null }

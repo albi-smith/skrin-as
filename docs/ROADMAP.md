@@ -117,8 +117,9 @@ The Windows installer came with 0.11.0: it leaves nothing behind when
 removed — the program, its shortcuts, the "Open with" entries, and the library
 and settings too, after asking. The winget package is `Basswaves.Kinema`, the
 id it keeps from the old name; 0.11.0 is in winget, and newer versions are
-submitted as updates for winget's volunteer moderators. It brings ffmpeg
-along, for the badges. Other package managers may follow. The
+submitted as updates for winget's volunteer moderators. Since 0.26.0 Skrin
+carries its own small ffmpeg, so the package brings nothing else along. Other
+package managers may follow. The
 release workflow writes and checks the package's description on every build, so
 a new version needs little hand work there. Automatic updates stay out.
 
@@ -180,8 +181,9 @@ reasons in full.
   on Android; on Linux, and whenever YouTube refuses, they open in the
   browser — playing them inside Skrin on Linux too is being tried.)
   Trailers on your disk play in Skrin first.
-- **Bundled third-party programs.** ffmpeg and Skiptro can be used if you have
-  installed them; Skrin never ships or downloads them.
+- **Bundled third-party programs** beyond libmpv and Skrin's own small ffmpeg
+  build. Skiptro can be used if you have installed it; Skrin never ships or
+  downloads it.
 - **Looking up a whole library in TheIntroDB at once.** It is asked about one
   episode at a time, when that episode is played, on its terms.
 - **Automatic updates.** Skrin says when a new version is out, and you
@@ -206,8 +208,9 @@ in the Linux player as it does on Windows.
 
 **Android** is an early version (beta) since 0.10.0, with its own player
 engine (Media3) for Dolby Vision and passthrough on TV boxes: the interface,
-the library, network shares, subtitles and playing a film work, tried on one TV
-box and the emulator. What is missing and untested is listed in the
+the library, network shares, subtitles and playing a film work, tried here on
+one TV box and the emulator, and reported by users on others
+([Tested setups](https://skrin.org/results.html)). What is missing and untested is listed in the
 [Platform support](PLATFORMS.md#android-tv-early-version).
 
 **macOS** is planned for later, once the Windows, Linux and Android work in
@@ -228,8 +231,9 @@ tried on a small number of setups. Reports — from `app.log` and `mpv.log`
 (Settings → Advanced → Developer tools → Open log folder) — are the most
 useful contribution there is.
 
-- **Android on more devices.** An early version since 0.10.0, tried on one TV
-  box and the emulator: other boxes, sticks and TVs, held keys and the on-screen
+- **Android on more devices.** An early version since 0.10.0, tried here on one
+  TV box and the emulator, with user reports from a few more
+  ([Tested setups](https://skrin.org/results.html)): other boxes, sticks and TVs, held keys and the on-screen
   keyboard on a real device, a very large library, and a TV that reports HDR
   differently are all untested. A short "I tried it on my device" report, even
   if everything worked, is the most useful thing there is.
