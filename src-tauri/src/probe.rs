@@ -59,6 +59,14 @@ pub const PROBE_VERSION: i64 = 6;
 #[cfg(target_os = "android")]
 pub const PROBE_VERSION: i64 = 5;
 
+/// Rows below this are read again for the version-6 fact (an RPU in an
+/// unrecorded second stream). Android never reads it, so there it is 0 and
+/// the clause never matches; a literal 6 re-read every Android .m2ts for ever.
+#[cfg(not(target_os = "android"))]
+const EL_RPU_VERSION: i64 = 6;
+#[cfg(target_os = "android")]
+const EL_RPU_VERSION: i64 = 0;
+
 /// Files read below this are read again, whatever they are. Below
 /// [`PROBE_VERSION`] but not below this, a file is read again only where
 /// the one new fact could differ (`pending`). On Android the two are one.
@@ -715,19 +723,27 @@ fn details_from(probe: ProbeOutput, frames: Option<FramesOutput>) -> MediaDetail
 
 /// Run ffprobe with `args`, then the file, and return what it printed.
 fn run_ffprobe(ffmpeg: &Path, args: &[&str], video: &Path) -> Result<String, String> {
+    run_ffprobe_within(ffmpeg, args, video, HEADER_TIMEOUT)
+}
+
+/// A header read that has not ended by now is a stalled share.
+const HEADER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
+/// The first frames of one stream. A stream with no packets would make
+/// ffprobe read to the end of the file looking for them (R27-04).
+const FRAMES_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+fn run_ffprobe_within(
+    ffmpeg: &Path,
+    args: &[&str],
+    video: &Path,
+    limit: std::time::Duration,
+) -> Result<String, String> {
     let mut command = Command::new(crate::ffmpeg::probe_binary(ffmpeg));
     command
         .args(["-v", "error", "-of", "json"])
         .args(args)
-        .arg(video)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    crate::ffmpeg::no_window(&mut command);
-
-    let output = command
-        .output()
-        .map_err(|e| format!("could not run ffprobe: {e}"))?;
+        .arg(video);
+    let output = output_within(command, limit)?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(stderr
@@ -737,6 +753,54 @@ fn run_ffprobe(ffmpeg: &Path, args: &[&str], video: &Path) -> Result<String, Str
             .to_string());
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// `Command::output` that kills the child when `limit` has passed.
+fn output_within(
+    mut command: Command,
+    limit: std::time::Duration,
+) -> Result<std::process::Output, String> {
+    use std::io::Read;
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    crate::ffmpeg::no_window(&mut command);
+    let mut child = command
+        .spawn()
+        .map_err(|e| format!("could not run ffprobe: {e}"))?;
+    let mut out = child.stdout.take();
+    let mut err = child.stderr.take();
+    let out_thread = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(o) = out.as_mut() {
+            let _ = o.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let err_thread = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(e) = err.as_mut() {
+            let _ = e.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let started = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) if started.elapsed() >= limit => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break Err("ffprobe took too long reading the file".to_string());
+            }
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(20)),
+            Err(e) => break Err(format!("could not run ffprobe: {e}")),
+        }
+    };
+    let stdout = out_thread.join().unwrap_or_default();
+    let stderr = err_thread.join().unwrap_or_default();
+    Ok(std::process::Output { status: status?, stdout, stderr })
 }
 
 /// Read one file.
@@ -758,7 +822,7 @@ pub fn probe(ffmpeg: &Path, video: &Path) -> Result<MediaDetails, String> {
             "-show_entries",
             "frame=side_data_list",
         ];
-        run_ffprobe(ffmpeg, &args, video)
+        run_ffprobe_within(ffmpeg, &args, video, FRAMES_TIMEOUT)
             .ok()
             .and_then(|text| serde_json::from_str::<FramesOutput>(&text).ok())
     });
@@ -787,7 +851,7 @@ pub fn probe(ffmpeg: &Path, video: &Path) -> Result<MediaDetails, String> {
                 "-show_entries",
                 "frame=side_data_list",
             ];
-            let el_frames = run_ffprobe(ffmpeg, &args, video)
+            let el_frames = run_ffprobe_within(ffmpeg, &args, video, FRAMES_TIMEOUT)
                 .ok()
                 .and_then(|text| serde_json::from_str::<FramesOutput>(&text).ok());
             // A candidate without an RPU is not an enhancement layer.
@@ -896,13 +960,13 @@ pub(crate) fn pending(conn: &Connection) -> rusqlite::Result<Vec<Pending>> {
                          NOT IN ({FOUR_TWO_ZERO_PROFILES}))
                  -- version 6: a disc-style HEVC file with no Dolby Vision may
                  -- hold its RPU in a second stream without a record
-                 OR (p.probe_version < 6
+                 OR (p.probe_version < ?3
                      AND json_extract(p.details, '$.video.codec') = 'hevc'
                      AND json_extract(p.details, '$.video.dolby_vision') IS NULL
                      AND json_extract(p.details, '$.container') = 'mpegts'))
           ORDER BY (m.match_status = 'matched') DESC, m.id"
     ))?;
-    let rows = statement.query_map(params![MIN_VERSION, PROBE_VERSION], |r| {
+    let rows = statement.query_map(params![MIN_VERSION, PROBE_VERSION, EL_RPU_VERSION], |r| {
         Ok(Pending {
             id: r.get(0)?,
             path: r.get(1)?,
@@ -1816,6 +1880,46 @@ mod tests {
         assert_eq!(pending_ids(&conn), vec![1]);
         conn.execute("UPDATE media_probe SET probe_version = ?1, details = '{\"video\":null}' WHERE file_id = 1", [MIN_VERSION]).unwrap();
         assert!(pending_ids(&conn).is_empty());
+    }
+
+    /// R27-01: a row saved by this build is never asked again, for each
+    /// clause, the HEVC .m2ts without Dolby Vision included.
+    #[test]
+    fn a_row_saved_now_is_never_pending() {
+        let conn = library();
+        for file in pending(&conn).unwrap() {
+            save(&conn, &file, &Ok(MediaDetails::default())).unwrap();
+        }
+        let details = r#"{"container":"mpegts","video":{"codec":"hevc","profile":"Rext","dolby_vision":null}}"#;
+        conn.execute(
+            "UPDATE media_probe SET probe_version = ?1, details = ?2",
+            params![PROBE_VERSION, details],
+        )
+        .unwrap();
+        assert!(pending_ids(&conn).is_empty());
+        // Below the version that added the check, a computer asks once more.
+        conn.execute("UPDATE media_probe SET probe_version = ?1", [EL_RPU_VERSION - 1]).unwrap();
+        if EL_RPU_VERSION > 0 {
+            assert_eq!(pending_ids(&conn).len(), 2);
+        }
+    }
+
+    /// R27-04: a read that never ends is killed at the limit.
+    #[test]
+    fn a_read_that_never_ends_is_killed() {
+        let command = if cfg!(windows) {
+            let mut c = Command::new("ping");
+            c.args(["-n", "30", "127.0.0.1"]);
+            c
+        } else {
+            let mut c = Command::new("sleep");
+            c.arg("30");
+            c
+        };
+        let started = std::time::Instant::now();
+        let result = output_within(command, std::time::Duration::from_millis(300));
+        assert!(result.is_err());
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
     }
 
     /// A film in another film's folder does not take that folder's name;
