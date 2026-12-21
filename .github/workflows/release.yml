@@ -500,11 +500,11 @@ jobs:
             Windows 11; on a PC without it the installer fetches it from
             Microsoft, and the ZIP needs it installed first.
 
-            #### Windows will ask once whether to run it
+            #### Windows shows a warning before it runs
 
-            Skrin is not code-signed, so the first time you open it Windows
-            shows *"Windows protected your PC"*. Click **More info**, then
-            **Run anyway**; Windows remembers. To check that the file you
+            Skrin is not code-signed yet, so Windows shows *"Windows protected
+            your PC"*, usually for each new version. To open it anyway, choose
+            **More info**, then **Run anyway**. To check that the file you
             downloaded is the one that was published, run this in PowerShell
             in the folder you downloaded it to:
 

@@ -147,7 +147,7 @@
       "name": "Windows says “Windows protected your PC”. Is that a problem?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It appears once because Skrin is not code-signed, which needs a paid certificate. It is the same box any small program from an independent developer shows, and it does not mean something was found. Click More info, then Run anyway. Every release publishes a checksum beside each file, so you can check that the one you downloaded is the one that was published."
+        "text": "Skrin is not code-signed yet, so Windows cannot tell who made it and usually shows this box again for each new version. It does not mean something was found. To open Skrin anyway, choose More info, then Run anyway. Every release publishes a checksum beside each file, so you can check that the one you downloaded is the one that was published. If Smart App Control blocks it completely, please leave that protection on."
       }
     },
     {
@@ -237,9 +237,9 @@
         <p>They just work, which is why so many people never leave them. But you get a file browser with a player in it: no posters, no “continue watching”, no next episode, no Skip intro.</p>
       </div>
       <div class="card rv">
-        <span class="tag">Tuned to perfection</span>
+        <span class="tag">Yours to shape</span>
         <h3>Kodi</h3>
-        <p>No server, plays almost anything and can be tuned to do exactly what you want. It can also be clunky to find your way around, its many settings are a lot for a newcomer, and the best-looking skins are heavy, so they can make it sluggish, most of all on a modest PC or a TV box.</p>
+        <p>No server, plays almost anything, and add-ons and skins let you shape it exactly the way you want. If you enjoy that, it is hard to beat. If you would rather not set much up, it can be a lot to start with.</p>
       </div>
       <div class="card rv">
         <span class="tag">Looks the part</span>
@@ -264,11 +264,11 @@
           <tr><th scope="row">Library with posters, resume and next episode</th><td class="part">Basic</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
           <tr><th scope="row">Looks like a streaming app out of the box</th><td class="no">No</td><td class="part">With a skin</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
           <tr><th scope="row">Plays your files as they are, with no transcoding</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">Usually, otherwise transcoded</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Refresh rate, HDR and receiver sound set up for you</th><td class="no">By hand</td><td class="no">By hand</td><td class="part">Depends on the client app</td><td class="yes us">Yes, from what your equipment reports</td></tr>
+          <tr><th scope="row">Refresh rate, HDR and receiver sound set up for you</th><td class="part">Partly, by hand</td><td class="part">Yes, once you switch it on</td><td class="part">Depends on the client app</td><td class="yes us">It checks your equipment and asks you once</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="fine rv">A simplified view from the author's own experience. Each of these is a good program that does its job well; Skrin is built to fill the gap between them, not to replace what any of them does best.</p>
+    <p class="fine rv">A simplified view from the author's own experience. Each of these is a good program that does its job well. If you mostly open single files and like your player, keep it. If one library should reach every room, a server is the right tool. If you like add-ons and making it your own, choose Kodi. Skrin is for one program on the device in front of you: a library, and a player that sets itself up.</p>
   </div>
 </section>
 
@@ -362,7 +362,7 @@
           <li><b>Your library on every screen in the house, or on the road.</b> With no server, a film plays on the device Skrin runs on. Several devices can read the same NAS (a network drive), but each keeps its own library and its own place in a film.</li>
           <li><b>Streaming-service apps or an add-on store.</b> Skrin plays the files you own. Keeping that kind of thing working is a job of its own, and Skrin is built to run for years without one.</li>
           <li><b>A tuning bench.</b> If you enjoy comparing upscalers and writing shader chains, Skrin takes those decisions away on purpose: no quality presets, no machine-learning upscaling, no frame interpolation.</li>
-          <li><b>Apple TV, iPhone or iPad.</b> Not planned. A Mac version is possible one day, with no promise attached.</li>
+          <li><b>Apple TV, iPhone or iPad.</b> Not planned. A Mac version is on the list for later, with no promise attached.</li>
           <li><b>Something to pay for.</b> Skrin is free and open source, and will stay that way: no premium tier, no subscription, no “unlock 4K” button. If paying is how you know software is good, we are sorry; there is nobody to hand the money to.</li>
         </ul>
       </div>
@@ -402,7 +402,7 @@
         <div class="sub">Installer or ZIP</div>
         <p><b>Installer or ZIP?</b> The installer, if you are unsure. It installs for your account only (no administrator) with a Start menu entry, and Settings → Apps removes it completely; it asks before deleting your library and settings. A newer version installs over it and keeps everything.</p>
         <p>The ZIP, if you want everything in one folder (a USB stick, nothing installed): extract it anywhere and run <code>skrin.exe</code>. Deleting the folder removes it.</p>
-        <p>Windows asks once (“Windows protected your PC”) because Skrin is not code-signed, which is the same box any small independent program gets. Click <b>More info</b>, then <b>Run anyway</b>. This applies to both.</p>
+        <p>Skrin is not code-signed yet, so Windows shows “Windows protected your PC”, usually again for each new version. It does not mean something was found. To open it anyway, choose <b>More info</b>, then <b>Run anyway</b>. This applies to both. If Smart App Control blocks it completely, please leave that protection on.</p>
         <p>To check a download, run <code>Get-FileHash .\skrin-windows-x64-setup.exe -Algorithm SHA256</code> in PowerShell and compare it with the matching .sha256 file.</p>
         <div class="btns">
           <a class="btn primary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-windows-x64-setup.exe">Download the installer</a>
@@ -452,7 +452,7 @@
       <details><summary>Do I need an account or an internet connection?</summary><div class="a">No account. Posters and descriptions come from TMDB through a key Skrin carries, and once fetched they are kept on your device, so browsing works offline. SIMKL, Trakt and OpenSubtitles are optional and stay off until you connect them.</div></details>
       <details><summary>Does Skrin collect data about me?</summary><div class="a">No accounts, no telemetry, no analytics. Skrin asks metadata services about the titles in your library, and asks GitHub once per launch for the latest version number (you can turn that off in Settings → Advanced → Look for new versions). <strong>Keep everything on this computer</strong> (Settings → Privacy, or at the first run) stops all of that: names are matched on your device against a list IMDb publishes for everyone, and nothing about your library is sent. The full list of what it connects to, what it sends and what stops it is in the <a href="privacy.html">privacy policy</a>, and in Skrin under Settings → Privacy.</div></details>
       <details><summary>Will it change or move my files?</summary><div class="a">No. Your files are only read, never renamed, moved or written to. The one exception is an optional export of .nfo files that you have to press yourself.</div></details>
-      <details><summary>Windows says “Windows protected your PC”. Is that a problem?</summary><div class="a">It appears once because Skrin is not code-signed, which needs a paid certificate. It is the same box any small program from an independent developer shows, and it does not mean something was found. Click More info, then Run anyway. Every release publishes a checksum beside each file, so you can check that the one you downloaded is the one that was published.</div></details>
+      <details><summary>Windows says “Windows protected your PC”. Is that a problem?</summary><div class="a">Skrin is not code-signed yet, so Windows cannot tell who made it and usually shows this box again for each new version. It does not mean something was found. To open Skrin anyway, choose More info, then Run anyway. Every release publishes a checksum beside each file, so you can check that the one you downloaded is the one that was published. If Smart App Control blocks it completely, please leave that protection on.</div></details>
       <details><summary>Was Skrin made with AI?</summary><div class="a">Yes. It is built by one person together with Claude, Anthropic's AI coding assistant, which writes the code under the author's direction. The checking is out in the open: automated tests on every change, scripted sessions through the real app and player, and every design decision written down with its reasons.</div></details>
     </div>
   </div>

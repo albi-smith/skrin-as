@@ -30,16 +30,16 @@ On Windows you can use either file:
   video player" off in Settings → Playback → Opening videos first if you
   switched it on; the ZIP never offers itself).
 
-### Windows will ask once whether to run it
+### Windows shows a warning before it runs
 
-The first time you open the installer or `skrin.exe`, Windows shows a blue box: **"Windows
-protected your PC"**. Click **More info**, then **Run anyway**. Windows
-remembers, and does not ask again.
+When you open the installer or `skrin.exe`, Windows usually shows a blue box:
+**"Windows protected your PC"**. Expect it again for each new version. To open
+Skrin anyway, choose **More info**, then **Run anyway**.
 
-It says that because Skrin is not *code-signed* — signed with a paid
-certificate that tells Windows who made the program. That is all it means. It
-is the same box for any small program from an independent developer, and it is
-not a warning that something was found.
+It appears because Skrin is not *code-signed* yet, so Windows cannot tell who
+made the program. It does not mean something was found. On some Windows 11 PCs
+Smart App Control blocks unsigned programs completely; please leave that
+protection on rather than turning it off for Skrin.
 
 You should not have to take that on faith, so every release publishes a
 checksum beside the installer and the ZIP. To check the file you downloaded is
@@ -53,7 +53,9 @@ Get-FileHash .\skrin-windows-x64.zip -Algorithm SHA256
 
 Skrin asks GitHub for the latest version number when it starts, and says in
 Settings when a newer one is out. It never downloads or installs anything by
-itself — you download the new installer or ZIP when you choose to.
+itself: you choose when to update, either with the update button in Settings →
+Advanced (it checks the file against the published checksum first) or by
+downloading the new installer or ZIP yourself.
 
 ## Linux
 

@@ -105,13 +105,15 @@ sound right without it becoming a project.
 - **Streaming-service apps or an add-on store.** Skrin plays the files you own.
 - **A tuning bench** of upscalers and shader chains. Skrin makes those choices
   on purpose.
-- **Apple TV, iPhone or iPad.** Not planned; a Mac version maybe one day, with
-  no promise attached.
+- **Apple TV, iPhone or iPad.** Not planned; a Mac version is on the list for
+  later, with no promise attached.
 
 ## Install
 
 - **Windows 11:** [the installer](https://github.com/basswaves/skrin/releases/latest)
-  (or the ZIP). Windows asks once whether to run it: **More info → Run anyway**.
+  (or the ZIP). It is not code-signed yet, so
+  Windows shows a warning, usually for each new version; [what it means and how
+  to check the file](docs/INSTALL.md#windows-shows-a-warning-before-it-runs).
 - **Linux:** a `.deb`, `.rpm` or folder, x86-64 and ARM —
   `sudo apt install ./skrin-linux-amd64.deb` or `sudo dnf install ./skrin-linux-x86_64.rpm`.
 - **Android TV** (early version): copy `skrin-android.apk` to the device and open it.

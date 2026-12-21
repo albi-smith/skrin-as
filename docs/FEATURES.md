@@ -11,11 +11,10 @@ of program, each good at one thing:
   never leave them. But what you get is a file browser with a player in it: no
   posters, no "continue watching", no next episode, no Skip intro — none of the
   niceties of a modern streaming app.
-- **Kodi** needs no server, plays almost anything and can be tuned to do exactly
-  what you want, which is why enthusiasts love it. The flip side: it can be
-  clunky to find your way around, its many settings are a lot for a newcomer,
-  and the best-looking skins are heavy, so they can make it sluggish, most of
-  all on a modest PC or a TV box.
+- **Kodi** needs no server, plays almost anything, and with add-ons and skins
+  can be shaped exactly the way you want, which is why enthusiasts love it. If
+  you enjoy that, it is hard to beat; if you would rather not set much up, it
+  can be a lot to start with.
 - **Plex and Jellyfin** look the part and close the gap, but only once a server
   is running somewhere and somebody keeps it maintained.
 
@@ -83,8 +82,8 @@ and sound right without it becoming a project:
   chains, Skrin takes those decisions away on purpose: no quality presets, no
   machine-learning upscaling, no frame interpolation. What is in the film is
   what is shown.
-- **Apple TV, iPhone or iPad.** Not planned. A Mac version is possible one day,
-  with no promise attached.
+- **Apple TV, iPhone or iPad.** Not planned. A Mac version is on the list for
+  later, with no promise attached.
 - **Something to pay for.** Skrin is free and open source, and will stay that
   way: no premium tier, no subscription, no "unlock 4K" button. If paying is how
   you know software is good, we are sorry; there is nobody to hand the money to.
