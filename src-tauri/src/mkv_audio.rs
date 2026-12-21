@@ -204,7 +204,9 @@ impl Mkv {
     }
 
     fn skip(&mut self, n: u64) -> io::Result<()> {
-        self.r.seek_relative(n as i64)
+        // An unknown size, or one no file has: as a signed step it would go back.
+        let n = i64::try_from(n).map_err(|_| bad("element of unknown size"))?;
+        self.r.seek_relative(n)
     }
 
     fn read_head(&mut self) -> io::Result<()> {
@@ -234,7 +236,7 @@ impl Mkv {
             match id {
                 SEEK_HEAD => {
                     for (sid, p) in self.read_seek_head(size)? {
-                        let p = self.segment + p;
+                        let p = self.segment.saturating_add(p);
                         match sid {
                             TRACKS => seek_tracks = Some(p),
                             INFO => seek_info = Some(p),
@@ -300,6 +302,9 @@ impl Mkv {
         size: u64,
         mut each: impl FnMut(&mut Self, u32, u64) -> io::Result<()>,
     ) -> io::Result<()> {
+        if size == UNKNOWN {
+            return Err(bad("element of unknown size"));
+        }
         let end = self.pos()? + size;
         while self.pos()? < end {
             let id = read_id(&mut self.r)?;
@@ -351,7 +356,7 @@ impl Mkv {
             }
             _ => m.skip(s),
         })?;
-        self.duration = duration.map(|d| d * self.scale as f64 / 1e9);
+        self.duration = duration.map(|d| d * self.scale as f64 / 1e9).filter(|d| d.is_finite() && *d >= 0.0);
         Ok(())
     }
 
@@ -420,7 +425,7 @@ impl Mkv {
                 _ => m.skip(s),
             })?;
             if let (Some(t), Some(p)) = (time, at) {
-                cues.push((t as f64 * m.scale as f64 / 1e9, m.segment + p));
+                cues.push((t as f64 * m.scale as f64 / 1e9, m.segment.saturating_add(p)));
             }
             Ok(())
         })?;
@@ -480,7 +485,9 @@ impl Mkv {
         }
         // Halving over the bytes: keep the last cluster found at or before t.
         let (mut lo, mut hi, mut best) = (first, self.segment_end, first);
-        while hi - lo > 1 << 20 {
+        // A cluster can be found just past a segment that says it is shorter
+        // than it is, and `lo` with it.
+        while hi.saturating_sub(lo) > 1 << 20 {
             let mid = lo + (hi - lo) / 2;
             match self.cluster_from(mid)? {
                 Some((at, ct)) if ct <= t => {
@@ -794,5 +801,129 @@ pub(crate) mod tests {
         // EBML: two frames, the first's size in one byte.
         assert_eq!(lace_header(&[1, 0x85, 0], 3), Some(2));
         assert_eq!(lace_header(&[], 1), None);
+    }
+
+    /// Clusters at random times with random blocks, with or without Cues:
+    /// any stretch gives exactly the track's blocks inside it.
+    #[test]
+    fn any_stretch_gives_exactly_its_blocks() {
+        crate::damage::cases(300, |rng| {
+            let tracks = el(TRACKS, &el(TRACK_ENTRY, &[uint(TRACK_NUMBER, 2), uint(TRACK_TYPE, 2), el(CODEC_ID, b"A_TRUEHD")].concat()));
+            let mut seg = [el(INFO, &uint(TIMESTAMP_SCALE, 1_000_000)), tracks].concat();
+            let (mut want, mut cues, mut ms) = (Vec::new(), Vec::new(), 0u64);
+            for _ in 0..rng.usize(1..12) {
+                let mut body = uint(CLUSTER_TIMESTAMP, ms);
+                cues.extend(el(CUE_POINT, &[uint(CUE_TIME, ms), el(CUE_TRACK_POSITIONS, &uint(CUE_CLUSTER_POSITION, seg.len() as u64))].concat()));
+                let mut rel = 0;
+                for _ in 0..rng.usize(0..6) {
+                    let data: Vec<u8> = (0..rng.usize(0..40)).map(|_| rng.u8(..)).collect();
+                    let track = rng.u8(1..=2);
+                    let block = simple_block(track, rel, &data);
+                    if rng.bool() {
+                        body.extend(block);
+                    } else {
+                        // The same block in a group: its body under BLOCK.
+                        body.extend(el(BLOCK_GROUP, &el(BLOCK, &block[9..])));
+                    }
+                    if track == 2 {
+                        want.push((ms + rel as u64, data));
+                    }
+                    rel += rng.i16(1..500);
+                }
+                seg.extend(el(CLUSTER, &body));
+                ms += rel as u64 + rng.u64(1..2000);
+            }
+            if rng.bool() {
+                seg.extend(el(CUES, &cues));
+            }
+            let file = crate::damage::TempFile::new("good.mkv", &[el(EBML, &[]), el(SEGMENT, &seg)].concat());
+            let from = rng.u64(0..=ms);
+            let to = from + rng.u64(0..=ms);
+            want.retain(|(t, _)| (from..to).contains(t));
+            let mut got = Vec::new();
+            // Half a millisecond early, so rounding never decides.
+            let (a, b) = (from as f64 / 1e3 - 0.0005, to as f64 / 1e3 - 0.0005);
+            Mkv::open(file.path())
+                .unwrap()
+                .blocks(2, a, b, |t, d| got.push(((t * 1e3).round() as u64, d.to_vec())))
+                .unwrap();
+            assert_eq!(got, want);
+        });
+    }
+
+    #[test]
+    fn a_damaged_file_never_panics_or_hangs() {
+        crate::damage::cases(3000, |rng| {
+            let bytes = crate::damage::damaged(&small(rng.bool()), rng);
+            let file = crate::damage::TempFile::new("bad.mkv", &bytes);
+            let Ok(mut m) = Mkv::open(file.path()) else { return };
+            assert!(m.duration.is_none_or(|d| d.is_finite() && d >= 0.0), "{:?}", m.duration);
+            let (from, to) = (rng.f64() * 3.0, rng.f64() * 4.0);
+            let _ = m.blocks(2, from, to, |t, _| assert!(t >= from && t < to));
+            let _ = m.block_ends(1, from, to, 8, 8, |t, a, b| {
+                assert!(t >= from && t < to && a.len() <= 8 && b.len() <= 8)
+            });
+        });
+    }
+
+    /// `sample` with small blocks and everything `read_head` reads, so the
+    /// damage lands on what is parsed.
+    fn small(cues: bool) -> Vec<u8> {
+        let track = |n, kind, codec: &[u8]| {
+            let audio = el(AUDIO, &[uint(CHANNELS, 8), uint(BIT_DEPTH, 24)].concat());
+            el(TRACK_ENTRY, &[uint(TRACK_NUMBER, n), uint(TRACK_TYPE, kind), el(CODEC_ID, codec), audio].concat())
+        };
+        let info = el(INFO, &[uint(TIMESTAMP_SCALE, 1_000_000), el(DURATION, &3000f64.to_be_bytes())].concat());
+        let tracks = el(TRACKS, &[track(1, 1, b"V_MPEGH/ISO/HEVC"), track(2, 2, b"A_TRUEHD")].concat());
+        let seek = |id: u32, p| el(SEEK, &[el(SEEK_ID, &id.to_be_bytes()), uint(SEEK_POSITION, p)].concat());
+        // The head's places are all after the SeekHead, whose size is fixed.
+        let heads = |i, t, c| el(SEEK_HEAD, &[seek(INFO, i), seek(TRACKS, t), seek(CUES, c)].concat());
+        let first = heads(0, 0, 0).len() as u64;
+        let mut clusters = Vec::new();
+        let mut points = Vec::new();
+        for s in 0..3u64 {
+            let mut body = uint(CLUSTER_TIMESTAMP, s * 1000);
+            for n in 1..=2 {
+                body.extend(simple_block(n, 100, &[n; 20]));
+                body.extend(el(BLOCK_GROUP, &el(BLOCK, &[&[0x80 | n, 1, 0, 0][..], &[n; 20]].concat())));
+            }
+            points.extend(el(CUE_POINT, &[uint(CUE_TIME, s * 1000), el(CUE_TRACK_POSITIONS, &uint(CUE_CLUSTER_POSITION, first + clusters.len() as u64))].concat()));
+            clusters.extend(el(CLUSTER, &body));
+        }
+        let after = first + clusters.len() as u64;
+        let (i, t) = (after, after + info.len() as u64);
+        let head = heads(i, t, if cues { t + tracks.len() as u64 } else { 0 });
+        let seg = [head, clusters, info, tracks, if cues { el(CUES, &points) } else { Vec::new() }].concat();
+        [el(EBML, &[]), el(SEGMENT, &seg)].concat()
+    }
+
+    #[test]
+    fn a_segment_said_to_be_shorter_than_it_is_is_still_searched() {
+        // One long cluster, then one just past the segment's stated end,
+        // which halving finds.
+        let tracks = el(TRACKS, &el(TRACK_ENTRY, &uint(TRACK_NUMBER, 2)));
+        let long = [uint(CLUSTER_TIMESTAMP, 0), simple_block(2, 0, b"first"), simple_block(1, 0, &vec![0; 3 << 19])].concat();
+        let mut seg = [tracks, el(CLUSTER, &long)].concat();
+        let said = seg.len() as u64 - 5;
+        seg.extend(el(CLUSTER, &uint(CLUSTER_TIMESTAMP, 1000)));
+        let mut bytes = [el(EBML, &[]), el(SEGMENT, &seg)].concat();
+        let size_at = el(EBML, &[]).len() + 5;
+        bytes[size_at..size_at + 7].copy_from_slice(&said.to_be_bytes()[1..]);
+        let file = crate::damage::TempFile::new("short.mkv", &bytes);
+        let mut m = Mkv::open(file.path()).unwrap();
+        m.blocks(2, 5.0, 6.0, |_, _| {}).unwrap();
+        let mut got = Vec::new();
+        m.blocks(2, 0.0, 0.5, |_, b| got.extend_from_slice(b)).unwrap();
+        assert_eq!(got, b"first");
+    }
+
+    #[test]
+    fn an_unknown_size_where_none_is_allowed_is_an_error() {
+        for id in [INFO, TRACKS, SEEK_HEAD, CUES] {
+            let mut seg = id.to_be_bytes().to_vec();
+            seg.push(0xFF);
+            let file = crate::damage::TempFile::new("unknown.mkv", &[el(EBML, &[]), el(SEGMENT, &seg)].concat());
+            assert!(Mkv::open(file.path()).is_err());
+        }
     }
 }

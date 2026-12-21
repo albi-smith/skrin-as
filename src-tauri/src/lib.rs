@@ -5,6 +5,8 @@ mod aspect;
 mod collections;
 #[cfg(test)]
 mod contract_tests;
+#[cfg(test)]
+mod damage;
 mod audio_reserve;
 mod capabilities;
 mod artwork;

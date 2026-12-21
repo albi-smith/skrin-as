@@ -4818,6 +4818,7 @@ dependencies = [
  "bytes",
  "dca",
  "dolby_vision",
+ "fastrand",
  "flate2",
  "gtk",
  "image",

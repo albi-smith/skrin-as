@@ -989,4 +989,64 @@ mod tests {
         assert_eq!(nfo.year, Some(1999));
         assert_eq!(nfo.ids.tmdb.as_deref(), Some("42"));
     }
+
+    /// Letters, markup, entities, spaces and non-Latin text, mixed.
+    fn text(rng: &mut fastrand::Rng) -> String {
+        const PIECES: &[&str] = &[
+            "a", "Z", "7", " ", "  ", "\n", "&", "<", ">", "\"", "'", "&amp;", "&#38;", "]]>", "<!--", "</title>", "é", "ß", "東京", "🎬",
+            "\u{a0}", ";", "%", "tt0083658",
+        ];
+        (0..rng.usize(0..12)).map(|_| PIECES[rng.usize(..PIECES.len())]).collect()
+    }
+
+    #[test]
+    fn whatever_is_written_reads_back_the_same() {
+        crate::damage::cases(3000, |rng| {
+            let kind = ["movie", "tvshow", "episodedetails"][rng.usize(..3)];
+            let some = |s: String| Some(s.trim().to_string()).filter(|s| !s.is_empty());
+            let export = NfoExport {
+                video_path: "C:/x/Movie.mkv".into(),
+                kind: kind.into(),
+                title: text(rng),
+                original_title: Some(text(rng)),
+                year: rng.bool().then(|| rng.i64(1870..=2200)),
+                plot: Some(text(rng)),
+                runtime_mins: Some(rng.i64(0..500)),
+                rating: Some(rng.f64() * 10.0),
+                genres: vec![text(rng), text(rng)],
+                season: rng.bool().then(|| rng.i64(0..100)),
+                episode: rng.bool().then(|| rng.i64(0..2000)),
+                tmdb_id: Some(rng.u32(1..).to_string()),
+                imdb_id: rng.bool().then(|| format!("tt{:07}", rng.u32(1..99_999_999))),
+            };
+            let nfo = parse_nfo(&render(&export), "x.nfo").expect("should parse");
+            assert_eq!(nfo.title, some(export.title));
+            assert_eq!(nfo.plot, some(export.plot.unwrap()));
+            assert_eq!((nfo.year, nfo.season, nfo.episode), (export.year, export.season, export.episode));
+            assert_eq!((nfo.ids.tmdb, nfo.ids.imdb), (export.tmdb_id, export.imdb_id));
+        });
+    }
+
+    /// A damaged NFO may lose what it says, but an id it gives is always
+    /// shaped like one: it is believed without a score.
+    #[test]
+    fn a_damaged_nfo_never_panics_or_gives_a_malformed_id() {
+        const FILES: &[&str] = &[
+            "<?xml version=\"1.0\"?><movie><title>Fish &amp; Chips</title><year>1999</year><set><title>No</title></set>\
+             <plot><![CDATA[A <b>plot</b>]]></plot><uniqueid type=\"tmdb\">42</uniqueid><id>tt0083658</id></movie>",
+            "<episodedetails><showtitle>Show</showtitle><season>1</season><episode>2</episode><aired>2001-02-03</aired>\
+             <uniqueid type=\"tvdb\">77</uniqueid></episodedetails>",
+            "https://www.themoviedb.org/movie/1234-some-film",
+            "https://thetvdb.com/?tab=series&id=5678 tt0083658",
+        ];
+        crate::damage::cases(20_000, |rng| {
+            let bytes = crate::damage::damaged(FILES[rng.usize(..FILES.len())].as_bytes(), rng);
+            let Some(nfo) = parse_nfo(&String::from_utf8_lossy(&bytes), "x.nfo") else { return };
+            assert!(nfo.ids.imdb.as_deref().is_none_or(plausible_imdb));
+            assert!(nfo.ids.tmdb.as_deref().is_none_or(plausible_numeric));
+            assert!(nfo.ids.tvdb.as_deref().is_none_or(plausible_numeric));
+            assert!(nfo.year.is_none_or(|y| (1870..=2200).contains(&y)));
+            assert!(nfo.title.is_none_or(|t| !t.trim().is_empty()));
+        });
+    }
 }

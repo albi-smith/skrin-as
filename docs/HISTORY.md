@@ -5927,3 +5927,25 @@ folder's id, so the plan and the player cannot disagree about case once the
 folder is chosen. A file inside a library folder is still matched without
 case, with its size; that only says where a file is, and a folder is found
 from its files only when all of them are in one folder here.
+
+## Damaged files thrown at the parsers (2026-12-21)
+
+The readers of Matroska, MP4, transport streams and NFOs had tests with good
+files only. They now also get thousands of random and damaged ones on every
+`cargo test` (`damage.rs`: the same cases each run, the failing one's number
+in the message, and a time limit that catches a hang). Two promises are
+tested: a good file, however it is laid out, gives exactly the asked stretch;
+a damaged one may give nothing, but never a panic, a hang or a wild amount of
+memory.
+
+What this turned up, all fixed: an MP4 whose sample count was damaged asked
+for 103 GB, and memory that cannot be had ends the whole app (`jobs.rs`
+catches a panic, not that); an MP4 box size could lead back to the start of
+the file, round and round; a short or damaged table in a transport stream
+read past its packet. In Matroska, sums that wrapped round. NFO reading had
+nothing to fix.
+
+The rule it leaves: a count or size from a file is never used to reserve
+memory or bound a loop before it is checked against the bytes really there.
+
+No new crate: `fastrand` was already compiled in through `tempfile`.

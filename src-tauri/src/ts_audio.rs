@@ -190,8 +190,9 @@ impl Ts {
             if !start || body.is_empty() {
                 continue;
             }
-            let sec = &body[1 + body[0] as usize..];
-            if pid == 0 && pmt_pid.is_none() && sec.first() == Some(&0) {
+            // Past the pointer; a damaged one can lead out of the packet.
+            let sec = body.get(1 + body[0] as usize..).unwrap_or_default();
+            if pid == 0 && pmt_pid.is_none() && sec.len() >= 3 && sec[0] == 0 {
                 // Programs from byte 8 to the CRC (3 + length - 4).
                 let n = (((sec[1] & 0x0F) as usize) << 8 | sec[2] as usize) + 3;
                 let end = n.saturating_sub(4).min(sec.len());
@@ -205,7 +206,7 @@ impl Ts {
                     }
                     i += 4;
                 }
-            } else if Some(pid) == pmt_pid && sec.first() == Some(&2) {
+            } else if Some(pid) == pmt_pid && sec.len() >= 12 && sec[0] == 2 {
                 let n = (((sec[1] & 0x0F) as usize) << 8 | sec[2] as usize) + 3;
                 let n = n.saturating_sub(4).min(sec.len());
                 let info = (((sec[10] & 0x0F) as usize) << 8) | sec[11] as usize;
@@ -469,15 +470,7 @@ pub(crate) mod tests {
 
     /// The bytes of `sample_file` (also a disc's clip, audio_source.rs).
     pub(crate) fn sample_bytes() -> Vec<u8> {
-        let mut f = Vec::new();
-        let mut pat = vec![0, 0x00, 0xB0, 13, 0, 1, 0xC1, 0, 0, 0, 1, 0xE1, 0x00];
-        pat.extend_from_slice(&[0; 4]);
-        f.extend(packet(0, true, &pat));
-        let mut pmt = vec![0, 0x02, 0xB0, 0, 0, 1, 0xC1, 0, 0, 0xF0, 0x11, 0xF0, 0];
-        pmt.extend_from_slice(&[0x1B, 0xF0, 0x11, 0xF0, 0, 0x83, 0xF1, 0x00, 0xF0, 0]);
-        pmt[3] = (pmt.len() - 4 + 4) as u8;
-        pmt.extend_from_slice(&[0; 4]);
-        f.extend(packet(0x100, true, &pmt));
+        let mut f = tables();
         let base = 900_000u64;
         for k in 0..600u64 {
             let pts = base + k * 9000;
@@ -492,6 +485,20 @@ pub(crate) mod tests {
             a.extend_from_slice(format!("t={k:03}").as_bytes());
             f.extend(packet(0x1100, true, &a));
         }
+        f
+    }
+
+    /// The PAT and PMT packets.
+    fn tables() -> Vec<u8> {
+        let mut f = Vec::new();
+        let mut pat = vec![0, 0x00, 0xB0, 13, 0, 1, 0xC1, 0, 0, 0, 1, 0xE1, 0x00];
+        pat.extend_from_slice(&[0; 4]);
+        f.extend(packet(0, true, &pat));
+        let mut pmt = vec![0, 0x02, 0xB0, 0, 0, 1, 0xC1, 0, 0, 0xF0, 0x11, 0xF0, 0];
+        pmt.extend_from_slice(&[0x1B, 0xF0, 0x11, 0xF0, 0, 0x83, 0xF1, 0x00, 0xF0, 0]);
+        pmt[3] = (pmt.len() - 4 + 4) as u8;
+        pmt.extend_from_slice(&[0; 4]);
+        f.extend(packet(0x100, true, &pmt));
         f
     }
 
@@ -519,5 +526,95 @@ pub(crate) mod tests {
         let data = [ac3.clone(), ac3, vec![1, 2, 3, 4]].concat();
         assert_eq!(without_ac3(&data), vec![1, 2, 3, 4]);
         assert_eq!(without_ac3(&[9, 9, 9]), vec![9, 9, 9]);
+    }
+
+    /// A program's tables, then a sound PES at each time stamp, its bytes
+    /// over as many packets as they need.
+    fn stream(sounds: &[(u64, Vec<u8>)]) -> Vec<u8> {
+        let mut f = tables();
+        for (pts, data) in sounds {
+            let mut pes = vec![0, 0, 1, 0xFD, 0, 0, 0x80, 0x80, 5];
+            pes.extend_from_slice(&pts_bytes(*pts));
+            pes.extend_from_slice(data);
+            for (i, part) in pes.chunks(184).enumerate() {
+                f.extend(packet(0x1100, i == 0, part));
+                f.extend(packet(0x1011, false, &[0xAB; 8]));
+            }
+        }
+        f
+    }
+
+    /// Any stretch gives exactly the sound inside it, whole.
+    #[test]
+    fn any_stretch_gives_exactly_its_sound() {
+        crate::damage::cases(300, |rng| {
+            let mut pts = rng.u64(0..1 << 32);
+            let first = pts;
+            let mut sounds = Vec::new();
+            for _ in 0..rng.usize(1..12) {
+                // Whole packets: the sample's packets are filled up, not stuffed.
+                let data: Vec<u8> = (0..170 + 184 * rng.usize(0..4)).map(|_| rng.u8(0x10..)).collect();
+                sounds.push((pts, data));
+                pts += rng.u64(90..90_000);
+            }
+            let file = crate::damage::TempFile::new("good.m2ts", &stream(&sounds));
+            let (from, to) = (rng.u64(first..=pts), rng.u64(first..=pts));
+            let secs = |p: u64| (p - first) as f64 / CLOCK;
+            let mut got = Vec::new();
+            Ts::open(file.path())
+                .unwrap()
+                .blocks(0x1100, secs(from), secs(to), &mut |t, b| got.push(((t * CLOCK).round() as u64 + first, b.to_vec())))
+                .unwrap();
+            sounds.retain(|(p, _)| (from..to).contains(p));
+            assert_eq!(got, sounds);
+        });
+    }
+
+    #[test]
+    fn a_damaged_file_never_panics_or_hangs() {
+        let whole = stream(&[(900_000, vec![1; 170]), (990_000, vec![2; 400]), (1_080_000, vec![3; 20])]);
+        crate::damage::cases(3000, move |rng| {
+            let mut bytes = whole.clone();
+            // Half the time only the tables: small, and all indexing.
+            if rng.bool() {
+                let packet = rng.usize(..2) * 192;
+                for _ in 0..rng.usize(1..4) {
+                    bytes[packet + rng.usize(4..30)] = rng.u8(..);
+                }
+            } else {
+                bytes = crate::damage::damaged(&bytes, rng);
+            }
+            let file = crate::damage::TempFile::new("bad.m2ts", &bytes);
+            let Ok(mut ts) = Ts::open(file.path()) else { return };
+            let (from, to) = (rng.f64() * 3.0, rng.f64() * 4.0);
+            let _ = ts.blocks(0x1100, from, to, &mut |t, _| assert!(t >= from && t < to));
+            let _ = ts.video_frames(&[0x1100, 0x1011], from, to, 8, 8, &mut |_, t, a, b| {
+                assert!(t >= from && t < to && a.len() <= 8 && b.len() <= 8)
+            });
+        });
+    }
+
+    #[test]
+    fn a_table_cut_short_in_its_packet_is_passed_over() {
+        // An adaptation field that leaves the payload 1 to 13 bytes.
+        for (n, left) in (0..2).flat_map(|n| (1..14).map(move |l| (n, l))) {
+            let mut bytes = stream(&[(900_000, vec![1; 170])]);
+            let p = &mut bytes[n * 192 + 4..(n + 1) * 192];
+            let table = p[4..4 + left].to_vec();
+            p[3] = 0x30;
+            p[4] = (183 - left) as u8;
+            p[188 - left..].copy_from_slice(&table);
+            let file = crate::damage::TempFile::new("cut.m2ts", &bytes);
+            let _ = Ts::open(file.path());
+        }
+    }
+
+    #[test]
+    fn taking_out_dolby_digital_only_ever_removes_from_the_front() {
+        crate::damage::cases(2000, |rng| {
+            let mut data = vec![0x0B, 0x77, 0, 0, rng.u8(..64), 8 << 3];
+            data.extend((0..rng.usize(0..3000)).map(|_| rng.u8(..)));
+            assert!(data.ends_with(&without_ac3(&data)));
+        });
     }
 }
