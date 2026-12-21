@@ -2898,7 +2898,8 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--gap-4);
+  /* Never less than the ring's room: at Android TV's 960 px the gap alone let a ring reach the words beside it. */
+  gap: max(var(--gap-4), var(--ring-room));
   /* Room above for the ring of the buttons in it: the line before is not covered. */
   margin: var(--ring-room) 0 0.75rem;
 }
