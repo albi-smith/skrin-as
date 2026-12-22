@@ -213,3 +213,45 @@ for (const [button, panel] of [
     await expect(page.locator(`${panel}.leaving`)).toHaveCount(0);
   });
 }
+
+test('a title page left while scrolled down fades out as it was seen (R27-07)', async ({ page }) => {
+  await home(page, 'keyboard');
+  // Read and applied: it must not arrive in the middle of the check.
+  await expect.poll(() => motion(page)).toBe('on');
+  await onFirstCard(page);
+  await step(page, 'keyboard', 'ok');
+  await expect(page.locator('.detail:not(.leaving)')).toBeAttached();
+  // Scroll whatever scrolls on the page, and note where the copy stands.
+  const left = await page.evaluate(() => {
+    const all = (el: Element) => [el, ...Array.from(el.querySelectorAll('*'))] as HTMLElement[];
+    const detail = document.querySelector('.detail') as HTMLElement;
+    const space = document.createElement('div');
+    space.style.cssText = 'height:2000px;flex:none';
+    detail.appendChild(space);
+    for (const node of all(detail)) node.scrollTop = 300;
+    new MutationObserver((changes) => {
+      for (const c of changes)
+        for (const n of Array.from(c.addedNodes))
+          if (n instanceof Element && n.matches('.detail.leaving'))
+            (window as unknown as { __copyTop: number }).__copyTop = Math.max(...all(n).map((e) => e.scrollTop));
+    }).observe(document, { childList: true, subtree: true });
+    return Math.max(...all(detail).map((e) => e.scrollTop));
+  });
+  expect(left, 'the page is scrolled').toBeGreaterThan(0);
+  await step(page, 'keyboard', 'back');
+  expect(await page.evaluate(() => (window as unknown as { __copyTop?: number }).__copyTop)).toBe(left);
+});
+
+test('no copy is drawn before the movement setting has loaded (R27-07)', async ({ page }) => {
+  await home(page, 'keyboard');
+  // Read and applied: it must not arrive in the middle of the check.
+  await expect.poll(() => motion(page)).toBe('on');
+  await onFirstCard(page);
+  await step(page, 'keyboard', 'ok');
+  await expect(page.locator('.detail:not(.leaving)')).toBeAttached();
+  // As at start, while the setting is still being read: the root says nothing yet.
+  await page.evaluate(() => delete document.documentElement.dataset.motion);
+  await step(page, 'keyboard', 'back');
+  await expect(page.locator('.detail:not(.leaving)')).toHaveCount(0);
+  expect(await copies(page, '.detail')).toEqual([]);
+});
