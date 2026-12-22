@@ -2014,6 +2014,19 @@ stayed; the letter jump (which calls `navFocus`) worked, so the keyboard
 flow passed and only the remote and controller ones failed. **Do:** a
 group option that reaches the engine needs a flow that presses along it.
 
+### Cards added before the ring push it out of its row
+
+Only a key move scrolls a row (`focusScroll.ts`), so titles that a scan put
+in at the front of a Home row moved the highlighted card along, past the
+window's edge, and it stayed there until the next press. The browser's own
+scroll anchoring does not work sideways. It looked like a flaky test: the
+check measured before Home's last read (at most one a second) had landed, and
+passed; on a slow CI machine it measured after, and failed.
+
+**Do:** a row whose cards change moves with its ring's card before it is drawn
+(`carryTrack`, called by `RailTrack.tsx`). In a test, wait for the last read by
+what it must bring (the row's length), then measure.
+
 ## Frontend
 
 ### A condition inside `try` switches the react-hooks rules off for the whole component

@@ -101,12 +101,14 @@ test('a held key goes on one card at a time while more titles come in at the fro
   await settled(page);
 
   // The refresh has landed: every title named is on Home, and the ring is
-  // still on a card of the same rail, on screen.
-  await expect.poll(() => page.locator(EXTRA).count()).toBeGreaterThan(0);
-  const end = await railOfRing(page);
-  expect(end.keys.length, 'the rail grew by what was named').toBeGreaterThan(rail);
-  expect(end.at, 'the ring is on a card of the rail').toBeGreaterThanOrEqual(0);
-  expect(named).toBeGreaterThan(0);
+  // still on a card of the same rail, on screen. Home reads the library at
+  // most once a second, so the last read can land after the last key: measured
+  // before it had, the card was on its way back into view (WebKit on CI).
+  await expect
+    .poll(async () => (await railOfRing(page)).keys.length, { message: 'the rail grew by what was named' })
+    .toBe(rail + named);
+  await settled(page);
+  expect((await railOfRing(page)).at, 'the ring is on a card of the rail').toBeGreaterThanOrEqual(0);
   const r = await page.evaluate(() => {
     const el = document.querySelector<HTMLElement>('.focused .card-art') ?? document.querySelector<HTMLElement>('.focused');
     const b = el!.getBoundingClientRect();

@@ -345,6 +345,27 @@ export function toTop(leaf: HTMLElement, duration: number): void {
   alongTrack(leaf, page, duration);
 }
 
+/**
+ * A row's cards moved by `by` pixels under the ring (titles named by a scan
+ * come in at the front): the row moves with them, before anything is drawn,
+ * and a scroll in motion goes on to the same card. A row still at its start
+ * shows the new cards instead, and moves only if they pushed the ring's card
+ * out of sight.
+ */
+export function carryTrack(track: HTMLElement, leaf: HTMLElement, by: number): void {
+  if (settled(track, 'x') <= 0) {
+    const r = leaf.getBoundingClientRect();
+    if (r.right > track.getBoundingClientRect().right) alongTrack(leaf, pageOf(leaf), 0);
+    return;
+  }
+  const s = springs.get(track);
+  if (s?.axis === 'x') {
+    s.pos = Math.max(0, s.pos + by);
+    s.to = Math.max(0, s.to + by);
+  }
+  place(track, 'x', position(track, 'x') + by);
+}
+
 /** The page holding `node` back at its top, at once: a new section of Settings. */
 export function pageToTop(node: HTMLElement): void {
   const page = pageOf(node);

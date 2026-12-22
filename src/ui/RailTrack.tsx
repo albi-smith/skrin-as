@@ -13,6 +13,7 @@
  * the page with almost nowhere to scroll down from.
  */
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { carryTrack } from './focusScroll';
 import { isLightLook } from './lightLook';
 
 interface Edges {
@@ -31,6 +32,27 @@ export default function RailTrack({ children }: { children: ReactNode }) {
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
     setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
   }, []);
+
+  /**
+   * The card with the ring stays where it is on screen when cards come in or
+   * go before it: only a key scrolls a row (focusScroll.ts), so titles named
+   * by a scan pushed it out past the edge until the next press. By how many
+   * places it moved, not by a remembered position: a resize moves those too.
+   */
+  const cards = useRef<Element[]>([]);
+  useLayoutEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const before = cards.current;
+    const now = Array.from(el.children);
+    cards.current = now;
+    const leaf = el.querySelector<HTMLElement>('.focused');
+    const at = leaf ? now.findIndex((c) => c.contains(leaf)) : -1;
+    if (!leaf || at < 0) return;
+    const was = before.indexOf(now[at]);
+    if (was < 0 || was === at || was >= now.length) return;
+    carryTrack(el, leaf, (now[at] as HTMLElement).offsetLeft - (now[was] as HTMLElement).offsetLeft);
+  });
 
   // Cards come and go (My list, a scan) and the window changes size: measured
   // after every render and on resize. Cheap — three reads, and state only moves
