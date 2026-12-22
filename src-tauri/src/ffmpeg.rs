@@ -40,41 +40,10 @@ fn check_timeout() -> Duration {
 }
 
 /// Run `command` for at most `timeout`: whether it succeeded and what it wrote
-/// to stdout; `None` when it could not be started or did not finish (it is
-/// killed). Stdout is read on the side so a full pipe cannot stall it.
+/// to stdout; `None` when it could not be started or did not finish.
 fn run_within(command: &mut Command, timeout: Duration) -> Option<(bool, Vec<u8>)> {
-    use std::io::Read;
-    let mut child = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let mut out = child.stdout.take()?;
-    let (send, recv) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let _ = out.read_to_end(&mut bytes);
-        let _ = send.send(bytes);
-    });
-    let deadline = std::time::Instant::now() + timeout;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if std::time::Instant::now() < deadline => {
-                std::thread::sleep(Duration::from_millis(10));
-            }
-            // Out of time, or cannot be asked: not an answer.
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    };
-    // A grandchild holding the pipe open (a shell wrapper) must not hold us.
-    let bytes = recv.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
-    Some((status.success(), bytes))
+    let output = crate::limited::output(command, timeout).ok()?;
+    Some((output.status.success(), output.stdout))
 }
 
 /// Setting key: where ffmpeg is, when it is not simply on `PATH`.

@@ -33,6 +33,7 @@ mod introdb;
 mod introdb_app;
 mod jobs;
 mod library;
+mod limited;
 mod lifecycle;
 mod missing_file;
 mod local_title;

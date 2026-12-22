@@ -1196,6 +1196,15 @@ last packet by filling the payload with 0xFF puts junk after the RPU. A
 real stream pads with adaptation-field stuffing, which the reader never
 sees; the test kit's `ts_packet` does the same.
 
+### A killed program can still hold you (2026-12-22)
+
+The time limit on ffprobe (for a share that dropped out) killed the program and then waited for its end and for the
+threads that read its pipes. Both waits can outlast the limit. An `ffprobe` that is a small wrapper, as package managers
+install it, dies alone: the real one lives on with the pipes open (a 1.5 s limit returned after 20 s, when the inner program
+had ended by itself). A program stuck inside a read of a dead drive ends only when that read does. **Do:** run a program
+with a limit through `limited::output` (limited.rs), which after the limit waits for nothing. In a test, start the clock when
+the program has started: starting one on a busy machine takes as long as it takes, and is not what the limit is about.
+
 ## Spatial navigation (D-pad)
 
 Every entry below is invisible with a mouse. Hovering re-establishes focus and

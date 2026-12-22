@@ -32,6 +32,7 @@
 
 use crate::dynamic_hdr::{DvMetadata, Hdr10PlusMetadata};
 use crate::library::Db;
+use crate::limited::{self, Failed};
 use crate::util::{now_secs, to_string_err};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -789,7 +790,11 @@ fn run_ffprobe_within(
         .args(["-v", "error", "-of", "json"])
         .args(args)
         .arg(video);
-    let output = output_within(command, limit)?;
+    crate::ffmpeg::no_window(&mut command);
+    let output = limited::output(&mut command, limit).map_err(|failed| match failed {
+        Failed::Run(e) => format!("could not run ffprobe: {e}"),
+        Failed::Late => "ffprobe took too long reading the file".to_string(),
+    })?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(stderr
@@ -799,54 +804,6 @@ fn run_ffprobe_within(
             .to_string());
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
-/// `Command::output` that kills the child when `limit` has passed.
-fn output_within(
-    mut command: Command,
-    limit: std::time::Duration,
-) -> Result<std::process::Output, String> {
-    use std::io::Read;
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    crate::ffmpeg::no_window(&mut command);
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("could not run ffprobe: {e}"))?;
-    let mut out = child.stdout.take();
-    let mut err = child.stderr.take();
-    let out_thread = std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(o) = out.as_mut() {
-            let _ = o.read_to_end(&mut buf);
-        }
-        buf
-    });
-    let err_thread = std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(e) = err.as_mut() {
-            let _ = e.read_to_end(&mut buf);
-        }
-        buf
-    });
-    let started = std::time::Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break Ok(status),
-            Ok(None) if started.elapsed() >= limit => {
-                let _ = child.kill();
-                let _ = child.wait();
-                break Err("ffprobe took too long reading the file".to_string());
-            }
-            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(20)),
-            Err(e) => break Err(format!("could not run ffprobe: {e}")),
-        }
-    };
-    let stdout = out_thread.join().unwrap_or_default();
-    let stderr = err_thread.join().unwrap_or_default();
-    Ok(std::process::Output { status: status?, stdout, stderr })
 }
 
 /// Read one file.
@@ -1934,24 +1891,6 @@ mod tests {
         if EL_RPU_VERSION > 0 {
             assert_eq!(pending_ids(&conn).len(), 2);
         }
-    }
-
-    /// R27-04: a read that never ends is killed at the limit.
-    #[test]
-    fn a_read_that_never_ends_is_killed() {
-        let command = if cfg!(windows) {
-            let mut c = Command::new("ping");
-            c.args(["-n", "30", "127.0.0.1"]);
-            c
-        } else {
-            let mut c = Command::new("sleep");
-            c.arg("30");
-            c
-        };
-        let started = std::time::Instant::now();
-        let result = output_within(command, std::time::Duration::from_millis(300));
-        assert!(result.is_err());
-        assert!(started.elapsed() < std::time::Duration::from_secs(5));
     }
 
     /// A film in another film's folder does not take that folder's name;
