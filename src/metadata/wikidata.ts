@@ -81,6 +81,7 @@ export interface Entity {
   missing?: string;
   labels?: Record<string, { value: string }>;
   descriptions?: Record<string, { value: string }>;
+  aliases?: Record<string, Array<{ value: string }>>;
   claims?: Record<string, Statement[]>;
   sitelinks?: Record<string, { title: string }>;
 }
@@ -115,14 +116,17 @@ async function get<T>(base: string, params: Record<string, string>): Promise<T> 
   }
 }
 
-async function getEntities(ids: string[], props: string): Promise<Record<string, Entity>> {
+async function getEntities(
+  ids: string[],
+  props: string,
+  everyLanguage = false
+): Promise<Record<string, Entity>> {
   if (ids.length === 0) return {};
   const data = await get<{ entities?: Record<string, Entity> }>(WIKIDATA_API, {
     action: 'wbgetentities',
     ids: ids.join('|'),
     props,
-    languages: 'en',
-    languagefallback: '1',
+    ...(everyLanguage ? {} : { languages: 'en', languagefallback: '1' }),
   });
   return data.entities ?? {};
 }
@@ -269,14 +273,48 @@ export async function wikidataGetMovie(id: string): Promise<TitleMetadata> {
   };
 }
 
-/** The Wikidata item for a film TMDB knows by `tmdbId`, for an NFO's id. */
-export async function wikidataFindByTmdb(tmdbId: string): Promise<string | null> {
-  return findByStatement('P4947', tmdbId);
+/** TMDB's number for a film and for a show: two properties, two numberings. */
+const TMDB_FILM = 'P4947';
+const TMDB_SHOW = 'P4983';
+
+/** The item for the film, or the show, TMDB has under this number, with all its names. */
+export async function wikidataEntryByTmdb(
+  tmdbId: string,
+  isSeries: boolean
+): Promise<Candidate | null> {
+  const id = await findByStatement(isSeries ? TMDB_SHOW : TMDB_FILM, tmdbId);
+  if (!id) return null;
+  const entity = (await getEntities([id], 'labels|aliases|claims', true))[id];
+  if (!entity || entity.missing !== undefined) return null;
+  const names = [
+    ...Object.values(entity.labels ?? {}).map((l) => l.value),
+    ...Object.values(entity.aliases ?? {}).flatMap((list) => list.map((a) => a.value)),
+  ];
+  return {
+    providerId: id,
+    title: label(entity),
+    year: releaseYear(entity),
+    altTitles: [...new Set(names)],
+  };
 }
 
-/** The Wikidata item for a film IMDb knows by `imdbId`, for an NFO's id. */
-export async function wikidataFindByImdb(imdbId: string): Promise<string | null> {
-  return findByStatement('P345', imdbId);
+/**
+ * The item with this IMDb id, and whether it is a film or a show. IMDb numbers
+ * films, shows and episodes in one row, so the id alone does not say. `null`
+ * for the kind when the item does not say either.
+ */
+export async function wikidataFindByImdb(
+  imdbId: string
+): Promise<{ id: string; kind: 'film' | 'show' | null } | null> {
+  const id = await findByStatement('P345', imdbId);
+  if (!id) return null;
+  const entity = (await getEntities([id], 'claims'))[id];
+  if (!entity || entity.missing !== undefined) return null;
+  const film = firstString(entity, TMDB_FILM) !== null;
+  const show = firstString(entity, TMDB_SHOW) !== null;
+  if (film !== show) return { id, kind: film ? 'film' : 'show' };
+  const filmClass = itemIds(entity, 'P31').some((c) => FILM_CLASSES.includes(c));
+  return { id, kind: filmClass ? 'film' : null };
 }
 
 async function findByStatement(property: string, value: string): Promise<string | null> {

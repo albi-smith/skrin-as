@@ -15,7 +15,7 @@ export function plainReason(reason: string): string {
 
   if (core === 'no candidates returned') return `Nothing came back for this name${note}`;
   if (core === 'no candidates scored') return `Nothing that came back was close${note}`;
-  const season = /^(?:season|episode) not known: (.)([\s\S]*)$/.exec(reason);
+  const season = /^(?:season not known|episode not known|id of another kind): (.)([\s\S]*)$/.exec(reason);
   if (season) return season[1].toUpperCase() + season[2];
   if (!/^title \d+%/.test(core)) return reason;
 

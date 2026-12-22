@@ -797,13 +797,13 @@ pub fn ready(conn: &Connection) -> Result<Vec<ReadyMatch>, String> {
         }
         let mut stmt = conn
             .prepare_cached(
-                "SELECT m.id, t.provider = ?3 AND t.provider_id = ?4 FROM media_files m
+                "SELECT m.id, t.provider = ?3 AND t.provider_id = ?4 AND t.kind = ?5 FROM media_files m
                    LEFT JOIN titles t ON t.id = m.title_id
                   WHERE m.file_name = ?1 AND m.size_bytes = ?2",
             )
             .map_err(to_string_err)?;
         let files = stmt
-            .query_map(params![h.file_name, h.size_bytes, provider, provider_id], |r| {
+            .query_map(params![h.file_name, h.size_bytes, provider, provider_id, kind], |r| {
                 Ok((r.get::<_, i64>(0)?, r.get::<_, Option<bool>>(1)?.unwrap_or(false)))
             })
             .map_err(to_string_err)?

@@ -62,7 +62,17 @@ import { withoutQueries } from '../ui/errors';
 import { detailsLanguage } from './detailsLanguage';
 import { explainUnreachable } from './reach';
 import { wikidataGetMovie, wikidataSearch } from './wikidata';
-import { idsInName, nfoForGroup, resolveIds, resolveNfoIds, sourceName, type NfoIds } from './nfo';
+import {
+  idsInName,
+  isConflict,
+  nfoForGroup,
+  readShowNfo,
+  resolveIds,
+  resolveNfoIds,
+  sourceName,
+  type NfoIds,
+} from './nfo';
+import type { IdOwner } from './idKind';
 import { yieldToPlayback } from '../library/playback';
 import { chooseImdb, fileMinutes, imdbGet, imdbMetadata, imdbSearch, OFFLINE_KEY } from './imdbOffline';
 
@@ -694,6 +704,25 @@ export function idsInGroupNames(group: FileGroup): NfoIds | null {
   return found;
 }
 
+/** What the files carrying an id are called, for telling whose id it is (idKind.ts). */
+async function ownerOf(group: FileGroup): Promise<IdOwner> {
+  const names = new Set([groupName(group), group.title]);
+  for (const { parent_dir: folder } of group.files) {
+    for (const dir of [folder, folder.replace(/[\\/]+[^\\/]*[\\/]*$/, '')]) {
+      const name = folderName(dir);
+      if (idsInName(name)) names.add(searchableName(name));
+    }
+  }
+  return {
+    names: [...names],
+    year: group.year,
+    doubtful:
+      !group.isSeries &&
+      (group.files.some((f) => f.parsed_kind !== 'movie') ||
+        (await readShowNfo(group.files[0].path).catch(() => null))?.kind === 'tvshow'),
+  };
+}
+
 /** How many close candidates have their alternative titles asked for. */
 const ALT_TITLE_CANDIDATES = 3;
 
@@ -759,13 +788,29 @@ export async function resolveGroup(
   // An id in the file or folder name: the same decision written into a name
   // instead of a file beside it.
   const namedIds = idsInGroupNames(group);
-  const fromName = namedIds ? await resolveIds(namedIds, group.isSeries, keys) : null;
+  const fromName = namedIds
+    ? await resolveIds(namedIds, group.isSeries, keys, await ownerOf(group))
+    : null;
 
-  if (fromNfo && nfo) {
+  // An id that names another kind of title is not ignored: the name beside it
+  // would be searched as the wrong kind too. The person is asked.
+  const conflict = [fromNfo, fromName].find(isConflict);
+  if (conflict) {
+    return {
+      provider: null,
+      providerId: null,
+      confidence: 0,
+      reason: conflict.conflict,
+      matched: false,
+    };
+  }
+
+  if (fromNfo && !isConflict(fromNfo) && nfo) {
     // The NFO is the user's own curated file and wins — unless the name says
     // something else: then neither is picked, the person is asked.
     if (
       fromName &&
+      !isConflict(fromName) &&
       (fromName.provider !== fromNfo.provider || fromName.providerId !== fromNfo.providerId)
     ) {
       return {
@@ -785,7 +830,7 @@ export async function resolveGroup(
     };
   }
 
-  if (fromName) {
+  if (fromName && !isConflict(fromName)) {
     return {
       provider: fromName.provider,
       providerId: fromName.providerId,

@@ -27,6 +27,7 @@ import Icon from '../ui/Icon';
 import { navFocus, navFocused } from '../ui/focusStore';
 import { openLink } from '../ui/links';
 import { nfoForGroup } from '../metadata/nfo';
+import { kindOfId, OTHER_KIND } from '../metadata/idKind';
 import { addWithoutMatch, findLocalPictures, listNeedsReview, recordMatch } from '../metadata/api';
 import { readLocalName, shelfOf } from './localTitle';
 import { plainReason } from './plainReason';
@@ -172,7 +173,10 @@ export default function FixMatch({ onChanged, onBack }: Props) {
           // so this only separates the two.
           (files ?? []).filter((f) => f.match_status !== 'ignored'),
           { includeUntitled: true }
-        )
+        ).map((g) => {
+          const kind = kindOfId(g.files[0].match_reason);
+          return kind ? { ...g, isSeries: kind === 'show' } : g;
+        })
       ),
     [files]
   );
@@ -573,6 +577,9 @@ function adviceFor(reason: string, covers: number | null): string {
   }
   if (reason.startsWith(EPISODE_UNKNOWN)) {
     return 'The file name gives no episode number, and Skrin will not guess where this goes. Press “Link as…” under the right show to choose its season and episode.';
+  }
+  if (reason.startsWith(OTHER_KIND)) {
+    return 'The id in the name, or in the NFO beside it, does not belong to this kind of title, so Skrin did not use it. If this is part of a show, press “Link as…” under the right show to choose its season and episode.';
   }
   if (/^unlinked by hand/.test(reason)) {
     return 'You unlinked this from a wrong title. It waits here until you pick the right one below.';

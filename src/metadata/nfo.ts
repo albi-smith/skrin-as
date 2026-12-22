@@ -20,14 +20,17 @@ import { invoke } from '@tauri-apps/api/core';
 import type { MediaFile } from '../library/api';
 import { parseGenres } from '../ui/api';
 import {
+  omdbTypeOf,
   tmdbExists,
-  tmdbFindByImdb,
+  tmdbFindAny,
   tmdbFindByTvdb,
   tvmazeLookupByImdb,
   tvmazeLookupByTvdb,
+  tvmazeShowByTvdb,
 } from './providers';
 import type { FileGroup, Provider, ProviderKeys } from './match';
-import { wikidataFindByImdb, wikidataFindByTmdb } from './wikidata';
+import { fits, OTHER_KIND, otherKind, tmdbIdVerdict, unclearKind, type IdOwner } from './idKind';
+import { wikidataEntryByTmdb, wikidataFindByImdb } from './wikidata';
 import { imdbGet } from './imdbOffline';
 
 export interface NfoIds {
@@ -38,6 +41,8 @@ export interface NfoIds {
 
 export interface Nfo {
   kind: 'movie' | 'tvshow' | 'episode' | 'url';
+  /** What a bare link points at, when its address says (`/movie/`, `/tv/`). */
+  of?: 'movie' | 'tvshow' | null;
   title: string | null;
   plot: string | null;
   year: number | null;
@@ -107,6 +112,14 @@ export interface NfoResolution {
   via: string;
 }
 
+/** The id is known to name another kind of title, or may: a person decides. */
+export interface IdConflict {
+  conflict: string;
+}
+
+export const isConflict = (r: NfoResolution | IdConflict | null): r is IdConflict =>
+  r !== null && 'conflict' in r;
+
 /**
  * Turn the ids in an NFO into a provider and an id this app can fetch.
  *
@@ -117,21 +130,33 @@ export interface NfoResolution {
  *
  * Returns null when nothing resolves, which is not a failure — the caller falls
  * through to searching by the NFO's title.
+ *
+ * A `<movie>` or `<tvshow>`, and a link to `/movie/` or `/tv/`, says what its
+ * numbers are, so they need no second look: only the wrong kind is refused.
  */
-export function resolveNfoIds(
+export async function resolveNfoIds(
   nfo: Nfo,
   isSeries: boolean,
   keys: ProviderKeys
-): Promise<NfoResolution | null> {
-  return resolveIds(nfo.ids, isSeries, keys);
+): Promise<NfoResolution | IdConflict | null> {
+  if (nfo.kind === 'url' && nfo.of && (nfo.of === 'tvshow') !== isSeries) {
+    return { conflict: otherKind(`the link in ${sourceName(nfo.source)}`, isSeries) };
+  }
+  return resolveIds(nfo.ids, isSeries, keys, null);
 }
 
-/** The same for ids from anywhere — an NFO, or a file or folder name. */
+/**
+ * The same for ids from anywhere — an NFO, or a file or folder name.
+ *
+ * `owner` is null when the source itself said which kind its ids are; else it
+ * is what the names are, to tell a film's number from a show's (idKind.ts).
+ */
 export async function resolveIds(
   ids: NfoIds,
   isSeries: boolean,
-  keys: ProviderKeys
-): Promise<NfoResolution | null> {
+  keys: ProviderKeys,
+  owner: IdOwner | null
+): Promise<NfoResolution | IdConflict | null> {
   const { tmdb, imdb, tvdb } = ids;
 
   // Offline, only an IMDb id can be used: looked up in IMDb's list on this
@@ -139,25 +164,47 @@ export async function resolveIds(
   // name, matched on this computer too.
   if (keys.offline) {
     const found = imdb ? await imdbGet(imdb) : null;
-    return found && found.series === isSeries
+    if (!found) return null;
+    return found.series === isSeries
       ? { provider: 'imdb', providerId: found.imdbId, via: `imdb:${imdb}` }
-      : null;
+      : { conflict: otherKind(`the id imdb:${imdb}`, isSeries) };
   }
 
-  if (keys.tmdb) {
-    // A TMDB id TMDB does not know (a typo, a deleted entry, the other kind)
-    // is no answer: on to the next id, then to the normal search.
-    if (tmdb && (await tmdbExists(keys.tmdb, tmdb, isSeries))) {
-      return { provider: 'tmdb', providerId: tmdb, via: `tmdb:${tmdb}` };
+  // Set when the TMDB number could be either kind's: another id may still say.
+  let unclear: IdConflict | null = null;
+
+  // Without a key a show's TMDB number cannot be used at all (TVmaze does not
+  // hold them), so there is nothing to check.
+  if (tmdb && (keys.tmdb || !isSeries)) {
+    const via = `tmdb:${tmdb}`;
+    // A TMDB id TMDB does not know (a typo, a deleted entry) is no answer: on
+    // to the next id, then to the normal search.
+    let providerId: string | null;
+    if (owner) {
+      const { verdict, entry } = await tmdbIdVerdict(tmdb, isSeries, keys, owner);
+      if (verdict === 'other') return { conflict: otherKind(`the id ${via}`, isSeries) };
+      if (verdict === 'unclear') unclear = { conflict: unclearKind(`the id ${via}`) };
+      providerId = entry?.providerId ?? null;
+    } else if (keys.tmdb) {
+      providerId = (await tmdbExists(keys.tmdb, tmdb, isSeries)) ? tmdb : null;
+    } else {
+      providerId = (await wikidataEntryByTmdb(tmdb, false))?.providerId ?? null;
     }
-    if (imdb) {
-      const found = await tmdbFindByImdb(keys.tmdb, imdb, isSeries);
-      if (found) return { provider: 'tmdb', providerId: found, via: `imdb:${imdb}` };
+    if (providerId) return { provider: keys.tmdb ? 'tmdb' : 'wikidata', providerId, via };
+  }
+
+  if (keys.tmdb && imdb) {
+    const found = await tmdbFindAny(keys.tmdb, imdb, 'imdb_id');
+    const via = `imdb:${imdb}`;
+    const hit = isSeries ? found.show : found.film;
+    if (hit) return { provider: 'tmdb', providerId: hit.providerId, via };
+    if (isSeries ? found.film : found.show || found.episode) {
+      return { conflict: otherKind(`the id ${via}`, isSeries) };
     }
-    if (tvdb && isSeries) {
-      const found = await tmdbFindByTvdb(keys.tmdb, tvdb, true);
-      if (found) return { provider: 'tmdb', providerId: found, via: `tvdb:${tvdb}` };
-    }
+  }
+  if (keys.tmdb && tvdb && isSeries) {
+    const found = await tmdbFindByTvdb(keys.tmdb, tvdb, true);
+    if (found) return { provider: 'tmdb', providerId: found, via: `tvdb:${tvdb}` };
   }
 
   if (isSeries) {
@@ -168,24 +215,46 @@ export async function resolveIds(
     if (imdb) {
       const found = await tvmazeLookupByImdb(imdb);
       if (found) return { provider: 'tvmaze', providerId: found, via: `imdb:${imdb}` };
+      if (!keys.tmdb && (await wikidataFindByImdb(imdb))?.kind === 'film') {
+        return { conflict: otherKind(`the id imdb:${imdb}`, isSeries) };
+      }
     }
-    return null;
+    return unclear;
   }
 
-  // OMDb is keyed by IMDb id directly, so no lookup step is needed.
-  if (imdb && keys.omdb) {
-    return { provider: 'omdb', providerId: imdb, via: `imdb:${imdb}` };
+  if (imdb) {
+    const via = `imdb:${imdb}`;
+    if (keys.omdb) {
+      // OMDb is keyed by IMDb id directly, and answers for a show as well.
+      const type = await omdbTypeOf(keys.omdb, imdb);
+      if (type === 'movie') return { provider: 'omdb', providerId: imdb, via };
+      if (type === 'series' || type === 'episode') {
+        return { conflict: otherKind(`the id ${via}`, isSeries) };
+      }
+    }
+    if (!keys.tmdb) {
+      const found = await wikidataFindByImdb(imdb);
+      if (found?.kind === 'film') return { provider: 'wikidata', providerId: found.id, via };
+      if (found?.kind === 'show' || (await tvmazeLookupByImdb(imdb))) {
+        return { conflict: otherKind(`the id ${via}`, isSeries) };
+      }
+      if (found) return { conflict: `${OTHER_KIND}: the id ${via} may not be a film's` };
+    }
   }
 
-  // Without either key, Wikidata holds both ids against the film's item.
-  if (!keys.tmdb) {
-    const byTmdb = tmdb ? await wikidataFindByTmdb(tmdb) : null;
-    if (byTmdb) return { provider: 'wikidata', providerId: byTmdb, via: `tmdb:${tmdb}` };
-    const byImdb = imdb ? await wikidataFindByImdb(imdb) : null;
-    if (byImdb) return { provider: 'wikidata', providerId: byImdb, via: `imdb:${imdb}` };
+  // TheTVDB numbers films and shows separately too, and no service here looks
+  // its films up. A show's own number is told by the show's name: searching
+  // for a film of that name would find the wrong thing.
+  if (tvdb && owner) {
+    const show = keys.tmdb
+      ? (await tmdbFindAny(keys.tmdb, tvdb, 'tvdb_id')).show
+      : await tvmazeShowByTvdb(tvdb);
+    if (show && fits(show, owner, false)) {
+      return { conflict: otherKind(`the id tvdb:${tvdb}`, isSeries) };
+    }
   }
 
-  return null;
+  return unclear;
 }
 
 const IMDB_IN_NAME = /(?:^|[^a-z0-9])imdb(?:id)?[-=](tt\d{6,10})(?![0-9])/i;

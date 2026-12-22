@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { kindOfId, otherKind, unclearKind } from '../metadata/idKind';
 import { plainReason } from './plainReason';
 
 describe('plainReason', () => {
@@ -26,6 +27,16 @@ describe('plainReason', () => {
       'Its episodes are in two seasons'
     );
     expect(plainReason('episode not known: the name has no episode number')).toBe('The name has no episode number');
+  });
+
+  it('says whose id it is', () => {
+    const plain = "The id tmdb:77 is a show's, but the file is named like a film";
+    expect(plainReason(otherKind('the id tmdb:77', false))).toBe(plain);
+    // Needs attention looks the files up as what the id is.
+    expect(kindOfId(otherKind('the id tmdb:77', false))).toBe('show');
+    expect(kindOfId(otherKind('the id tmdb:77', true))).toBe('film');
+    expect(kindOfId(unclearKind('the id tmdb:77'))).toBeNull();
+    expect(kindOfId('title 52%')).toBeNull();
   });
 
   it('says a different number at the end', () => {

@@ -393,10 +393,15 @@ fn similar_held(
     Ok(found)
 }
 
-/// Upsert by (provider, provider_id) so re-matching never duplicates a title.
 #[tauri::command]
 pub fn save_title(db: tauri::State<Db>, title: TitleInput) -> Result<i64, String> {
     let mut conn = db.0.lock().map_err(to_string_err)?;
+    store_title(&mut conn, &title)
+}
+
+/// Upsert by (kind, provider, provider_id) so re-matching never duplicates a
+/// title. The kind is part of it: TMDB's film 77 and show 77 are two titles.
+fn store_title(conn: &mut rusqlite::Connection, title: &TitleInput) -> Result<i64, String> {
     let tx = conn.transaction().map_err(to_string_err)?;
 
     tx.execute(
@@ -409,7 +414,7 @@ pub fn save_title(db: tauri::State<Db>, title: TitleInput) -> Result<i64, String
              original_language)
          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,
                  ?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31)
-         ON CONFLICT(provider, provider_id) DO UPDATE SET
+         ON CONFLICT(kind, provider, provider_id) DO UPDATE SET
             imdb_id = excluded.imdb_id, tmdb_id = excluded.tmdb_id,
             title = excluded.title, year = excluded.year, overview = excluded.overview,
             -- Both always together with the title they describe.
@@ -457,8 +462,8 @@ pub fn save_title(db: tauri::State<Db>, title: TitleInput) -> Result<i64, String
 
     let title_id: i64 = tx
         .query_row(
-            "SELECT id FROM titles WHERE provider = ?1 AND provider_id = ?2",
-            params![title.provider, title.provider_id],
+            "SELECT id FROM titles WHERE provider = ?1 AND provider_id = ?2 AND kind = ?3",
+            params![title.provider, title.provider_id, title.kind],
             |r| r.get(0),
         )
         .map_err(to_string_err)?;
@@ -1087,11 +1092,13 @@ pub fn mark_upgrade_checked(db: tauri::State<Db>, title_id: i64, retry: bool) ->
 /// title is a merge, which is not this.
 fn adopt(conn: &rusqlite::Connection, id: i64, provider: &str, provider_id: &str) -> rusqlite::Result<bool> {
     let tx = conn.unchecked_transaction()?;
-    let Some((old_provider, old_id)) = tx
+    // Every row below is found with its kind: the other kind's title of the
+    // same number is another title.
+    let Some((old_provider, old_id, kind)) = tx
         .query_row(
-            "SELECT provider, provider_id FROM titles WHERE id = ?1",
+            "SELECT provider, provider_id, kind FROM titles WHERE id = ?1",
             params![id],
-            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)),
         )
         .ok()
     else {
@@ -1099,16 +1106,17 @@ fn adopt(conn: &rusqlite::Connection, id: i64, provider: &str, provider_id: &str
     };
     let taken: bool = tx.query_row(
         "SELECT EXISTS (SELECT 1 FROM titles t JOIN media_files m ON m.title_id = t.id
-                         WHERE t.provider = ?1 AND t.provider_id = ?2 AND t.id <> ?3)",
-        params![provider, provider_id, id],
+                         WHERE t.provider = ?1 AND t.provider_id = ?2 AND t.id <> ?3
+                           AND t.kind = ?4)",
+        params![provider, provider_id, id, kind],
         |r| r.get(0),
     )?;
     if taken {
         return Ok(false);
     }
     tx.execute(
-        "DELETE FROM titles WHERE provider = ?1 AND provider_id = ?2 AND id <> ?3",
-        params![provider, provider_id, id],
+        "DELETE FROM titles WHERE provider = ?1 AND provider_id = ?2 AND id <> ?3 AND kind = ?4",
+        params![provider, provider_id, id, kind],
     )?;
     tx.execute(
         "UPDATE titles SET provider = ?2, provider_id = ?3, upgrade_checked_at = NULL WHERE id = ?1",
@@ -1120,8 +1128,8 @@ fn adopt(conn: &rusqlite::Connection, id: i64, provider: &str, provider_id: &str
     tx.execute(
         "UPDATE OR IGNORE watch_history /* every profile: a title matched again is matched for all */
             SET provider = ?3, provider_id = ?4, tmdb_id = COALESCE(tmdb_id, ?5)
-          WHERE provider = ?1 AND provider_id = ?2",
-        params![old_provider, old_id, provider, provider_id, tmdb],
+          WHERE provider = ?1 AND provider_id = ?2 AND kind = ?6",
+        params![old_provider, old_id, provider, provider_id, tmdb, kind],
     )?;
     // watch_history has no unique key, so OR IGNORE kept nothing apart: an
     // episode both providers had a row for is now two rows under one id.
@@ -1141,14 +1149,14 @@ fn adopt(conn: &rusqlite::Connection, id: i64, provider: &str, provider_id: &str
     tx.execute(
         "UPDATE OR IGNORE my_list /* every profile: a title matched again is matched for all */
             SET provider = ?3, provider_id = ?4, tmdb_id = COALESCE(tmdb_id, ?5)
-          WHERE provider = ?1 AND provider_id = ?2",
-        params![old_provider, old_id, provider, provider_id, tmdb],
+          WHERE provider = ?1 AND provider_id = ?2 AND kind = ?6",
+        params![old_provider, old_id, provider, provider_id, tmdb, kind],
     )?;
     tx.execute(
         "UPDATE OR IGNORE version_choice
             SET provider = ?3, provider_id = ?4, tmdb_id = COALESCE(tmdb_id, ?5)
-          WHERE provider = ?1 AND provider_id = ?2",
-        params![old_provider, old_id, provider, provider_id, tmdb],
+          WHERE provider = ?1 AND provider_id = ?2 AND kind = ?6",
+        params![old_provider, old_id, provider, provider_id, tmdb, kind],
     )?;
     tx.commit()?;
     Ok(true)
@@ -1298,7 +1306,7 @@ fn unmatched_page(
 #[cfg(test)]
 mod tests {
     use super::{
-        about_for, adopt, episodes_for, fallback_titles, map_title, stale_titles,
+        about_for, adopt, episodes_for, fallback_titles, map_title, stale_titles, store_title,
         titles_in_other_language, titles_needing_detail, Title, TITLE_SELECT,
         TMDB_MAX_AGE_SECS,
     };
@@ -1589,6 +1597,39 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM titles WHERE provider_id = '551'", [], |r| r.get(0))
             .unwrap();
         assert_eq!(rows, 1);
+    }
+
+    /// TMDB's film 77 and show 77 are two titles: saving one never writes over
+    /// the other, and neither stands in the way of a fallback title moving.
+    #[test]
+    fn a_film_and_a_show_of_one_number_are_two_titles() {
+        let mut conn = library("one-number");
+        let mut store = |kind: &str, title: &str| -> i64 {
+            let input = serde_json::from_value(serde_json::json!({
+                "kind": kind, "provider": "tmdb", "provider_id": "77", "title": title,
+            }))
+            .unwrap();
+            store_title(&mut conn, &input).unwrap()
+        };
+        let film = store("movie", "A Film");
+        let show = store("series", "A Show");
+        assert_ne!(film, show);
+        assert_eq!(store("movie", "A Film, again"), film);
+        assert_eq!(store("series", "A Show, again"), show);
+        let name = |conn: &rusqlite::Connection, id: i64| -> String {
+            conn.query_row("SELECT title FROM titles WHERE id = ?1", [id], |r| r.get(0)).unwrap()
+        };
+        assert_eq!(name(&conn, film), "A Film, again");
+
+        conn.execute_batch(&format!(
+            "DELETE FROM titles WHERE id = {show};
+             INSERT INTO titles (id, kind, provider, provider_id, title, fetched_at)
+                 VALUES (90, 'series', 'tvmaze', '5', 'A Show', 0);
+             UPDATE media_files SET title_id = {film};"
+        ))
+        .unwrap();
+        assert!(adopt(&conn, 90, "tmdb", "77").unwrap(), "the film is not the show's entry");
+        assert_eq!(name(&conn, film), "A Film, again");
     }
 
     /// A TVmaze show moves to TMDB with its episodes' watch state, resume

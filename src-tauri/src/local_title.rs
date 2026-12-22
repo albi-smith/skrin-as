@@ -136,15 +136,15 @@ pub fn add(
             conn.execute(
                 "INSERT INTO titles (kind, provider, provider_id, title, year, fetched_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-                 ON CONFLICT(provider, provider_id) DO UPDATE SET
+                 ON CONFLICT(kind, provider, provider_id) DO UPDATE SET
                     title = excluded.title, year = excluded.year",
                 params![kind, PROVIDER, provider_id, name, year, now_secs()],
             )
             .map_err(to_string_err)?;
             let id = conn
                 .query_row(
-                    "SELECT id FROM titles WHERE provider = ?1 AND provider_id = ?2",
-                    params![PROVIDER, provider_id],
+                    "SELECT id FROM titles WHERE provider = ?1 AND provider_id = ?2 AND kind = ?3",
+                    params![PROVIDER, provider_id, kind],
                     |r| r.get(0),
                 )
                 .map_err(to_string_err)?;

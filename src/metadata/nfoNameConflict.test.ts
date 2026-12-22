@@ -1,13 +1,14 @@
 /** An NFO and a name that name different titles: neither is picked. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { invoke } from '@tauri-apps/api/core';
-import { tmdbExists } from './providers';
+import { tmdbEntry, tmdbExists } from './providers';
 import { matchFiles, resolveGroup, type FileGroup, type ProviderKeys } from './match';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 vi.mock('./providers', async (orig) => ({
   ...(await orig<typeof import('./providers')>()),
-  tmdbExists: vi.fn(async () => true),
+  tmdbExists: vi.fn(),
+  tmdbEntry: vi.fn(),
   tmdbGetTitle: vi.fn(),
 }));
 
@@ -21,6 +22,12 @@ const movie = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(tmdbExists).mockResolvedValue(true);
+  vi.mocked(tmdbEntry).mockImplementation(async (_key, id) => ({
+    providerId: id,
+    title: 'Some Film',
+    year: 2010,
+  }));
   vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === 'read_nfo' ? movie : null));
 });
 

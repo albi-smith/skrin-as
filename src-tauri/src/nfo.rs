@@ -33,7 +33,8 @@ pub enum NfoKind {
     Movie,
     Tvshow,
     Episode,
-    /// A bare URL or id, Kodi's oldest convention. Kind is unknown.
+    /// A bare URL or id, Kodi's oldest convention. `Nfo::of` has the kind
+    /// when the address says it.
     Url,
 }
 
@@ -73,6 +74,9 @@ impl NfoIds {
 #[derive(Serialize, Debug, Clone)]
 pub struct Nfo {
     pub kind: NfoKind,
+    /// For a bare link: a film or a show, when its address says which. TMDB
+    /// numbers the two separately, so the number alone names two titles.
+    pub of: Option<NfoKind>,
     pub title: Option<String>,
     /// `<plot>`, else `<outline>`: shown only for a title kept without a match.
     pub plot: Option<String>,
@@ -130,9 +134,18 @@ fn parse_bare(raw: &str, source: &str) -> Option<Nfo> {
 
     let mut ids = NfoIds::default();
 
-    // themoviedb.org/movie/1234 or /tv/1234-some-slug
+    let mut of = None;
+
+    // themoviedb.org/movie/1234 or /tv/1234-some-slug. Any other page
+    // (/collection/, /person/) has a number that is no title's.
     if let Some(rest) = text.split("themoviedb.org/").nth(1) {
-        if let Some(after_kind) = rest.split('/').nth(1) {
+        let mut parts = rest.split('/');
+        of = match parts.next() {
+            Some("movie") => Some(NfoKind::Movie),
+            Some("tv") => Some(NfoKind::Tvshow),
+            _ => None,
+        };
+        if let (Some(_), Some(after_kind)) = (of, parts.next()) {
             let digits: String = after_kind.chars().take_while(|c| c.is_ascii_digit()).collect();
             ids.set("tmdb", &digits);
         }
@@ -157,6 +170,7 @@ fn parse_bare(raw: &str, source: &str) -> Option<Nfo> {
 
     Some(Nfo {
         kind: NfoKind::Url,
+        of,
         title: None,
         plot: None,
         year: None,
@@ -321,6 +335,7 @@ pub fn parse_nfo(raw: &str, source: &str) -> Option<Nfo> {
 
     Some(Nfo {
         kind,
+        of: None,
         title,
         plot: plot.or(outline),
         year,
@@ -861,6 +876,18 @@ mod tests {
 
         let nfo = parse_nfo("tt1856101", "x").expect("should parse");
         assert_eq!(nfo.ids.imdb.as_deref(), Some("tt1856101"));
+        assert_eq!(nfo.of, None);
+    }
+
+    /// Film 77 and show 77 are two titles: the address says which it is, and
+    /// a page that is neither has no title's number.
+    #[test]
+    fn a_link_says_whether_it_is_a_film_or_a_show() {
+        let film = parse_nfo("https://www.themoviedb.org/movie/77-a-film", "x").unwrap();
+        assert_eq!((film.of, film.ids.tmdb.as_deref()), (Some(NfoKind::Movie), Some("77")));
+        let show = parse_nfo("https://www.themoviedb.org/tv/77-a-show/season/1", "x").unwrap();
+        assert_eq!((show.of, show.ids.tmdb.as_deref()), (Some(NfoKind::Tvshow), Some("77")));
+        assert!(parse_nfo("https://www.themoviedb.org/collection/77-a-set", "x").is_none());
     }
 
     #[test]

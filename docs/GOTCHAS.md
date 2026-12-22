@@ -4221,6 +4221,25 @@ another title's metadata when the id existed for the other kind. Now
 `tmdbExists` asks `/movie/{id}` or `/tv/{id}` first; 404 = unknown → next id →
 normal matching. Only a 404 means "unknown"; other failures throw.
 
+**And an id that exists may be the other kind's.** TMDB (and TheTVDB) number
+films and shows separately, so film 77 and show 77 are two titles; Wikidata
+keeps them in two properties, P4947 (film) and P4983 (show). A file with no
+episode number is grouped as a film, so the id on its show's folder linked it
+to an unrelated film, with a key and without (INBOX 41). An IMDb id is one
+title's, but OMDb and Wikidata hand back a show for it as readily as a film.
+**Do:** never pass an id on without its kind. `idKind.ts` compares the names
+the entry has in every language with the names on the files; a `<movie>`, a
+`<tvshow>` or a `/movie/` or `/tv/` link says the kind itself. Known to be the
+other kind, or unclear: Needs attention, never on to the name search, which
+would look for a film with the show's name.
+
+The database had the same mix-up: `titles` was unique by provider and number,
+so film 77 and show 77 shared one row and the second took the first one's
+files. Schema 46 adds the kind to the key. Any SQL that finds a title by its
+number needs `kind` too. **And** a migration that remakes `titles` must run
+with foreign keys off, set outside the transaction: `DROP TABLE` deletes the
+rows first, and every episode, cast list and choice goes with them.
+
 ### An installer hook that runs the app cannot read the library
 
 `hooks.nsh` runs `skrin.exe --offer-player` (and `--uninstall-cleanup`)

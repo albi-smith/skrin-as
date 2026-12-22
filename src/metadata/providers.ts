@@ -1216,6 +1216,20 @@ export async function omdbSearch(
   }));
 }
 
+/** What OMDb says an IMDb id is ("movie", "series", "episode"…), or null when it has none. */
+export async function omdbTypeOf(key: string, imdbId: string): Promise<string | null> {
+  const response = await omdbQueued(() =>
+    fetchPolitely(omdbUrl(key, { i: imdbId }), 'OMDb id check')
+  );
+  if (!response.ok) throw new Error(`OMDb id check failed: HTTP ${response.status}`);
+  const d = await readJson<Record<string, string>>(response, 'OMDb');
+  if (d.Response === 'False') {
+    if (/not found|incorrect imdb id|error getting data/i.test(d.Error ?? '')) return null;
+    throw new Error(`OMDb: ${d.Error ?? 'unknown error'}`);
+  }
+  return d.Type?.toLowerCase() ?? null;
+}
+
 export async function omdbGetMovie(key: string, imdbId: string): Promise<TitleMetadata> {
   const response = await omdbQueued(() =>
     fetchPolitely(omdbUrl(key, { i: imdbId, plot: 'full' }), 'OMDb lookup')
@@ -1334,16 +1348,83 @@ export async function tmdbFindByTvdb(
  * failure (network, key) is thrown, never taken for "unknown".
  */
 export async function tmdbExists(key: string, id: string, isSeries: boolean): Promise<boolean> {
+  return (await tmdbEntry(key, id, isSeries)) !== null;
+}
+
+/**
+ * What TMDB calls the film or show with this id, in every language it has, or
+ * null when it holds none of that kind (a 404, and only that).
+ */
+export async function tmdbEntry(
+  key: string,
+  id: string,
+  isSeries: boolean
+): Promise<Candidate | null> {
   return tmdbQueued(async () => {
-    const response = await tmdbFetch(key, `/${isSeries ? 'tv' : 'movie'}/${encodeURIComponent(id)}`);
+    const response = await tmdbFetch(
+      key,
+      `/${isSeries ? 'tv' : 'movie'}/${encodeURIComponent(id)}`,
+      { append_to_response: 'alternative_titles,translations' }
+    );
     if (response.status === 401) {
       await noteTmdbRejection(key);
       throw new TmdbKeyRejected('TMDB id check failed: HTTP 401, the key was not accepted');
     }
-    if (response.status === 404) return false;
+    if (response.status === 404) return null;
     if (!response.ok) throw new Error(`TMDB id check failed: HTTP ${response.status}`);
-    return true;
+    const d = await readJson<
+      TmdbSearchResult & {
+        alternative_titles?: { titles?: Array<{ title?: string }>; results?: Array<{ title?: string }> };
+        translations?: { translations?: Array<{ data?: { title?: string; name?: string } }> };
+      }
+    >(response, 'TMDB');
+    const others = [
+      ...(d.alternative_titles?.titles ?? d.alternative_titles?.results ?? []).map((t) => t.title),
+      ...(d.translations?.translations ?? []).map((t) => t.data?.title ?? t.data?.name),
+    ];
+    return {
+      providerId: id,
+      title: d.title ?? d.name ?? '',
+      originalTitle: d.original_title ?? d.original_name ?? null,
+      year: Number((d.release_date ?? d.first_air_date ?? '').slice(0, 4)) || null,
+      altTitles: [...new Set(others.filter((t): t is string => Boolean(t?.trim())))],
+    };
   });
+}
+
+/** What an IMDb or TheTVDB id names on TMDB: a title of either kind. */
+export interface TmdbFound {
+  film: Candidate | null;
+  show: Candidate | null;
+  /** The id is one episode's, not a title's. */
+  episode: boolean;
+}
+
+export async function tmdbFindAny(
+  key: string,
+  id: string,
+  source: 'imdb_id' | 'tvdb_id'
+): Promise<TmdbFound> {
+  const data = await tmdbGet<{
+    movie_results?: TmdbSearchResult[];
+    tv_results?: TmdbSearchResult[];
+    tv_episode_results?: unknown[];
+  }>(key, `/find/${encodeURIComponent(id)}`, { external_source: source });
+  const first = (results?: TmdbSearchResult[]): Candidate | null => {
+    const hit = results?.[0];
+    if (!hit) return null;
+    return {
+      providerId: String(hit.id),
+      title: hit.title ?? hit.name ?? '',
+      originalTitle: hit.original_title ?? hit.original_name ?? null,
+      year: Number((hit.release_date ?? hit.first_air_date ?? '').slice(0, 4)) || null,
+    };
+  };
+  return {
+    film: first(data.movie_results),
+    show: first(data.tv_results),
+    episode: (data.tv_episode_results?.length ?? 0) > 0,
+  };
 }
 
 async function tmdbFind(
@@ -1352,13 +1433,8 @@ async function tmdbFind(
   source: 'imdb_id' | 'tvdb_id',
   isSeries: boolean
 ): Promise<string | null> {
-  const data = await tmdbGet<{
-    movie_results?: Array<{ id: number }>;
-    tv_results?: Array<{ id: number }>;
-  }>(key, `/find/${encodeURIComponent(id)}`, { external_source: source });
-
-  const hit = (isSeries ? data.tv_results : data.movie_results)?.[0];
-  return hit ? String(hit.id) : null;
+  const found = await tmdbFindAny(key, id, source);
+  return (isSeries ? found.show : found.film)?.providerId ?? null;
 }
 
 /** The TheTVDB id TVmaze holds for one of its shows, or null. */
@@ -1383,6 +1459,11 @@ export async function tvmazeTvdbId(showId: string): Promise<string | null> {
  * TVmaze never indexed.
  */
 export async function tvmazeLookupByTvdb(tvdbId: string): Promise<string | null> {
+  return (await tvmazeShowByTvdb(tvdbId))?.providerId ?? null;
+}
+
+/** The same with the show's name, for telling whose id it is. */
+export async function tvmazeShowByTvdb(tvdbId: string): Promise<Candidate | null> {
   return tvmazeQueued(async () => {
     const response = await fetchPolitely(
       `https://api.tvmaze.com/lookup/shows?thetvdb=${encodeURIComponent(tvdbId)}`,
@@ -1390,8 +1471,8 @@ export async function tvmazeLookupByTvdb(tvdbId: string): Promise<string | null>
     );
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`TVmaze lookup failed: HTTP ${response.status}`);
-    const show = (await response.json()) as { id?: number };
-    return show.id ? String(show.id) : null;
+    const show = (await response.json()) as { id?: number; name?: string };
+    return show.id ? { providerId: String(show.id), title: show.name ?? '', year: null } : null;
   });
 }
 

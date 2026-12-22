@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// The schema this build understands. Bump it with every new `SCHEMA_V*`.
-pub const SCHEMA_VERSION: i64 = 45;
+pub const SCHEMA_VERSION: i64 = 46;
 
 /// What can go wrong opening the library.
 ///
@@ -1213,6 +1213,74 @@ ALTER TABLE media_files ADD COLUMN waiting_for INTEGER REFERENCES titles(id) ON 
 CREATE INDEX idx_media_waiting_for ON media_files(waiting_for);
 "#;
 
+/// A title is its kind, provider and number together. TMDB numbers films and
+/// shows separately, and with the kind left out film 77 and show 77 were one
+/// row: whichever was matched second took the first one's place, files and all.
+///
+/// SQLite cannot change a UNIQUE rule in place, so the table is made again with
+/// every row and id as it was. Eight tables point at it, most ON DELETE
+/// CASCADE, and dropping it deletes its rows: [`migrate`] switches foreign keys
+/// off for this step, or every episode would go with it.
+const SCHEMA_V46: &str = r#"
+CREATE TABLE titles_new (
+    id           INTEGER PRIMARY KEY,
+    kind         TEXT    NOT NULL,          -- 'movie' | 'series'
+    provider     TEXT    NOT NULL,          -- 'tmdb' | 'tvmaze' | 'omdb' | 'wikidata' | 'imdb'
+    provider_id  TEXT    NOT NULL,
+    imdb_id      TEXT,
+    tmdb_id      TEXT,
+    title        TEXT    NOT NULL,
+    year         INTEGER,
+    overview     TEXT,
+    genres       TEXT,                      -- JSON array
+    runtime_mins INTEGER,
+    rating       REAL,
+    poster_url   TEXT,
+    backdrop_url TEXT,
+    fetched_at   INTEGER NOT NULL,
+    trailer_key  TEXT,
+    trailer_site TEXT,
+    logo_url     TEXT,
+    certification      TEXT,
+    upgrade_checked_at INTEGER,
+    directors          TEXT,
+    writers            TEXT,
+    collection_id      TEXT,
+    collection_name    TEXT,
+    show_status        TEXT,
+    next_air_date      TEXT,
+    next_air_season    INTEGER,
+    next_air_episode   INTEGER,
+    english_title      TEXT,
+    details_language   TEXT,
+    certifications     TEXT,
+    similar_ids        TEXT,
+    original_language  TEXT,
+    UNIQUE(kind, provider, provider_id)
+);
+INSERT INTO titles_new
+   (id, kind, provider, provider_id, imdb_id, tmdb_id, title, year, overview, genres,
+    runtime_mins, rating, poster_url, backdrop_url, fetched_at, trailer_key, trailer_site,
+    logo_url, certification, upgrade_checked_at, directors, writers, collection_id,
+    collection_name, show_status, next_air_date, next_air_season, next_air_episode,
+    english_title, details_language, certifications, similar_ids, original_language)
+SELECT
+    id, kind, provider, provider_id, imdb_id, tmdb_id, title, year, overview, genres,
+    runtime_mins, rating, poster_url, backdrop_url, fetched_at, trailer_key, trailer_site,
+    logo_url, certification, upgrade_checked_at, directors, writers, collection_id,
+    collection_name, show_status, next_air_date, next_air_season, next_air_episode,
+    english_title, details_language, certifications, similar_ids, original_language
+  FROM titles;
+DROP TABLE titles;
+ALTER TABLE titles_new RENAME TO titles;
+CREATE INDEX titles_collection ON titles(collection_id) WHERE collection_id IS NOT NULL AND collection_id <> '';
+-- Its statistics went with the old table (`refresh_statistics_if_stale`).
+ANALYZE titles;
+"#;
+
+/// The step that makes `titles` again, and so runs without foreign keys.
+const TITLES_REBUILT: i64 = 46;
+
 /// How long a statement waits for the write lock before giving up.
 ///
 /// Load-bearing from the moment there is more than one connection. SQLite
@@ -1667,7 +1735,7 @@ pub(crate) const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     SCHEMA_V26, SCHEMA_V27, SCHEMA_V28, SCHEMA_V29, SCHEMA_V30, SCHEMA_V31,
     SCHEMA_V32, SCHEMA_V33, SCHEMA_V34, SCHEMA_V35, SCHEMA_V36, SCHEMA_V37, SCHEMA_V38,
     SCHEMA_V39, SCHEMA_V40, SCHEMA_V41, SCHEMA_V42, SCHEMA_V43,
-    SCHEMA_V44, SCHEMA_V45,
+    SCHEMA_V44, SCHEMA_V45, SCHEMA_V46,
 ];
 
 /// Bring the database up to [`SCHEMA_VERSION`].
@@ -1703,10 +1771,21 @@ pub(crate) fn migrate(conn: &Connection) -> Result<(), DbError> {
         }
         // `unchecked_transaction` because the connection is behind a shared
         // reference here; nothing else can be using it during setup.
-        let tx = conn.unchecked_transaction()?;
-        tx.execute_batch(sql)?;
-        tx.execute_batch(&format!("PRAGMA user_version={target};"))?;
-        tx.commit()?;
+        let step = || -> rusqlite::Result<()> {
+            let tx = conn.unchecked_transaction()?;
+            tx.execute_batch(sql)?;
+            tx.execute_batch(&format!("PRAGMA user_version={target};"))?;
+            tx.commit()
+        };
+        if target == TITLES_REBUILT {
+            // Only outside a transaction does this pragma do anything.
+            conn.execute_batch("PRAGMA foreign_keys=OFF;")?;
+            let done = step();
+            conn.execute_batch("PRAGMA foreign_keys=ON;")?;
+            done?;
+        } else {
+            step()?;
+        }
     }
 
     Ok(())
@@ -1727,6 +1806,153 @@ mod tests {
                 .expect("version bump");
         }
         conn
+    }
+
+    /// `titles` is dropped and made again in version 46: every row that points
+    /// at it stays, with its id, and foreign keys work again after.
+    #[test]
+    fn v46_keeps_everything_that_points_at_a_title() {
+        let conn = at_version(45);
+        conn.execute_batch(
+            "INSERT INTO library_roots (id, path, kind, added_at) VALUES (1, 'C:/tv', 'tv', 0);
+             INSERT INTO titles (id, kind, provider, provider_id, title, fetched_at, collection_id,
+                                 original_language)
+                 VALUES (5, 'series', 'tmdb', '77', 'Show', 9, 'c', 'da'),
+                        (8, 'movie', 'tmdb', '78', 'Film', 9, NULL, NULL);
+             INSERT INTO media_files (id, root_id, path, parent_dir, file_name, extension,
+                     size_bytes, modified_at, first_seen_at, last_seen_at, match_status, title_id)
+                 VALUES (1, 1, 'C:/tv/a.mkv', 'C:/tv', 'a.mkv', 'mkv', 1, 0, 0, 0, 'matched', 5);
+             INSERT INTO media_files (id, root_id, path, parent_dir, file_name, extension,
+                     size_bytes, modified_at, first_seen_at, last_seen_at, match_status, waiting_for)
+                 VALUES (2, 1, 'C:/tv/b.mkv', 'C:/tv', 'b.mkv', 'mkv', 1, 0, 0, 0, 'unmatched', 5);
+             INSERT INTO episodes (title_id, season, episode, name) VALUES (5, 1, 1, 'One');
+             INSERT INTO people (title_id, name, ord) VALUES (5, 'A', 0);
+             INSERT INTO studios (title_id, ord, name) VALUES (5, 0, 'S');
+             INSERT INTO local_art (title_id, kind, source, size, modified, local_path)
+                 VALUES (5, 'poster', 'p.jpg', 1, 1, 'artwork/p.jpg');
+             INSERT INTO season_art (title_id, season, poster_url) VALUES (5, 1, 'u');
+             INSERT INTO title_prefs (title_id, updated_at) VALUES (5, 1);
+             INSERT INTO continue_dismissed (title_id, dismissed_at) VALUES (5, 1);",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+
+        let one = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+        for table in [
+            "episodes", "people", "studios", "local_art", "season_art", "title_prefs",
+            "continue_dismissed",
+        ] {
+            assert_eq!(one(&format!("SELECT COUNT(*) FROM {table} WHERE title_id = 5")), 1, "{table}");
+        }
+        assert_eq!(one("SELECT title_id FROM media_files WHERE id = 1"), 5);
+        assert_eq!(one("SELECT waiting_for FROM media_files WHERE id = 2"), 5);
+        let kept: (String, i64, String, String) = conn
+            .query_row(
+                "SELECT title, fetched_at, collection_id, original_language FROM titles WHERE id = 5",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(kept, ("Show".into(), 9, "c".into(), "da".into()));
+        assert_eq!(one("SELECT COUNT(*) FROM pragma_foreign_key_check"), 0);
+        // On again: a title still takes its episodes with it.
+        assert_eq!(one("PRAGMA foreign_keys"), 1);
+        conn.execute("UPDATE media_files SET title_id = NULL", []).unwrap();
+        conn.execute("DELETE FROM titles WHERE id = 5", []).unwrap();
+        assert_eq!(one("SELECT COUNT(*) FROM episodes"), 0);
+    }
+
+    /// A failure inside version 46, after the old table is gone, puts it all
+    /// back: version 45, every row, and foreign keys on.
+    #[test]
+    fn a_failure_inside_v46_leaves_version_45_whole() {
+        let conn = at_version(45);
+        conn.execute_batch(
+            "INSERT INTO titles (id, kind, provider, provider_id, title, fetched_at)
+                 VALUES (5, 'series', 'tmdb', '77', 'Show', 9);
+             INSERT INTO episodes (title_id, season, episode, name) VALUES (5, 1, 1, 'One');
+             -- The rename checks every view, and this one's table has just been dropped.
+             CREATE VIEW in_the_way AS SELECT id FROM titles;",
+        )
+        .unwrap();
+        let shape = |conn: &Connection| -> Vec<String> {
+            conn.prepare("SELECT name || COALESCE(sql, '') FROM sqlite_master ORDER BY name")
+                .unwrap()
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let before = shape(&conn);
+        let failed = migrate(&conn).unwrap_err().to_string();
+        assert!(failed.contains("in_the_way"), "failed after the drop: {failed}");
+
+        assert_eq!(version_of(&conn), 45);
+        assert_eq!(shape(&conn), before);
+        let one = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!(one("SELECT COUNT(*) FROM titles"), 1);
+        assert_eq!(one("SELECT COUNT(*) FROM episodes WHERE title_id = 5"), 1);
+        assert_eq!(one("PRAGMA foreign_keys"), 1);
+
+        // With the cause gone, the next start gets through.
+        conn.execute_batch("DROP VIEW in_the_way").unwrap();
+        migrate(&conn).unwrap();
+        assert_eq!(version_of(&conn), SCHEMA_VERSION);
+        assert_eq!(one("SELECT COUNT(*) FROM episodes WHERE title_id = 5"), 1);
+    }
+
+    /// The migration on a copy of a real library: `MIGRATE_LIBRARY`, a copy
+    /// this may change. Prints counts and times, never a title or a path.
+    #[test]
+    #[ignore = "needs a library copy"]
+    fn a_library_copy_reaches_the_current_version_whole() {
+        let path = std::env::var("MIGRATE_LIBRARY").expect("MIGRATE_LIBRARY");
+        let conn = Connection::open(path).unwrap();
+        configure(&conn).unwrap();
+        let counts = |conn: &Connection| -> std::collections::BTreeMap<String, i64> {
+            let names: Vec<String> = conn
+                .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+                .unwrap()
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap();
+            names
+                .into_iter()
+                .map(|n| {
+                    let sql = format!("SELECT COUNT(*) FROM \"{n}\"");
+                    let rows = conn.query_row(&sql, [], |r| r.get(0)).unwrap();
+                    (n, rows)
+                })
+                .collect()
+        };
+        let titles = |conn: &Connection| -> Vec<(i64, String, String, String, String)> {
+            conn.prepare("SELECT id, kind, provider, provider_id, title FROM titles ORDER BY id")
+                .unwrap()
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let from = version_of(&conn);
+        // Earlier steps add tables and rows of their own: compared from 45 on.
+        for (index, sql) in MIGRATIONS.iter().enumerate().take(45).skip(from as usize) {
+            conn.execute_batch(sql).unwrap();
+            conn.execute_batch(&format!("PRAGMA user_version={};", index + 1)).unwrap();
+        }
+        let (rows, ids) = (counts(&conn), titles(&conn));
+        let started = std::time::Instant::now();
+        migrate(&conn).unwrap();
+        let took = started.elapsed();
+        assert_eq!(version_of(&conn), SCHEMA_VERSION);
+        assert_eq!(counts(&conn), rows);
+        assert!(titles(&conn) == ids, "a title changed");
+        let broken: i64 = conn
+            .query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0))
+            .unwrap();
+        let whole: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
+        println!("from {from} in {took:?}; foreign keys broken: {broken}; integrity: {whole}; {rows:?}");
+        assert_eq!((broken, whole.as_str()), (0, "ok"));
     }
 
     /// Watches still waiting for SIMKL when schema 21 arrives are carried into
