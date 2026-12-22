@@ -38,21 +38,26 @@ Worth stating up front, because it is unusually small:
   frontend's list is enforced in `src-tauri/capabilities/default.json` for the
   HTTP plugin; the ones made from Rust are TheIntroDB, IntroDB, IMDb, GitHub,
   SIMKL, Trakt and OpenSubtitles.
-- **One password is kept, if you give it: OpenSubtitles'.** OpenSubtitles
+- **One password is kept, if you give it: OpenSubtitles'** (on
+  Android also a network share's, below). OpenSubtitles
   has no way to approve an app from a phone, and its sign-in lasts a day, so
-  to sign in again Skrin keeps the password — on Windows encrypted with
-  DPAPI to your Windows user, so only you on that PC can read it back, even
-  from Skrin's safety copies. On Linux it is kept as it is, in Skrin's
-  database, as Kodi and Jellyfin keep theirs; Skrin's data folder is made
-  readable by your account only. It is sent only to OpenSubtitles
+  to sign in again Skrin keeps the password, stored the same way as your keys
+  (next point). It is sent only to OpenSubtitles
   (`src-tauri/src/opensubtitles.rs`). Without an account, nothing is kept.
-- **Your API keys stay local.** TMDB and OMDb keys you enter are stored in
-  the SQLite database in your app data folder, and sent only to the service they
-  belong to. So are SIMKL's and Trakt's sign-ins, when you connect them: the
-  service's own tokens, never your password, which you type only on the
-  service's page. Released builds carry keys of Skrin's own — for TMDB, and
-  the SIMKL and Trakt app IDs with Trakt's client secret — added at build time
-  from repository secrets; none is committed. They are not secret from anyone
+  On Android, the sign-in to a network share is kept too, if the key store
+  can seal it (`src-tauri/src/share_logins.rs`).
+- **Your API keys stay local, and sealed where the system can do it.** TMDB
+  and OMDb keys you enter are stored in the SQLite database in your app data
+  folder, and sent only to the service they belong to. On Windows they are
+  encrypted with DPAPI to your Windows user, on Android with a key in Android's
+  key store (`src-tauri/src/secrets.rs`). On Linux they are kept as they are,
+  in a folder only your account can read. If the system cannot seal them, they
+  are also kept as they are, and `app.log` says so. Skrin's safety copies of the
+  library leave them out. The same goes for SIMKL's and Trakt's sign-ins, when
+  you connect them: the service's own tokens, never your password, which you
+  type only on the service's page. Released builds carry keys of Skrin's own —
+  for TMDB, and the SIMKL and Trakt app IDs with Trakt's client secret — added
+  at build time from repository secrets; none is committed. They are not secret from anyone
   holding the app — any key a program sends can be read out of it — and none
   gives access to anyone's account: that needs the person's own approval.
 - **Media files are read, never modified** — with one explicit exception you
@@ -116,9 +121,10 @@ where (see above). Report a problem in it the same way.
 - **Android asks to allow installs from an unknown source.** The `.apk` is not
   from an app store. Verify the checksum and the signing certificate in the
   README instead.
-- **API keys are readable in the local database.** They are stored in plain text
-  in your own app data folder, deliberately — anything reversible on the same
-  machine would be obfuscation, not encryption. Treat the database as being as
+- **A program running as you can read your API keys.** On Windows the database
+  holds them sealed to your Windows user, which stops someone who only has the
+  file, not a program you run yourself. On Linux they are in plain text in a
+  folder only your account can read, so treat the database there as being as
   sensitive as the keys in it.
 - **The app reads a Skiptro database and runs a Skiptro binary you configured.**
   Pointing it at a hostile executable is not an escalation; you supplied the

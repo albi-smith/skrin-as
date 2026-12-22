@@ -164,6 +164,11 @@ yours — working or not — are what shapes it.
 
 ## Feedback
 
+**Tried Skrin? One question:** next time you watched something, what did you
+open, and why? "I went back to VLC" is just as useful to me. Answer in
+[this thread](https://github.com/basswaves/skrin/discussions/83) or write to
+[contact@skrin.org](mailto:contact@skrin.org).
+
 - **Something wrong?** [When something goes wrong](docs/TROUBLESHOOTING.md)
   says where the logs are; attach them to a
   [bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml).
