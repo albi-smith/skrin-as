@@ -163,7 +163,8 @@ pub fn apply(conn: &Connection, found: &[Found]) -> rusqlite::Result<Report> {
             }
             Ok(Some(t)) => t,
         };
-        let at = f.at.filter(|a| *a > 0).unwrap_or(now);
+        let dated = f.at.filter(|a| *a > 0);
+        let at = dated.unwrap_or(now);
         let carried = Carried {
             kind: f.kind.clone(),
             provider: title.provider,
@@ -178,7 +179,7 @@ pub fn apply(conn: &Connection, found: &[Found]) -> rusqlite::Result<Report> {
             completed: f.completed,
             updated_at: at,
         };
-        match history::merge(conn, &carried)? {
+        match history::merge(conn, &carried, dated.is_some())? {
             Merged::Kept => report.kept += 1,
             Merged::Resume => report.resume += 1,
             Merged::Watched => {
@@ -945,6 +946,26 @@ mod tests {
         let r = apply(&conn, &[film(None, Some("100"), false, 500.0)]).unwrap();
         assert_eq!(r.kept, 1);
         assert_eq!(own(&conn, 1), Some((0.0, 1)));
+    }
+
+    /// Finished elsewhere, then half watched again here: ticked, and its
+    /// place kept. Only a watch known to be the later one clears it.
+    #[test]
+    fn a_watch_from_elsewhere_keeps_a_newer_place_here() {
+        for (at, place) in [(Some(1_000), 500.0), (None, 500.0), (Some(9_000), 0.0)] {
+            let conn = library();
+            let mut here = film(None, Some("100"), false, 500.0);
+            here.at = Some(5_000);
+            apply(&conn, &[here]).unwrap();
+            let mut elsewhere = film(None, Some("100"), true, 0.0);
+            elsewhere.at = at;
+            let r = apply(&conn, std::slice::from_ref(&elsewhere)).unwrap();
+            assert_eq!(r.watched, 1, "{at:?}");
+            assert_eq!(own(&conn, 1), Some((place, 1)), "{at:?}");
+            // The same import again changes nothing.
+            assert_eq!(apply(&conn, &[elsewhere]).unwrap().kept, 1, "{at:?}");
+            assert_eq!(own(&conn, 1), Some((place, 1)), "{at:?}");
+        }
     }
 
     #[test]

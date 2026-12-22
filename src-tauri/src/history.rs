@@ -391,20 +391,23 @@ pub enum Merged {
 /// imported watch is sent is the caller's rule, not the history's.
 ///
 /// Never un-watches: something watched here stays watched. A carried watch
-/// wins over a resume point here; a carried resume point only over an older
-/// one. A row that changes is dated after what it replaces, so every copy
+/// always sets the tick, but clears a resume point here only when it is the
+/// later of the two: an episode finished elsewhere and half watched again
+/// here keeps its place. `dated` is false when the source did not say when;
+/// then it is not taken for the later one. A carried resume point wins only
+/// over an older one. A row that changes is dated after what it replaces, so every copy
 /// takes it (`restore` takes only newer history).
-pub fn merge(conn: &Connection, c: &Carried) -> rusqlite::Result<Merged> {
-    merge_history(conn, c, false)
+pub fn merge(conn: &Connection, c: &Carried, dated: bool) -> rusqlite::Result<Merged> {
+    merge_history(conn, c, false, dated)
 }
 
 /// Only Skrin carries a rewatch position (including zero on finishing)
 /// alongside a watched flag. Provider imports must not reset it.
 pub fn merge_skrin(conn: &Connection, c: &Carried) -> rusqlite::Result<Merged> {
-    merge_history(conn, c, true)
+    merge_history(conn, c, true, true)
 }
 
-fn merge_history(conn: &Connection, c: &Carried, skrin: bool) -> rusqlite::Result<Merged> {
+fn merge_history(conn: &Connection, c: &Carried, skrin: bool, dated: bool) -> rusqlite::Result<Merged> {
     let blank = |s: &Option<String>| s.clone().filter(|v| !v.trim().is_empty());
     let item = Item {
         kind: c.kind.clone(),
@@ -431,7 +434,7 @@ fn merge_history(conn: &Connection, c: &Carried, skrin: bool) -> rusqlite::Resul
     let (position, duration) = match existing {
         // A carried watch still sets the tick, but an older copy should
         // not replace the more recent local resume point.
-        Some((_, s)) if skrin && c.updated_at <= s.updated_at => (s.position_secs, None),
+        Some((_, s)) if c.updated_at <= s.updated_at || (c.completed && !dated) => (s.position_secs, None),
         _ => (c.position_secs, c.duration_secs),
     };
     let at = match existing {
