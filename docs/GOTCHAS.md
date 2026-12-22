@@ -3907,6 +3907,30 @@ box's only video decoder, until the operator's own TV app took it away.
 (`ProcessLifecycleOwner.get().lifecycle.addObserver(TauriLifecycleObserver)`);
 registering it twice is harmless if a later Tauri does it too.
 
+### A change the manifest does not name throws the window away
+
+Android makes a new window for any change of screen, input or text that
+`android:configChanges` leaves out, and Tauri then loads the page afresh in the
+same process. The Media3 player belongs to the old window: back on Home, the
+film went on as sound with nothing to stop it. `density` (a phone unfolded,
+another resolution), `navigation` (a remote joining), `fontScale` and
+`colorMode` were missing from Tauri's own template. No error, no new process;
+only `devlog started` twice in the log. **Do:** name every change in
+`AndroidManifest.xml`, and let go of the player in `onDestroy` for the reasons
+that cannot be named (`Media3Plugin.kt`). `android-bench.sh check reconfig`
+changes the density under a film.
+
+### Media3 gives a source up after three tries
+
+Its default is three retries, about 3 s, and an error found while there is still
+film in the buffer is kept and thrown when the buffer runs out, though the drive
+has been back for half a minute. More tries (`LoadErrorHandlingPolicy`) look like
+the answer and are not: when *opening* fails just after a skip, Media3 1.11 tries
+again from where the last load had got to, not from the skip, so the film came
+back as minutes of silent decoding (seen as a `stream:` line from the wrong
+byte). **Do:** wait inside the source's `open` (`ShareSource.kt`), so that Media3
+never sees the failure. `android-bench.sh check netdrop`.
+
 ### An app behind the home screen goes on working, and Android lets it
 
 Nothing stops a page or its native side when Skrin leaves the screen: the

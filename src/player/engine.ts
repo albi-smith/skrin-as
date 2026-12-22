@@ -62,7 +62,7 @@ import type { Film } from './displayMode';
 import type { FileState } from './session';
 
 /** Whether this system plays through Media3 rather than mpv. */
-const isMedia3 = () => capabilitiesNow()?.engine === 'media3';
+export const isMedia3 = () => capabilitiesNow()?.engine === 'media3';
 
 // ---- starting mpv ------------------------------------------------------------
 //

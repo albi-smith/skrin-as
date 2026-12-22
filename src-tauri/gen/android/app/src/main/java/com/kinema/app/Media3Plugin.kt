@@ -21,6 +21,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebView
+import androidx.appcompat.app.AppCompatActivity
 import android.widget.FrameLayout
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -55,7 +56,11 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.trackselection.MappingTrackSelector.MappedTrackInfo
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.mkv.MatroskaExtractor
 import androidx.media3.exoplayer.util.EventLogger
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSourceException
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import app.tauri.plugin.JSArray
@@ -219,6 +224,10 @@ private const val RETRY_MS = 1500L
  */
 private const val TIMING_WAIT_MS = 8000L
 
+/** How far each try goes past a damaged place, and how many there are before the film is given up. */
+private const val DAMAGE_STEP_MS = 5_000L
+private const val DAMAGE_TRIES = 12
+
 /** Where the last film's sound is remembered (`lastSound`), across restarts. */
 private const val PREFS = "media3"
 private const val LAST_SOUND = "last_sound"
@@ -245,7 +254,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
   private var player: ExoPlayer? = null
   private var path: String? = null
   /** The first frame of this file has been shown; until then a frame is the start. */
-  private var started = false
+  @Volatile private var started = false
   /** A seek was asked for: the next time the player is ready, playback has restarted. */
   private var seeking = false
   /** Where this file opened, until its keyframe is known (onTracksChanged). */
@@ -442,6 +451,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       val at = p.currentPosition
       if (at != lastPosition) {
         lastPosition = at
+        readTo = p.bufferedPosition
         emit("position") { put("value", at / 1000.0) }
       }
       perf.tick()
@@ -686,6 +696,89 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       .build()
   }
 
+  /** The film comes from a network share, through stream.rs. */
+  @Volatile private var fromShare = false
+  /** The share stopped answering, and what was read ahead has not been enough since. */
+  private var shareQuiet = false
+  /** The page has been told the film waits for data (`waiting` in engine.ts, buffering.ts's words). */
+  private var waitingSaid = false
+
+  private fun sayWaiting() {
+    val now = shareQuiet && player?.playbackState == Player.STATE_BUFFERING
+    if (now == waitingSaid) return
+    waitingSaid = now
+    emit("waiting") { put("value", now) }
+  }
+
+  /** A share that drops out mid-film is waited for (ShareSource.kt); every other file is as Media3 has it. */
+  private val sharePatience = ShareSource.Patience(waits = { fromShare && started }) {
+    main.post {
+      shareQuiet = true
+      sayWaiting()
+    }
+  }
+
+  /**
+   * The film's index is not used: it is at the end of an .mkv, and this
+   * one's end is missing. What is there plays from the start, with no skipping.
+   */
+  private var withoutIndex = false
+  /** How much of the film had been read, at the last tick: an error takes the player's own word away. */
+  private var readTo = 0L
+  /** Where the film's last damaged place is, and how often it was tried to get past it. */
+  private var damageAt = -1L
+  private var damageTries = 0
+
+  /**
+   * An .mkv that is not whole, as a broken-off copy leaves it: Media3 looks
+   * for the index past the end of the file and plays nothing at all.
+   */
+  private fun openWithoutIndex(error: PlaybackException): Boolean {
+    if (started || withoutIndex || !path.orEmpty().lowercase().endsWith(".mkv")) return false
+    var cause: Throwable? = error
+    while (cause != null && (cause as? DataSourceException)?.reason != PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE) cause = cause.cause
+    if (cause == null) return false
+    Log.w("Kinema", "media3: the film's end is missing, and its index with it; playing what is there")
+    withoutIndex = true
+    reopen()
+    return true
+  }
+
+  /**
+   * A damaged place mid-film: Media3 stops there for good, where mpv goes on
+   * after it. What was read before it is played first; then the film goes on
+   * a few seconds further, and further again until it is past.
+   */
+  private fun getPast(p: ExoPlayer, error: PlaybackException): Boolean {
+    if (!started || !(error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED)) return false
+    if (!p.isCurrentMediaItemSeekable) return false
+    val at = p.currentPosition
+    val end = p.duration
+    val read = maxOf(at, readTo)
+    // Another place than the last one.
+    if (damageAt < 0 || read < damageAt - DAMAGE_STEP_MS || at > damageAt + (damageTries + 1) * DAMAGE_STEP_MS) {
+      damageAt = read
+      damageTries = 0
+      if (damageAt - at > DAMAGE_STEP_MS) {
+        Log.w("Kinema", "media3: damaged at about $damageAt ms; playing on from $at up to it")
+        p.prepare()
+        return true
+      }
+    }
+    damageTries += 1
+    val target = damageAt + damageTries * DAMAGE_STEP_MS
+    if (damageTries > DAMAGE_TRIES || (end > 0 && target >= end)) {
+      // Where the film really got to, for the place it is taken up from.
+      p.seekTo(damageAt)
+      return false
+    }
+    Log.w("Kinema", "media3: damaged at about $damageAt ms; going on at $target")
+    p.seekTo(target)
+    p.prepare()
+    return true
+  }
+
   private fun buildPlayer(s: SurfaceView): ExoPlayer {
     val selector = soundOnlySelector(audioStep > 0)
     // Not every subtitle track turned into pictures while the file is read:
@@ -693,7 +786,11 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     // a Blu-ray remux with 18–42 picture-subtitle tracks starved it — the
     // film stalled with the share waiting on the player (seen on a box,
     // 2026-10-10). The renderer decodes the chosen track instead.
-    val sources = DefaultMediaSourceFactory(activity, FrameTimingExtractors(DefaultExtractorsFactory()) { rateSink() })
+    val plain = DefaultDataSource.Factory(activity)
+    val files = DataSource.Factory { ShareSource(plain.createDataSource(), sharePatience) }
+    val extractors = DefaultExtractorsFactory()
+    if (withoutIndex) extractors.setMatroskaExtractorFlags(MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES)
+    val sources = DefaultMediaSourceFactory(files, FrameTimingExtractors(extractors) { rateSink() })
       .experimentalParseSubtitlesDuringExtraction(false)
     val p = ExoPlayer.Builder(activity, renderers(audioStep))
       .setTrackSelector(selector)
@@ -737,6 +834,8 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       }
 
       override fun onPlaybackStateChanged(state: Int) {
+        if (state != Player.STATE_BUFFERING) shareQuiet = false
+        sayWaiting()
         when (state) {
           Player.STATE_READY -> {
             applyShare(p)
@@ -823,6 +922,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
           fallBack(error)
           return
         }
+        if (openWithoutIndex(error) || getPast(p, error)) return
         // The decoder in use elsewhere: often for a moment only (the app
         // Kinema came from letting go of it), so once more before saying so.
         if (decoderTaken(error) && !retried) {
@@ -1158,15 +1258,23 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     val args = invoke.parseArgs(OpenArgs::class.java)
     main.post {
       try {
-        // Each file starts with the sound played as Android says it can.
-        if (audioStep != 0) {
+        // Each file starts with the sound played as Android says it can, and its index used.
+        if (audioStep != 0 || withoutIndex) {
           audioStep = 0
+          withoutIndex = false
           player?.release()
           player = null
           surface?.let { buildPlayer(it) }
         }
         val p = ensurePlayer()
         path = args.path
+        fromShare = args.url != null
+        readTo = 0
+        damageAt = -1
+        damageTries = 0
+        sharePatience.answered()
+        shareQuiet = false
+        waitingSaid = false
         suspended = false
         retried = false
         started = false
@@ -1218,28 +1326,42 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
   @Command
   fun stop(invoke: Invoke) {
     main.post {
-      main.removeCallbacks(ticker)
-      val wasOpen = path != null
-      path = null
-      player?.release()
-      player = null
-      perf.detach()
-      audioStep = 0
-      suspended = false
-      video = null
-      videoFormat = null
-      timingFile++
-      main.removeCallbacks(timingTimeout)
-      pictureFrame?.let { (it.parent as? ViewGroup)?.removeView(it) }
-      pictureFrame = null
-      surface = null
-      subtitleView?.let { (it.parent as? ViewGroup)?.removeView(it) }
-      subtitleView = null
-      fullScreen(false)
-      item = null
-      if (wasOpen) emit("ended") { put("reason", "other") }
+      close()
       invoke.resolve()
     }
+  }
+
+  private fun close() {
+    main.removeCallbacks(ticker)
+    val wasOpen = path != null
+    path = null
+    player?.release()
+    player = null
+    perf.detach()
+    audioStep = 0
+    withoutIndex = false
+    suspended = false
+    video = null
+    videoFormat = null
+    timingFile++
+    main.removeCallbacks(timingTimeout)
+    pictureFrame?.let { (it.parent as? ViewGroup)?.removeView(it) }
+    pictureFrame = null
+    surface = null
+    subtitleView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+    subtitleView = null
+    fullScreen(false)
+    item = null
+    if (wasOpen) emit("ended") { put("reason", "other") }
+  }
+
+  /**
+   * The window is gone, and the film's picture with it. Android can still do
+   * that for a reason of its own (the manifest's configChanges has the ones it
+   * can be asked not to): then the sound must not go on with nothing to stop it.
+   */
+  override fun onDestroy(activity: AppCompatActivity) {
+    if (activity === this.activity) close()
   }
 
   @Command
@@ -1268,6 +1390,10 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       val p = player
       if (p == null) {
         invoke.reject("nothing is open")
+      } else if (p.playbackState == Player.STATE_READY && !p.isCurrentMediaItemSeekable) {
+        // No index to find the place by: Media3 would start the film over.
+        Log.i("Kinema", "media3: this film has no index, so there is no skipping in it")
+        invoke.resolve()
       } else {
         val target = if (args.relative) p.currentPosition + (args.seconds * 1000).toLong() else (args.seconds * 1000).toLong()
         seeking = true

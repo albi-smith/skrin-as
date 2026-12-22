@@ -21,6 +21,10 @@
 #                                             another session has tv. Never touches a device
 #   android-bench.sh check NAME               a whole check in one call, with its build:
 #                                             play subtitles sublift keepon resume seeks walk scan webview
+#                                             start [N] (N cold starts, timed; 5)
+#                                             reconfig (screen density and text size change mid-film)
+#                                             broken (a film cut short, and one damaged in the middle)
+#                                             netdrop (a network drive gone 15 s mid-film; needs `share`)
 #                                             slowstart (Android's main thread held 14 s at start, #86;
 #                                             not on tv9, whose old WebView never shows Home)
 #                                             deaddrive (a start while the drives do not answer; Android 14+)
@@ -442,6 +446,12 @@ make_clips() {
     -c:v libx264 -preset veryfast -g 240 -keyint_min 240 -sc_threshold 0 -b:v 1500k -pix_fmt yuv420p \
     -c:a aac -b:a 96k "$m/Kit Clip (2001)/Kit Clip (2001).mkv"
   [ -f "$m/Kit Styled (2002)/Kit Styled (2002).mkv" ] || cp "$m/Kit Clip (2001)/Kit Clip (2001).mkv" "$m/Kit Styled (2002)/Kit Styled (2002).mkv"
+  mkdir -p "$m/Kit Cut (2011)" "$m/Kit Damaged (2012)"
+  [ -f "$m/Kit Damaged (2012)/Kit Damaged (2012).mkv" ] || python3 -I -c 'import sys
+m=sys.argv[1]; b=bytearray(open(m+"/Kit Clip (2001)/Kit Clip (2001).mkv","rb").read()); n=len(b)
+open(m+"/Kit Cut (2011)/Kit Cut (2011).mkv","wb").write(b[:n//5])
+b[n//8:n//8+300000]=bytes(300000)
+open(m+"/Kit Damaged (2012)/Kit Damaged (2012).mkv","wb").write(b)' "$m"
   # HDR (PQ, BT.2020, 10-bit), 720p, 60 s, a keyframe every 10 s: seek previews' colours. VP9
   # Profile 2, which Android's own software decoder takes (the emulator's HEVC one has no
   # Main10, and its player plays none). Skipped where ffmpeg has no 10-bit libvpx.
@@ -742,7 +752,7 @@ b=open(sys.argv[1],"rb").read(); print(round(100*sum(1 for x in b if x<70)/max(1
 
 check_play() {
   lib_prepare clips
-  if bash "$0" play >"$state/check-play.out" 2>&1; then pass "play: $(tr '\n' ' ' < "$state/check-play.out")"
+  if KINEMA_ANDROID_SERIAL="$(serial)" bash "$0" --tv-free play >"$state/check-play.out" 2>&1; then pass "play: $(tr '\n' ' ' < "$state/check-play.out")"
   else fail "play: $(tr '\n' ' ' < "$state/check-play.out")"; fi
 }
 
@@ -915,7 +925,8 @@ check_scan() {
   done
   screen_restore >/dev/null
   wake_for_real
-  end=$(( $(date +%s) + 240 ))
+  # A real device reads about 1500 names a minute, the emulator several times that.
+  end=$(( $(date +%s) + $([ "$ON_DEVICE" = 1 ] && echo 600 || echo 240) ))
   while [ "$(date +%s)" -lt "$end" ]; do
     n="$(parsed_under kitnames)"
     [ "${n:-0}" -ge "$count" ] && break
@@ -940,6 +951,127 @@ wait_drawn() { # SECONDS
     sleep 1
   done
   return 1
+}
+
+# Cold starts, from the app's own notes (StartNote.kt): the process begun to Home drawn, and
+# the longest step in between. Compare with the same device only.
+check_start() {
+  local times="" slow="" n steps one
+  for n in $(seq 1 "${1:-5}"); do
+    adb_dev shell am force-stop "$PKG"
+    adb_dev shell run-as "$PKG" rm -f start-steps.txt selftest/plan.json >/dev/null 2>&1 || true
+    sleep 2
+    wake_for_real; front_app
+    steps=""
+    for _ in $(seq 1 60); do
+      steps="$(dev_q shell run-as "$PKG" cat start-steps.txt || true)"
+      case "$steps" in *" drawn"*) break ;; esac
+      sleep 0.5
+    done
+    one="$(printf '%s\n' "$steps" | awk 'NF > 1 { t = $1; $1 = ""; if (!first) first = t; else if (t - last > most) { most = t - last; what = before } last = t; before = $0; if ($0 ~ / drawn$/) done = t - first } END { if (done) printf "%d|%d ms after%s", done, most, what }')"
+    [ -n "$one" ] || { fail "start: run $n not drawn in 30 s; steps: $(printf '%s' "$steps" | tr '\n' ';')"; continue; }
+    times="$times ${one%%|*}"; slow="${one#*|}"
+  done
+  [ -z "$times" ] || pass "start: drawn after$times ms; longest step of the last run: $slow"
+}
+
+# Android changes something about the screen mid-film (a phone unfolded, another resolution):
+# the same page and the same film must still be there. Where the manifest's configChanges does
+# not name the change, Android makes a new window: back on Home, the sound going on behind it.
+check_reconfig() {
+  local row a b mark density
+  copy_ready
+  row="$(kit_file "Kit Clip")"; [ -n "$row" ] || { fail "reconfig: no clip in the library"; return; }
+  open_film "$row" || { fail "reconfig: did not open"; return; }
+  sleep 3
+  page eval "window.kitMark = 'same'" >/dev/null
+  density="$(dev_q shell wm density | sed -n 's/^Physical density: //p')"
+  reconfig_text="$(dev_q shell settings get system font_scale)"
+  adb_dev shell wm density $(( density + 40 ))
+  adb_dev shell settings put system font_scale 1.15
+  sleep 8
+  mark="$(page eval 'String(window.kitMark)' 2>/dev/null || true)"
+  a="$(position)"; sleep 3; b="$(position)"
+  if [ "$mark" = same ] && [ "${b:-0}" -gt "${a:-0}" ] && picture reconfig >/dev/null; then
+    pass "reconfig: density and text size changed mid-film; same page, playing on ($a s, then $b s), picture there"
+  else
+    fail "reconfig: page ${mark:-gone}, position ${a:-?} then ${b:-?}; photo $(win_path "$shots/reconfig.png")"
+  fi
+  reconfig_undo
+  sleep 3
+  leave_film
+}
+reconfig_undo() { # also at the end of a check that was stopped half way
+  [ -n "${reconfig_text:-}" ] || return 0
+  adb_dev shell wm density reset
+  if [ "$reconfig_text" = null ]; then adb_dev shell settings delete system font_scale >/dev/null
+  else adb_dev shell settings put system font_scale "$reconfig_text"; fi
+  reconfig_text=""
+}
+
+# Films that are not whole: one that stops at a fifth of its size, index and all, and one with
+# 300 KB of nothing at about 15 s. What is there must play, and the second go on after it.
+check_broken() {
+  local row a b
+  lib_prepare clips >/dev/null
+  # A library that already has the older clips answers before the scan has reached these.
+  for _ in $(seq 1 45); do
+    [ "$(scanned_under "Kit Cut (2011)")" -gt 0 ] 2>/dev/null && [ "$(scanned_under "Kit Damaged (2012)")" -gt 0 ] 2>/dev/null && break
+    sleep 2
+  done
+  copy_ready
+  row="$(kit_file "Kit Cut")"; [ -n "$row" ] || { fail "broken: no cut clip in the library"; return; }
+  if open_film "$row"; then
+    sleep 3; a="$(position)"; sleep 3; b="$(position)"
+    if [ "${b:-0}" -gt "${a:-0}" ]; then pass "broken: the film with its end missing plays ($a s, then $b s)"
+    else fail "broken: the film with its end missing stands at ${a:-?} s, then ${b:-?}"; fi
+  else fail "broken: the film with its end missing shows no picture; $(dev_q logcat -d -s Kinema:W | tail -1)"; fi
+  leave_film
+  row="$(kit_file "Kit Damaged")"; [ -n "$row" ] || { fail "broken: no damaged clip in the library"; return; }
+  if open_film "$row"; then
+    sleep 27; a="$(position)"; sleep 4; b="$(position)"
+    if [ "${a:-0}" -ge 18 ] && [ "${b:-0}" -gt "$a" ]; then pass "broken: past the damaged place ($a s, then $b s); $(dev_q logcat -d -s Kinema:W | grep -c 'going on at') tries"
+    else fail "broken: stopped at the damaged place (${a:-?} s, then ${b:-?}); $(dev_q logcat -d -s Kinema:W | tail -1)"; fi
+  else fail "broken: the damaged film shows no picture"; fi
+  leave_film
+}
+
+# A network drive gone for 15 s while the film needs it, then back: the film must go on by
+# itself. From this computer's test share (`share`), through a proxy that can be cut.
+check_netdrop() {
+  local port=4451 cut="$state/cut" film a b said proxy answer
+  [ -s "$HOME/.kinema-test-share" ] || { fail "netdrop: no test share here (android-bench.sh share)"; return; }
+  film="$(find "$HOME/kinema-test-share/Films" -name '*.mkv' -size +100M | head -1)"
+  [ -n "$film" ] || { fail "netdrop: the test share has no film over 100 MB"; return; }
+  film="smb://127.0.0.1:$port/kinema-test/${film#"$HOME/kinema-test-share/"}"
+  rm -f "$cut"
+  python3 -I "$scripts_dir/android-cut-proxy.py" "$port" "$cut" & proxy=$!
+  adb_dev reverse "tcp:$port" "tcp:$port" >/dev/null
+  copy_ready
+  answer="$(page eval "window.__TAURI_INTERNALS__.invoke('save_share_login',{server:'127.0.0.1:$port',user:'kinematest',password:'$(cat "$HOME/.kinema-test-share")'}).then(()=>'in',e=>'no: '+e)" 2>&1 || true)"
+  adb_dev logcat -c
+  page eval "window.__kinemaSelfTest.play({path:$(js_string "$film"),label:'kit',fileId:null,titleId:null})" >/dev/null
+  if [ "$answer" = in ] && wait_first_frame 40; then
+    sleep 3
+    touch "$cut"
+    # Past what is read ahead, so the film needs the drive at once.
+    page eval "window.__TAURI_INTERNALS__.invoke('plugin:media3|seek',{seconds:200,relative:false,quick:true})" >/dev/null
+    sleep 10
+    said="$(page eval "document.body.innerText.includes('Waiting for the network share')" 2>/dev/null || true)"
+    sleep 5
+    rm -f "$cut"
+    sleep 6
+    a="$(position)"; sleep 4; b="$(position)"
+    if [ "${a:-0}" -ge 190 ] && [ "${b:-0}" -gt "$a" ] && [ "$said" = true ]; then
+      pass "netdrop: the drive gone 15 s, said so, playing on by itself ($a s, then $b s); first frame $(first_frame_line)"
+    else
+      fail "netdrop: the drive gone 15 s; position ${a:-?} then ${b:-?}, waiting said: ${said:-?}; $(dev_q logcat -d -s Kinema:W | tail -1)"
+    fi
+    leave_film
+  else fail "netdrop: the film on the share did not open (sign-in: $answer)"; fi
+  kill "$proxy" 2>/dev/null || true
+  adb_dev reverse --remove "tcp:$port" >/dev/null 2>&1 || true
+  rm -f "$cut"
 }
 
 # A device too busy to answer at start (#86): the main thread alone is held for 14 s, by
@@ -1014,7 +1146,7 @@ check_webview() {
 
 kit_check() {
   local name="${1:-}" started; started="$(date +%s)"
-  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|slowstart|deaddrive|all"
+  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|start|slowstart|deaddrive|reconfig|netdrop|broken|all"
   need_tv_free "a check runs: films, keys, and the screen going dark"
   is_debug || die "the check needs a debug build (ready; status says what is installed)"
   [ "$NO_BUILD" = 1 ] || case "$scripts_dir" in /mnt/*) ;; *) ready ;; esac
@@ -1022,12 +1154,14 @@ kit_check() {
   kit_vol="$(dev_q shell media volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1)"
   adb_dev shell media volume --stream 3 --set 0 >/dev/null 2>&1 || true
   echo "sound: music stream $(dev_q shell media volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1) for the check (was ${kit_vol:-unknown})"
-  trap 'screen_restore >/dev/null 2>&1 || true; [ -n "$kit_vol" ] && adb_dev shell media volume --stream 3 --set "$kit_vol" >/dev/null 2>&1; end_of_app_test' EXIT
+  trap 'screen_restore >/dev/null 2>&1 || true; reconfig_undo >/dev/null 2>&1 || true; [ -n "$kit_vol" ] && adb_dev shell media volume --stream 3 --set "$kit_vol" >/dev/null 2>&1; end_of_app_test' EXIT
   case "$name" in
-    all) check_play; check_subtitles; check_resume; check_seeks; check_walk; check_scan; check_slowstart ;;
+    all) check_play; check_subtitles; check_resume; check_seeks; check_walk; check_scan; check_slowstart; check_reconfig; check_broken ;;
     slowstart|deaddrive) "check_$name" ;;
+    broken) check_broken ;;
+    start) check_start "${2:-5}" ;;
     scan) check_scan "${2:-8000}" ;;
-    play|subtitles|sublift|keepon|resume|seeks|walk|webview) [ "$name" = play ] || [ "$name" = webview ] || [ -n "$(lib_query "select 1 from media_files where path like '%/kit/%' limit 1")" ] || lib_prepare clips >/dev/null; "check_$name" ;;
+    play|subtitles|sublift|keepon|resume|seeks|walk|webview|reconfig|netdrop) [ "$name" = play ] || [ "$name" = webview ] || [ -n "$(lib_query "select 1 from media_files where path like '%/kit/%' limit 1")" ] || lib_prepare clips >/dev/null; "check_$name" ;;
     *) die "no check called $name" ;;
   esac
   echo "check $name: $passed passed, $failed failed, $(( $(date +%s) - started )) s; photos in $(win_path "$shots")"

@@ -7,7 +7,7 @@
  * refill that finishes first is never mentioned.
  */
 import { useEffect, useState } from 'react';
-import { readProperty } from './engine';
+import { isMedia3, readProperty } from './engine';
 
 /** How long the film must have been held for data before the note shows. */
 export const WAIT_SHOW_MS = 1500;
@@ -45,10 +45,13 @@ export function useBuffering(waiting: boolean, frameShown: boolean, path: string
     /* eslint-enable react-hooks/set-state-in-effect */
     if (!waiting || !frameShown) return;
     let live = true;
-    const read = () =>
+    // How far the refill is: mpv's to say, and Media3 has no such figure.
+    const read = () => {
+      if (isMedia3()) return;
       void readProperty('cache-buffering-state').then((p) => {
         if (live) setPercent(p);
       });
+    };
     const show = window.setTimeout(() => {
       setShown(true);
       read();

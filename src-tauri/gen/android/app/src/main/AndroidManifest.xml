@@ -44,8 +44,14 @@
         android:largeHeap="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <!-- configChanges: every change Android can hand over. For one that is
+             missing here it throws the window away and makes another: the page
+             starts over, and a film goes on as sound with nothing to stop it.
+             A remote or a keyboard joining (navigation), a phone unfolded or
+             the TV's resolution changed (density), a TV that says otherwise
+             about HDR (colorMode). -->
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|touchscreen|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode|density|colorMode|fontScale|fontWeightAdjustment|grammaticalGender|assetsPaths|mcc|mnc"
             android:launchMode="singleTask"
             android:label="@string/main_activity_title"
             android:name=".MainActivity"
