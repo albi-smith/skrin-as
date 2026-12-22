@@ -133,7 +133,7 @@ import {
   DEFAULT_CREDITS_TAIL_SECS,
 } from '../player/skip';
 import { VIDEO_SYNC_KEY } from '../player/mpvOptions';
-import { STILL_WATCHING_KEY } from '../player/stillWatching';
+import { STILL_WATCHING_KEY, UP_NEXT_KEY } from '../player/stillWatching';
 import { MINI_PLAYER_KEY } from '../player/useMiniPlayer';
 import { SOMETHING_MODE_KEY, somethingMode, type SomethingMode } from './somethingAtOnce';
 import { START_FULLSCREEN_KEY, startFullscreenOffered } from '../player/startFullscreen';
@@ -400,6 +400,7 @@ export default function Settings({
   const [autoSkip, setAutoSkip] = useState(false);
   const [creditsTail, setCreditsTail] = useState(DEFAULT_CREDITS_TAIL_SECS);
   const [displaySync, setDisplaySync] = useState(false);
+  const [upNext, setUpNext] = useState(true);
   const [stillWatching, setStillWatching] = useState(true);
   const [miniPlayer, setMiniPlayer] = useState(true);
   const [startFullscreen, setStartFullscreen] = useState(false);
@@ -554,6 +555,7 @@ export default function Settings({
       if (Number.isFinite(secs) && secs >= 0) setCreditsTail(secs);
 
       setDisplaySync((await getSetting(VIDEO_SYNC_KEY)) === 'display');
+      setUpNext((await getSetting(UP_NEXT_KEY)) !== 'off');
       setStillWatching((await getSetting(STILL_WATCHING_KEY)) !== 'off');
       setMiniPlayer((await getSetting(MINI_PLAYER_KEY)) !== 'off');
       setStartFullscreen((await getSetting(START_FULLSCREEN_KEY)) === 'on');
@@ -1295,6 +1297,21 @@ export default function Settings({
                   note="Plays a show's or film's own tune, softly, while its page is open."
                   hint="Nothing is downloaded, and a title with no such file is silent."
                   more="The tune is a theme.mp3 kept in the title's folder (theme-music or backdrops folders work too)."
+                />
+                <ChoiceRow
+                  label="Up next"
+                  choices={[
+                    { value: 'off', label: 'Off' },
+                    { value: 'on', label: 'On' },
+                  ]}
+                  value={upNext ? 'on' : 'off'}
+                  onChange={(v) => {
+                    setUpNext(v === 'on');
+                    void setSetting(UP_NEXT_KEY, v).catch((e) => setError(userError(e)));
+                  }}
+                  note="Offers the next episode when the end credits start, and plays it when the episode ends."
+                  hint="Off: the credits play with nothing over them, then the player closes. The next episode button still works."
+                  more="A playlist still goes on to its next item. A scene after a film's credits is still offered."
                 />
                 <ChoiceRow
                   label="Still watching?"

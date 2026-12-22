@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from
 import { getSetting } from '../metadata/api';
 import { getSkipMarkers, type EpisodeRef, type PlaybackTarget, type SkipMarkers } from './api';
 import { seekTo, type Chapter } from './engine';
+import { readUpNext } from './stillWatching';
 import type { Event, Session } from './session';
 import {
   activeSkip,
@@ -53,6 +54,8 @@ export function useSkipMarkers({
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [autoSkip, setAutoSkip] = useState(false);
   const [creditsTailSecs, setCreditsTailSecs] = useState(DEFAULT_CREDITS_TAIL_SECS);
+  /** Up next (stillWatching.ts); null until read, when the credits offer nothing. */
+  const [upNextOn, setUpNextOn] = useState<boolean | null>(null);
   /** Prompt occurrences the user (or the timer) has already dismissed. */
   const [dismissed, setDismissed] = useState<string | null>(null);
   /** Segments already acted on automatically, so each is skipped once only. */
@@ -102,6 +105,8 @@ export function useSkipMarkers({
   // Read at playback time rather than held in the shell, so changing the
   // setting takes effect on the next episode without a restart.
   useEffect(() => {
+    void readUpNext().then(setUpNextOn);
+
     void getSetting(SKIP_MODE_KEY)
       .then((mode) => setAutoSkip(mode === 'auto'))
       .catch((e) => console.warn('could not read skip mode', e));
@@ -184,10 +189,13 @@ export function useSkipMarkers({
   // the outgoing file's position. One check here covers everything downstream:
   // the Skip button, automatic mode, and the Up next offer all derive from
   // `active`.
-  const active = useMemo(
-    () => (session.open ? activeSkip(resolved.markers, timePos) : null),
-    [session.open, resolved.markers, timePos]
-  );
+  //
+  // With Up next off the credits are nothing to act on, by a card, a button or
+  // automatic mode; a scene after them still is, being part of the film.
+  const active = useMemo(() => {
+    const found = session.open ? activeSkip(resolved.markers, timePos) : null;
+    return found?.kind === 'credits' && !found.toScene && upNextOn !== true ? null : found;
+  }, [session.open, resolved.markers, timePos, upNextOn]);
   const activeKey = active?.key ?? null;
   /** The credits segment is the tail guess, not a marker or a chapter. */
   const guessedCredits = resolved.creditsSource === 'tail';
@@ -245,6 +253,7 @@ export function useSkipMarkers({
     activeToScene,
     guessedCredits,
     autoSkip,
+    upNextOn,
     dismissed,
     dismiss: setDismissed,
     performSkip,

@@ -105,6 +105,12 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     section: 'playback',
+    label: 'Up next',
+    about: 'end credits next episode countdown card overlay autoplay disable turn off binge',
+    values: ['Off', 'On'],
+  },
+  {
+    section: 'playback',
     label: 'Still watching?',
     about: 'autoplay next episode binge stop ask sleep fell asleep',
     values: ['Off', 'On'],

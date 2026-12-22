@@ -7,6 +7,10 @@ makes no stability promises.
 
 ## [Unreleased]
 
+### New
+
+- **Up next can be turned off** (GitHub #84): Settings → Playback → Up next. Off, the end credits play with nothing over them and are never skipped, and when the episode ends the player closes. The next episode button and key still work, and a playlist still goes on to its next item.
+
 ### Fixed
 
 - **A 3D film with two 1080p pictures side by side is no longer called 4K.** Its frame is 3840 wide, but the film is 1080p: the badge, the version's name and the 4K collection now go by one eye's picture, and the 3D badge says full rather than half where each picture is whole, whatever the file's name says.

@@ -14,7 +14,7 @@ use rusqlite::params;
 /// ([`APP_IDS`]): a watch-tracking account is the person's whose it is. The
 /// frontend's copy is `src/settings/profileKeys.ts`; a test holds the two and
 /// the migration equal.
-pub const PROFILE_KEYS: [&str; 19] = [
+pub const PROFILE_KEYS: [&str; 20] = [
     "lang_audio",
     "lang_subs",
     "subtitle_style",
@@ -29,6 +29,7 @@ pub const PROFILE_KEYS: [&str; 19] = [
     "theme_music",
     "skip_mode",
     "still_watching",
+    "up_next",
     "credits_tail_secs",
     "home_layout",
     "mini_player",

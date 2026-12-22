@@ -43,6 +43,19 @@ export async function readStillWatching(): Promise<boolean> {
   return (await getSetting(STILL_WATCHING_KEY).catch(() => null)) !== 'off';
 }
 
+/**
+ * "Up next" (GitHub #84; owner, 2026-12-22). Off: the credits play with
+ * nothing over them and are never skipped, and at the end of an episode the
+ * player closes, as after the last one. The next episode stays a press away.
+ * A playlist still goes on: playing one is asking for the next item.
+ */
+export const UP_NEXT_KEY = 'up_next';
+
+/** On unless switched off. */
+export async function readUpNext(): Promise<boolean> {
+  return (await getSetting(UP_NEXT_KEY).catch(() => null)) !== 'off';
+}
+
 /** Every press anywhere in the window, until the returned function is called. */
 export function listenForPresses(): () => void {
   const events = ['keydown', 'pointerdown', 'wheel'] as const;

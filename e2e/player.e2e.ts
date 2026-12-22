@@ -716,6 +716,40 @@ test('Up next counting down: a pause holds it, going back takes it down, Cancel 
   await onFirst();
 });
 
+test('Up next off: nothing over the credits, not even skipped by itself, and the end closes the player', async ({
+  page,
+}) => {
+  // GitHub #84. Automatic skipping on as well: it must leave the credits alone.
+  await play(page, 'series', async (p) => {
+    await call(p, '/src/metadata/api.ts', 'setSetting', 'up_next', 'off');
+    await call(p, '/src/metadata/api.ts', 'setSetting', 'skip_mode', 'auto');
+  });
+  await controlsHidden(page);
+  await playheadTo(page, 1480);
+  await pause(page, 2500, 'time on purpose: a card that must not come');
+  await expect(page.locator('.up-next')).toHaveCount(0);
+  await expect(page.locator('.skip-button')).toHaveCount(0);
+  expect((await mpv(page)).path).toContain('S01E01');
+  expect((await mpv(page)).position).toBeGreaterThan(1480);
+
+  // The next episode is still a press away.
+  await press(page, 'n');
+  await expect.poll(async () => (await mpv(page)).path).toContain('S01E02');
+  await expect(page.locator('.player')).toBeAttached();
+
+  // The end: no countdown, the player closes and the episode is watched.
+  await expect.poll(async () => (await mpv(page)).position).toBeGreaterThan(0.5);
+  await page.evaluate(() => {
+    const f = (window as unknown as { __fakeMpv: { position: number; duration: number } }).__fakeMpv;
+    f.position = f.duration - 0.1;
+  });
+  await expect(page.locator('.player')).toHaveCount(0, { timeout: 10_000 });
+  await expect
+    .poll(() => call<{ completed: boolean }>(page, '/src/player/api.ts', 'getProgress', 102))
+    .toMatchObject({ completed: true });
+  await expect.poll(() => focused(page)).toBeTruthy();
+});
+
 test('OK plays the next episode directly when the countdown is held at the end', async ({ page }) => {
   await play(page, 'series');
   await controlsHidden(page);

@@ -68,6 +68,7 @@ export function useUpNext({
   sessionRef,
   neighbours,
   autoSkip,
+  upNextOn,
   guessedCredits,
   activeKind,
   activeKey,
@@ -89,6 +90,8 @@ export function useUpNext({
   neighbours: { prev: EpisodeRef | null; next: EpisodeRef | null };
   /** From useSkipMarkers: automatic mode, and the segment the position is in. */
   autoSkip: boolean;
+  /** Settings → Playback → Up next; null until read. */
+  upNextOn: boolean | null;
   guessedCredits: boolean;
   activeKind: SkipKind | null;
   activeKey: string | null;
@@ -168,6 +171,12 @@ export function useUpNext({
       if (!current()) return;
     }
 
+    // Up next is off: nothing is offered, and the player closes.
+    if (upNextOn === false && !playlist) {
+      await exit(current);
+      return;
+    }
+
     let next: EpisodeRef | null;
     try {
       // A playlist's next item, asked now: the list may have changed since
@@ -191,7 +200,7 @@ export function useUpNext({
     } else {
       setCountdown(NEXT_EPISODE_COUNTDOWN);
     }
-  }, [target.fileId, target.titleId, target.playlist, exit, sessionRef, askOn]);
+  }, [target.fileId, target.titleId, target.playlist, exit, sessionRef, askOn, upNextOn]);
 
   /**
    * Offer the next episode as soon as the credits start, without ending the

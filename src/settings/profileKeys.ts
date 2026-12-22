@@ -21,6 +21,7 @@ export const PROFILE_KEYS: readonly string[] = [
   'theme_music',
   'skip_mode',
   'still_watching',
+  'up_next',
   'credits_tail_secs',
   'home_layout',
   'mini_player',
