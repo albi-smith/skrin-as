@@ -13,6 +13,7 @@ makes no stability promises.
 
 ### Fixed
 
+- **A video file that lists a second picture track with nothing in it is no longer read from end to end.** On a network drive, reading such a file's details could take half a minute and pull hundreds of megabytes before giving up.
 - **Episodes with a number but no season in their name are no longer lost.** Files like "Show - 12.mkv", common for anime, were linked to their show but appeared on no screen, not even in Needs attention. They now go to season 1 when the show has one season, and are otherwise counted through the seasons: number 30 of a show with 24 + 24 episodes is season 2, episode 6. When Skrin cannot be sure (a number past the end of the list, a folder that points to a later season, a special), the file waits in Needs attention, where you choose its season and episode. Files already in your library are put right by the next scan, with nothing to rename.
 - **A 3D film with two 1080p pictures side by side is no longer called 4K.** Its frame is 3840 wide, but the film is 1080p: the badge, the version's name and the 4K collection now go by one eye's picture, and the 3D badge says full rather than half where each picture is whole, whatever the file's name says.
 - **A full side-by-side 3D film that marks its pixels as half as wide shows at the film's own shape.** Where the name said full, or a half one was marked with its true shape, the left eye was drawn too narrow or too wide.

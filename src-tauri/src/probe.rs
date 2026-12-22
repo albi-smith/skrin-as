@@ -312,6 +312,7 @@ struct FramesOutput {
 
 #[derive(Deserialize, Default)]
 struct Frame {
+    stream_index: Option<u32>,
     #[serde(default)]
     side_data_list: Vec<Value>,
 }
@@ -475,6 +476,52 @@ fn unrecorded_enhancement_candidate(streams: &[Stream]) -> Option<&Stream> {
     streams.iter().find(|s| {
         s.kind() == "video" && s.index != main.index && s.codec_name.as_deref() == Some("hevc")
     })
+}
+
+/// How many video packets, the main picture's included, are read looking for
+/// the enhancement layer's first frames.
+const EL_PACKETS: u32 = 96;
+
+/// ffprobe's arguments for the enhancement layer's first frames. Every video
+/// stream is selected, never that one alone: the packet limit counts the
+/// selected streams only, so a stream that is declared and holds no packets
+/// would be looked for to the end of the file (R27-04).
+fn enhancement_read_args() -> [String; 7] {
+    [
+        "-select_streams".into(),
+        "v".into(),
+        "-read_intervals".into(),
+        format!("%+#{EL_PACKETS}"),
+        "-show_frames".into(),
+        "-show_entries".into(),
+        "frame=stream_index,side_data_list".into(),
+    ]
+}
+
+/// The first two frames of stream `index` among what was read; None if none.
+fn frames_of_stream(mut read: FramesOutput, index: u32) -> Option<FramesOutput> {
+    read.frames.retain(|f| f.stream_index == Some(index));
+    read.frames.truncate(2);
+    (!read.frames.is_empty()).then_some(read)
+}
+
+/// The base layer's frames with the enhancement layer's, and whether that
+/// layer's stream is where the RPU is to be read from then on. A layer with no
+/// frames is not read again, recorded or not: looking further into an empty
+/// stream for its RPU would read to the end of the file (R27-04).
+fn join_layers(
+    base: Option<FramesOutput>,
+    layer: Option<FramesOutput>,
+) -> (Option<FramesOutput>, bool) {
+    let split = layer.is_some();
+    let joined = match (base, layer) {
+        (Some(mut base), Some(layer)) => {
+            base.frames.extend(layer.frames);
+            Some(base)
+        }
+        (base, layer) => base.or(layer),
+    };
+    (joined, split)
 }
 
 /// Whether frames' side data carry a Dolby Vision RPU.
@@ -728,8 +775,7 @@ fn run_ffprobe(ffmpeg: &Path, args: &[&str], video: &Path) -> Result<String, Str
 
 /// A header read that has not ended by now is a stalled share.
 const HEADER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
-/// The first frames of one stream. A stream with no packets would make
-/// ffprobe read to the end of the file looking for them (R27-04).
+/// A read of the first frames that has not ended by now is a stalled share.
 const FRAMES_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 fn run_ffprobe_within(
@@ -841,31 +887,17 @@ pub fn probe(ffmpeg: &Path, video: &Path) -> Result<MediaDetails, String> {
     let mut el_is_split = true;
     let frames = match el_index {
         Some(index) => {
-            let index = index.to_string();
-            let args = [
-                "-select_streams",
-                index.as_str(),
-                "-read_intervals",
-                "%+#2",
-                "-show_frames",
-                "-show_entries",
-                "frame=side_data_list",
-            ];
+            let args = enhancement_read_args();
+            let args: Vec<&str> = args.iter().map(String::as_str).collect();
             let el_frames = run_ffprobe_within(ffmpeg, &args, video, FRAMES_TIMEOUT)
                 .ok()
-                .and_then(|text| serde_json::from_str::<FramesOutput>(&text).ok());
+                .and_then(|text| serde_json::from_str::<FramesOutput>(&text).ok())
+                .and_then(|read| frames_of_stream(read, index));
             // A candidate without an RPU is not an enhancement layer.
             let el_frames = el_frames.filter(|f| recorded.is_some() || frames_carry_rpu(f));
-            if el_frames.is_none() && recorded.is_none() {
-                el_is_split = false;
-            }
-            match (frames, el_frames) {
-                (Some(mut base), Some(el)) => {
-                    base.frames.extend(el.frames);
-                    Some(base)
-                }
-                (base, el) => base.or(el),
-            }
+            let (joined, split) = join_layers(frames, el_frames);
+            el_is_split = split;
+            joined
         }
         None => frames,
     };
@@ -2026,6 +2058,125 @@ mod tests {
         assert_eq!(d.audio[0].codec, "ac3");
         assert_eq!(d.audio[0].channels, Some(6));
         assert_eq!(d.audio[0].language.as_deref(), Some("eng"));
+    }
+
+    #[test]
+    fn the_enhancement_layer_is_never_read_alone() {
+        let args = enhancement_read_args();
+        let after = |flag: &str| args[args.iter().position(|a| a == flag).unwrap() + 1].clone();
+        assert_eq!(after("-select_streams"), "v");
+        let read: FramesOutput = serde_json::from_str(
+            r#"{ "frames": [ { "stream_index": 0 }, { "stream_index": 1 },
+                 { "stream_index": 0 }, { "stream_index": 1 }, { "stream_index": 1 } ] }"#,
+        )
+        .unwrap();
+        let second = frames_of_stream(read, 1).unwrap();
+        assert_eq!(second.frames.len(), 2);
+        assert!(second.frames.iter().all(|f| f.stream_index == Some(1)));
+        let read: FramesOutput =
+            serde_json::from_str(r#"{ "frames": [ { "stream_index": 0 } ] }"#).unwrap();
+        assert!(frames_of_stream(read, 1).is_none());
+    }
+
+    #[test]
+    fn a_layer_with_no_frames_is_not_read_again() {
+        let one = || -> FramesOutput {
+            serde_json::from_str(r#"{ "frames": [ { "stream_index": 0 } ] }"#).unwrap()
+        };
+        let (joined, split) = join_layers(Some(one()), None);
+        assert!(!split);
+        assert_eq!(joined.unwrap().frames.len(), 1);
+        let (joined, split) = join_layers(Some(one()), Some(one()));
+        assert!(split);
+        assert_eq!(joined.unwrap().frames.len(), 2);
+    }
+
+    /// R27-04 on real files made here: a transport stream with a second HEVC
+    /// stream, its layer's RPU generated (no film's data), and the same file
+    /// with that stream's packets cut out but still declared.
+    #[test]
+    #[ignore = "needs ffmpeg with libx265, and ffprobe, on PATH"]
+    fn an_empty_second_stream_does_not_read_the_whole_file() {
+        use dolby_vision::rpu::dovi_rpu::DoviRpu;
+        use dolby_vision::rpu::generate::GenerateConfig;
+
+        let dir = std::env::temp_dir().join(format!("skrin-el-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ffmpeg = crate::ffmpeg::under_test();
+        let run = |args: &[&str]| {
+            let status = Command::new(&ffmpeg)
+                .current_dir(&dir)
+                .args(["-v", "error", "-y"])
+                .args(args)
+                .status()
+                .expect("ffmpeg");
+            assert!(status.success(), "{args:?}");
+        };
+        run(&[
+            "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24,noise=alls=60:allf=t",
+            "-t", "20", "-pix_fmt", "yuv420p10le", "-c:v", "libx265", "-preset", "ultrafast",
+            "-x265-params", "log-level=error:aud=1:bframes=0:qp=12", "base.mp4",
+        ]);
+        run(&["-i", "base.mp4", "-c", "copy", "-bsf:v", "hevc_mp4toannexb", "base.hevc"]);
+
+        // An RPU after each frame: before the next access unit delimiter.
+        let rpu = DoviRpu::profile81_config(&GenerateConfig::default())
+            .unwrap()
+            .write_hevc_unspec62_nalu()
+            .unwrap();
+        let nal = [&[0, 0, 0, 1][..], &rpu].concat();
+        let base = std::fs::read(dir.join("base.hevc")).unwrap();
+        let aud = [0, 0, 0, 1, 35 << 1];
+        let mut layer = Vec::new();
+        for i in 0..base.len() {
+            if i > 0 && base[i..].starts_with(&aud) {
+                layer.extend_from_slice(&nal);
+            }
+            layer.push(base[i]);
+        }
+        layer.extend_from_slice(&nal);
+        std::fs::write(dir.join("layer.hevc"), layer).unwrap();
+        run(&["-r", "24", "-i", "layer.hevc", "-c", "copy", "layer.mp4"]);
+        run(&[
+            "-i", "base.mp4", "-i", "layer.mp4", "-map", "0:v", "-map", "1:v", "-c", "copy",
+            "-f", "mpegts", "two.ts",
+        ]);
+
+        // With its packets there, the layer is found by its RPU.
+        let full = probe(&ffmpeg, &dir.join("two.ts")).expect("probe").video.unwrap();
+        assert_eq!(full.dolby_vision.expect("RPU in the second stream").profile, 8);
+
+        // The second video stream is PID 0x101; its table entry stays.
+        let two = std::fs::read(dir.join("two.ts")).unwrap();
+        let cut: Vec<u8> = two
+            .chunks(188)
+            .filter(|p| (u16::from(p[1] & 0x1f) << 8 | u16::from(p[2])) != 0x101)
+            .flatten()
+            .copied()
+            .collect();
+        let empty = dir.join("empty.ts");
+        std::fs::write(&empty, &cut).unwrap();
+
+        let started = std::time::Instant::now();
+        let video = probe(&ffmpeg, &empty).expect("probe").video.unwrap();
+        println!("probe of {} bytes took {:?}", cut.len(), started.elapsed());
+        assert!(video.dolby_vision.is_none());
+
+        // How much that read takes from the disk, as ffprobe counts it.
+        let output = Command::new(crate::ffmpeg::probe_binary(&ffmpeg))
+            .args(["-v", "debug", "-of", "json"])
+            .args(enhancement_read_args())
+            .arg(&empty)
+            .output()
+            .expect("ffprobe");
+        let log = String::from_utf8_lossy(&output.stderr);
+        let read: usize = log
+            .lines()
+            .find_map(|l| l.split("Statistics: ").nth(1)?.split(' ').next()?.parse().ok())
+            .expect("ffprobe's count of bytes read");
+        let _ = std::fs::remove_dir_all(&dir);
+        println!("read {read} of {} bytes", cut.len());
+        assert!(read < cut.len() / 2, "read {read} of {}", cut.len());
     }
 
     /// The newer formats, read from files ffmpeg makes here (the same clips
