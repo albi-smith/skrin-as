@@ -92,6 +92,7 @@ mod preview_job;
 mod seek_preview;
 mod sub_timing;
 mod selftest;
+mod startup;
 mod startup_dialog;
 mod net;
 mod reach;
@@ -178,6 +179,7 @@ fn open_library(app: &tauri::AppHandle) -> Result<(), String> {
         eprintln!("could not start the log in {}: {e}", dir.display());
     }
     log!("--- Skrin {} started ---", env!("CARGO_PKG_VERSION"));
+    startup::log_is_open(app.path().app_data_dir().ok().as_deref());
     log!("capabilities: {:?}", capabilities::current());
     webkit_drawing::say_choice();
     if let Err(e) = util::keep_private(&dir) {
@@ -221,6 +223,7 @@ fn open_library(app: &tauri::AppHandle) -> Result<(), String> {
 
     let path = dir.join("library.db");
 
+    startup::step("opening the library");
     let primary = match db::open(&path) {
         Ok(conn) => conn,
         Err(e) => open_from_a_safety_copy(app, &dir, &path, e)?,
@@ -242,11 +245,7 @@ fn open_library(app: &tauri::AppHandle) -> Result<(), String> {
     }
     // Not under a self-test, whose library is a throwaway copy.
     if selftest::plan_path().is_none() {
-        match db::periodic_backup(&primary, &dir.join(db::BACKUP_DIR)) {
-            Ok(Some(copy)) => log!("library: weekly safety copy made: {}", copy.display()),
-            Ok(None) => {}
-            Err(e) => log!("library: could not make the weekly safety copy: {e}"),
-        }
+        startup::weekly_copy_soon(dir.clone());
     }
     // Opened second, and only after the first has migrated: the scanner's
     // connection must never be the one that defines the schema. See `ScanDb`
@@ -269,6 +268,7 @@ fn open_library(app: &tauri::AppHandle) -> Result<(), String> {
     app.manage(audio_reserve::Reserved::default());
     app.manage(simkl::SimklState::default());
     app.manage(trakt::TraktState::default());
+    startup::step("the library is open; waiting for the page");
     Ok(())
 }
 
@@ -327,6 +327,7 @@ pub fn run() {
     // First, so a panic anywhere after this, on any thread, is written down.
     applog::install_panic_hook();
     opened::mark_start();
+    startup::step("Skrin's own code runs");
     applog::forward_library_logs();
     // With the graphics card, unless this computer showed the player's photos
     // of the page stop that way (webkit_drawing.rs). Before any window exists.
@@ -387,6 +388,7 @@ pub fn run() {
             thumbs::serve(context.app_handle().clone(), request, responder)
         })
         .setup(|app| {
+            startup::step("the web engine answered; finding the library");
             if let Err(message) = open_library(app.handle()) {
                 // Release builds set `windows_subsystem = "windows"`, so there
                 // is no console: returning this error would abort the process
@@ -492,6 +494,7 @@ pub fn run() {
             engine::mpv_give_back,
             engine::mpv_get_many,
             page_life::page_recovery,
+            startup::start_step,
             home_top::home_top,
             capabilities::capabilities,
             places::list_folders,

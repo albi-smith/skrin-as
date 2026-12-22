@@ -1499,7 +1499,23 @@ pub fn periodic_backup(conn: &Connection, dir: &Path) -> Result<Option<std::path
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
+    drop_half_copies(dir);
     periodic_backup_at(conn, dir, now)
+}
+
+/// Weekly copies Skrin was closed in the middle of. One Skrin at a time makes
+/// them, so none of these is still being written.
+fn drop_half_copies(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for path in entries.flatten().map(|e| e.path()) {
+        let half = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with(AUTO_PREFIX) && n.ends_with(".part"));
+        if half {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
 }
 
 fn periodic_backup_at(

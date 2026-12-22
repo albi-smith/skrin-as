@@ -371,6 +371,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
   /** For a page that started while Kinema was already behind: nothing would tell it. */
   @Command
   fun inFront(invoke: Invoke) {
+    StartNote.pageRuns()
     invoke.resolve(JSObject().apply { put("inFront", !behind) })
   }
 

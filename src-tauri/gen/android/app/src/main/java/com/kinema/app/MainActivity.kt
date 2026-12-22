@@ -12,7 +12,10 @@ import androidx.lifecycle.ProcessLifecycleOwner
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
+    StartNote.begin(this)
     super.onCreate(savedInstanceState)
+    StartNote.step(this, "window made; waiting for the web engine")
+    StartNote.showWords(this)
     // Tauri defines the observer that tells plugins Kinema left the screen
     // or came back (onStop, onResume), and never registers it (2.11), so
     // the player kept playing behind the home screen. Adding it twice is
@@ -43,6 +46,8 @@ class MainActivity : TauriActivity() {
   // WebView focus only once an arrow key has gone looking for something to
   // focus, so until then OK did nothing at all.
   override fun onWebViewCreate(webView: WebView) {
+    StartNote.step(this, "web engine ready; loading the page")
+    StartNote.behindPage(this)
     // Android takes touches inside a system bar before the page sees them.
     // Follow the visible bars as the phone turns or unfolds. Only the page
     // moves: the film's surface and subtitle layer still fill the window.

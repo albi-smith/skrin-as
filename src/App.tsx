@@ -21,6 +21,7 @@ import LeaveDialog from './ui/LeaveDialog';
 import { FocusScreen } from './ui/focusEngine';
 import { launchRequest } from './library/opened';
 import { selfTestPlan } from './selftest';
+import { startDrawn, startStep } from './starting';
 import { isTvMode } from './ui/tv';
 import {
   currentProfile,
@@ -42,6 +43,7 @@ import './App.css';
  * under a self-test. `null` while it is being asked.
  */
 async function pickerAtStart(): Promise<boolean> {
+  startStep('Opening your library');
   const plan = await selfTestPlan();
   // A plan's `profile`: that person from the start (selftest.ts).
   if (plan?.profile !== undefined) {
@@ -237,8 +239,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [showShortcuts]);
 
-  // Asking whether to show the picker: one quick answer, drawn as its backdrop.
-  if (picking === null) return <div className="profile-picker" />;
+  // The first view of all is on screen.
+  useEffect(() => {
+    if (picking !== null) startDrawn();
+  }, [picking]);
+
+  // Asking whether to show the picker: the start screen stays (index.html). It is
+  // opaque, and says what it waits for should the answer take long.
+  if (picking === null) return null;
 
   const picker = picking && (
     <ProfilePicker

@@ -16,6 +16,9 @@ makes no stability promises.
 - **A 3D film with two 1080p pictures side by side is no longer called 4K.** Its frame is 3840 wide, but the film is 1080p: the badge, the version's name and the 4K collection now go by one eye's picture, and the 3D badge says full rather than half where each picture is whole, whatever the file's name says.
 - **A full side-by-side 3D film that marks its pixels as half as wide shows at the film's own shape.** Where the name said full, or a half one was marked with its true shape, the left eye was drawn too narrow or too wide.
 - **Home: the highlighted film stays in sight while a scan names more.** New titles come in at the front of a row; they pushed the highlighted one out past the right edge until the next key press.
+- **Android: a device that is busy when Skrin starts no longer ends in a black screen.** If Android took more than ten seconds to answer at the very start, Skrin gave up for good: black, then back to the launcher. It now waits, and goes on as soon as the device does. (Found while looking into GitHub #86; whether it is that report's cause is not known yet.)
+- **The safety copy no longer holds up a start.** Skrin read through its newest safety copy before showing anything, at every start since 0.26.0, and made the weekly one then too. Both now wait until Home is up and nothing is playing.
+- **A start that takes long says so.** After a few seconds of nothing, the screen says that Skrin is starting and what it is waiting for, and the log in Send a report names each step with its time, also those of an earlier start that never finished.
 - **Bringing in what you watched elsewhere no longer loses your place.** A film or episode finished in another player and half watched again in Skrin is ticked as watched and keeps where you were, unless the other player's watch is the later one.
 
 ## [0.27.0] — 2026-12-20

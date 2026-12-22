@@ -133,6 +133,12 @@
 
   <body>
     <div id="root"></div>
+    <!-- A start that takes long says so (starting.ts, base.css). Hidden until the
+         styles are read; gone at the first view. -->
+    <div id="starting" hidden>
+      <p>Skrin is starting…</p>
+      <p id="starting-step"></p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

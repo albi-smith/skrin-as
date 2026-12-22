@@ -175,6 +175,7 @@ wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 [patch.crates-io]
 smb = { path = "vendor/smb" }
 smb-transport = { path = "vendor/smb-transport" }
+wry = { path = "vendor/wry" }
 
 # Every crate Kinema uses is built as a release build is, even in a debug
 # build of Kinema itself: unoptimised, the SMB client's signing, SQLite and

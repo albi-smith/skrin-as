@@ -187,7 +187,12 @@ export const libraryHandlers: Record<string, Handler> = {
       : [],
   // My list (my_list.rs), newest first; kept for the mock's life.
   // Profiles (profiles.rs), as the Rust commands answer.
-  list_profiles: () => [...mockProfiles].sort((x, y) => x.sort - y.sort || x.id - y.id),
+  // A test sets `kinemaMockSlowStart` (ms) for a library that answers late.
+  list_profiles: async () => {
+    const late = Number((typeof localStorage !== 'undefined' && localStorage.getItem('kinemaMockSlowStart')) || 0);
+    if (late > 0) await new Promise((done) => setTimeout(done, late));
+    return [...mockProfiles].sort((x, y) => x.sort - y.sort || x.id - y.id);
+  },
   current_profile: () => live.mockProfile,
   set_current_profile: (a) => {
     const id = num(a, 'id');

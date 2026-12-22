@@ -268,6 +268,7 @@ export const pluginsHandlers: Record<string, Handler> = {
   vblank_sample: () => null,
   // A test sets `kinemaMockHomeTop` to stand in for home-top.txt (hero.ts).
   home_top: () => localStorage.getItem('kinemaMockHomeTop'),
+  start_step: () => null,
   // A test sets `kinemaMockPageEnded` to play a page whose process ended.
   page_recovery: () => {
     const why = localStorage.getItem('kinemaMockPageEnded');

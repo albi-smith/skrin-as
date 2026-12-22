@@ -17,10 +17,13 @@
 #   android-bench.sh screen show|off|on|timeout MS|restore    the old value is kept once and
 #                                             put back by `restore`, by the end of a check,
 #                                             and by itself after 30 minutes
-#   android-bench.sh start|stop [tv|tv2|tv9]  an emulator; tv2 is a second TV 16 for when
+#   android-bench.sh start|stop [tv|tv2|tv12|tv9]  an emulator; tv2 is a second TV 16 for when
 #                                             another session has tv. Never touches a device
 #   android-bench.sh check NAME               a whole check in one call, with its build:
 #                                             play subtitles sublift keepon resume seeks walk scan webview
+#                                             slowstart (Android's main thread held 14 s at start, #86;
+#                                             not on tv9, whose old WebView never shows Home)
+#                                             deaddrive (a start while the drives do not answer; Android 14+)
 #                                             or `all`
 #   android-bench.sh measure ...              scripts/android-measure.sh on the chosen target
 #   android-bench.sh page eval 'JS' | keys ArrowDown Enter | walk    the page of a debug build
@@ -45,8 +48,8 @@
 # so the person at the computer can carry on while it runs.
 #
 #   scripts/android-bench.sh setup            install the SDK pieces below, make the TVs
-#   scripts/android-bench.sh start [tv|tv2|tv9]   boot a TV (default tv) and wait for it
-#   scripts/android-bench.sh stop [tv|tv2|tv9]
+#   scripts/android-bench.sh start [tv|tv2|tv12|tv9]   boot a TV (default tv) and wait for it
+#   scripts/android-bench.sh stop [tv|tv2|tv12|tv9]
 #   scripts/android-bench.sh build [x86_64|aarch64|armv7]   Kinema's debug APK (default
 #                                             x86_64, the emulator's; aarch64 for phones and
 #                                             most boxes; armv7 for a box whose Android is
@@ -87,11 +90,12 @@
 #                                             Kinema's share tests and the emulator
 #                                             (Samba; asks for sudo), with these videos
 #
-# The two TVs: `tv` is Android TV 16 (API 36, x86_64), the current system;
+# The TVs: `tv` is Android TV 16 (API 36, x86_64), the current system;
 # `tv9` is Android TV 9 (API 28, x86), the oldest Kinema aims at — what many
 # operator boxes still run. tv9's own WebView is Chrome 66, far older than the
 # interface's build target (Vite's default, Chrome 107): a real box updates
-# its WebView through Google Play, this image cannot.
+# its WebView through Google Play, this image cannot. `tv12` is Android TV 12
+# (API 31, x86), for what changed in between.
 #
 # A real device — a phone or a box with network debugging on, paired with
 # `adb pair` / `adb connect` — is driven by the same commands: set
@@ -177,6 +181,7 @@ PLATFORM='platforms;android-36'
 BUILD_TOOLS='build-tools;36.0.0'
 TV_IMAGE='system-images;android-36;android-tv;x86_64'
 TV9_IMAGE='system-images;android-28;android-tv;x86'
+TV12_IMAGE='system-images;android-31;android-tv;x86'
 export NDK_HOME="${NDK_HOME:-$ANDROID_HOME/ndk/${NDK#ndk;}}"
 
 sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -188,9 +193,9 @@ die() { echo "android-bench: $*" >&2; exit 1; }
 
 # Each TV has its own console port, so both can run at once; adb names an
 # emulator after its port.
-port_of() { case "${1:-tv}" in tv) echo 5580 ;; tv9) echo 5582 ;; tv2) echo 5584 ;; *) die "no TV called '$1' (tv, tv2 or tv9)" ;; esac; }
-avd_of() { case "${1:-tv}" in tv) echo kinema-tv ;; tv9) echo kinema-tv9 ;; tv2) echo kinema-tv2 ;; esac; }
-image_of() { case "${1:-tv}" in tv|tv2) echo "$TV_IMAGE" ;; tv9) echo "$TV9_IMAGE" ;; esac; }
+port_of() { case "${1:-tv}" in tv) echo 5580 ;; tv9) echo 5582 ;; tv2) echo 5584 ;; tv12) echo 5586 ;; *) die "no TV called '$1' (tv, tv2, tv9 or tv12)" ;; esac; }
+avd_of() { case "${1:-tv}" in tv) echo kinema-tv ;; tv9) echo kinema-tv9 ;; tv2) echo kinema-tv2 ;; tv12) echo kinema-tv12 ;; esac; }
+image_of() { case "${1:-tv}" in tv|tv2) echo "$TV_IMAGE" ;; tv9) echo "$TV9_IMAGE" ;; tv12) echo "$TV12_IMAGE" ;; esac; }
 
 serial() {
   if [ -n "${KINEMA_ANDROID_SERIAL:-}" ]; then echo "$KINEMA_ANDROID_SERIAL"; return; fi
@@ -198,7 +203,7 @@ serial() {
   # The one bench TV that is running, tv first. A busy emulator can drop out
   # of adb's sight for a few seconds ("offline"), so it gets ten.
   for _ in $(seq 1 10); do
-    for t in tv tv2 tv9; do
+    for t in tv tv2 tv9 tv12; do
       s="emulator-$(port_of $t)"
       if "$adb_bin" -s "$s" get-state >/dev/null 2>&1; then echo "$s"; return; fi
     done
@@ -923,6 +928,78 @@ check_scan() {
   dev_sh "rm -rf '$(lib_folder names)/kitnames'" >/dev/null 2>&1 || true
 }
 
+# Home or "Who's watching?" is on the page: seconds it took, or nothing within $1. Asked of
+# the page, so it says the same of a build from before this check.
+wait_drawn() { # SECONDS
+  local from; from="$(date +%s)"
+  while [ $(( $(date +%s) - from )) -lt "$1" ]; do
+    if [ -n "$(dev_q shell pidof "$PKG")" ] && forward_page >/dev/null 2>&1 &&
+       [ "$(timeout 8 node --experimental-websocket "$scripts_dir/android-page.mjs" "$(page_port)" eval "!!document.querySelector('.top-nav,.profile-picker h1')" 2>/dev/null)" = true ]; then
+      echo $(( $(date +%s) - from )); return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+# A device too busy to answer at start (#86): the main thread alone is held for 14 s, by
+# Java's debugger, where the web engine's version is asked for. Upstream's wry gives up at
+# 10 s, and Skrin was a black screen and then the launcher. Needs `jdb`, in any JDK.
+check_slowstart() {
+  local at=com.kinema.app.WryActivity.getVersion pid="" d took drawn
+  command -v jdb >/dev/null || { fail "slowstart: no jdb (a JDK's debugger)"; return; }
+  d="$(mktemp -d)"; mkfifo "$d/in"
+  adb_dev shell am force-stop "$PKG"
+  adb_dev shell run-as "$PKG" rm -f start-steps.txt selftest/plan.json >/dev/null 2>&1 || true
+  adb_dev shell am set-debug-app -w "$PKG"
+  front_app
+  for _ in $(seq 1 30); do pid="$(dev_q shell pidof "$PKG")"; [ -n "$pid" ] && break; sleep 0.5; done
+  sleep 2
+  adb_dev forward tcp:8711 "jdwp:$pid" >/dev/null
+  jdb -attach localhost:8711 < "$d/in" > "$d/out" 2>&1 &
+  exec 9> "$d/in"
+  # At once: an app goes on by itself 1.3 s after a debugger comes.
+  # Exceptions ignored: Android 9 stops at a harmless one, after the question.
+  { echo "ignore uncaught java.lang.Throwable"; echo "stop thread in $at"; echo resume; } >&9
+  for _ in $(seq 1 60); do grep -q 'Breakpoint hit' "$d/out" && break; sleep 0.5; done
+  if grep -q 'Breakpoint hit' "$d/out"; then
+    sleep 14
+    drawn="$(dev_q shell run-as "$PKG" grep -c drawn start-steps.txt)"
+    { echo "clear $at"; sleep 0.3; echo resume; sleep 1; echo quit; } >&9
+    if [ "${drawn:-0}" = 1 ]; then fail "slowstart: Skrin was up before the hold, so this proves nothing"
+    elif took="$(wait_drawn 45)" && [ "$(dev_q shell pidof "$PKG")" = "$pid" ]; then
+      pass "slowstart: main thread held 14 s, then Skrin was up in $took s"
+    else fail "slowstart: main thread held 14 s and Skrin never came up (process $pid, now '$(dev_q shell pidof "$PKG")')"; fi
+  else fail "slowstart: the main thread was never held: $(tail -2 "$d/out" | tr '\n' ' ')"; fi
+  exec 9>&-
+  adb_dev shell am clear-debug-app
+  adb_dev forward --remove tcp:8711 >/dev/null 2>&1 || true
+  rm -rf "$d"
+}
+
+# A start while no drive answers (#86): Android's media provider, which serves /storage from
+# Android 11, is frozen, so every read there waits for good.
+check_deaddrive() {
+  local provider=com.google.android.providers.media.module drive took asked
+  drive="$(dev_q shell sm list-volumes public | awk '$2 == "mounted" { print $3; exit }')"
+  [ -n "$drive" ] || { fail "deaddrive: no removable drive (adb shell sm set-virtual-disk true)"; return; }
+  adb_dev shell appops set "$PKG" MANAGE_EXTERNAL_STORAGE allow
+  start_real; sleep 5
+  add_root_if_new "/storage/$drive" movies
+  adb_dev shell am force-stop "$PKG"
+  adb_dev shell run-as "$PKG" rm -f start-steps.txt >/dev/null 2>&1 || true
+  adb_dev shell am freeze --sticky "$provider" >/dev/null || { fail "deaddrive: this Android cannot freeze a process"; return; }
+  front_app
+  took="$(wait_drawn 60)" || took=""
+  forward_page
+  asked="$(page eval "Promise.race([window.__TAURI_INTERNALS__.invoke('list_folders',{path:'/storage/$drive'}).then(()=>'answered',()=>'answered'),new Promise(r=>setTimeout(()=>r('silent'),4000))])" 2>/dev/null || true)"
+  adb_dev shell am unfreeze --sticky "$provider" >/dev/null
+  if [ "$asked" != silent ]; then fail "deaddrive: the drive answered, so this proves nothing ($asked)"
+  elif [ -n "$took" ]; then pass "deaddrive: the drive silent, Skrin up in $took s"
+  else fail "deaddrive: the drive silent and Skrin not up in 60 s"; fi
+  page eval "window.__TAURI_INTERNALS__.invoke('list_library_roots').then(async r=>{for(const x of r)if(x.path==='/storage/$drive')await window.__TAURI_INTERNALS__.invoke('remove_library_root',{id:x.id})})" >/dev/null 2>&1 || true
+}
+
 # Old WebViews: does the page run, or say what is wrong? Read over the page socket.
 check_webview() {
   local version text
@@ -937,7 +1014,7 @@ check_webview() {
 
 kit_check() {
   local name="${1:-}" started; started="$(date +%s)"
-  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|all"
+  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|slowstart|deaddrive|all"
   need_tv_free "a check runs: films, keys, and the screen going dark"
   is_debug || die "the check needs a debug build (ready; status says what is installed)"
   [ "$NO_BUILD" = 1 ] || case "$scripts_dir" in /mnt/*) ;; *) ready ;; esac
@@ -947,7 +1024,8 @@ kit_check() {
   echo "sound: music stream $(dev_q shell media volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1) for the check (was ${kit_vol:-unknown})"
   trap 'screen_restore >/dev/null 2>&1 || true; [ -n "$kit_vol" ] && adb_dev shell media volume --stream 3 --set "$kit_vol" >/dev/null 2>&1; end_of_app_test' EXIT
   case "$name" in
-    all) check_play; check_subtitles; check_resume; check_seeks; check_walk; check_scan ;;
+    all) check_play; check_subtitles; check_resume; check_seeks; check_walk; check_scan; check_slowstart ;;
+    slowstart|deaddrive) "check_$name" ;;
     scan) check_scan "${2:-8000}" ;;
     play|subtitles|sublift|keepon|resume|seeks|walk|webview) [ "$name" = play ] || [ "$name" = webview ] || [ -n "$(lib_query "select 1 from media_files where path like '%/kit/%' limit 1")" ] || lib_prepare clips >/dev/null; "check_$name" ;;
     *) die "no check called $name" ;;

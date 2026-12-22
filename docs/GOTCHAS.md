@@ -3948,6 +3948,32 @@ the other way: `Runtime.evaluate` is let through the CSP, so `new Function` work
 over the debugging socket proves nothing about the page's rules; a stray inline
 script does. An inline script of our own passes because Tauri hashes it at build.
 
+### Ten seconds of a busy main thread at start was the end of the app
+
+The first thing Tauri does on Android is ask the main thread for the WebView's
+version. wry 0.55.1 waits 10 s for it, and Tauri takes a late answer for "no
+WebView installed": no page is made, Skrin's own thread panics before the log is
+open, and the late answer, sent to nobody, then aborts the process. On screen:
+black, then the launcher; in the log: nothing (#86's search). **Do:** keep the
+patched `src-tauri/vendor/wry`, which waits as long as it takes, and never put a
+time limit on an answer from Android's main thread at start. To hold that thread
+and nothing else, use Java's debugger on a debug build (`am set-debug-app -w`,
+`jdb`, `stop thread in <class>.<method>`); stopping the whole process holds the
+clocks' owners too and shows other things. `scripts/android-bench.sh check
+slowstart` does it. **And:** a drive that does not answer is a different matter:
+with Android's media provider frozen (`am freeze`, Android 14 and later), so that
+every read of `/storage` waits for good, Skrin still draws Home (`check
+deaddrive`).
+
+### Work in `setup` is black screen
+
+Nothing is drawn until `setup` has returned, on any system. The weekly safety
+copy was made there, and from 0.26.0 the newest copy was read whole there too,
+at every start. Nobody saw it on a fast computer with a small library. **Do:**
+what the first picture does not need goes on a thread of its own, after it
+(`startup::weekly_copy_soon`), with a database connection of its own; and call
+`startup::step` before anything in `setup` that can wait, so the log names it.
+
 ### A TV box may have one video decoder, and the app in front is owed it
 
 A box's decoder list can say `concurrent-instances max="1"`. An app that
