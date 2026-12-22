@@ -499,6 +499,19 @@ frame dropped every 80 s" that was not true. The error is now at least the
 spread of the slopes of 15 s blocks (`BlockFit`), so a wandering clock gives
 "under 1 frame every …" instead.
 
+### A change of sound track can stop the film for good (mpv 0.37; 2026-12-22)
+
+CI's player smoke test once ended at 2.79 s where over 4 was expected, was called slow and passed on a rerun. The clock had
+not been slow: it stood still from that moment to the end. CI has no sound output, so Skrin tries its two fallbacks, and
+each sets `aid` again. mpv then fetches that track from where the film is, says `Enter buffering`, and its reader never
+delivers: `paused-for-cache` stays true with nothing on its way. Seen with plain mpv 0.37 (Ubuntu 24.04's) and
+`cache=yes`, a 10 s clip read to its end: 58 of 100 runs of up to 18 changes with no sound output, 19 of 72 with one that
+works, so choosing another language can do it too. Not seen with the 0.42 shipped for Windows (24 runs).
+`cache-pause=no` does not help, `aid=no` does not free it, a seek to the same place does. `demuxer-cache-idle` says no, as
+for a slow drive, so it cannot tell the two apart. **Do:** set `aid` through `chooseTrack` (engine.ts), which looks after
+each change whether the film stands still and seeks to where it is (stuckSwitch.ts). And read a report's timeline before
+calling a low position slow.
+
 ## Tauri
 
 ### The asset protocol needs a **Cargo feature**, not just config

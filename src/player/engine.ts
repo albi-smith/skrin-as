@@ -60,6 +60,7 @@ import * as media3 from './media3';
 import { VOLUME_MAX, VOLUME_NORMAL } from './volume';
 import type { Film } from './displayMode';
 import type { FileState } from './session';
+import { freeStuckSwitch } from './stuckSwitch';
 
 /** Whether this system plays through Media3 rather than mpv. */
 export const isMedia3 = () => capabilitiesNow()?.engine === 'media3';
@@ -900,6 +901,18 @@ export async function readTracks(): Promise<Track[]> {
 export async function chooseTrack(kind: 'audio' | 'sub', id: number): Promise<void> {
   if (isMedia3()) return media3.selectTrack(kind, id);
   await setText(kind === 'audio' ? 'aid' : 'sid', String(id));
+  if (kind === 'audio') void watchSwitch();
+}
+
+/** mpv can stand still for good after a change of sound track (stuckSwitch.ts). */
+async function watchSwitch(): Promise<void> {
+  const freed = await freeStuckSwitch({
+    held: () => readProperty('paused-for-cache'),
+    position: () => readProperty('time-pos'),
+    nudge: () => command('seek', [0, 'relative+exact']),
+    wait: (ms) => new Promise((done) => window.setTimeout(done, ms)),
+  }).catch(() => false);
+  if (freed) console.warn('audio: the film stood still after the change of track; sought to where it was');
 }
 
 /**
