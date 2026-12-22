@@ -67,9 +67,15 @@ export const BESIDE_REASON = 'beside files placed by hand';
 
 /** How the reason of a file with no season Skrin is sure of starts (counting.rs). */
 export const SEASON_UNKNOWN = 'season not known';
+/** The same for a file with no episode number (counting.rs). */
+export const EPISODE_UNKNOWN = 'episode not known';
+
+/** Whether this file's name says both: without them it is on no screen. */
+export const saysItsPlace = (f: { season: number | null; episode: number | null }): boolean =>
+  f.season !== null && f.episode !== null;
 
 /**
- * Files of one show that wait for a season, apart where they go to different
+ * Files of one show that wait for a season or a number, apart where they go to different
  * places: one group for each folder and each kind of reason (its numbers left
  * out). `Link as…` gives a whole group one season, so a special and the second
  * season's folder cannot be one. Everything else stays a group as it was.
@@ -81,7 +87,7 @@ export function apartBySeason<
     const parts = new Map<string, G['files']>();
     for (const file of group.files) {
       const reason = file.match_reason ?? '';
-      const part = reason.startsWith(SEASON_UNKNOWN)
+      const part = reason.startsWith(SEASON_UNKNOWN) || reason.startsWith(EPISODE_UNKNOWN)
         ? `${file.parent_dir}|${reason.replace(/\d+/g, '')}`
         : '';
       parts.set(part, [...(parts.get(part) ?? []), file]);

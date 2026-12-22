@@ -1827,6 +1827,15 @@ export const reviewItems = () =>
   REVIEW_ITEMS.filter((f) => !keptLocally.has(f.id)).map((f) =>
     // `kinemaMockReviewSeasonless=1`: the two episodes' names have no season,
     // and the show's list cannot say which they are (lifecycle/counting.rs).
+    // `=episode`: they have the season and no number instead.
+    flag('kinemaMockReviewSeasonless') === 'episode' && f.parsed_episode !== null
+      ? {
+          ...f,
+          parsed_episode: null,
+          file_name: `Sample Series - ${f.parsed_episode === 3 ? 'The Tide' : 'The Wall'}.mkv`,
+          match_reason: 'episode not known: the name has no episode number, and is not the exact name of one episode of the season',
+        }
+      :
     flag('kinemaMockReviewSeasonless') === '1' && f.parsed_episode !== null
       ? {
           ...f,

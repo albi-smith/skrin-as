@@ -24,6 +24,7 @@ import {
   planPlacements,
   secondCopies,
   seasonLabel,
+  saysItsPlace,
   seasonsOffered,
   titleFiles,
   type PlaceFile,
@@ -84,9 +85,9 @@ export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlac
   }, [titleId]);
 
   const named = useMemo(() => [...new Set(files.map((f) => f.season))], [files]);
-  // Names with no season say nowhere to link to: a season is chosen, and
-  // season 1 is there to stand on before the show's list has come.
-  const mustChoose = verb === 'Link' && named.includes(null);
+  // Names with no season, or no number, say nowhere to link to: a season is
+  // chosen, and season 1 is there to stand on before the show's list has come.
+  const mustChoose = verb === 'Link' && !files.every(saysItsPlace);
   const seasons = useMemo(
     () => seasonsOffered(episodes, mustChoose ? [...named, 1] : named),
     [episodes, named, mustChoose]
@@ -341,7 +342,8 @@ export function PlaceDialog({ question, onSecondCopies, onClose, error, ...choos
   const [asking, setAsking] = useState(Boolean(question));
   const pickingRef = useRef(false);
   const n = chooser.files.length;
-  const initial = chooser.files.some((f) => f.season === null) ? 1 : 'names';
+  // The season its name does give, when only the number is missing.
+  const initial = chooser.files.every(saysItsPlace) ? 'names' : (chooser.files[0]?.season ?? 1);
   const start = initial === 'names' ? PLACE_NAMES_KEY : seasonKey(initial);
   useLayoutEffect(() => {
     if (!asking) navFocus(start);

@@ -5971,3 +5971,14 @@ such files (`lifecycle/counting.rs`).
 - What the name said is kept in `counted_from`, apart from `placed_from`,
   because the latter means "a person decided" to half the library's rules.
 - `Show - 105` stays season 1 episode 5, as the file-name guide says.
+- A season and no number (`Season 2/Show - The Wall.mkv`): placed when what
+  follows the show's name is exactly one episode's name in that season, with
+  only release words after it. Case and punctuation do not count; everything
+  else does, brackets too. Names that are only a number or a word like
+  "Extended" are never used, and a name with neither season nor number is not
+  looked for in the whole show. Episode names are stored in the language chosen
+  for details, so files named in another language wait.
+- What the list did not have is refused with the show it waits for
+  (`waiting_for`), and looked up in the stored list at every scan, with no
+  request. The list grows by the usual refresh: a day after a running show's
+  next episode, else after six months. A show linked by hand stays held.

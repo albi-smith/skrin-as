@@ -25,6 +25,7 @@ describe('plainReason', () => {
     expect(plainReason('season not known: its episodes are in two seasons')).toBe(
       'Its episodes are in two seasons'
     );
+    expect(plainReason('episode not known: the name has no episode number')).toBe('The name has no episode number');
   });
 
   it('says a different number at the end', () => {

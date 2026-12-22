@@ -1,14 +1,18 @@
-//! A season for an episode whose name gives a number and no season
-//! (`Show - 12.mkv`, common for anime).
+//! A place for an episode whose name gives only half of it: a number and no
+//! season (`Show - 12.mkv`, common for anime), or a season and no number
+//! (`Season 2/Show - The Wall.mkv`).
 //!
 //! Every screen lists an episode by its season and number, so a file matched
-//! to its show without a season was on no screen, and not in Needs attention
+//! to its show without both was on no screen, and not in Needs attention
 //! either: it was matched. Now each such file is settled as it is matched, and
 //! at the end of every scan for libraries that already hold some:
 //!
 //! * **Placed**, by counting through the show's own episode list ([`place`]):
 //!   season 1 when that is the only season, otherwise episode 30 of a show
 //!   with 24 + 24 is season 2 episode 6. Specials are never counted.
+//! * **Placed**, by its own name ([`by_name`]), when it has a season and no
+//!   number and what follows the show's name is exactly one episode of that
+//!   season.
 //! * **Or sent to Needs attention**, with the reason. Past the end of the
 //!   list, with no list, or when the evidence points two ways ([`doubt`]): a
 //!   wrong place is worse than none.
@@ -17,12 +21,14 @@
 //! show goes back to it. That is not `placed_from`: a person's placement is
 //! never touched here, and a counted one is not a person's.
 
-use super::{failed, refused, unlinked, update, NAME_NUMBERS_BACK};
+use super::{failed, matched, refused, unlinked, update, NAME_NUMBERS_BACK};
 use rusqlite::{params, Connection};
 use std::collections::BTreeMap;
 
 /// How every reason given here starts. `FixMatch.tsx` matches on it.
 pub const SEASON_UNKNOWN: &str = "season not known";
+/// The same, for a name with no episode number.
+pub const EPISODE_UNKNOWN: &str = "episode not known";
 
 /// The season and episode of the `n`th episode, or None when the list does not
 /// say for certain. `list` is every (season, episode) of the show.
@@ -70,12 +76,21 @@ pub fn place(list: &[(i64, i64)], n: i64) -> Option<(i64, i64)> {
 /// The words of a name: lower case, split at everything that is not a letter
 /// or a number, without what stands in brackets (release tags).
 fn words(name: &str) -> Vec<String> {
+    split(name, true)
+}
+
+/// The same, with what stands in brackets: `The Wall (2)` is not `The Wall`.
+fn all_words(name: &str) -> Vec<String> {
+    split(name, false)
+}
+
+fn split(name: &str, no_brackets: bool) -> Vec<String> {
     let mut depth = 0u32;
     let mut out = vec![String::new()];
     for c in name.chars() {
         match c {
-            '[' | '(' | '{' => depth += 1,
-            ']' | ')' | '}' => depth = depth.saturating_sub(1),
+            '[' | '(' | '{' if no_brackets => depth += 1,
+            ']' | ')' | '}' if no_brackets => depth = depth.saturating_sub(1),
             // "Hero's" is one word, as a title writes it with or without.
             '\'' | '\u{2019}' => continue,
             _ if depth == 0 && c.is_alphanumeric() => {
@@ -286,6 +301,138 @@ fn doubt(names: &Names) -> Option<&'static str> {
     None
 }
 
+/// The season a name or a folder says: `Season 2`, `S02`, `2nd Season`.
+fn season_said(words: &[String]) -> Option<i64> {
+    words.iter().enumerate().find_map(|(i, word)| {
+        let next = words.get(i + 1).map(String::as_str);
+        if SEASONS.contains(&word.as_str()) {
+            return next.and_then(small_number);
+        }
+        if let Some(n) = ordinal(word).filter(|_| next.is_some_and(|w| SEASONS.contains(&w))) {
+            return Some(n);
+        }
+        word.strip_prefix('s').filter(|d| d.len() <= 2).and_then(digits)
+    })
+}
+
+const SEASONS: [&str; 3] = ["season", "saison", "staffel"];
+
+fn digits(word: &str) -> Option<i64> {
+    word.bytes().all(|b| b.is_ascii_digit()).then(|| word.parse().ok())?
+}
+
+/// Whether a release's own words start here: `1080p`, `WEB-DL`, `x264`. What
+/// comes after an episode's name in a file's, and is no part of it.
+fn is_release(word: &str) -> bool {
+    const TAGS: [&str; 21] = [
+        "4k", "uhd", "web", "webrip", "webdl", "bluray", "bdrip", "brrip", "bdremux", "dvd",
+        "dvdrip", "hdtv", "hdrip", "remux", "x264", "x265", "h264", "h265", "hevc", "av1", "xvid",
+    ];
+    TAGS.contains(&word)
+        || word
+            .strip_suffix(['p', 'i'])
+            .is_some_and(|d| (3..=4).contains(&d.len()) && digits(d).is_some())
+}
+
+/// Words that name no episode of their own: `Episode 5`, `Extended`, `Bonus`.
+/// An episode called only that is not known from them.
+fn says_little(word: &str) -> bool {
+    const PLAIN: [&str; 19] = [
+        "episode", "folge", "part", "chapter", "teil", "the", "a", "tba", "tbd", "untitled",
+        "complete", "final", "finale", "extended", "uncut", "recap", "commentary", "interview",
+        "sample",
+    ];
+    PLAIN.contains(&word) || is_special(word) || digits(word).is_some()
+}
+
+/// The one episode of this season that the file is named after, or why it is
+/// not known. `season` is every (number, name) of the season.
+///
+/// The whole of what is left of the name must be the episode's, letter for
+/// letter but for case and punctuation; only a release's own words may follow.
+/// Nearly alike is not enough: "The Wall" beside "The Wall, Part 2" is a wrong
+/// place that nobody would notice.
+fn by_name(names: &Names, season: i64, episodes: &[(i64, String)]) -> Result<i64, &'static str> {
+    const SPECIAL: &str = "it looks like a special or an extra, not an episode of the season";
+    const TWO: &str = "the name and its folder say different seasons";
+    const SEVERAL: &str = "more than one episode of the season has this name";
+    const NONE: &str = "the name has no episode number, and is not the exact name of one episode of the season";
+
+    let shows: Vec<Vec<String>> = names.titles.iter().map(|t| all_words(t)).collect();
+    let mut known = shows.clone();
+    known.push(all_words(names.parsed_title));
+    for folder in names.folders.iter().filter(|f| !is_collection(f)) {
+        let all = words(folder);
+        let rest = after_title(&all, &known).unwrap_or(&all);
+        if season > 0 && rest.iter().any(|w| is_special(w)) {
+            return Err(SPECIAL);
+        }
+        if season_said(rest).is_some_and(|n| n != season) {
+            return Err(TWO);
+        }
+    }
+
+    let stem = names.file_name.rsplit_once('.').map_or(names.file_name, |(s, _)| s);
+    // `[Group] Show - The Wall`: who released it.
+    let stem = match stem.strip_prefix('[').and_then(|s| s.split_once(']')) {
+        Some((_, after)) => after,
+        None => stem,
+    };
+    let all = all_words(stem);
+    // What may be the episode's name: all of it, and what follows the show's.
+    // Both, since an episode's name may begin as the show's does.
+    let mut starts: Vec<&[String]> = vec![&all];
+    if let Some(rest) = after_title(&all, &shows) {
+        if rest.is_empty() {
+            return Err(NONE);
+        }
+        starts.push(rest);
+    } else if let Some(rest) = after_title(&all, &known) {
+        starts.push(rest);
+    }
+    for i in 0..starts.len() {
+        // `Show (2019) - The Wall`.
+        let year = starts[i].first().and_then(|w| digits(w)).is_some_and(|n| (1900..2100).contains(&n));
+        if year {
+            starts.push(&starts[i][1..]);
+        }
+    }
+    for i in 0..starts.len() {
+        // `S02 - The Wall`, `Season 2 - The Wall`.
+        let marker = match starts[i] {
+            [word, ..] if word.starts_with('s') && season_said(std::slice::from_ref(word)).is_some() => 1,
+            [a, b, ..] if season_said(&[a.clone(), b.clone()]).is_some() => 2,
+            _ => continue,
+        };
+        if season_said(&starts[i][..marker]) != Some(season) {
+            return Err(TWO);
+        }
+        starts.push(&starts[i][marker..]);
+    }
+
+    let mut found: Vec<i64> = Vec::new();
+    for (number, name) in episodes {
+        let name = all_words(name);
+        if name.iter().all(|w| says_little(w)) {
+            continue;
+        }
+        let same = starts.iter().any(|start| {
+            start.strip_prefix(name.as_slice()).is_some_and(|rest| {
+                rest.first().is_none_or(|w| is_release(w))
+                    && !rest.iter().any(|w| is_special(w) || w == "commentary" || w == "sample")
+            })
+        });
+        if same {
+            found.push(*number);
+        }
+    }
+    match found[..] {
+        [one] => Ok(one),
+        [] => Err(NONE),
+        _ => Err(SEVERAL),
+    }
+}
+
 // ---- the files ---------------------------------------------------------------
 
 /// When the files are settled.
@@ -314,21 +461,30 @@ struct File {
     file_name: String,
     root: String,
     parsed_title: String,
-    episode: i64,
+    season: Option<i64>,
+    episode: Option<i64>,
     last: Option<i64>,
     by_hand: bool,
     confidence: Option<f64>,
+    /// Refused before because the show's list did not have it. It holds no
+    /// link, and gets one back only when the list now does.
+    refused: bool,
 }
 
-/// Matched to a show, with a number, no season, and not placed by a person.
+/// Matched to a show, without both numbers, and not placed by a person; or
+/// refused earlier for want of a longer list (`waiting_for`, the show).
 /// Not a title kept under its own name: it has no list to count through, and
 /// it takes no file without a season (`local_title::check_kind`).
-const SEASONLESS: &str = "
+const UNPLACED: &str = "
       FROM media_files m
-      JOIN titles t ON t.id = m.title_id
+      JOIN titles t ON t.id = COALESCE(m.title_id, m.waiting_for)
       LEFT JOIN library_roots r ON r.id = m.root_id
-     WHERE m.match_status = 'matched' AND t.kind = 'series' AND t.provider <> 'local'
-       AND m.parsed_season IS NULL AND m.parsed_episode IS NOT NULL
+     WHERE t.kind = 'series' AND t.provider <> 'local'
+       AND (m.match_status = 'matched'
+            OR (m.match_status = 'unmatched' AND m.match_hold = 0 AND m.waiting_for IS NOT NULL
+                AND (m.match_reason LIKE 'season not known:%'
+                     OR m.match_reason LIKE 'episode not known:%')))
+       AND (m.parsed_season IS NULL OR m.parsed_episode IS NULL)
        AND m.placed_from IS NULL";
 
 /// Another file of the show, where it is.
@@ -342,16 +498,17 @@ struct Holder {
     counted: bool,
 }
 
-/// Give every file without a season its place, or send it to Needs attention.
+/// Give every file without both numbers its place, or send it to Needs attention.
 /// `ids` limits it to those files; without it, the whole library.
 pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlite::Result<Settled> {
     let mut by_title: BTreeMap<i64, Vec<File>> = BTreeMap::new();
     {
         let mut stmt = conn.prepare(&format!(
-            "SELECT m.id, m.title_id, m.parent_dir, m.file_name, COALESCE(r.path, ''),
+            "SELECT m.id, t.id, m.parent_dir, m.file_name, COALESCE(r.path, ''),
                     COALESCE(m.parsed_title, ''), m.parsed_episode, m.parsed_episode_last,
-                    COALESCE(m.match_reason, '') LIKE 'manual:%', m.match_confidence
-             {SEASONLESS} {} ORDER BY m.id",
+                    COALESCE(m.match_reason, '') LIKE 'manual:%', m.match_confidence,
+                    m.parsed_season, m.match_status <> 'matched'
+             {UNPLACED} {} ORDER BY m.id",
             if ids.is_some() { "AND m.id IN (SELECT value FROM json_each(?1))" } else { "AND ?1 IS NULL" }
         ))?;
         let wanted = ids.map(|ids| serde_json::json!(ids).to_string());
@@ -367,6 +524,8 @@ pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlit
                 last: r.get(7)?,
                 by_hand: r.get(8)?,
                 confidence: r.get(9)?,
+                season: r.get(10)?,
+                refused: r.get(11)?,
             })
         })?;
         for file in rows {
@@ -401,6 +560,17 @@ fn settle_show(
         .prepare("SELECT season, episode FROM episodes WHERE title_id = ?1 AND season > 0")?
         .query_map([title_id], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
+    let mut called: BTreeMap<i64, Vec<(i64, String)>> = BTreeMap::new();
+    if files.iter().any(|f| f.episode.is_none()) {
+        let mut stmt = conn.prepare(
+            "SELECT season, episode, name FROM episodes WHERE title_id = ?1 AND name IS NOT NULL",
+        )?;
+        let rows = stmt.query_map([title_id], |r| Ok((r.get::<_, i64>(0)?, (r.get(1)?, r.get(2)?))))?;
+        for row in rows {
+            let (season, episode) = row?;
+            called.entry(season).or_default().push(episode);
+        }
+    }
     let seasons = list.iter().map(|e| e.0).collect::<std::collections::BTreeSet<_>>().len();
 
     // Where each would go, or why not and whether a newer list could say.
@@ -411,16 +581,32 @@ fn settle_show(
             file_name: &file.file_name,
             parsed_title: &file.parsed_title,
             titles: std::iter::once(title.as_str()).chain(english.as_deref()).collect(),
-            episode: file.episode,
+            episode: file.episode.unwrap_or(0),
             last: file.last,
         };
-        let last = file.last.unwrap_or(file.episode).max(file.episode);
+        let Some(episode) = file.episode else {
+            let to = match file.season {
+                None => Err(("the name has no season and no episode number".to_string(), false)),
+                Some(_) if list.is_empty() && called.is_empty() => {
+                    Err((format!("there is no episode list for “{title}” yet"), true))
+                }
+                Some(season) => {
+                    let of_season = called.get(&season).map_or(&[][..], Vec::as_slice);
+                    by_name(&names, season, of_season)
+                        .map(|episode| (season, episode, episode))
+                        .map_err(|why| (why.to_string(), true))
+                }
+            };
+            found.push((file, to));
+            continue;
+        };
+        let last = file.last.unwrap_or(episode).max(episode);
         let to = if let Some(why) = doubt(&names) {
             Err((why.to_string(), false))
         } else if list.is_empty() {
             Err((format!("there is no episode list for “{title}” yet"), true))
         } else {
-            match (place(&list, file.episode), place(&list, last)) {
+            match (place(&list, episode), place(&list, last)) {
                 (Some(a), Some(b)) if a.0 == b.0 => Ok((a.0, a.1, b.1)),
                 (Some(_), Some(_)) => Err(("its episodes are in two seasons".to_string(), false)),
                 _ => Err((format!("“{title}” has no episode {last} in its list"), true)),
@@ -436,7 +622,8 @@ fn settle_show(
         let mut holders: Vec<Holder> = conn
             .prepare(
                 "SELECT id, parent_dir, parsed_season, parsed_episode,
-                        COALESCE(parsed_episode_last, parsed_episode), counted_from IS NOT NULL
+                        COALESCE(parsed_episode_last, parsed_episode),
+                        counted_from IS NOT NULL AND json_extract(counted_from, '$.season') IS NULL
                    FROM media_files
                   WHERE title_id = ?1 AND missing = 0
                     AND parsed_season IS NOT NULL AND parsed_episode IS NOT NULL",
@@ -455,11 +642,16 @@ fn settle_show(
         for (file, to) in &found {
             if let Ok((season, first, last)) = *to {
                 let parent_dir = file.parent_dir.clone();
-                holders.push(Holder { id: file.id, parent_dir, season, first, last, counted: true });
+                let counted = file.season.is_none();
+                holders.push(Holder { id: file.id, parent_dir, season, first, last, counted });
             }
         }
         for (file, to) in &mut found {
             let Ok((season, first, last)) = *to else { continue };
+            // Its season is written and its name is the episode's: a second copy.
+            if file.season.is_some() {
+                continue;
+            }
             let taken = holders.iter().any(|h| {
                 h.id != file.id
                     && h.season == season
@@ -476,6 +668,10 @@ fn settle_show(
         }
     }
 
+    // Refused for want of a longer list, which has come: the show's again.
+    for (file, _) in found.iter().filter(|(file, to)| file.refused && to.is_ok()) {
+        matched(conn, &[file.id], title_id, file.confidence, Some("placed when the show's list grew"))?;
+    }
     let tx = conn.transaction()?;
     for (file, to) in &found {
         if let Ok((season, first, last)) = *to {
@@ -493,7 +689,12 @@ fn settle_show(
     tx.commit()?;
     for (file, to) in &found {
         let Err((why, newer_list)) = to else { continue };
-        let reason = format!("{SEASON_UNKNOWN}: {why}");
+        // Still refused, for the same reason: nothing to write.
+        if file.refused {
+            continue;
+        }
+        let what = if file.episode.is_some() { SEASON_UNKNOWN } else { EPISODE_UNKNOWN };
+        let reason = format!("{what}: {why}");
         if file.by_hand {
             // The person chose the show; held, so the matcher does not choose
             // another. Only the season is asked for.
@@ -502,6 +703,12 @@ fn settle_show(
             failed(conn, &[file.id], &reason)?;
         } else {
             refused(conn, &[file.id], file.confidence, &reason)?;
+            if *newer_list {
+                conn.execute(
+                    "UPDATE media_files SET waiting_for = ?2 WHERE id = ?1",
+                    [file.id, title_id],
+                )?;
+            }
         }
         done.waiting.push(file.id);
     }
@@ -534,7 +741,7 @@ pub fn settle_after_scan(conn: &mut Connection) -> rusqlite::Result<Settled> {
     if done != Settled::default() {
         crate::history::restore(conn, &done.placed)?;
         crate::log!(
-            "scan: files with no season in their name: {} placed, {} not",
+            "scan: files with no season or no episode in their name: {} placed, {} not",
             done.placed.len(),
             done.waiting.len()
         );

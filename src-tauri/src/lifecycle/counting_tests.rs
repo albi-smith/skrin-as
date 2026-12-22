@@ -335,3 +335,160 @@ fn linked_to_another_show_it_is_counted_through_that_one() {
     settle(&mut conn, Some(&[1]), When::Linked).unwrap();
     assert_eq!(at(&conn, 1), (Some(1), Some(30)));
 }
+
+// ---- a season and no number --------------------------------------------------
+
+const SEASON_TWO: [(i64, &str); 9] = [
+    (1, "The Tide"),
+    (2, "The Wall"),
+    (3, "The Wall, Part 2"),
+    (4, "Keeper's Oath"),
+    (5, "Lantern"),
+    (6, "Twins"),
+    (7, "Twins"),
+    (8, "1984"),
+    (9, "Extended"),
+];
+
+fn named(path: &str, title: &str, season: i64) -> Result<i64, &'static str> {
+    let mut parts: Vec<&str> = path.split('/').collect();
+    let file_name = parts.pop().unwrap();
+    let names =
+        Names { folders: parts, file_name, parsed_title: title, titles: vec!["Lantern Harbor"], episode: 0, last: None };
+    let list: Vec<_> = SEASON_TWO.iter().map(|(n, name)| (*n, name.to_string())).collect();
+    by_name(&names, season, &list)
+}
+
+#[test]
+fn an_exact_episode_name_is_that_episode() {
+    for (path, episode) in [
+        ("Lantern Harbor/Season 2/Lantern Harbor - The Wall.mkv", 2),
+        ("Lantern Harbor/Season 2/Lantern Harbor - the wall.mkv", 2),
+        ("Lantern Harbor/Season 2/Lantern Harbor S02 The Wall.mkv", 2),
+        ("Lantern Harbor/Season 2/Lantern Harbor - Season 2 - The Wall.mkv", 2),
+        ("Lantern.Harbor.S02/Lantern.Harbor.S02.The.Wall.1080p.WEB.x264-GRP.mkv", 2),
+        ("Lantern Harbor/Season 2/[Grp] Lantern Harbor - The Wall [1080p].mkv", 2),
+        ("Lantern Harbor (2019)/Season 2/Lantern Harbor (2019) - The Wall.mkv", 2),
+        ("Lantern Harbor/Season 2/Lantern Harbor - The Wall, Part 2.mkv", 3),
+        ("Lantern Harbor/Season 2/Lantern Harbor - Keepers Oath.mkv", 4),
+        ("Lantern Harbor/Season 2/Lantern Harbor - Lantern.mkv", 5),
+    ] {
+        assert_eq!(named(path, "Lantern Harbor", 2), Ok(episode), "{path}");
+    }
+    // Named after the episode alone, which the parser takes for the show.
+    assert_eq!(named("Lantern Harbor/Season 2/The Wall.mkv", "The Wall", 2), Ok(2));
+}
+
+#[test]
+fn anything_less_than_an_exact_name_is_not_an_episode() {
+    for path in [
+        "Lantern Harbor/Season 2/Lantern Harbor - The Walls.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - Wall.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - The Wall Part 1.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - The Wall (2).mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - The Wall (Commentary).mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - The Wall 1080p Commentary.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - The Tide & The Wall.mkv",
+        // Two episodes of that name; a number; a word for a kind of file.
+        "Lantern Harbor/Season 2/Lantern Harbor - Twins.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - 1984.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor - Extended.mkv",
+        // The whole season, or only the show's name.
+        "Lantern Harbor/Season 2/Lantern Harbor S02 Complete.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor.mkv",
+        // Something else of that name, or another season's.
+        "Lantern Harbor/Season 2 Extras/Lantern Harbor - The Wall.mkv",
+        "Lantern Harbor/Season 3/Lantern Harbor S02 - The Wall.mkv",
+        "Lantern Harbor/Season 2/Lantern Harbor S03 - The Wall.mkv",
+    ] {
+        assert!(named(path, "Lantern Harbor", 2).is_err(), "{path}");
+    }
+}
+
+/// Linked to its show with no episode number, as the old Skrin left it.
+fn unnumbered(conn: &Connection, id: i64, path: &str, season: Option<i64>) {
+    file(conn, id, path, season, 1, "title 100%");
+    conn.execute("UPDATE media_files SET parsed_episode = NULL WHERE id = ?1", [id]).unwrap();
+}
+
+fn library_with_names() -> Connection {
+    let conn = library(&[]);
+    for (episode, name) in SEASON_TWO {
+        conn.execute("INSERT INTO episodes (title_id, season, episode, name) VALUES (7, 2, ?1, ?2)", params![episode, name])
+            .unwrap();
+    }
+    conn
+}
+
+#[test]
+fn a_scan_repairs_a_library_with_episodes_that_have_no_number() {
+    let mut conn = library_with_names();
+    unnumbered(&conn, 1, "Lantern Harbor/Season 2/Lantern Harbor - The Wall.mkv", Some(2));
+    unnumbered(&conn, 2, "Lantern Harbor/Season 2/Lantern Harbor - The Storm.mkv", Some(2));
+    unnumbered(&conn, 3, "Lantern Harbor/Lantern Harbor - The Wall.mkv", None);
+    file(&conn, 4, "Lantern Harbor/Season 2/Lantern Harbor S02E01.mkv", Some(2), 1, "title 100%");
+    // Placed by a person where the name says nothing.
+    unnumbered(&conn, 5, "Lantern Harbor/Season 2/Lantern Harbor - The Tide.mkv", Some(2));
+    let by_hand = Placement { file_id: 5, season: Some(2), episode: Some(4), episode_last: None };
+    placed(&mut conn, &[by_hand], Some("manual: placed")).unwrap();
+    assert_eq!(on_the_page(&conn).len(), 2);
+
+    settle_after_scan(&mut conn).unwrap();
+    assert_eq!(at(&conn, 1), (Some(2), Some(2)));
+    assert_eq!(at(&conn, 5), (Some(2), Some(4)));
+    assert_eq!(on_the_page(&conn).len(), 3);
+    assert_eq!(needs_attention(&conn), [2, 3]);
+    assert!(state(&conn, 2).3.starts_with("episode not known: "));
+    // Asked about once more, with the list fetched again; then a person is.
+    assert_eq!(state(&conn, 2).0, "failed");
+    matched(&mut conn, &[2], 7, Some(0.95), Some("title 100%")).unwrap();
+    settle(&mut conn, Some(&[2]), When::Linked).unwrap();
+    assert_eq!(state(&conn, 2).0, "unmatched");
+
+    // Off the show, the name's own numbers are back.
+    unlinked(&mut conn, &[1], "unlinked by hand").unwrap();
+    assert_eq!(at(&conn, 1), (Some(2), None));
+}
+
+// ---- a list that grows -------------------------------------------------------
+
+#[test]
+fn a_file_past_the_end_is_placed_when_the_list_grows() {
+    let mut conn = library(&seasons(&[12]));
+    file(&conn, 1, "Lantern Harbor/Lantern Harbor - 13.mkv", None, 13, "title 100%");
+    file(&conn, 2, "Lantern Harbor/Lantern Harbor - 40.mkv", None, 40, "title 100%");
+    file(&conn, 3, "Lantern Harbor/Lantern Harbor - 14.mkv", None, 14, "manual: chosen");
+    unnumbered(&conn, 4, "Lantern Harbor/Season 1/Lantern Harbor - The Storm.mkv", Some(1));
+    settle(&mut conn, None, When::Linked).unwrap();
+    assert_eq!(needs_attention(&conn), [1, 2, 3, 4]);
+
+    // The same list: nothing is asked again and nothing is written.
+    assert_eq!(settle_after_scan(&mut conn).unwrap(), Settled::default());
+
+    conn.execute_batch(
+        "INSERT INTO episodes (title_id, season, episode, name)
+              VALUES (7, 1, 13, 'The Storm'), (7, 1, 14, 'The Calm')",
+    )
+    .unwrap();
+    assert_eq!(settle_after_scan(&mut conn).unwrap().placed, [1, 4]);
+    assert_eq!(at(&conn, 1), (Some(1), Some(13)));
+    assert_eq!(state(&conn, 1).0, "matched");
+    // Still past the end; and one a person linked is held for that person.
+    assert_eq!(needs_attention(&conn), [2, 3]);
+}
+
+#[test]
+fn a_file_that_waits_for_a_list_is_left_alone_once_a_person_has_decided() {
+    let mut conn = library(&seasons(&[12]));
+    for id in 1..=2 {
+        file(&conn, id, &format!("Lantern Harbor/Lantern Harbor - 13 v{id}.mkv"), None, 13, "title 100%");
+    }
+    settle(&mut conn, None, When::Linked).unwrap();
+    super::super::ignored(&mut conn, &[1]).unwrap();
+    unlinked(&mut conn, &[2], "unlinked by hand").unwrap();
+    conn.execute("INSERT INTO episodes (title_id, season, episode) VALUES (7, 1, 13)", []).unwrap();
+    assert_eq!(settle_after_scan(&mut conn).unwrap(), Settled::default());
+    // And a show that is gone takes the wait with it.
+    conn.execute("DELETE FROM titles WHERE id = 7", []).unwrap();
+    assert_eq!(settle_after_scan(&mut conn).unwrap(), Settled::default());
+}

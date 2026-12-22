@@ -1163,6 +1163,12 @@ mod tests {
             &[("Shows/Show/S01E01.mkv", 51), ("Shows/Show/S01E02.mkv", 52), ("Shows/Show/S01E03.mkv", 53)],
         );
         let ids: Vec<i64> = ["S01E01", "S01E02", "S01E03"].iter().map(|e| lib.id(&format!("Shows/Show/{e}.mkv"))).collect();
+        // As the parser reads those names: without both numbers a scan sends them to Needs attention.
+        for (id, episode) in ids.iter().zip(1..) {
+            lib.conn
+                .execute("UPDATE media_files SET parsed_season = 1, parsed_episode = ?2 WHERE id = ?1", [*id, episode])
+                .unwrap();
+        }
         crate::lifecycle::matched(&mut lib.conn, &ids, 7, Some(1.0), Some("manual: “A Show” via tmdb")).unwrap();
         played(&lib, ids[1], 77.0);
         lib.conn

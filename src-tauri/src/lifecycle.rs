@@ -104,7 +104,7 @@ pub fn matched(
         conn,
         "UPDATE media_files
             SET title_id = ?2, match_confidence = ?3, match_reason = ?4,
-                match_status = 'matched', match_hold = 0
+                match_status = 'matched', match_hold = 0, waiting_for = NULL
           WHERE id = ?1",
         ids,
         |id| vec![Box::new(id), Box::new(title_id), Box::new(confidence), Box::new(reason.clone())],

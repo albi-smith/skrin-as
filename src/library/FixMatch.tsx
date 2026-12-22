@@ -51,8 +51,10 @@ import { WorthALookSection } from './WorthALookSection';
 import { PlaceDialog } from './PlaceChooser';
 import {
   BESIDE_REASON,
+  EPISODE_UNKNOWN,
   SEASON_UNKNOWN,
   apartBySeason,
+  saysItsPlace,
   placeAsBeside,
   placedBeside,
   seasonLabel,
@@ -311,9 +313,10 @@ export default function FixMatch({ onChanged, onBack }: Props) {
           });
           return;
         }
-        // Names with no season are counted through the show's; what cannot be
-        // placed for certain is not linked, and the person says where it goes.
-        if (to.files.some((f) => f.parsed_season === null)) {
+        // Names with no season are counted through the show's, and those with no
+        // number are looked for among its episodes' names; what cannot be placed
+        // for certain is not linked, and the person says where it goes.
+        if (!placeFilesOf(to).every(saysItsPlace)) {
           const all = to.files.length;
           const linked = await recordMatch(
             to.files.map((f) => f.id),
@@ -331,7 +334,7 @@ export default function FixMatch({ onChanged, onBack }: Props) {
           await run(async () =>
             left === 0
               ? `Linked ${count(all, 'file')} to “${candidate.title}”.`
-              : `Linked ${count(linked, 'file')} to “${candidate.title}”. ${count(left, 'file')} still ${left === 1 ? 'needs' : 'need'} a season from you.`
+              : `Linked ${count(linked, 'file')} to “${candidate.title}”. ${count(left, 'file')} still ${left === 1 ? 'needs' : 'need'} a place from you.`
           );
           return;
         }
@@ -567,6 +570,9 @@ function adviceFor(reason: string, covers: number | null): string {
   }
   if (reason.startsWith(SEASON_UNKNOWN)) {
     return 'The file name gives no season, and Skrin will not guess where this goes. Press “Link as…” under the right show to choose its season and episode.';
+  }
+  if (reason.startsWith(EPISODE_UNKNOWN)) {
+    return 'The file name gives no episode number, and Skrin will not guess where this goes. Press “Link as…” under the right show to choose its season and episode.';
   }
   if (/^unlinked by hand/.test(reason)) {
     return 'You unlinked this from a wrong title. It waits here until you pick the right one below.';

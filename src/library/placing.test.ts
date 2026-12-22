@@ -103,6 +103,12 @@ describe('apartBySeason', () => {
     expect(new Set(groups.map((g) => g.key)).size).toBe(3);
   });
 
+  it('parts files with no episode number the same way', () => {
+    const why = 'episode not known: the name has no episode number';
+    const groups = apartBySeason([{ key: 'a', files: [f(1, 'D:/A/Season 1', why), f(2, 'D:/A/Season 2', why)] }]);
+    expect(ids(groups)).toEqual([[1], [2]]);
+  });
+
   it('leaves every other group whole', () => {
     const groups = [{ key: 'a', files: [f(1, 'D:/A', 'no candidates returned'), f(2, 'D:/B', null)] }];
     expect(apartBySeason(groups)).toEqual(groups);

@@ -982,8 +982,9 @@ attention. **Do:** let nothing leave a series' file `matched` without both
 numbers. Two readings to know before trusting the number: `Show 2nd Season - 03`
 is read as episodes 2 to 3, and `Show - 12.5` as 12 (`doubt` refuses both). Only
 the file's own folder gives a season: `Season 2/1080p/Show - 03.mkv` has none.
-The other half is still open: a file with a season and no episode number is
-matched and on no screen.
+The other half was a file with a season and no episode number (`Season 2/Show -
+The Wall.mkv`), fixed the same way: only the exact name of one episode of that
+season places it (`by_name`).
 
 ### guessit reads a word before a hyphen as a release group
 

@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// The schema this build understands. Bump it with every new `SCHEMA_V*`.
-pub const SCHEMA_VERSION: i64 = 44;
+pub const SCHEMA_VERSION: i64 = 45;
 
 /// What can go wrong opening the library.
 ///
@@ -1206,6 +1206,13 @@ const SCHEMA_V44: &str = r#"
 ALTER TABLE media_files ADD COLUMN counted_from TEXT;
 "#;
 
+/// The show a file waits for: refused because the show's list does not have
+/// its episode (`lifecycle/counting.rs`), and placed when the list grows.
+const SCHEMA_V45: &str = r#"
+ALTER TABLE media_files ADD COLUMN waiting_for INTEGER REFERENCES titles(id) ON DELETE SET NULL;
+CREATE INDEX idx_media_waiting_for ON media_files(waiting_for);
+"#;
+
 /// How long a statement waits for the write lock before giving up.
 ///
 /// Load-bearing from the moment there is more than one connection. SQLite
@@ -1660,7 +1667,7 @@ pub(crate) const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     SCHEMA_V26, SCHEMA_V27, SCHEMA_V28, SCHEMA_V29, SCHEMA_V30, SCHEMA_V31,
     SCHEMA_V32, SCHEMA_V33, SCHEMA_V34, SCHEMA_V35, SCHEMA_V36, SCHEMA_V37, SCHEMA_V38,
     SCHEMA_V39, SCHEMA_V40, SCHEMA_V41, SCHEMA_V42, SCHEMA_V43,
-    SCHEMA_V44,
+    SCHEMA_V44, SCHEMA_V45,
 ];
 
 /// Bring the database up to [`SCHEMA_VERSION`].
