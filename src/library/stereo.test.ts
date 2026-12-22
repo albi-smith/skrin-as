@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leftEye, stereoFromName, stereoLayoutLabel, stereoOf, type Stereo } from './stereo';
+import { leftEye, pictureSize, stereoFromName, stereoLayoutLabel, stereoOf, type Stereo } from './stereo';
 import type { FileFacts, VideoDetails } from '../ui/badges';
 
 function video(width: number, height: number, stereo: VideoDetails['stereo'] = null): VideoDetails {
@@ -145,11 +145,43 @@ describe('leftEye', () => {
     expect(leftEye(sbs(true), video(1920, 696))?.aspect).toBeCloseTo(2.76, 1);
   });
 
+  it('stretches a full-resolution eye whose pixels the file calls half as wide', () => {
+    // 3840×1080 marked 16:9: two whole 1080p eyes, squeezed on screen, whatever
+    // its name says (Half-SBS on the one seen).
+    const marked = { ...video(3840, 1080), aspect_ratio: 16 / 9 };
+    for (const half of [true, false, null]) {
+      const eye = leftEye(sbs(half), marked);
+      expect(eye).toMatchObject({ crop: '1920x1080+0+0', half: false });
+      expect(eye?.aspect).toBeCloseTo(16 / 9);
+      expect(eye?.frameAspect).toBeCloseTo(32 / 9);
+    }
+    // And a half one already marked with its true shape is not stretched again.
+    const wide = { ...video(1920, 1080), aspect_ratio: 32 / 9 };
+    expect(leftEye(sbs(true), wide)?.aspect).toBeCloseTo(16 / 9);
+  });
+
   it('has nothing to crop for MVC or another layout', () => {
     expect(leftEye({ layout: 'mvc', inverted: false, half: null, from: 'file' }, video(1920, 1080))).toBeNull();
     expect(
       leftEye({ layout: 'frame alternate', inverted: false, half: null, from: 'file' }, video(1920, 1080))
     ).toBeNull();
+  });
+});
+
+describe('pictureSize', () => {
+  const size = (w: number, h: number, name: string) => {
+    const s = pictureSize(facts(video(w, h), name));
+    return s && [s.width, s.height];
+  };
+  it('is one eye of a film holding two whole ones, and the frame of any other', () => {
+    expect(size(3840, 1080, 'Film.2010.3D.FSBS.mkv')).toEqual([1920, 1080]);
+    expect(size(3840, 1080, 'Film (2010) 3D-Half-SBS.mkv')).toEqual([1920, 1080]);
+    expect(size(1920, 696, 'Film.2010.3D.HSBS.mkv')).toEqual([1920, 696]);
+    expect(size(1920, 2160, 'Film.2010.3D.FOU.mkv')).toEqual([1920, 1080]);
+    expect(size(1920, 1080, 'Film.2010.3D.HSBS.mkv')).toEqual([1920, 1080]);
+    expect(size(3840, 2160, 'Film.2010.3D.HOU.mkv')).toEqual([3840, 2160]);
+    expect(size(3840, 1600, 'Film.2010.mkv')).toEqual([3840, 1600]);
+    expect(pictureSize(facts(null, 'Film.2010.FSBS.mkv'))).toBeNull();
   });
 });
 

@@ -169,6 +169,8 @@ describe('buildBadges', () => {
     const three = (f: FileFacts) =>
       buildBadges(f, null)[0].badges.find((b) => b.label === '3D')?.value ?? null;
     expect(three(tagged)).toBe('Side by side · full');
+    // Two 1080p eyes in a 3840-wide frame are not 4K.
+    expect(buildBadges(tagged, null)[0].badges.find((b) => b.label === 'Resolution')?.value).toBe('1080p');
     expect(three(facts({ file_name: 'Film.2010.3D.HSBS.1080p.mkv' }))).toBe('Side by side · half');
     expect(three(facts({ file_name: 'Step Up 3D (2010).mkv' }))).toBeNull();
     expect(three(facts())).toBeNull();

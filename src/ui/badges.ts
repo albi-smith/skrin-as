@@ -17,7 +17,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { Release } from '../library/release';
 import type { Studio } from './api';
 import { sourceLabel } from '../library/release';
-import { leftEye, stereoLayoutLabel, stereoOf } from '../library/stereo';
+import { leftEye, pictureSize, stereoLayoutLabel, stereoOf } from '../library/stereo';
 import { badgeCodec, chromaLabel } from './codecNames';
 import { resolutionMark, sourceMark, speakersOf, type Mark } from './factMarks';
 
@@ -388,12 +388,10 @@ export function buildBadges(
   const sound: Badge[] = [];
   const file: Badge[] = [];
 
-  if (video && video.width > 0 && video.height > 0) {
-    picture.push({
-      label: 'Resolution',
-      value: resolutionLabel(video.width, video.height, video.interlaced),
-      marks: [resolutionMark(resolutionLabel(video.width, video.height, video.interlaced))],
-    });
+  const size = pictureSize(facts);
+  const resolution = video && size ? resolutionLabel(size.width, size.height, video.interlaced) : null;
+  if (video && resolution) {
+    picture.push({ label: 'Resolution', value: resolution, marks: [resolutionMark(resolution)] });
     const dolbyVision = carriedDolbyVision(video);
     if (dolbyVision) {
       const value = dolbyVisionLabel(dolbyVision);
@@ -480,10 +478,7 @@ export function buildBadges(
 
   // The name's "UHD" is dropped when the file's own picture is below 4K: the
   // source can only come from the name, but not against what was measured.
-  const measured = video && video.width > 0 && video.height > 0;
-  const belowUhd =
-    measured &&
-    !['4K UHD', '8K'].includes(resolutionLabel(video.width, video.height, video.interlaced));
+  const belowUhd = resolution !== null && !['4K UHD', '8K'].includes(resolution);
   const named =
     release && belowUhd && release.source === 'Ultra HD Blu-ray'
       ? { ...release, source: 'Blu-ray' }

@@ -26,12 +26,35 @@ pub struct TitleTraits {
     pub traits: Vec<String>,
 }
 
+/// The size of the picture, one eye's for a 3D film holding two whole ones:
+/// 3840×1080 side by side is a 1080p film (`pictureSize` in stereo.ts). Many
+/// such files carry no 3D tag, and a name is not read here; the frame's own
+/// shape says it as surely, since no film is 3.2 times as wide as it is high,
+/// nor taller than wide at 1920×2160.
+fn picture_size(video: &crate::probe::Video) -> (u32, u32) {
+    let (w, h) = (video.width, video.height);
+    if w == 0 || h == 0 {
+        return (w, h);
+    }
+    let shape = f64::from(w) / f64::from(h);
+    let layout = video.stereo.as_ref().map(|s| s.layout.as_str());
+    match layout {
+        // Narrower than this, an eye was squeezed to half its width (stereo.ts).
+        Some("sbs") if shape / 2.0 >= 1.3 => (w / 2, h),
+        Some("tab") if shape * 2.0 <= 3.0 => (w, h / 2),
+        None if shape >= 3.2 => (w / 2, h),
+        None if w < 3200 && (0.8..=1.0).contains(&shape) => (w, h / 2),
+        _ => (w, h),
+    }
+}
+
 /// The traits one file was measured to have.
 fn file_traits(details: &MediaDetails) -> BTreeSet<String> {
     let mut traits = BTreeSet::new();
     if let Some(video) = &details.video {
         // As the 4K badge (badges.ts): by width first, a scope film is still 4K.
-        if video.width >= 3200 || video.height >= 2000 {
+        let (width, height) = picture_size(video);
+        if width >= 3200 || height >= 2000 {
             traits.insert("4k".to_string());
         }
         // A file labelled Dolby Vision whose RPU read found none is not
@@ -199,6 +222,27 @@ mod tests {
         file(&conn, 1, 1, None, Some(UHD_DV_ATMOS));
         file(&conn, 2, 1, None, Some(HD_SDR));
         assert_eq!(traits(&conn, 1), ["4k", "atmos", "dtsx", "dv", "dv:7", "hdr"]);
+    }
+
+    #[test]
+    fn a_3d_film_of_two_1080p_eyes_is_not_4k() {
+        let video = |w: u32, h: u32, layout: Option<&str>| {
+            let mut d: MediaDetails = serde_json::from_str(HD_SDR).unwrap();
+            let v = d.video.as_mut().unwrap();
+            (v.width, v.height) = (w, h);
+            v.stereo = layout.map(|l| crate::probe::Stereo { layout: l.into(), inverted: false });
+            file_traits(&d).contains("4k")
+        };
+        assert!(!video(3840, 1080, Some("sbs")));
+        assert!(!video(3840, 1080, None), "the shape alone says two eyes");
+        assert!(!video(1920, 2160, Some("tab")));
+        assert!(!video(1920, 2160, None));
+        // Two 4K eyes, a half-resolution 4K frame, and ordinary 4K films.
+        assert!(video(7680, 2160, Some("sbs")));
+        assert!(video(3840, 2160, Some("sbs")));
+        assert!(video(3840, 2160, Some("tab")));
+        assert!(video(3840, 1390, None), "a 2.76 film");
+        assert!(video(2880, 2160, None), "a 4:3 film");
     }
 
     /// Owner, 2026-11-23: a file labelled Dolby Vision whose RPU read found

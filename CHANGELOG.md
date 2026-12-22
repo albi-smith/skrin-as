@@ -7,6 +7,11 @@ makes no stability promises.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A 3D film with two 1080p pictures side by side is no longer called 4K.** Its frame is 3840 wide, but the film is 1080p: the badge, the version's name and the 4K collection now go by one eye's picture, and the 3D badge says full rather than half where each picture is whole, whatever the file's name says.
+- **A full side-by-side 3D film that marks its pixels as half as wide shows at the film's own shape.** Where the name said full, or a half one was marked with its true shape, the left eye was drawn too narrow or too wide.
+
 ## [0.27.0] — 2026-12-20
 
 ### New

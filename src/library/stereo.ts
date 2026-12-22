@@ -13,6 +13,12 @@
  * 1920×1080 file holds two 960×1080 eyes, each shown 16:9). A name may say
  * which; otherwise the eye's own shape does — no film is narrower than 4:3,
  * and a half side-by-side eye of even a 2.39 film is 1.2.
+ *
+ * Squeezed is a second question. A file can hold two whole 1920×1080 eyes and
+ * still say its pixels are half as wide, so that the frame is 16:9: full
+ * resolution, and each eye to be stretched all the same. Such files are named
+ * "Half-SBS" (seen in a library), so the stored pixels say half or full, and a
+ * name only settles a shape that could be either.
  */
 import type { FileFacts, VideoDetails } from '../ui/badges';
 import { releaseNames } from '../ui/badges';
@@ -104,6 +110,9 @@ export interface EyeView {
 const HALF_SBS_BELOW = 1.3;
 /** An eye wider than this, top and bottom, was squeezed to half its height. */
 const HALF_TAB_ABOVE = 3.0;
+/** Where a name says half, these: a 2.76 film's squeezed eye is 1.38, a 4:3 one's 2.67. */
+const NAMED_HALF_SBS_BELOW = 1.5;
+const NAMED_HALF_TAB_ABOVE = 2.6;
 
 /** The left eye of a side-by-side or top-and-bottom file; null for any other layout. */
 export function leftEye(
@@ -117,20 +126,44 @@ export function leftEye(
   if (stereo.layout === 'sbs') {
     const eyeW = Math.floor(w / 2);
     const eye = (eyeW * pixel) / h;
-    const half = stereo.half ?? eye < HALF_SBS_BELOW;
+    const below = stereo.half ? NAMED_HALF_SBS_BELOW : HALF_SBS_BELOW;
+    const half = eyeW / h < below;
+    const squeezed = eye < below;
     const x = stereo.inverted ? w - eyeW : 0;
-    const aspect = half ? eye * 2 : eye;
+    const aspect = squeezed ? eye * 2 : eye;
     return { crop: `${eyeW}x${h}+${x}+0`, aspect, frameAspect: (aspect * w) / eyeW, half };
   }
   if (stereo.layout === 'tab') {
     const eyeH = Math.floor(h / 2);
     const eye = (w * pixel) / eyeH;
-    const half = stereo.half ?? eye > HALF_TAB_ABOVE;
+    const above = stereo.half ? NAMED_HALF_TAB_ABOVE : HALF_TAB_ABOVE;
+    const half = w / eyeH > above;
+    const squeezed = eye > above;
     const y = stereo.inverted ? h - eyeH : 0;
-    const aspect = half ? eye / 2 : eye;
+    const aspect = squeezed ? eye / 2 : eye;
     return { crop: `${w}x${eyeH}+0+${y}`, aspect, frameAspect: (aspect * eyeH) / h, half };
   }
   return null;
+}
+
+/**
+ * The picture's size for naming its resolution: the frame, but one eye of a
+ * film that holds two whole ones. Two 1920×1080 eyes side by side are a 1080p
+ * film in a 3840-wide frame, not a 4K one. A half-resolution film keeps its
+ * frame's size, the format it was made to fit.
+ */
+export function pictureSize(
+  facts: Parameters<typeof stereoOf>[0]
+): { width: number; height: number } | null {
+  const video = facts?.details?.video;
+  if (!video || !(video.width > 0 && video.height > 0)) return null;
+  const { width, height } = video;
+  const stereo = stereoOf(facts);
+  const eye = stereo && leftEye(stereo, video);
+  if (!stereo || !eye || eye.half) return { width, height };
+  return stereo.layout === 'sbs'
+    ? { width: Math.floor(width / 2), height }
+    : { width, height: Math.floor(height / 2) };
 }
 
 /** The layout in words: `Side by side · half`, `3D Blu-ray (MVC)`, `Frame alternate`. */

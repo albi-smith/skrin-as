@@ -20,7 +20,12 @@ function read(
   height: number,
   opts: { hdr?: boolean; codec?: string; editions?: string[]; size?: number; path?: string } = {}
 ): FileRead {
+  const path = opts.path ?? `C:\\f\\${id}.mkv`;
   const facts = {
+    file_name: path.split('\\').pop(),
+    parent_dir: 'C:\\f',
+    root_path: 'C:\\f',
+    folder_shared: false,
     details: {
       video: {
         width,
@@ -35,7 +40,7 @@ function read(
   } as unknown as FileFacts;
   const release = { editions: opts.editions ?? [], source: null, disc: false } as unknown as Release;
   return {
-    file: { file_id: id, path: opts.path ?? `C:\\f\\${id}.mkv`, size_bytes: opts.size ?? 10 * GB },
+    file: { file_id: id, path, size_bytes: opts.size ?? 10 * GB },
     facts,
     release,
   };
@@ -67,6 +72,12 @@ describe('nameVersions', () => {
       '1080p · HEVC · A Film Final Cut 1080p',
     ]);
   });
+});
+
+it('names a 3D file by one eye, and fits it to a screen as that', () => {
+  const [v] = nameVersions([read(1, 3840, 1080, { path: 'C:\\f\\Film.2010.3D.FSBS.mkv' })]);
+  expect(v.key).toBe('1080p');
+  expect([v.width, v.height]).toEqual([1920, 1080]);
 });
 
 describe('bestFit', () => {

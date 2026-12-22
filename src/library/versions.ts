@@ -23,6 +23,7 @@ import {
 import { initParser } from './parse';
 import { badgeCodec } from '../ui/codecNames';
 import { readRelease, sourceLabel, type Release } from './release';
+import { pictureSize } from './stereo';
 
 export interface VersionFile {
   file_id: number;
@@ -110,9 +111,8 @@ export function nameVersions(files: FileRead[]): Version[] {
   const parts = files.map(({ file, facts, release }) => {
     const video = facts?.details?.video;
     const base: string[] = [];
-    if (video && video.width > 0 && video.height > 0) {
-      base.push(resolutionLabel(video.width, video.height, video.interlaced));
-    }
+    const size = pictureSize(facts);
+    if (video && size) base.push(resolutionLabel(size.width, size.height, video.interlaced));
     const hdr = hdrWord(facts);
     if (hdr) base.push(hdr);
     base.push(...(release?.editions ?? []));
@@ -137,14 +137,14 @@ export function nameVersions(files: FileRead[]): Version[] {
     });
   }
   return files.map(({ file, facts }, i) => {
-    const video = facts?.details?.video;
+    const size = pictureSize(facts);
     const key = keys[i].join(' · ') || 'Version';
     return {
       file_id: file.file_id,
       path: file.path,
       size_bytes: file.size_bytes,
-      width: video?.width ?? 0,
-      height: video?.height ?? 0,
+      width: size?.width ?? 0,
+      height: size?.height ?? 0,
       hdr: hdrWord(facts) !== null,
       key,
       words: `${key} · ${sizeWords(file.size_bytes)}`,
