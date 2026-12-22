@@ -4,7 +4,7 @@
  * the mouse: one stray hover repairs focus and hides the failure
  * (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { press, focused, open, androidSettings, drawn } from './kb';
 
 test('Settings → Privacy lists what leaves the computer, and goes to the switch that stops it', async ({

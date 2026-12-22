@@ -3,7 +3,7 @@
  * file Skrin was started for, one a second Skrin passes on while this one
  * runs, and files dropped on the window. Keyboard only, as everywhere.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause } from './kb';
 
 /** Presses far enough apart that the app sees two (docs/GOTCHAS.md). */

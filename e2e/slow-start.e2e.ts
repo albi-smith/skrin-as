@@ -3,7 +3,7 @@
  * what it waits for, after a few seconds, gone when Home is up. An ordinary
  * start never shows it.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('a late library: the start screen says what it waits for, then Home', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kinemaMockSlowStart', '8000'));

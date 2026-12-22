@@ -5,7 +5,7 @@
  * separate "Make Skrin the default…" button that does. Linux: the same button
  * runs xdg-mime and says what it did. Mouse, keyboard, remote and controller.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, pause, press } from './kb';
 import { padTap, stubPads } from './pad';
 

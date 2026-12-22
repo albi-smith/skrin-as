@@ -8,7 +8,7 @@
  * Example Part Two has a picture beside its file and a TMDB poster; TMDB
  * itself cannot be asked from the mock, so the list keeps asking.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, openPosterStep, press } from './kb';
 
 async function open(page: Page): Promise<void> {

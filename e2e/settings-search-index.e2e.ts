@@ -9,7 +9,7 @@
  * row, then its entry in settingsIndex.ts. Text on the screen that is not a
  * setting of its own goes in NOT_SETTINGS below, with why.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press } from './kb';
 
 /** On the screen but not searched for, each with why. Compared ignoring case. */

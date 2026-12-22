@@ -10,7 +10,7 @@
  * the second has subtitles inside, the third beside it, the fifth has no good
  * match on OpenSubtitles. So the season needs three: S01E01, S01E04, S01E05.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause } from './kb';
 import { padTap, stubPads } from './pad';
 

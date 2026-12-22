@@ -7,7 +7,7 @@
  * moving the page; every scroll goes one way and starts gently; a held key
  * keeps up. Waits for states only, never a fixed time.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey, focused, open, press, settled } from './kb';
 
 interface Ring {

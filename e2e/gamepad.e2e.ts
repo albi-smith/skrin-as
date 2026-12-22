@@ -4,7 +4,7 @@
  * when held, A and B never repeat, Y plays and pauses, LB/RB switch the top
  * tabs, and nothing is pressed while the window does not have the focus.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause } from './kb';
 import { padHold, padTap, padUnplug, stubPads } from './pad';
 

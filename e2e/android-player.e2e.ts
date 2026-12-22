@@ -7,7 +7,7 @@
  *
  * Keyboard only, as player.e2e.ts.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openTrackTab, pause } from './kb';
 
 /**

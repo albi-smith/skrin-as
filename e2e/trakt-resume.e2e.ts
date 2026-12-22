@@ -4,7 +4,7 @@
  * find the film's page offering to resume (trakt_resume.rs). The mock hands
  * Example Film a 40 % point once Trakt is connected.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press } from './kb';
 
 function focused(page: Page): Promise<string> {

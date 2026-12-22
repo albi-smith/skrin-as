@@ -6,7 +6,7 @@
  * plays it the way Next does. Remote with the mouse untouched, mouse,
  * controller (LB / RB). The saga: seasons 1 and 2, two episodes each.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mpv, pause } from './kb';
 import { padTap, stubPads } from './pad';
 

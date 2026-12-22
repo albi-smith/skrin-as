@@ -4,7 +4,7 @@
  * player says where it is in a library file, again on pause, and clears it on
  * the way out; off, nothing is said at all. Not on Android.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, focusKey, mpv, onFixtureDay, open, press } from './kb';
 
 type Said = 'clear' | { fileId: number; paused: boolean };

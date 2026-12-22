@@ -5,7 +5,7 @@
  * fake mpv refuses such a name and keeps it, and this flow reads what it kept
  * after a film has played with the details panel open, which reads the most.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { focused, press } from './kb';
 import { prepare } from './profiles';
 

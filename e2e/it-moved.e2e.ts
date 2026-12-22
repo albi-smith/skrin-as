@@ -4,7 +4,7 @@
  * folder, `E:\TV`, that the scan could not reach; its files are at the picked
  * folder (`kinemaMockPick`), 58 of 60.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, press } from './kb';
 
 /** Press `key` until the ring is on something starting with `text`. */

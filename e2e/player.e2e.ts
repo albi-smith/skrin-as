@@ -8,7 +8,7 @@
  * flow passed against the player as one file before any of it moved. Nothing
  * here touches the mouse (CONTRIBUTING, "Two failure modes").
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause, openTrackTab } from './kb';
 
 /**

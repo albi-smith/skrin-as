@@ -4,7 +4,7 @@
  * collection of one's own made, kept and deleted by keyboard alone.
  * Against `dev:mock` with `kinemaMockTraits` (mockBackend.ts `title_traits`).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, press } from './kb';
 
 async function open(page: Page): Promise<void> {

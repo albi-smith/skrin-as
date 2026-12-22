@@ -6,7 +6,7 @@
  * Against `dev:mock` with `kinemaMock3D` (mockBackend.ts: the film as a half
  * side-by-side file). Keys only in the player.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, press } from './kb';
 
 async function open(page: Page, threeD: boolean, day = '2026-10-02T12:00:00'): Promise<void> {

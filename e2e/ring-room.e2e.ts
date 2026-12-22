@@ -5,7 +5,7 @@
  * every press, in TV mode (the ring is thickest there) and at a desk.
  * `ringCovers` (kb.ts) lists the text the ring is drawn over.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { firstStartToScan, focused, open, openPosterStep, press, ringCovers, settled, tvMode } from './kb';
 
 /** Every press of `keys`, the ring checked after each; returns what it covered, by control. */

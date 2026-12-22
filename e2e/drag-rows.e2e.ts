@@ -5,7 +5,7 @@
  * click as before; a flick coasts on a little after the button is let go.
  * Rows only (D9): a page of cards does not scroll up and down by dragging.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { open, pause } from './kb';
 
 /** The first Home rail whose cards go past the window's edge. */

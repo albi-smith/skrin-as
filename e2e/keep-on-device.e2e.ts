@@ -5,7 +5,7 @@
  * service row saying it is off, IMDb's two files with their own switches,
  * the remove press that asks first, and the way back online.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press } from './kb';
 
 function focused(page: Page): Promise<string> {

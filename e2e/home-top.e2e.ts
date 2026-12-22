@@ -3,7 +3,7 @@
  * for screenshots; a name that matches nothing leaves the day's pick alone.
  * The mock reads `kinemaMockHomeTop` in place of the file.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 const homeWith = async (page: import('@playwright/test').Page, name: string | null) => {
   await page.addInitScript((n) => {

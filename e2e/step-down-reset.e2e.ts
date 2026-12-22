@@ -4,7 +4,7 @@
  * line forgets it — reached and pressed by keys alone, and saying plainly
  * what it did.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { focusKey, focused, open, press } from './kb';
 
 // Stored before the Dolby Vision enhancement rung (no `v`): level 2 then is

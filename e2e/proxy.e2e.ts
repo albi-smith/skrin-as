@@ -3,7 +3,7 @@
  * keyboard alone: the search box finds it, a bad address is refused in words
  * and stays off, "Check" says what happened, and a good address turns it on.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press } from './kb';
 
 function focused(page: Page): Promise<string> {

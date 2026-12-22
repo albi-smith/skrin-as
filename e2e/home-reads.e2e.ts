@@ -3,7 +3,7 @@
  * reads overlap and can end out of order, and their pace follows the size of
  * the whole library, not the share a child's profile is shown.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { drawn, open, settled } from './kb';
 import { homeReady, prepare } from './profiles';
 

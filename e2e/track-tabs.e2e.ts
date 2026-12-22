@@ -6,7 +6,7 @@
  * the bar's button; the tab used last is the one the next opening (and the
  * next film) starts on. Remote with the mouse untouched, mouse, controller.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openTrackTab, pause } from './kb';
 import { padTap, stubPads } from './pad';
 

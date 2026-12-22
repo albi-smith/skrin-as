@@ -5,7 +5,7 @@
  * titles again in Polish against the mock TMDB (`kinemaMockTmdb`), a title
  * with a translation takes it and one without keeps its English.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press } from './kb';
 
 function focused(page: Page): Promise<string> {

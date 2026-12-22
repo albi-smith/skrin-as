@@ -4,7 +4,7 @@
  * update itself keeps the download page; a failed update says why and offers
  * the page.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey, focused, open, press } from './kb';
 
 async function toUpdates(page: Page, flags: Record<string, string>, system: 'windows' | 'linux' = 'windows') {

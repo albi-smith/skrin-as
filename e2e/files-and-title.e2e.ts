@@ -4,7 +4,7 @@
  * only, in each engine `playwright.config.ts` lists; the mouse is never
  * touched (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fromMore, press, focused, open } from './kb';
 
 /** Press `key` until the ring is on a control whose text matches. */

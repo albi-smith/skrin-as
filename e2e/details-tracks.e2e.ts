@@ -7,7 +7,7 @@
  * were never read, so they offer nothing. Keyboard (the mouse untouched),
  * then the mouse.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, press } from './kb';
 
 interface FakeMpv {

@@ -7,7 +7,7 @@
  * remote and keyboard, mouse and controller; on Linux by the ALSA name;
  * absent on Android.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openTrackTab, pause } from './kb';
 import { padTap, stubPads } from './pad';
 

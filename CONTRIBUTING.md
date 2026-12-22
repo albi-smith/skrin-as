@@ -265,7 +265,9 @@ The tests are in `e2e/`. They press keys the way a remote does and wait for a
 `waitForTimeout` is banned by lint outside `pause(page, ms, why)` in
 `e2e/kb.ts`, which is for input pacing and checks that measure time on
 purpose, and says why. There are no retries, here or on CI, and a test that
-passes only on a second try fails the run. `window.__nav` (dev:mock only)
+passes only on a second try fails the run. A failed one leaves `page-log.txt`
+(console, errors, lost requests) and `page.html` in `test-results/`; `test` is
+imported from `e2e/test.ts` for that. `window.__nav` (dev:mock only)
 answers from the engine itself: `focusKey(page)`, `focusTree(page)`. `e2e/player.e2e.ts` covers everything a sofa
 does in the player; a change there should leave all of it passing.
 

@@ -4,7 +4,7 @@
  * game controller and mouse alike. One profile is today's Skrin: no picker,
  * no tile (the navigation map proves the rest).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { focusKey } from './kb';
 import { WAYS, homeReady, prepare, profilesNow, step, stepTo, toProfiles } from './profiles';
 

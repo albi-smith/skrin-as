@@ -4,7 +4,7 @@
  * it cannot read is answered with what it would choke on. Real proof on an old
  * WebView needs the emulator (notes/TEST-SETUP.md); this holds the rules.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, pause } from './kb';
 
 const unreadable = (page: Page) =>

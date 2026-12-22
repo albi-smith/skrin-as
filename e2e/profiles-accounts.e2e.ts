@@ -4,7 +4,7 @@
  * profile is refused — by remote, keyboard, game controller and mouse. The
  * mock's SIMKL approves on the third poll; nothing leaves the page.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey } from './kb';
 import { WAYS, homeReady, prepare, settingsSection, step, stepTo, type Way } from './profiles';
 

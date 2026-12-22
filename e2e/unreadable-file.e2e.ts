@@ -4,7 +4,7 @@
  * costs and what to do, and "Show the file" opens its folder — by remote and
  * by mouse. It used to say only "1 file could not be read".
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, press } from './kb';
 
 const PATH = 'D:/Media/Films/A Film (2020)/A Film.mkv';

@@ -2,7 +2,7 @@
  * Search's groups (round 19 H3): what found a title is its heading, the hint
  * sits in the empty box, and the clear button empties it, by keys alone.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { open, press } from './kb';
 
 async function toSearch(page: import('@playwright/test').Page) {

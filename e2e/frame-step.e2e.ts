@@ -6,7 +6,7 @@
  * a controller's RB and LB step while paused with no panel open; each step
  * says the frame's time on the key line, with the key that pressed it.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openTrackTab, pause } from './kb';
 import { padTap, stubPads } from './pad';
 

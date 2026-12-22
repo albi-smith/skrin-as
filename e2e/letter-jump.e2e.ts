@@ -5,7 +5,7 @@
  * D-pad and A do as the keys. Other orders have none, and typing still
  * narrows the page.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { open as openAs, press, settled } from './kb';
 import { padTap, stubPads } from './pad';
 

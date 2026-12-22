@@ -4,7 +4,7 @@
  * the mouse: one stray hover repairs focus and hides the failure
  * (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { press, focused, type FakeMpv, mpv, onFixtureDay, open, drawn, pause } from './kb';
 
 test('an episode plays, pauses and rolls on to the next', async ({ page }) => {

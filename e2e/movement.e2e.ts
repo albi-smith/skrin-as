@@ -14,7 +14,7 @@
  * The mock starts with movement off (state.ts), so every other flow is
  * measured at rest; these flows turn it on with `kinemaMockMovement`.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey, focused, pause, press } from './kb';
 import { homeReady, prepare, settingsSection, step, stepTo, WAYS, type Way } from './profiles';
 

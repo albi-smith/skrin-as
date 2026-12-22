@@ -4,7 +4,7 @@
  * the mouse: one stray hover repairs focus and hides the failure
  * (CONTRIBUTING, "Two failure modes"). Shared helpers: kb.ts.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { ON_A_TV, chooseFirstFolder, firstStartToScan, focused, open, pause, press } from './kb';
 
 const setting = (page: Page, key: string) =>

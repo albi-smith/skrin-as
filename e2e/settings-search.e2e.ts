@@ -3,7 +3,7 @@
  * letters in the TV layout, and by mouse: a match opens its section with the
  * ring on that very setting.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press } from './kb';
 
 function focused(page: Page): Promise<string> {

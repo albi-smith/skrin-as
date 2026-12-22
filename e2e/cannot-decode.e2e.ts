@@ -7,7 +7,7 @@
  * patented formats, and the film's track dropped, as mpv drops it.
  * Keyboard only.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause } from './kb';
 
 interface FakeMpv {

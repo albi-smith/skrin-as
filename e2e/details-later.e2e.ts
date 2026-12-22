@@ -6,7 +6,7 @@
  * Against `dev:mock` with `kinemaMockPeople` (mockBackend.ts `ABOUT`); the
  * browser's language is en-US, so the country is US unless the mock names a region.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, press } from './kb';
 
 async function open(page: Page, region?: string): Promise<void> {

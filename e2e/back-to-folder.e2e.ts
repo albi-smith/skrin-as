@@ -4,7 +4,7 @@
  * read and the pointer moves meanwhile. Against `dev:mock` with 600 clips read
  * back after 400 ms (`kinemaMockVideos`); see kb.ts.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { drawn, focusKey, focused, mpv, open, press, settled } from './kb';
 
 const scrollTop = (page: Page) => page.evaluate(() => Math.round(document.querySelector('.browse')!.scrollTop));

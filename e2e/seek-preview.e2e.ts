@@ -8,7 +8,7 @@
  * The mock draws each picture with its second on it (mockBackend.ts), so the
  * test reads which one is shown from `data-at`.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, pause, press } from './kb';
 
 interface FakeMpv {

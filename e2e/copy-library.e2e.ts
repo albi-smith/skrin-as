@@ -15,7 +15,7 @@
  * The mock's receiver takes `window.__copyEvent` ('wrong', 'arrive') at its
  * next status poll (mockBackend.ts).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey } from './kb';
 import { WAYS, enterPin, homeReady, prepare, step, stepTo, type Way } from './profiles';
 

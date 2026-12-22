@@ -7,7 +7,7 @@
  * window it stays 2D. Against `dev:mock` with `kinemaMock3D` (the film as a
  * half side-by-side file) and `kinemaMockPacked` (mockBackend.ts).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, focusKey, mpv, open, openTrackTab, pause, press } from './kb';
 import { decodePng, meanDifference, spread } from './png';
 

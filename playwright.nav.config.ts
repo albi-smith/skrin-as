@@ -40,7 +40,7 @@ export default defineConfig({
       : '50%',
   reporter: [['list']],
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://127.0.0.1:${PORT}`,
     viewport: { width: 1920, height: 1080 },
   },
   // Per engine: the walks (Windows' parts first: Linux and Android wait for
@@ -56,9 +56,13 @@ export default defineConfig({
     { name: e.name, use: e.use, metadata: { engine: e.name }, grep: /write the map/, dependencies: [`${e.name}-lag`] },
   ]),
   webServer: {
-    command: `npm run dev:mock -- --port ${PORT}`,
-    url: `http://localhost:${PORT}`,
+    // An address, not `localhost`: that is two, the server listens on one, and Edge
+    // tries the other when a busy machine keeps it waiting (GOTCHAS, "localhost is two").
+    command: `npm run dev:mock -- --host 127.0.0.1 --port ${PORT}`,
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
+    // Its own words (a reload, a file it could not serve) belong with a failure's evidence.
+    stdout: 'pipe',
     timeout: 60_000,
   },
 });

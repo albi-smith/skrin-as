@@ -2,7 +2,7 @@
  * The page's process ended and a new page started (page_life.rs): the new page
  * says so, Home works, and an ordinary start says nothing.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { focused, press } from './kb';
 
 test('a page started again says what happened, keeps the keys, and says it once', async ({ page }) => {

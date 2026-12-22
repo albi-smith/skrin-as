@@ -3,7 +3,7 @@
  * Move up, Move down, a Shown switch, "Put back as it was" — by remote keys
  * as well as by mouse — and Home follows.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey, open, press } from './kb';
 
 const railHeadings = (page: Page) =>

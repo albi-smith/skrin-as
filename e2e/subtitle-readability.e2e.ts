@@ -3,7 +3,7 @@
  * subtitleStyle.ts, SubtitlesSettings.tsx), by keys alone: chosen in
  * Settings, kept for this screen, and put on mpv as the next film starts.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mpv, press } from './kb';
 
 function focused(page: Page): Promise<string> {

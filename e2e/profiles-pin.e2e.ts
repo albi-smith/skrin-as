@@ -10,7 +10,7 @@
  * machine (round 18 E; it ended first at 8 frames a second). pin.rs's own
  * test holds the 30.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey } from './kb';
 import { WAYS, dots, enterPin, homeReady, prepare, profilesNow, step, stepTo, toProfiles, type Way } from './profiles';
 

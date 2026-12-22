@@ -2,7 +2,7 @@
  * The full grids (Movies, TV shows, See all): the order and where Back lands.
  * Against `dev:mock`; see kb.ts and keyboard-*.e2e.ts for the conventions.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, press, settled } from './kb';
 
 /** The mock library plus sixty bare films, so the Movies grid scrolls. */

@@ -7,7 +7,7 @@
  * `kinemaMockPlaylists=1` starts the mock with "Evening": S01E02, the film, a
  * video, S01E01 (mockBackend.ts).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fromMore, press, openTrackTab } from './kb';
 
 function focused(page: Page): Promise<string> {

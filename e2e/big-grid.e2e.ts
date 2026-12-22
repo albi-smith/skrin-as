@@ -3,7 +3,7 @@
  * drawn, and the keys, Back and a jump of the scroll bar still land on a card
  * that is there. Against `dev:mock` with a thousand films; see kb.ts.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey, focused, press, settled } from './kb';
 
 async function open(page: Page): Promise<void> {

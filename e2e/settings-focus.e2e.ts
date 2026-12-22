@@ -8,7 +8,7 @@
  * back to the same control — the top again only when another section is
  * opened, or Settings is left and entered again.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey, focused, open, press, settled } from './kb';
 
 const scrollTop = (page: Page) => page.evaluate(() => Math.round(document.querySelector('.browse')!.scrollTop));

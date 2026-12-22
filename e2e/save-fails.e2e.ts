@@ -3,7 +3,7 @@
  * cannot be written. The player says so once, in plain words, and keeps
  * trying: when saving works again the film's place is kept. Keyboard only.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 function focused(page: Page): Promise<string> {
   return page.evaluate(() => {

@@ -5,7 +5,7 @@
  * the key, and sound sent untouched to a receiver is decoded while not at 1×
  * and goes untouched again at 1×. A new file is at 1×.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openTrackTab, pause } from './kb';
 import { padTap, stubPads } from './pad';
 

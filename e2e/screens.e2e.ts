@@ -12,7 +12,7 @@
  * Against `dev:mock`; the fixed clock, no animation and the mock's own posters
  * make the pictures the same every run.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { drawn, firstStartToScan, focused, openPosterStep, press, ringCovers, settled } from './kb';
 
 type Look = 'full' | 'light';

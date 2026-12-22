@@ -13,7 +13,7 @@
  * (pageMouse.ts); `scripts/headless-selftest.sh` checks that path with mpv's
  * own mouse commands in a windowless Sway (CONTRIBUTING).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause } from './kb';
 
 interface FakeMpv {

@@ -1410,7 +1410,7 @@ for (const system of SYSTEMS) {
       mkdirSync(PARTS_DIR, { recursive: true });
       const ctx: Ctx = {
         browser,
-        baseURL: baseURL ?? 'http://localhost:1441',
+        baseURL: baseURL ?? 'http://127.0.0.1:1441',
         engine,
         system,
         contexts: new Map(),
@@ -1442,7 +1442,7 @@ test.describe('held keys', () => {
       if (!existsSync(join(PARTS_DIR, `${engine}.${system}.merged`))) return;
       const ctx: Ctx = {
         browser,
-        baseURL: baseURL ?? 'http://localhost:1441',
+        baseURL: baseURL ?? 'http://127.0.0.1:1441',
         engine,
         system,
         contexts: new Map(),

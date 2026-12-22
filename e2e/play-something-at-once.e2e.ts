@@ -4,7 +4,7 @@
  * the pick; play at once starts it, by the same rules, and the player's title
  * says what plays. Mouse, keyboard and remote reach both ways.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { open, press, pause } from './kb';
 
 type MockWindow = Window & { __kinemaMock: { settings: Map<string, string> } };

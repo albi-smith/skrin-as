@@ -6,7 +6,7 @@
  * the page has stopped where the test took it (mockBackend.ts) — so the order
  * does not hang on how fast a loaded machine scrolls.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, press, settled } from './kb';
 
 type Frames = { __frameAsks?: number[]; __holdFrames?: Promise<void>; __releaseFrames?: () => void };

@@ -6,7 +6,7 @@
  * `growLibrary` names more and says so as the pipeline does. The extra titles
  * are the newest, so they come in at the front of the rail the ring is on.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { drawn, focusKey, open, press, settled } from './kb';
 
 const EXTRA = '.rail .card:has-text("Extra Film")';

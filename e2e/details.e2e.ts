@@ -5,7 +5,7 @@
  * keyboard, and absent for a title TMDB did not describe.
  * Against `dev:mock` with `kinemaMockPeople` (mockBackend.ts `ABOUT`).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, press } from './kb';
 
 async function open(page: Page): Promise<void> {

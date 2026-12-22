@@ -12,7 +12,7 @@
  *    down each time the mouse rests and moves again. Keys are unchanged: the
  *    bar still steps back after a while.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { focused, pause, press } from './kb';
 import { prepare, step, WAYS, type Way } from './profiles';
 

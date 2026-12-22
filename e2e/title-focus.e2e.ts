@@ -7,7 +7,7 @@
  * Waits for states only, never a fixed time. Against `dev:mock` with
  * `kinemaMockPeople` (a cast, a collection).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, openPosterStep, press, ringCovers, settled, tvMode } from './kb';
 
 interface Ring {

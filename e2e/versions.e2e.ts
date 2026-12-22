@@ -3,7 +3,7 @@
  * Vision remux and a 1080p encode. Keyboard first, then the mouse.
  * Against `dev:mock`; see kb.ts and keyboard-*.e2e.ts for the conventions.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fromMore, focused, press } from './kb';
 
 function playing(page: Page): Promise<string> {

@@ -7,7 +7,7 @@
  * questions. The mock's drives are in mockBackend.ts `mockDrives` and
  * `folder_places`.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press, toLibraryButton } from './kb';
 
 function focused(page: Page): Promise<string> {

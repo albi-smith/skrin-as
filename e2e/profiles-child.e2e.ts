@@ -8,7 +8,7 @@
  * child's rules in Settings → Profiles. The mock's country is DK;
  * its clock is the watch time already used (`kinemaMockWatchUsed`).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focusKey } from './kb';
 import { WAYS, enterPin, homeReady, prepare, settingsSection, step, stepTo, type Way } from './profiles';
 

@@ -5,7 +5,7 @@
  * plays. Against `dev:mock`, whose `sound_objects` circles four objects
  * (mockBackend.ts). Keys only.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { focused, press } from './kb';
 
 test('a TrueHD Atmos film shows its objects moving', async ({ page }) => {

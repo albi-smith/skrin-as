@@ -3,7 +3,7 @@
  * Menu key, right-click and the "⋯"; a short OK still opens the title's page.
  * Against `dev:mock`; see kb.ts.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { drawn, focused, pause, press } from './kb';
 
 async function open(page: Page): Promise<void> {

@@ -7,7 +7,7 @@
  * with the letter in it. S and L, once single-key shortcuts, are Ctrl+S and
  * Ctrl+L, so every letter can be typed.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, press, tvMode } from './kb';
 
 const cardTitles = (page: Page) => page.locator('.search .card .card-title').allTextContents();

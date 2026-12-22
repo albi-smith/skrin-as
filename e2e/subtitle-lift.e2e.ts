@@ -5,7 +5,7 @@
  * the subtitle layer is moved by the same share (`set_subtitle_lift`).
  * The real mpv moving the lines: a `kinema_run` (round 13 F).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press } from './kb';
 
 interface Fake {

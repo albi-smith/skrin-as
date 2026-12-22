@@ -3,7 +3,7 @@
  * from the page: the focus key and the tree agree with what is drawn, and a
  * press moves the key by the structure. Waits for states only.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { expectFocusKey, focusKey, focusTree, open, press } from './kb';
 
 test('the probe names the focused control and the tree it sits in', async ({ page }) => {

@@ -5,7 +5,7 @@
  * size), not_found, several, or offline (the drive cannot be reached).
  * `kinemaMockPick` is what Find it…'s file window gives.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, mpv, open, press } from './kb';
 
 const DAY = '2026-10-02T12:00:00';

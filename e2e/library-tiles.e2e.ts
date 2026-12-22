@@ -4,7 +4,7 @@
  * TV mode), New playlist and Manage folders stand at the top of the content.
  * OK on a row changes what is shown and takes the ring into it.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, press, tvMode } from './kb';
 
 async function moveTo(page: Page, key: string, text: string): Promise<void> {

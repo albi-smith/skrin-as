@@ -3,7 +3,7 @@
  * after the player closes, comes back for the next film, and is never ended
  * under one. Whether the real mpv does this well is checked on the real app.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause } from './kb';
 
 const FILM = 'D:\\Videos\\Holiday 2019.mkv';

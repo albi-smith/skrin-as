@@ -2,7 +2,7 @@
  * My list and Play something: keyboard only first, then the mouse.
  * Against `dev:mock`; see kb.ts and keyboard-*.e2e.ts for the conventions.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { afterPress, press } from './kb';
 
 function focused(page: Page): Promise<string> {

@@ -3,7 +3,7 @@
  * the path in the field now. A slow check of an earlier path that finishes
  * after a newer one must not replace it (R26-08).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { press, focused, open, pause } from './kb';
 
 const SLOW = '/slow/ffmpeg';

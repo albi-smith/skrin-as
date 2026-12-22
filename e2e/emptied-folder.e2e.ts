@@ -6,7 +6,7 @@
  * test and a real-app `kinema_run` (round 13 F); the removal is
  * missing_file.rs `an_emptied_folder_is_taken_out_only_while_it_is_empty`.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { focused, open, press } from './kb';
 
 const LINE = 'folder now empty: 41 :: D:/Blu-Ray/Series';

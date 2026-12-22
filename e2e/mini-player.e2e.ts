@@ -9,7 +9,7 @@
  * (mini_player.rs), recorded here in `__kinemaMock.windowLog`; the real
  * window is checked through the Kinema MCP (round 13 D).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { pause, press } from './kb';
 
 interface Mock {

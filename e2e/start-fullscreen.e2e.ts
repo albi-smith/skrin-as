@@ -5,7 +5,7 @@
  * player puts the window back. The refresh-rate setting says that matching
  * waits for full screen while the film is in a window.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { open, pause } from './kb';
 
 type MockWindow = Window & {

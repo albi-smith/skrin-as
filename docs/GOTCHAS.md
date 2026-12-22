@@ -2436,6 +2436,23 @@ port is `KINEMA_E2E_PORT` / `KINEMA_E2E_NAV_PORT` (verify picks free ones, so
 two worktrees can verify at once; a plain `npx playwright test` is still
 1440). Do not answer the next one with a longer timeout or a retry.
 
+### `localhost` is two addresses, and a lost module leaves a blank page (2026-12-22)
+
+About once in several full runs, one Edge flow waited 30 s for its first focus on a page that had drawn nothing, and
+passed alone. Caught once (load 615 of a loop): `net::ERR_CONNECTION_REFUSED` for `/@react-refresh`, one of 378 requests,
+from a dev server that answered all the others. A module that fails is not asked for again, so the page stays blank for
+good and no wait is long enough. The app and the branch had nothing to do with it.
+What is known: Edge takes `localhost` as `::1` and `127.0.0.1`; Vite listens on the first only. When a stalled machine
+keeps Edge from hearing that `::1` has answered, it tries `127.0.0.1` after 0.3 s, and Windows refuses that at once (seen
+in Edge's network log, 234 times with its network process held for 0.35 s at a time). `::1` then normally wins all the
+same. The same error came through once in some 4,500 loads held like that. That this is the way it happened is likely, not
+proven. Ruled out: a build beside it, a Vite reload, a port still closing, a full queue (Windows refuses only past some 230
+waiting connections; a page opens 7).
+**Do:** the tests' dev server and `baseURL` use `127.0.0.1`, one address. A failed flow now leaves `page-log.txt` and
+`page.html` in its folder under `test-results/` (`e2e/test.ts`: import `test` from there, eslint holds you to it). Should a
+request be refused again, the line under it says whether the test itself got through at that moment; then it is not the
+second address. Read that file before calling a flow slow.
+
 ### Screenshot baselines are per engine and per OS
 
 `toHaveScreenshot` names a picture `name-<look>-<engine>-<platform>.png`:

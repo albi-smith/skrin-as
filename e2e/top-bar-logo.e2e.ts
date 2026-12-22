@@ -4,7 +4,7 @@
  * way), and Settings' version sits at the foot of the section list, not just
  * under the last section.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { focusTree, open } from './kb';
 
 test('the logo goes Home when clicked, and is not in the focus tree', async ({ page }) => {

@@ -53,5 +53,16 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  // A failed flow must leave what happened to its page: console, errors, lost
+  // requests, the document (e2e/test.ts).
+  {
+    files: ['e2e/**/*.e2e.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { name: '@playwright/test', message: "Import from './test': its page keeps the evidence of a failure." },
+      ],
+    },
   }
 );

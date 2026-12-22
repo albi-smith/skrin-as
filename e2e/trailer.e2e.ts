@@ -6,7 +6,7 @@
  * YouTube itself is stubbed: a page at the embed's address that answers the
  * IFrame API's messages as YouTube's player does and keeps what it was told.
  */
-import { expect, test, type Frame, type Page } from '@playwright/test';
+import { expect, test, type Frame, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { focused, press, tvMode } from './kb';
 
