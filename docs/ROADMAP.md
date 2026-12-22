@@ -45,6 +45,10 @@ reports what really reached the screen and the receiver, keeping what was
 measured, what the equipment reported and what you saw apart. The projector
 work below.
 
+**No spoilers.** A choice, for each profile, to hide the pictures and
+descriptions of episodes you have not seen yet, and their names too if you
+like. The next episode to watch keeps its name.
+
 **Evenings and ownership.** A health page for your collection — drives that
 are gone, uncertain matches, unreadable files, a share that keeps dropping
 out, films on one disk only, and how recent your safety copy is; channels made
