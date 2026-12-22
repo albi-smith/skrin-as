@@ -603,7 +603,8 @@ pub fn save_parse_results(
                         parsed_season = CASE WHEN placed_from IS NULL THEN ?5 ELSE parsed_season END,
                         parsed_episode = CASE WHEN placed_from IS NULL THEN ?6 ELSE parsed_episode END,
                         parsed_episode_last = CASE WHEN placed_from IS NULL THEN ?10
-                                                   ELSE parsed_episode_last END
+                                                   ELSE parsed_episode_last END,
+                        counted_from = NULL
                   WHERE id = ?1",
             )
             .map_err(to_string_err)?;

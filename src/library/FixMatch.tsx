@@ -51,6 +51,8 @@ import { WorthALookSection } from './WorthALookSection';
 import { PlaceDialog } from './PlaceChooser';
 import {
   BESIDE_REASON,
+  SEASON_UNKNOWN,
+  apartBySeason,
   placeAsBeside,
   placedBeside,
   seasonLabel,
@@ -161,12 +163,14 @@ export default function FixMatch({ onChanged, onBack }: Props) {
 
   const pending = useMemo(
     () =>
-      groupFiles(
-        // The queue's rows are exactly the work plus the ignored files — the
-        // backend decides what counts as work (lifecycle::NEEDS_ATTENTION),
-        // so this only separates the two.
-        (files ?? []).filter((f) => f.match_status !== 'ignored'),
-        { includeUntitled: true }
+      apartBySeason(
+        groupFiles(
+          // The queue's rows are exactly the work plus the ignored files — the
+          // backend decides what counts as work (lifecycle::NEEDS_ATTENTION),
+          // so this only separates the two.
+          (files ?? []).filter((f) => f.match_status !== 'ignored'),
+          { includeUntitled: true }
+        )
       ),
     [files]
   );
@@ -277,9 +281,9 @@ export default function FixMatch({ onChanged, onBack }: Props) {
   ) =>
     void run(async () => {
       const ids = to.group.files.map((f) => f.id);
-      await recordMatch(ids, to.titleId, 1, `manual: “${to.show}” via ${to.provider}`, plan ?? undefined);
+      const linked = await recordMatch(ids, to.titleId, 1, `manual: “${to.show}” via ${to.provider}`, plan ?? undefined);
       setPlacing(null);
-      return `Linked ${count(ids.length, 'file')} to “${to.show}”${plan ? `, ${where}` : ''}. File names are unchanged.`;
+      return `Linked ${count(linked, 'file')} to “${to.show}”${plan ? `, ${where}` : ''}. File names are unchanged.`;
     });
 
   const link = async (to: FileGroup, provider: Provider, candidate: Candidate, isSeries: boolean) => {
@@ -305,6 +309,30 @@ export default function FixMatch({ onChanged, onBack }: Props) {
               stack.seasons.length === 1 ? 'has' : 'have'
             } ${stack.count === 1 ? 'this episode' : `these ${stack.count} episodes`}. Add as second copies, or choose where they go?`,
           });
+          return;
+        }
+        // Names with no season are counted through the show's; what cannot be
+        // placed for certain is not linked, and the person says where it goes.
+        if (to.files.some((f) => f.parsed_season === null)) {
+          const all = to.files.length;
+          const linked = await recordMatch(
+            to.files.map((f) => f.id),
+            titleId,
+            1,
+            manualReason(candidate, provider)
+          );
+          if (linked === 0) {
+            // The reason in the list is a new one.
+            await reload();
+            setPlacing({ group: to, titleId, show: candidate.title, provider });
+            return;
+          }
+          const left = all - linked;
+          await run(async () =>
+            left === 0
+              ? `Linked ${count(all, 'file')} to “${candidate.title}”.`
+              : `Linked ${count(linked, 'file')} to “${candidate.title}”. ${count(left, 'file')} still ${left === 1 ? 'needs' : 'need'} a season from you.`
+          );
           return;
         }
       } catch (e) {
@@ -536,6 +564,9 @@ function adviceFor(reason: string, covers: number | null): string {
   }
   if (reason === BESIDE_REASON) {
     return 'The other files in this folder were placed on a show by hand, so this one waits for you instead of going where its name says.';
+  }
+  if (reason.startsWith(SEASON_UNKNOWN)) {
+    return 'The file name gives no season, and Skrin will not guess where this goes. Press “Link as…” under the right show to choose its season and episode.';
   }
   if (/^unlinked by hand/.test(reason)) {
     return 'You unlinked this from a wrong title. It waits here until you pick the right one below.';

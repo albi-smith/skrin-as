@@ -98,7 +98,12 @@ export const saveEpisodes = (titleId: number, episodes: EpisodeMetadata[]) =>
  * there, in one place. Each takes a list, because every caller has a group.
  */
 
-/** The matcher, or a person in Fix match, chose this title. Ends any hold. */
+/**
+ * The matcher, or a person in Fix match, chose this title. Ends any hold.
+ * Returns how many files stay linked: an episode with no season in its name is
+ * counted through the show's seasons, and one that cannot be placed for
+ * certain waits in Needs attention instead (lifecycle/counting.rs).
+ */
 export const recordMatch = (
   fileIds: number[],
   titleId: number,

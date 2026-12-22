@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  apartBySeason,
   commonName,
   folderRows,
   planPlacements,
@@ -85,5 +86,25 @@ describe('placing', () => {
     expect(commonName([file(1, 'D:/x/Arena', 'Spartacus Gods of the Arena', 1, 1)])).toBe(
       'Spartacus Gods of the Arena'
     );
+  });
+});
+
+describe('apartBySeason', () => {
+  const f = (id: number, dir: string, match_reason: string | null) => ({ id, parent_dir: dir, match_reason });
+  const ids = (groups: { files: { id: number }[] }[]) => groups.map((g) => g.files.map((x) => x.id));
+
+  it('parts files that wait for a season by folder and reason, not by the number in it', () => {
+    const past = (n: number) => `season not known: “Example Saga” has no episode ${n} in its list`;
+    const later = 'season not known: the name or its folder points to a later season';
+    const groups = apartBySeason([
+      { key: 'a', files: [f(1, 'D:/A', past(60)), f(2, 'D:/A', past(61)), f(3, 'D:/A/II', later), f(4, 'D:/A', later)] },
+    ]);
+    expect(ids(groups)).toEqual([[1, 2], [3], [4]]);
+    expect(new Set(groups.map((g) => g.key)).size).toBe(3);
+  });
+
+  it('leaves every other group whole', () => {
+    const groups = [{ key: 'a', files: [f(1, 'D:/A', 'no candidates returned'), f(2, 'D:/B', null)] }];
+    expect(apartBySeason(groups)).toEqual(groups);
   });
 });

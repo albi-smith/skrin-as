@@ -84,8 +84,19 @@ export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlac
   }, [titleId]);
 
   const named = useMemo(() => [...new Set(files.map((f) => f.season))], [files]);
-  const seasons = useMemo(() => seasonsOffered(episodes, named), [episodes, named]);
-  const namesSay = named.length === 1 ? seasonLabel(named[0]) : 'their own seasons';
+  // Names with no season say nowhere to link to: a season is chosen, and
+  // season 1 is there to stand on before the show's list has come.
+  const mustChoose = verb === 'Link' && named.includes(null);
+  const seasons = useMemo(
+    () => seasonsOffered(episodes, mustChoose ? [...named, 1] : named),
+    [episodes, named, mustChoose]
+  );
+  const namesSay =
+    named.length !== 1
+      ? 'their own seasons'
+      : named[0] === null
+        ? 'counted through the seasons'
+        : seasonLabel(named[0]);
 
   const plan = useMemo<Placement[]>(
     () =>
@@ -107,6 +118,13 @@ export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlac
   const choose = (s: number | 'names') => {
     setSeason(s);
     setPicked(new Map());
+    // A number that is not this season's own (49 of a show counted through)
+    // is no place to start in it.
+    if (mustChoose) {
+      const own = firstOf(files);
+      const listed = episodes.filter((e) => e.season === s);
+      setFirst(listed.length === 0 || listed.some((e) => e.episode === own) ? own : 1);
+    }
   };
 
   /** The row the ring goes back to when the picker closes. */
@@ -198,13 +216,15 @@ export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlac
         className="settings-row place-seasons"
         current={season === 'names' ? PLACE_NAMES_KEY : seasonKey(season)}
       >
-        <FocusButton
-          focusKey={PLACE_NAMES_KEY}
-          className={season === 'names' ? 'on' : ''}
-          onSelect={() => choose('names')}
-        >
-          As the names say: {namesSay}
-        </FocusButton>
+        {!mustChoose && (
+          <FocusButton
+            focusKey={PLACE_NAMES_KEY}
+            className={season === 'names' ? 'on' : ''}
+            onSelect={() => choose('names')}
+          >
+            As the names say: {namesSay}
+          </FocusButton>
+        )}
         {seasons.map((s) => (
           <FocusButton
             key={s}
@@ -255,9 +275,11 @@ export function PlaceChooser({ titleId, show, files, verb, initial, busy, onPlac
                 →
               </span>
               <span className="place-to">
-                {p.season === null || p.episode === null
+                {p.episode === null
                   ? 'no episode number'
-                  : `${seasonLabel(p.season)} ${p.episode}${title ? ` · ${title}` : ''}`}
+                  : p.season === null
+                    ? `episode ${p.episode}, counted through the seasons`
+                    : `${seasonLabel(p.season)} ${p.episode}${title ? ` · ${title}` : ''}`}
                 {copies.has(p.file_id) && (
                   <span className="place-copy"> · already here: this becomes a second copy</span>
                 )}
@@ -319,9 +341,11 @@ export function PlaceDialog({ question, onSecondCopies, onClose, error, ...choos
   const [asking, setAsking] = useState(Boolean(question));
   const pickingRef = useRef(false);
   const n = chooser.files.length;
+  const initial = chooser.files.some((f) => f.season === null) ? 1 : 'names';
+  const start = initial === 'names' ? PLACE_NAMES_KEY : seasonKey(initial);
   useLayoutEffect(() => {
-    if (!asking) navFocus(PLACE_NAMES_KEY);
-  }, [asking]);
+    if (!asking) navFocus(start);
+  }, [asking, start]);
 
   return (
     <Dialog
@@ -330,7 +354,7 @@ export function PlaceDialog({ question, onSecondCopies, onClose, error, ...choos
           ? chooser.show
           : `${chooser.show}: where do ${n === 1 ? 'this file' : `these ${n} files`} go?`
       }
-      current={asking ? 'place-ask-choose' : PLACE_NAMES_KEY}
+      current={asking ? 'place-ask-choose' : start}
       label="Where do these go?"
       size="wide"
       className="wrong-title"
@@ -358,7 +382,7 @@ export function PlaceDialog({ question, onSecondCopies, onClose, error, ...choos
           </DialogRows>
         </>
       ) : (
-        <PlaceChooser {...chooser} headless verb="Link" initial="names" onCancel={onClose} pickingRef={pickingRef} />
+        <PlaceChooser {...chooser} headless verb="Link" initial={initial} onCancel={onClose} pickingRef={pickingRef} />
       )}
     </Dialog>
   );

@@ -185,3 +185,35 @@ test('Needs attention: OK twice on Search keeps the ring on Search and ignores n
   await expect(page.locator('.fm-row', { hasText: 'Sample Series' })).toBeVisible();
   await expect(page.getByText(/Ignored/)).toHaveCount(0);
 });
+
+test('Needs attention: files with no season in their names ask for one instead of vanishing', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('kinemaMockReview', 'items');
+    localStorage.setItem('kinemaMockTmdb', '1');
+    localStorage.setItem('kinemaMockReviewSeasonless', '1');
+  });
+  await open(page, 'windows');
+  await until(page, 'ArrowDown', /^Review$/, 4);
+  await press(page, 'Enter');
+  await openSampleSearch(page);
+  await expect(page.locator('.fm-advice')).toContainText('will not guess where this goes');
+  await expect(page.locator('.fixmatch-reason')).toHaveText('“Example Saga” has no episode 60 in its list');
+  const placeholder = () =>
+    page.evaluate(() => document.querySelector('.focused')?.getAttribute('placeholder'));
+  for (let i = 0; i < 4 && (await placeholder()) !== 'Search for the right title…'; i++) await press(page, 'ArrowDown');
+  await press(page, 'Enter');
+  await expect(page.getByText('1 result, searched as a TV series')).toBeVisible();
+  await until(page, 'ArrowDown', /^Link 2 files$/, 6);
+
+  // The plain link has nowhere to put them: the seasons are offered, and
+  // "as the names say" is not, since they say none.
+  await press(page, 'Enter');
+  const dialog = page.locator('[role="dialog"][aria-label="Where do these go?"]');
+  await expect(dialog).toContainText('Example Saga: where do these 2 files go?');
+  await expect.poll(() => focused(page)).toBe('Season 1');
+  await expect(dialog).not.toContainText('As the names say');
+  await until(page, 'ArrowDown', /^Link 2 files$/, 8);
+  await press(page, 'Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Linked 2 files to “Example Saga”, Season 1. File names are unchanged.')).toBeVisible();
+});

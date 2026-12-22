@@ -1825,6 +1825,16 @@ export const mockNfo = (kind: string) => {
 export const keptLocally = new Set<number>();
 export const reviewItems = () =>
   REVIEW_ITEMS.filter((f) => !keptLocally.has(f.id)).map((f) =>
+    // `kinemaMockReviewSeasonless=1`: the two episodes' names have no season,
+    // and the show's list cannot say which they are (lifecycle/counting.rs).
+    flag('kinemaMockReviewSeasonless') === '1' && f.parsed_episode !== null
+      ? {
+          ...f,
+          parsed_season: null,
+          file_name: `Sample Series - 0${f.parsed_episode}.mkv`,
+          match_reason: 'season not known: “Example Saga” has no episode 60 in its list',
+        }
+      :
     // `kinemaMockReviewStack=1`: the queue's two episodes are S02E01-02, which
     // Example Saga already has from a differently named folder (#14).
     flag('kinemaMockReviewStack') === '1' && f.parsed_episode !== null

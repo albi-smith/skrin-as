@@ -33,6 +33,8 @@
 //! waits in Needs attention rather than going back to the matcher that got it
 //! wrong.
 
+pub mod counting;
+
 use crate::util::to_string_err;
 use rusqlite::Connection;
 
@@ -170,16 +172,17 @@ pub fn returned_to_review(conn: &mut Connection, ids: &[i64]) -> rusqlite::Resul
     )
 }
 
-/// The columns that undo a placement: the name's numbers from `placed_from`,
-/// and the mark cleared. A row never placed keeps what it has.
+/// The columns that undo a placement, by hand (`placed_from`) or counted
+/// (`counted_from`): the name's numbers back, and the mark cleared. A row never
+/// placed keeps what it has.
 pub const NAME_NUMBERS_BACK: &str = "
-    parsed_season = CASE WHEN placed_from IS NULL THEN parsed_season
-                         ELSE json_extract(placed_from, '$.season') END,
-    parsed_episode = CASE WHEN placed_from IS NULL THEN parsed_episode
-                          ELSE json_extract(placed_from, '$.episode') END,
-    parsed_episode_last = CASE WHEN placed_from IS NULL THEN parsed_episode_last
-                               ELSE json_extract(placed_from, '$.episode_last') END,
-    placed_from = NULL";
+    parsed_season = CASE WHEN COALESCE(placed_from, counted_from) IS NULL THEN parsed_season
+                         ELSE json_extract(COALESCE(placed_from, counted_from), '$.season') END,
+    parsed_episode = CASE WHEN COALESCE(placed_from, counted_from) IS NULL THEN parsed_episode
+                          ELSE json_extract(COALESCE(placed_from, counted_from), '$.episode') END,
+    parsed_episode_last = CASE WHEN COALESCE(placed_from, counted_from) IS NULL THEN parsed_episode_last
+                               ELSE json_extract(COALESCE(placed_from, counted_from), '$.episode_last') END,
+    placed_from = NULL, counted_from = NULL";
 
 /// Where a person put one file: a season and episode (and the last episode,
 /// for a file holding two) other than its name says (GitHub #14).
@@ -206,7 +209,8 @@ pub fn placed(conn: &mut Connection, places: &[Placement], reason: Option<&str>)
     {
         let mut put = tx.prepare(
             "UPDATE media_files
-                SET placed_from = COALESCE(placed_from,
+                SET counted_from = NULL,
+                    placed_from = COALESCE(placed_from, counted_from,
                         json_object('season', parsed_season, 'episode', parsed_episode,
                                     'episode_last', parsed_episode_last)),
                     parsed_season = ?2, parsed_episode = ?3,
@@ -369,7 +373,7 @@ pub fn reset_parses(conn: &Connection) -> rusqlite::Result<usize> {
             SET match_status = 'unparsed', parsed_at = NULL, parsed_title = NULL,
                 parsed_year = NULL, parsed_season = NULL, parsed_episode = NULL,
                 parsed_kind = NULL, parsed_from = NULL, parsed_json = NULL,
-                parsed_episode_last = NULL, placed_from = NULL,
+                parsed_episode_last = NULL, placed_from = NULL, counted_from = NULL,
                 title_id = NULL, match_confidence = NULL, match_reason = NULL
           WHERE match_status <> 'video'",
         [],
@@ -394,15 +398,20 @@ pub fn record_match(
     placements: Option<Vec<Placement>>,
 ) -> Result<usize, String> {
     let mut conn = db.0.lock().map_err(to_string_err)?;
+    // Counted through another show's seasons: this one's are counted anew.
+    counting::uncount(&mut conn, &file_ids).map_err(to_string_err)?;
     let n = matched(&mut conn, &file_ids, title_id, confidence, reason.as_deref())
         .map_err(to_string_err)?;
     if let Some(places) = placements.filter(|p| !p.is_empty()) {
         placed(&mut conn, &places, reason.as_deref()).map_err(to_string_err)?;
     }
+    // A name with no season gets its place now, or the file waits for a person.
+    let settled = counting::settle(&mut conn, Some(&file_ids), counting::When::Linked)
+        .map_err(to_string_err)?;
     // Now that they are known, a moved, renamed, upgraded or re-added copy
     // picks up what was watched on the old one. See `history`.
     crate::history::restore(&conn, &file_ids).map_err(to_string_err)?;
-    Ok(n)
+    Ok(n - settled.waiting.len())
 }
 
 #[tauri::command]

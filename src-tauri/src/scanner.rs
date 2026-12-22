@@ -302,6 +302,8 @@ pub fn scan_all(conn: &mut Connection) -> rusqlite::Result<ScanReport> {
         }
     }
 
+    crate::lifecycle::counting::settle_after_scan(conn)?;
+
     report.duration_ms = started.elapsed().as_millis();
     Ok(report)
 }

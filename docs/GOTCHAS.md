@@ -971,6 +971,20 @@ just a list asking people about right matches. **Do:** ask whether today's
 reading would still take the linked title (`worthALook.ts`, `stillTakes`), not
 whether the words changed.
 
+### An episode with no season is matched and on no screen (round 21)
+
+`Show - 12.mkv` is read as episode 12 with season null. The matcher took it, the
+show's file count included it, and every list of episodes asks for both numbers,
+so it was on no page and, being matched, not in Needs attention either. No error
+anywhere. **Fixed** in `lifecycle/counting.rs`: every link and every scan ends by
+giving such a file a season from the show's list or sending it to Needs
+attention. **Do:** let nothing leave a series' file `matched` without both
+numbers. Two readings to know before trusting the number: `Show 2nd Season - 03`
+is read as episodes 2 to 3, and `Show - 12.5` as 12 (`doubt` refuses both). Only
+the file's own folder gives a season: `Season 2/1080p/Show - 03.mkv` has none.
+The other half is still open: a file with a season and no episode number is
+matched and on no screen.
+
 ### guessit reads a word before a hyphen as a release group
 
 `Spider-Man.2002.1080p.mkv` is `{release_group: "Spider", title: "Man"}`, and

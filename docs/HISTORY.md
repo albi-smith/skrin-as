@@ -5949,3 +5949,25 @@ The rule it leaves: a count or size from a file is never used to reserve
 memory or bound a loop before it is checked against the bytes really there.
 
 No new crate: `fastrand` was already compiled in through `tempfile`.
+
+## A season for a name that gives none (round 21, 2026-12-22)
+
+`Show - 12.mkv` was linked to its show and shown nowhere. It now gets a season
+as it is linked, and at the end of every scan for libraries that already hold
+such files (`lifecycle/counting.rs`).
+
+- Counted through the show's own list, specials left out: season 1 when it is
+  the only one, else 30 of 24 + 24 is S2E6. A list whose numbers carry on over
+  the seasons keeps them. Nothing is counted past a hole in the list.
+- Doubt goes to Needs attention, never to a guess: past the end, no list, a
+  name or folder that points to a later season or to a special, a range that
+  is not written as one, and, in a show with several seasons, a number already
+  there from another folder or with its season written out.
+- An old library's file that the stored list cannot place is asked about once
+  more, since that list may be months old. After that it is a refusal like any
+  other. With no list at all every scan asks again.
+- A show linked by hand is held rather than matched again: only its season is
+  asked for. A placement by hand is never touched.
+- What the name said is kept in `counted_from`, apart from `placed_from`,
+  because the latter means "a person decided" to half the library's rules.
+- `Show - 105` stays season 1 episode 5, as the file-name guide says.

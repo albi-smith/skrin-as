@@ -1,0 +1,547 @@
+//! A season for an episode whose name gives a number and no season
+//! (`Show - 12.mkv`, common for anime).
+//!
+//! Every screen lists an episode by its season and number, so a file matched
+//! to its show without a season was on no screen, and not in Needs attention
+//! either: it was matched. Now each such file is settled as it is matched, and
+//! at the end of every scan for libraries that already hold some:
+//!
+//! * **Placed**, by counting through the show's own episode list ([`place`]):
+//!   season 1 when that is the only season, otherwise episode 30 of a show
+//!   with 24 + 24 is season 2 episode 6. Specials are never counted.
+//! * **Or sent to Needs attention**, with the reason. Past the end of the
+//!   list, with no list, or when the evidence points two ways ([`doubt`]): a
+//!   wrong place is worse than none.
+//!
+//! What the name said is kept in `counted_from`, so a file that leaves the
+//! show goes back to it. That is not `placed_from`: a person's placement is
+//! never touched here, and a counted one is not a person's.
+
+use super::{failed, refused, unlinked, update, NAME_NUMBERS_BACK};
+use rusqlite::{params, Connection};
+use std::collections::BTreeMap;
+
+/// How every reason given here starts. `FixMatch.tsx` matches on it.
+pub const SEASON_UNKNOWN: &str = "season not known";
+
+/// The season and episode of the `n`th episode, or None when the list does not
+/// say for certain. `list` is every (season, episode) of the show.
+///
+/// Counts only through seasons 1, 2, 3… that hold every number from their
+/// first to their last: past a hole nobody can say how many came before. A
+/// season whose numbers carry on from the one before (…24, then 25…) keeps
+/// its own numbers.
+pub fn place(list: &[(i64, i64)], n: i64) -> Option<(i64, i64)> {
+    let mut seasons: BTreeMap<i64, Vec<i64>> = BTreeMap::new();
+    for &(season, episode) in list {
+        if season > 0 && episode > 0 {
+            seasons.entry(season).or_default().push(episode);
+        }
+    }
+    let mut end = 0;
+    for (expected, (season, mut episodes)) in (1..).zip(seasons) {
+        episodes.sort_unstable();
+        episodes.dedup();
+        let (first, last) = (episodes[0], episodes[episodes.len() - 1]);
+        let before = if first == 1 {
+            end
+        } else if first == end + 1 {
+            0
+        } else {
+            return None;
+        };
+        if season != expected {
+            return None;
+        }
+        if n > end && n <= before + last {
+            let episode = n - before;
+            return episodes.binary_search(&episode).ok().map(|_| (season, episode));
+        }
+        if episodes.len() as i64 != last - first + 1 {
+            return None;
+        }
+        end = before + last;
+    }
+    None
+}
+
+// ---- what the names say ------------------------------------------------------
+
+/// The words of a name: lower case, split at everything that is not a letter
+/// or a number, without what stands in brackets (release tags).
+fn words(name: &str) -> Vec<String> {
+    let mut depth = 0u32;
+    let mut out = vec![String::new()];
+    for c in name.chars() {
+        match c {
+            '[' | '(' | '{' => depth += 1,
+            ']' | ')' | '}' => depth = depth.saturating_sub(1),
+            // "Hero's" is one word, as a title writes it with or without.
+            '\'' | '\u{2019}' => continue,
+            _ if depth == 0 && c.is_alphanumeric() => {
+                out.last_mut().expect("never empty").extend(c.to_lowercase());
+                continue;
+            }
+            _ => {}
+        }
+        if !out.last().expect("never empty").is_empty() {
+            out.push(String::new());
+        }
+    }
+    out.retain(|w| !w.is_empty());
+    out
+}
+
+/// What is left of a name after the show's own, which may itself end in a
+/// number. The longest of its names that the name starts with; None when it
+/// starts with none of them.
+fn after_title<'a>(name: &'a [String], titles: &[Vec<String>]) -> Option<&'a [String]> {
+    titles
+        .iter()
+        .filter(|t| !t.is_empty() && name.starts_with(t))
+        .map(Vec::len)
+        .max()
+        .map(|n| &name[n..])
+}
+
+/// `2`, `02`, `ii`: a number that can be a season's. Not a year or a height.
+fn small_number(word: &str) -> Option<i64> {
+    const ROMAN: [&str; 9] = ["ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
+    if let Some(i) = ROMAN.iter().position(|r| *r == word) {
+        return Some(i as i64 + 2);
+    }
+    if word.is_empty() || !word.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    word.parse().ok().filter(|n| (1..=30).contains(n))
+}
+
+/// `2nd`, `second`.
+fn ordinal(word: &str) -> Option<i64> {
+    const NAMED: [&str; 6] = ["first", "second", "third", "fourth", "fifth", "sixth"];
+    if let Some(i) = NAMED.iter().position(|w| *w == word) {
+        return Some(i as i64 + 1);
+    }
+    ["st", "nd", "rd", "th"].iter().find_map(|end| small_number(word.strip_suffix(end)?))
+}
+
+const PARTS: [&str; 4] = ["season", "cour", "part", "saison"];
+
+/// Whether these words name a later season or part than the first: `Season 2`,
+/// `2nd Season`, `S2`, `Part II`, `Final Season`.
+fn names_later_season(words: &[String]) -> bool {
+    words.iter().enumerate().any(|(i, word)| {
+        let next = words.get(i + 1).map(String::as_str);
+        let part_next = next.is_some_and(|w| PARTS.contains(&w));
+        if PARTS.contains(&word.as_str()) {
+            return next.and_then(small_number).is_some_and(|n| n > 1);
+        }
+        let glued = word
+            .strip_prefix('s')
+            .filter(|d| d.len() <= 2 && d.starts_with(|c: char| c.is_ascii_digit()))
+            .and_then(small_number);
+        glued.is_some_and(|n| n > 1)
+            || (part_next && (word == "final" || ordinal(word).is_some_and(|n| n > 1)))
+    })
+}
+
+/// Words for what is not one of the show's numbered episodes.
+fn is_special(word: &str) -> bool {
+    const WHOLE: [&str; 19] = [
+        "ova", "ovas", "oav", "oad", "oads", "special", "specials", "sp", "extra", "extras",
+        "bonus", "movie", "movies", "ncop", "nced", "omake", "pv", "trailer", "trailers",
+    ];
+    WHOLE.contains(&word)
+        || ["ova", "oad", "sp", "ncop", "nced", "op", "ed", "pv"].iter().any(|w| {
+            word.strip_prefix(w).is_some_and(|rest| {
+                rest.starts_with(|c: char| c.is_ascii_digit())
+                    && rest.chars().all(|c| c.is_ascii_digit())
+            })
+        })
+}
+
+/// The numbers on either side of a dash or `~`, where nothing but `s`, `e` or
+/// `ep` stands between: `01-24`, `S1-S3`. `spaced` allows `1 - 24` too.
+fn ranges(name: &str, spaced: bool) -> Vec<(i64, i64)> {
+    let trim = |s: &str| if spaced { s.trim().to_string() } else { s.to_string() };
+    name.char_indices()
+        .filter(|(_, c)| matches!(c, '-' | '~' | '+' | '&' | 'e' | 'E'))
+        .filter_map(|(i, c)| {
+            let before = trim(&name[..i]);
+            let start = before.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+            let after = trim(&name[i + c.len_utf8()..]);
+            let after = after.trim_start_matches(['s', 'S', 'e', 'E', 'p', 'P']);
+            let end = after.chars().take_while(char::is_ascii_digit).count();
+            // `2 - 10bit` is no range.
+            if after[end..].starts_with(char::is_alphabetic) {
+                return None;
+            }
+            Some((before[start..].parse().ok()?, after[..end].parse().ok()?))
+        })
+        .collect()
+}
+
+/// A folder that holds several things at once (`Show S1-S3`, `Show 01-24`,
+/// `Show + OVA`) says nothing about one file in it.
+fn is_collection(folder: &str) -> bool {
+    folder.contains(['+', '&']) || ranges(folder, true).iter().any(|(a, b)| a < b && *b < 1000)
+}
+
+/// What one file is read from.
+struct Names<'a> {
+    /// The folders between the library's and the file, outermost first.
+    folders: Vec<&'a str>,
+    file_name: &'a str,
+    parsed_title: &'a str,
+    /// The show's names: as linked, and in English.
+    titles: Vec<&'a str>,
+    episode: i64,
+    last: Option<i64>,
+}
+
+/// Why the number in a name may not be what it looks like, or None when
+/// nothing speaks against it.
+fn doubt(names: &Names) -> Option<&'static str> {
+    const LATER: &str = "the name or its folder points to a later season";
+    const SPECIAL: &str = "it looks like a special or an extra, not a numbered episode";
+    const NUMBER: &str = "the episode number in the name can be read more than one way";
+
+    let shows: Vec<Vec<String>> = names.titles.iter().map(|t| words(t)).collect();
+    let parsed = words(names.parsed_title);
+    // Read as "Show II" and linked to "Show": the show's own second season.
+    let later_title = match after_title(&parsed, &shows) {
+        Some(rest) => {
+            rest.first().and_then(|w| small_number(w)).is_some_and(|n| n > 1)
+                || names_later_season(rest)
+        }
+        // Linked by another of its names: only the end can be compared.
+        None => parsed.last().and_then(|w| small_number(w)).is_some_and(|n| {
+            n > 1 && !shows.iter().any(|s| s.last().and_then(|w| small_number(w)) == Some(n))
+        }),
+    };
+    if later_title {
+        return Some(LATER);
+    }
+
+    // Folders may be named as the file is as well as by the show's own names.
+    let mut known = shows;
+    known.push(parsed);
+    for folder in &names.folders {
+        if is_collection(folder) {
+            continue;
+        }
+        let all = words(folder);
+        let own = after_title(&all, &known);
+        let rest = own.unwrap_or(&all);
+        let first = rest.first().map(String::as_str).unwrap_or_default();
+        // `Show 2`, `Show II`; a folder called only `2`. Not `3 Anime`.
+        let numbered = (own.is_some() || all.len() == 1)
+            && small_number(first).is_some_and(|n| n > 1);
+        if numbered || names_later_season(rest) {
+            return Some(LATER);
+        }
+        if is_special(first) {
+            return Some(SPECIAL);
+        }
+    }
+
+    let stem = names.file_name.rsplit_once('.').map_or(names.file_name, |(s, _)| s);
+    let all = words(stem);
+    let rest = after_title(&all, &known).unwrap_or(&all);
+    let says = |word: &String, n: i64| {
+        let digits = word.trim_start_matches(|c: char| c.is_alphabetic());
+        // `12v2` is episode 12, its second version.
+        let digits = digits.split_once('v').map_or(digits, |(d, _)| d);
+        digits.parse() == Ok(n)
+    };
+    // What stands before the number says what it counts; after it comes the
+    // episode's own name, which may say anything ("Part 2").
+    let at = rest.iter().position(|w| says(w, names.episode)).unwrap_or(rest.len());
+    if rest[..at].iter().chain(rest.get(at)).any(|w| is_special(w))
+        || rest.iter().skip(at).any(|w| w == "ova" || w == "oad")
+    {
+        return Some(SPECIAL);
+    }
+    if names_later_season(&rest[..at]) {
+        return Some(LATER);
+    }
+
+    // `Show - 12.5` is a recap between two episodes, read as 12.
+    let half = format!("{}.", names.episode);
+    if stem.match_indices(&half).any(|(i, m)| {
+        let after = &stem[i + m.len()..];
+        let digits = after.chars().take_while(char::is_ascii_digit).count();
+        digits == 1 && !stem[..i].ends_with(|c: char| c.is_ascii_digit() && c != '0')
+    }) {
+        return Some(NUMBER);
+    }
+    // Two episodes are written together (`01-02`). `Show 2 - 03` and `2nd
+    // Season - 03` are read as episodes 2 to 3 as well, and are not.
+    if let Some(last) = names.last.filter(|l| *l != names.episode) {
+        let joined = ranges(stem, false).contains(&(names.episode, last));
+        if !joined {
+            return Some(NUMBER);
+        }
+    }
+    None
+}
+
+// ---- the files ---------------------------------------------------------------
+
+/// When the files are settled.
+#[derive(Clone, Copy, PartialEq)]
+pub enum When {
+    /// Just linked, against the episode list as it was fetched for that.
+    Linked,
+    /// The end of a scan. The stored list may be months old, or was never
+    /// fetched, so what it cannot place is asked about once more by the
+    /// matcher, which fetches it again, before a person is.
+    Scan,
+}
+
+#[derive(Debug, Default, PartialEq)]
+pub struct Settled {
+    /// Files given a season and number.
+    pub placed: Vec<i64>,
+    /// Files that no longer hold their link: they wait in Needs attention.
+    pub waiting: Vec<i64>,
+}
+
+struct File {
+    id: i64,
+    title_id: i64,
+    parent_dir: String,
+    file_name: String,
+    root: String,
+    parsed_title: String,
+    episode: i64,
+    last: Option<i64>,
+    by_hand: bool,
+    confidence: Option<f64>,
+}
+
+/// Matched to a show, with a number, no season, and not placed by a person.
+/// Not a title kept under its own name: it has no list to count through, and
+/// it takes no file without a season (`local_title::check_kind`).
+const SEASONLESS: &str = "
+      FROM media_files m
+      JOIN titles t ON t.id = m.title_id
+      LEFT JOIN library_roots r ON r.id = m.root_id
+     WHERE m.match_status = 'matched' AND t.kind = 'series' AND t.provider <> 'local'
+       AND m.parsed_season IS NULL AND m.parsed_episode IS NOT NULL
+       AND m.placed_from IS NULL";
+
+/// Another file of the show, where it is.
+struct Holder {
+    id: i64,
+    parent_dir: String,
+    season: i64,
+    first: i64,
+    last: i64,
+    /// Its place was counted from a name with no season, as these are.
+    counted: bool,
+}
+
+/// Give every file without a season its place, or send it to Needs attention.
+/// `ids` limits it to those files; without it, the whole library.
+pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlite::Result<Settled> {
+    let mut by_title: BTreeMap<i64, Vec<File>> = BTreeMap::new();
+    {
+        let mut stmt = conn.prepare(&format!(
+            "SELECT m.id, m.title_id, m.parent_dir, m.file_name, COALESCE(r.path, ''),
+                    COALESCE(m.parsed_title, ''), m.parsed_episode, m.parsed_episode_last,
+                    COALESCE(m.match_reason, '') LIKE 'manual:%', m.match_confidence
+             {SEASONLESS} {} ORDER BY m.id",
+            if ids.is_some() { "AND m.id IN (SELECT value FROM json_each(?1))" } else { "AND ?1 IS NULL" }
+        ))?;
+        let wanted = ids.map(|ids| serde_json::json!(ids).to_string());
+        let rows = stmt.query_map([wanted], |r| {
+            Ok(File {
+                id: r.get(0)?,
+                title_id: r.get(1)?,
+                parent_dir: r.get(2)?,
+                file_name: r.get(3)?,
+                root: r.get(4)?,
+                parsed_title: r.get(5)?,
+                episode: r.get(6)?,
+                last: r.get(7)?,
+                by_hand: r.get(8)?,
+                confidence: r.get(9)?,
+            })
+        })?;
+        for file in rows {
+            let file = file?;
+            by_title.entry(file.title_id).or_default().push(file);
+        }
+    }
+
+    let mut done = Settled::default();
+    for (title_id, files) in by_title {
+        settle_show(conn, title_id, &files, when, &mut done)?;
+    }
+    Ok(done)
+}
+
+/// Season, first and last episode; or why not, and whether a newer list could say.
+type Counted = Result<(i64, i64, i64), (String, bool)>;
+
+fn settle_show(
+    conn: &mut Connection,
+    title_id: i64,
+    files: &[File],
+    when: When,
+    done: &mut Settled,
+) -> rusqlite::Result<()> {
+    let (title, english): (String, Option<String>) = conn.query_row(
+        "SELECT title, english_title FROM titles WHERE id = ?1",
+        [title_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let list: Vec<(i64, i64)> = conn
+        .prepare("SELECT season, episode FROM episodes WHERE title_id = ?1 AND season > 0")?
+        .query_map([title_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let seasons = list.iter().map(|e| e.0).collect::<std::collections::BTreeSet<_>>().len();
+
+    // Where each would go, or why not and whether a newer list could say.
+    let mut found: Vec<(&File, Counted)> = Vec::new();
+    for file in files {
+        let names = Names {
+            folders: folders_below(&file.parent_dir, &file.root),
+            file_name: &file.file_name,
+            parsed_title: &file.parsed_title,
+            titles: std::iter::once(title.as_str()).chain(english.as_deref()).collect(),
+            episode: file.episode,
+            last: file.last,
+        };
+        let last = file.last.unwrap_or(file.episode).max(file.episode);
+        let to = if let Some(why) = doubt(&names) {
+            Err((why.to_string(), false))
+        } else if list.is_empty() {
+            Err((format!("there is no episode list for “{title}” yet"), true))
+        } else {
+            match (place(&list, file.episode), place(&list, last)) {
+                (Some(a), Some(b)) if a.0 == b.0 => Ok((a.0, a.1, b.1)),
+                (Some(_), Some(_)) => Err(("its episodes are in two seasons".to_string(), false)),
+                _ => Err((format!("“{title}” has no episode {last} in its list"), true)),
+            }
+        };
+        found.push((file, to));
+    }
+
+    // With more than one season, a number that is already there from another
+    // folder, or with its season written out, may be a later season counted
+    // from 1 again. Neither is then sure. With one season it is a second copy.
+    if seasons > 1 {
+        let mut holders: Vec<Holder> = conn
+            .prepare(
+                "SELECT id, parent_dir, parsed_season, parsed_episode,
+                        COALESCE(parsed_episode_last, parsed_episode), counted_from IS NOT NULL
+                   FROM media_files
+                  WHERE title_id = ?1 AND missing = 0
+                    AND parsed_season IS NOT NULL AND parsed_episode IS NOT NULL",
+            )?
+            .query_map([title_id], |r| {
+                Ok(Holder {
+                    id: r.get(0)?,
+                    parent_dir: r.get(1)?,
+                    season: r.get(2)?,
+                    first: r.get(3)?,
+                    last: r.get(4)?,
+                    counted: r.get(5)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        for (file, to) in &found {
+            if let Ok((season, first, last)) = *to {
+                let parent_dir = file.parent_dir.clone();
+                holders.push(Holder { id: file.id, parent_dir, season, first, last, counted: true });
+            }
+        }
+        for (file, to) in &mut found {
+            let Ok((season, first, last)) = *to else { continue };
+            let taken = holders.iter().any(|h| {
+                h.id != file.id
+                    && h.season == season
+                    && h.first <= last
+                    && first <= h.last
+                    && !(h.counted && h.parent_dir == file.parent_dir)
+            });
+            if taken {
+                *to = Err((
+                    format!("another file is already season {season} episode {first}, so this may be a later season"),
+                    false,
+                ));
+            }
+        }
+    }
+
+    let tx = conn.transaction()?;
+    for (file, to) in &found {
+        if let Ok((season, first, last)) = *to {
+            tx.prepare_cached(
+                "UPDATE media_files
+                    SET counted_from = json_object('season', parsed_season, 'episode', parsed_episode,
+                                                   'episode_last', parsed_episode_last),
+                        parsed_season = ?2, parsed_episode = ?3, parsed_episode_last = ?4
+                  WHERE id = ?1",
+            )?
+            .execute(params![file.id, season, first, (last > first).then_some(last)])?;
+            done.placed.push(file.id);
+        }
+    }
+    tx.commit()?;
+    for (file, to) in &found {
+        let Err((why, newer_list)) = to else { continue };
+        let reason = format!("{SEASON_UNKNOWN}: {why}");
+        if file.by_hand {
+            // The person chose the show; held, so the matcher does not choose
+            // another. Only the season is asked for.
+            unlinked(conn, &[file.id], &reason)?;
+        } else if list.is_empty() || (*newer_list && when == When::Scan) {
+            failed(conn, &[file.id], &reason)?;
+        } else {
+            refused(conn, &[file.id], file.confidence, &reason)?;
+        }
+        done.waiting.push(file.id);
+    }
+    Ok(())
+}
+
+/// The names' own numbers back, for files counted here: they are about to be
+/// linked, perhaps to a show with other seasons.
+pub fn uncount(conn: &mut Connection, ids: &[i64]) -> rusqlite::Result<usize> {
+    update(
+        conn,
+        &format!("UPDATE media_files SET {NAME_NUMBERS_BACK} WHERE id = ?1 AND counted_from IS NOT NULL"),
+        ids,
+        |id| vec![Box::new(id)],
+    )
+}
+
+/// The names of the folders between the library's own and the file.
+fn folders_below<'a>(dir: &'a str, root: &str) -> Vec<&'a str> {
+    let split = |p: &'a str| p.split(['/', '\\']).filter(|s| !s.is_empty()).collect::<Vec<_>>();
+    let above = root.split(['/', '\\']).filter(|s| !s.is_empty()).count();
+    split(dir).into_iter().skip(above).collect()
+}
+
+/// [`settle`] at the end of a scan: libraries from before this rule, and files
+/// whose show got its episode list since. What was watched comes back with the
+/// place (`history::restore`).
+pub fn settle_after_scan(conn: &mut Connection) -> rusqlite::Result<Settled> {
+    let done = settle(conn, None, When::Scan)?;
+    if done != Settled::default() {
+        crate::history::restore(conn, &done.placed)?;
+        crate::log!(
+            "scan: files with no season in their name: {} placed, {} not",
+            done.placed.len(),
+            done.waiting.len()
+        );
+    }
+    Ok(done)
+}
+
+#[cfg(test)]
+#[path = "counting_tests.rs"]
+mod tests;

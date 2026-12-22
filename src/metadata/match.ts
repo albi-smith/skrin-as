@@ -927,16 +927,23 @@ export async function matchFiles(
       const result = await resolveGroup(group, keys);
 
       if (result.matched && result.provider && result.providerId) {
-        await applyMatch(
-          group.files,
+        const titleId = await prepareTitle(
           result.provider,
           result.providerId,
           group.isSeries,
-          keys,
+          keys
+        );
+        // Fewer than given when a name has no season and the show's list
+        // cannot say which it is (lifecycle/counting.rs): those wait in
+        // Needs attention.
+        const linked = await recordMatch(
+          group.files.map((f) => f.id),
+          titleId,
           result.confidence,
           result.reason
         );
-        outcome.matched += group.files.length;
+        outcome.matched += linked;
+        outcome.unmatched += group.files.length - linked;
       } else {
         await recordRefusal(
           group.files.map((f) => f.id),

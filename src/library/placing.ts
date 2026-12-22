@@ -65,6 +65,32 @@ export const placeAsBeside = (fileIds: number[]) =>
 /** The reason a new file beside hand-placed ones waits with (placing.rs). */
 export const BESIDE_REASON = 'beside files placed by hand';
 
+/** How the reason of a file with no season Skrin is sure of starts (counting.rs). */
+export const SEASON_UNKNOWN = 'season not known';
+
+/**
+ * Files of one show that wait for a season, apart where they go to different
+ * places: one group for each folder and each kind of reason (its numbers left
+ * out). `Link as…` gives a whole group one season, so a special and the second
+ * season's folder cannot be one. Everything else stays a group as it was.
+ */
+export function apartBySeason<
+  G extends { key: string; files: { parent_dir: string; match_reason: string | null }[] },
+>(groups: G[]): G[] {
+  return groups.flatMap((group) => {
+    const parts = new Map<string, G['files']>();
+    for (const file of group.files) {
+      const reason = file.match_reason ?? '';
+      const part = reason.startsWith(SEASON_UNKNOWN)
+        ? `${file.parent_dir}|${reason.replace(/\d+/g, '')}`
+        : '';
+      parts.set(part, [...(parts.get(part) ?? []), file]);
+    }
+    if (parts.size < 2) return [group];
+    return [...parts].map(([part, files]) => ({ ...group, key: `${group.key}|${part}`, files }));
+  });
+}
+
 export function seasonLabel(season: number | null): string {
   if (season === null) return 'no season';
   return season === 0 ? 'Specials' : `Season ${season}`;

@@ -13,6 +13,7 @@
 //! it was.
 
 use crate::library::Db;
+use crate::lifecycle::counting::{settle, When};
 use crate::lifecycle::{self, Placement};
 use crate::util::to_string_err;
 use rusqlite::{Connection, OptionalExtension};
@@ -203,6 +204,8 @@ pub fn place_files(db: tauri::State<Db>, placements: Vec<Placement>, reason: Str
 pub fn unplace_files(db: tauri::State<Db>, file_ids: Vec<i64>) -> Result<usize, String> {
     let mut conn = db.0.lock().map_err(to_string_err)?;
     let n = lifecycle::unplaced(&mut conn, &file_ids).map_err(to_string_err)?;
+    // A name with no season says no place: counted, as when it was linked.
+    settle(&mut conn, Some(&file_ids), When::Linked).map_err(to_string_err)?;
     crate::history::restore(&conn, &file_ids).map_err(to_string_err)?;
     Ok(n)
 }

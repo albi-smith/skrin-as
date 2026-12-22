@@ -18,6 +18,15 @@ describe('plainReason', () => {
     );
   });
 
+  it('says why a season is not known, without the stored prefix', () => {
+    expect(plainReason('season not known: “Example Saga” has no episode 60 in its list')).toBe(
+      '“Example Saga” has no episode 60 in its list'
+    );
+    expect(plainReason('season not known: its episodes are in two seasons')).toBe(
+      'Its episodes are in two seasons'
+    );
+  });
+
   it('says a different number at the end', () => {
     expect(plainReason('title 91%, ends in 3 not 2')).toBe(
       "The name is 91 % alike, its number is 3, this file's 2"

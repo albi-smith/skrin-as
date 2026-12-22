@@ -124,6 +124,8 @@ export const metadataHandlers: Record<string, Handler> = {
   save_episodes: (a) => (a.episodes as unknown[]).length,
   record_match: (a) => {
     live.mockLastMatch = a;
+    // No season in the names, and none chosen: nothing stays linked.
+    if (flag('kinemaMockReviewSeasonless') === '1' && !a.placements) return 0;
     // Linked: off the review queue, as the database's status takes it.
     for (const id of a.fileIds as number[]) keptLocally.add(id);
     return (a.fileIds as number[]).length;

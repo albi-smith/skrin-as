@@ -116,6 +116,8 @@ src-tauri/src/
                  writes them only on the explicit export
   lifecycle.rs   Every status a media file can have and every way between
                  them — the only place match_status / match_hold are written
+    counting.rs  A season for an episode whose name gives none, counted
+                 through the show's list; in doubt, Needs attention
   backup.rs      Putting a safety copy of the library back (the copies are
                  made in db.rs, before an upgrade and weekly)
   updates.rs     Asks GitHub whether a newer release exists; never downloads
