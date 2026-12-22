@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// The schema this build understands. Bump it with every new `SCHEMA_V*`.
-pub const SCHEMA_VERSION: i64 = 46;
+pub const SCHEMA_VERSION: i64 = 47;
 
 /// What can go wrong opening the library.
 ///
@@ -1278,6 +1278,126 @@ CREATE INDEX titles_collection ON titles(collection_id) WHERE collection_id IS N
 ANALYZE titles;
 "#;
 
+/// A film and a show that shared a row before version 46 get a row each. The
+/// first one matched had set the row's kind and the last one its name and text,
+/// so a show was in the library under a film's name, or as a film with its
+/// episodes as copies, and no scan put it right.
+///
+/// Whose text it is, TMDB's own fields say: only a show has a status, only a
+/// film has writers or a collection. A title left without a text of its own is
+/// called what its files are called until the next scan fetches it
+/// (`fetched_at` 0), which is true with no network or key as well.
+const SCHEMA_V47: &str = r#"
+-- A show was saved on this film's row: TMDB always sends a show's status, and
+-- nothing else writes one. `worn`: the text is the show's too. Only a film has
+-- writers or a collection.
+CREATE TEMP TABLE shared_films AS
+SELECT t.id AS film,
+       COALESCE(t.writers, '') = '' AND COALESCE(t.collection_id, '') = ''
+         AND NOT EXISTS (SELECT 1 FROM media_files m
+                          WHERE m.title_id = t.id AND lower(m.parsed_title) = lower(t.title)
+                            AND m.parsed_season IS NULL AND m.parsed_episode IS NULL
+                            AND COALESCE(m.parsed_kind, '') <> 'dated') AS worn,
+       (SELECT m.parsed_title FROM media_files m
+         WHERE m.title_id = t.id AND m.parsed_title IS NOT NULL
+           AND (m.parsed_season IS NOT NULL OR m.parsed_episode IS NOT NULL OR m.parsed_kind = 'dated')
+         ORDER BY m.missing, m.id LIMIT 1) AS show_name,
+       (SELECT m.parsed_title FROM media_files m
+         WHERE m.title_id = t.id AND m.parsed_title IS NOT NULL
+           AND m.parsed_season IS NULL AND m.parsed_episode IS NULL
+           AND COALESCE(m.parsed_kind, '') <> 'dated'
+         ORDER BY m.missing, m.id LIMIT 1) AS film_name
+  FROM titles t
+ WHERE t.kind = 'movie' AND t.provider = 'tmdb' AND t.show_status IS NOT NULL;
+
+-- The show gets a row of its own, with its text when the film was wearing it.
+INSERT OR IGNORE INTO titles
+   (kind, provider, provider_id, tmdb_id, fetched_at, title, year, overview, genres,
+    runtime_mins, rating, poster_url, backdrop_url, logo_url, certification, certifications,
+    directors, english_title, details_language, original_language,
+    show_status, next_air_date, next_air_season, next_air_episode)
+SELECT 'series', t.provider, t.provider_id, t.tmdb_id, 0,
+       CASE WHEN s.worn THEN t.title ELSE s.show_name END,
+       CASE WHEN s.worn THEN t.year END, CASE WHEN s.worn THEN t.overview END,
+       CASE WHEN s.worn THEN t.genres END, CASE WHEN s.worn THEN t.runtime_mins END,
+       CASE WHEN s.worn THEN t.rating END, CASE WHEN s.worn THEN t.poster_url END,
+       CASE WHEN s.worn THEN t.backdrop_url END, CASE WHEN s.worn THEN t.logo_url END,
+       CASE WHEN s.worn THEN t.certification END, CASE WHEN s.worn THEN t.certifications END,
+       CASE WHEN s.worn THEN t.directors END, CASE WHEN s.worn THEN t.english_title END,
+       CASE WHEN s.worn THEN t.details_language END, CASE WHEN s.worn THEN t.original_language END,
+       t.show_status, t.next_air_date, t.next_air_season, t.next_air_episode
+  FROM shared_films s JOIN titles t ON t.id = s.film
+ WHERE s.show_name IS NOT NULL;
+
+CREATE TEMP TABLE own_rows AS
+SELECT s.film, s.worn, n.id AS show
+  FROM shared_films s
+  JOIN titles f ON f.id = s.film
+  JOIN titles n ON n.kind = 'series' AND n.provider = f.provider AND n.provider_id = f.provider_id;
+
+UPDATE media_files SET title_id = (SELECT show FROM own_rows WHERE film = title_id)
+ WHERE title_id IN (SELECT film FROM own_rows)
+   AND (parsed_season IS NOT NULL OR parsed_episode IS NOT NULL OR parsed_kind = 'dated');
+UPDATE media_files SET waiting_for = (SELECT show FROM own_rows WHERE film = waiting_for)
+ WHERE waiting_for IN (SELECT film FROM own_rows);
+UPDATE OR IGNORE episodes SET title_id = (SELECT show FROM own_rows WHERE film = title_id)
+ WHERE title_id IN (SELECT film FROM own_rows);
+UPDATE OR IGNORE season_art SET title_id = (SELECT show FROM own_rows WHERE film = title_id)
+ WHERE title_id IN (SELECT film FROM own_rows);
+UPDATE OR IGNORE people SET title_id = (SELECT show FROM own_rows WHERE film = title_id)
+ WHERE title_id IN (SELECT film FROM own_rows WHERE worn);
+UPDATE OR IGNORE studios SET title_id = (SELECT show FROM own_rows WHERE film = title_id)
+ WHERE title_id IN (SELECT film FROM own_rows WHERE worn);
+
+-- What the film's row still has of the show's goes; its own text is fetched by
+-- the next scan, and until then it is called what its file is called.
+UPDATE titles SET show_status = NULL, next_air_date = NULL, next_air_season = NULL,
+                  next_air_episode = NULL, fetched_at = 0
+ WHERE id IN (SELECT film FROM shared_films);
+
+-- The other way round: a show's row with a film's text.
+CREATE TEMP TABLE worn_shows AS
+SELECT t.id AS show,
+       (SELECT m.parsed_title FROM media_files m
+         WHERE m.title_id = t.id AND m.parsed_title IS NOT NULL
+           AND (m.parsed_season IS NOT NULL OR m.parsed_episode IS NOT NULL OR m.parsed_kind = 'dated')
+         ORDER BY m.missing, m.id LIMIT 1) AS show_name
+  FROM titles t
+ WHERE t.kind = 'series' AND t.provider = 'tmdb'
+   AND (COALESCE(t.writers, '') <> '' OR COALESCE(t.collection_id, '') <> '');
+
+CREATE TEMP TABLE renamed AS
+SELECT film AS id, film_name AS name FROM shared_films WHERE worn AND film_name IS NOT NULL
+UNION ALL
+SELECT show, show_name FROM worn_shows WHERE show_name IS NOT NULL;
+
+UPDATE titles
+   SET title = (SELECT name FROM renamed WHERE renamed.id = titles.id),
+       imdb_id = NULL, year = NULL, overview = NULL, genres = NULL, runtime_mins = NULL,
+       rating = NULL, poster_url = NULL, backdrop_url = NULL, trailer_key = NULL,
+       trailer_site = NULL, logo_url = NULL, certification = NULL, certifications = NULL,
+       directors = NULL, writers = NULL, collection_id = NULL, collection_name = NULL,
+       english_title = NULL, details_language = NULL, similar_ids = NULL,
+       original_language = NULL, fetched_at = 0
+ WHERE id IN (SELECT id FROM renamed);
+DELETE FROM people  WHERE title_id IN (SELECT id FROM renamed);
+DELETE FROM studios WHERE title_id IN (SELECT id FROM renamed);
+
+-- The film's file on the show's row was linked as a film. The matcher takes it
+-- again; a choice made by a person is left for that person.
+UPDATE media_files
+   SET title_id = NULL, match_confidence = NULL, match_reason = NULL, match_status = 'parsed'
+ WHERE match_status = 'matched' AND match_hold = 0 AND placed_from IS NULL AND counted_from IS NULL
+   AND parsed_season IS NULL AND parsed_episode IS NULL AND parsed_kind = 'movie'
+   AND COALESCE(match_reason, '') NOT LIKE 'manual:%'
+   AND title_id IN (SELECT id FROM titles WHERE kind = 'series' AND provider = 'tmdb');
+
+DROP TABLE renamed;
+DROP TABLE worn_shows;
+DROP TABLE own_rows;
+DROP TABLE shared_films;
+"#;
+
 /// The step that makes `titles` again, and so runs without foreign keys.
 const TITLES_REBUILT: i64 = 46;
 
@@ -1735,7 +1855,7 @@ pub(crate) const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     SCHEMA_V26, SCHEMA_V27, SCHEMA_V28, SCHEMA_V29, SCHEMA_V30, SCHEMA_V31,
     SCHEMA_V32, SCHEMA_V33, SCHEMA_V34, SCHEMA_V35, SCHEMA_V36, SCHEMA_V37, SCHEMA_V38,
     SCHEMA_V39, SCHEMA_V40, SCHEMA_V41, SCHEMA_V42, SCHEMA_V43,
-    SCHEMA_V44, SCHEMA_V45, SCHEMA_V46,
+    SCHEMA_V44, SCHEMA_V45, SCHEMA_V46, SCHEMA_V47,
 ];
 
 /// Bring the database up to [`SCHEMA_VERSION`].
@@ -1860,6 +1980,95 @@ mod tests {
         conn.execute("UPDATE media_files SET title_id = NULL", []).unwrap();
         conn.execute("DELETE FROM titles WHERE id = 5", []).unwrap();
         assert_eq!(one("SELECT COUNT(*) FROM episodes"), 0);
+    }
+
+    /// Version 47: a film and a show that shared a row each get their own, with
+    /// their own files and never the other's name; every other title is as it was.
+    #[test]
+    fn v47_gives_a_film_and_a_show_of_one_number_a_row_each() {
+        let conn = at_version(46);
+        conn.execute_batch(
+            "INSERT INTO library_roots (id, path, kind, added_at) VALUES (1, 'C:/v', 'tv', 0);
+             INSERT INTO titles (id, kind, provider, provider_id, tmdb_id, title, overview, fetched_at,
+                                 show_status, writers, collection_id)
+                 VALUES (1, 'movie',  'tmdb', '77', '77', 'Night Ferry', 'of the show', 9, 'Ended', '', ''),
+                        (2, 'series', 'tmdb', '78', '78', 'Copper Lake', 'of the film', 9, 'Ended', 'W', ''),
+                        (3, 'movie',  'tmdb', '79', '79', 'Third Film', 'of the film', 9, 'Ended', 'W', ''),
+                        (4, 'movie',  'tmdb', '80', '80', 'Plain Film', 'its own', 9, NULL, 'W', '5'),
+                        (5, 'series', 'tmdb', '81', '81', 'Plain Show', 'its own', 9, 'Ended', '', ''),
+                        (6, 'movie',  'tmdb', '82', '82', 'No Writer', 'of the film', 9, 'Ended', '', '');",
+        )
+        .unwrap();
+        let file = |id: i64, title: i64, name: &str, episode: Option<i64>, reason: &str| {
+            conn.execute(
+                "INSERT INTO media_files (id, root_id, path, parent_dir, file_name, extension, size_bytes,
+                         modified_at, first_seen_at, last_seen_at, match_status, title_id, parsed_title,
+                         parsed_season, parsed_episode, parsed_kind, match_reason)
+                 VALUES (?1, 1, 'C:/v/' || ?1, 'C:/v', ?1, 'mkv', 1, 0, 0, 0, 'matched', ?2, ?3,
+                         CASE WHEN ?4 IS NULL THEN NULL ELSE 1 END, ?4,
+                         CASE WHEN ?4 IS NULL THEN 'movie' ELSE 'episode' END, ?5)",
+                rusqlite::params![id, title, name, episode, reason],
+            )
+            .unwrap();
+        };
+        file(1, 1, "Harbour Lights", None, "name: tmdb:77");
+        file(2, 1, "Night Ferry", Some(1), "name: tmdb:77");
+        file(3, 1, "Night Ferry", Some(2), "manual: picked");
+        file(4, 2, "Stone Bridge", Some(1), "name: tmdb:78");
+        file(5, 2, "Copper Lake", None, "name: tmdb:78");
+        file(6, 2, "Copper Lake", None, "manual: picked");
+        file(7, 3, "Third Film", None, "title 100%");
+        file(8, 3, "Third Show", Some(1), "title 100%");
+        file(9, 4, "Plain Film", None, "title 100%");
+        file(10, 5, "Plain Show", Some(1), "title 100%");
+        file(11, 6, "No Writer", None, "title 100%");
+        file(12, 6, "Sixth Show", Some(1), "title 100%");
+        for title in [1, 2, 3, 5] {
+            conn.execute("INSERT INTO episodes (title_id, season, episode, name) VALUES (?1, 1, 1, 'One')", [title])
+                .unwrap();
+            conn.execute("INSERT INTO people (title_id, name, ord) VALUES (?1, 'A', 0)", [title]).unwrap();
+        }
+        migrate(&conn).unwrap();
+
+        // kind, number, name, text, and the files it has.
+        let rows: Vec<String> = conn
+            .prepare(
+                "SELECT t.kind || ' ' || t.provider_id || ' ' || t.title || ' | ' || COALESCE(t.overview, '-')
+                        || ' | ' || (t.fetched_at > 0) || ' | '
+                        || COALESCE((SELECT group_concat(m.id) FROM media_files m WHERE m.title_id = t.id), '')
+                   FROM titles t ORDER BY t.provider_id, t.kind",
+            )
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            [
+                "movie 77 Harbour Lights | - | 0 | 1",
+                "series 77 Night Ferry | of the show | 0 | 2,3",
+                "series 78 Stone Bridge | - | 0 | 4,6",
+                "movie 79 Third Film | of the film | 0 | 7",
+                "series 79 Third Show | - | 0 | 8",
+                "movie 80 Plain Film | its own | 1 | 9",
+                "series 81 Plain Show | its own | 1 | 10",
+                "movie 82 No Writer | of the film | 0 | 11",
+                "series 82 Sixth Show | - | 0 | 12",
+            ]
+        );
+        let list = |sql: &str| -> String { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+        let of = |table: &str| {
+            list(&format!(
+                "SELECT group_concat(x) FROM (SELECT t.kind || t.provider_id AS x FROM {table} e
+                   JOIN titles t ON t.id = e.title_id ORDER BY x)"
+            ))
+        };
+        assert_eq!(of("episodes"), "series77,series78,series79,series81");
+        assert_eq!(of("people"), "movie79,series77,series81");
+        // The film's own file goes back to the matcher; the one a person linked stays theirs.
+        assert_eq!(list("SELECT match_status FROM media_files WHERE id = 5"), "parsed");
+        assert_eq!(list("SELECT CAST(COUNT(*) AS TEXT) FROM pragma_foreign_key_check"), "0");
     }
 
     /// A failure inside version 46, after the old table is gone, puts it all

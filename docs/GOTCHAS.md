@@ -743,6 +743,18 @@ there is a test that fails if the `-wal` is dropped from it.
 
 ---
 
+### Making a key wider does not part what had already run together (2026-12-23)
+
+Schema 46 let film 77 and show 77 have a row each, and a library that already
+had one row for both went on with it: the first one matched had set `kind`,
+the last one the name and text, so an episode's show stood under Movies with
+its episodes as versions of the film. Nothing looked at it again: no detail
+was missing, `fetched_at` was fresh, and every file was `matched`, so ten
+scans asked the services nothing. A migration that lifts a limit has to say
+what becomes of the rows the limit had made. Schema 47 does, by the files (an
+episode number belongs to the show) and by what only one kind has
+(`show_status`; `writers`, `collection_id`).
+
 ### A file with no title fails a whole query that reads `title_id` as a number (2026-11-01)
 
 Since round 6 a file can stay in the library with no title (kept unmatched,
