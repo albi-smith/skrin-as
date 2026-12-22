@@ -39,15 +39,97 @@
 <div class="wrap page">
   <h1>Privacy policy</h1>
   <p>Skrin is a free, open-source media library and video player, made by one maintainer (<a href="https://github.com/basswaves">basswaves on GitHub</a>). It has no account, no server of its own and no telemetry: it collects no usage statistics, crash reports or anything else about you, and nobody behind Skrin receives your data. This page covers the apps for Windows, Linux and Android, and this website.</p>
-  <p class="line"><b>Last updated:</b> 21 November 2026. Every change to this page is in its <a href="https://github.com/basswaves/skrin/commits/master/site/privacy.html">history on GitHub</a>.</p>
+  <p class="line"><b>Last updated:</b> 22 December 2026. Every change to this page is in its <a href="https://github.com/basswaves/skrin/commits/master/site/privacy.html">history on GitHub</a>.</p>
 
+  <!--whatLeaves: written by scripts/privacy-page.mjs-->
   <h2 id="title">What leaves your computer</h2>
-  <p id="intro"></p>
-  <p id="keep"></p>
-  <div id="services"></div>
-  <div id="links"></div>
-  <p id="local"></p>
-  <noscript><p>This page needs JavaScript to show the list of services. You can read it as a file on <a href="https://github.com/basswaves/skrin/blob/master/src/trust/whatLeaves.json">GitHub</a>.</p></noscript>
+  <p>Skrin keeps your library, your settings and what you have watched on this device. It has no account and no server of its own, and it sends no usage statistics. These are every service it can talk to, what it sends, when, and what stops it. If you set a proxy (Settings, Privacy), they all go through it instead of straight out, the pictures too, and fail rather than go direct if the proxy cannot be reached; the one thing that does not is YouTube, below.</p>
+  <p>Keep everything on this computer (Settings, Privacy; also offered at the first run) stops every service below but two: IMDb's list of titles and IMDb's ratings, files IMDb publishes for everyone, each with its own switch, and your own media server, whose address is yours. Names are then matched on this computer, against IMDb's list; nothing about your library is sent. With both IMDb files off, nothing is downloaded at all, and names come from the files only. What was fetched before stays until you remove it there.</p>
+  <h3 id="tmdb">TMDB (The Movie Database)</h3>
+  <p class="line"><b>Hosts:</b> <code>api.themoviedb.org</code> <code>api.tmdb.org</code> <code>image.tmdb.org</code></p>
+  <p class="line"><b>What it sends:</b> The title and year read from a file or folder name (or an IMDb, TMDB or TheTVDB number written in one, or in an NFO beside the file; the TMDB number is checked once with TMDB before it is trusted), the TMDB number of a close candidate when asking for its other names, then the TMDB number of each match, and of an actor whose page you open or a title whose posters you list, with Skrin's key or yours. With film and show details in another language than English, that language's code (such as pl-PL) too. Pictures are asked for by their address.</p>
+  <p class="line"><b>When:</b> When a scan finds a film or show that has not been matched yet, when a title's details are over six months old (TMDB's terms) or a running show's next episode has aired, when you open an actor's page (once a month at most) or a title's poster list, when you change the language of film and show details (every title once more, in the background), and when a poster or backdrop is first shown.</p>
+  <p class="line"><b>What stops it:</b> Keep everything on this computer, in Settings, Privacy: names are then matched on this computer instead, without pictures or plots. A folder you remove is no longer looked up.</p>
+  <h3 id="tvmaze">TVmaze</h3>
+  <p class="line"><b>Hosts:</b> <code>api.tvmaze.com</code> <code>static.tvmaze.com</code></p>
+  <p class="line"><b>What it sends:</b> A show's name read from its folder, or its IMDb or TheTVDB number, then that show's number to get its episodes and pictures.</p>
+  <p class="line"><b>When:</b> When a scan finds a TV show that has not been matched yet, or new episodes of one.</p>
+  <p class="line"><b>What stops it:</b> Keep everything on this computer, in Settings, Privacy. A TV folder you remove is no longer looked up.</p>
+  <h3 id="wikidata">Wikidata and Wikipedia</h3>
+  <p class="line"><b>Hosts:</b> <code>www.wikidata.org</code> <code>en.wikipedia.org</code></p>
+  <p class="line"><b>What it sends:</b> A film's title and year read from its file name.</p>
+  <p class="line"><b>When:</b> Only for films, and only when no TMDB key works, as a fallback. Never pictures.</p>
+  <p class="line"><b>What stops it:</b> Stops by itself as soon as a TMDB key works, and with Keep everything on this computer.</p>
+  <h3 id="omdb">OMDb (Rotten Tomatoes scores)</h3>
+  <p class="line"><b>Hosts:</b> <code>www.omdbapi.com</code></p>
+  <p class="line"><b>What it sends:</b> A film's IMDb number and your own OMDb key.</p>
+  <p class="line"><b>When:</b> Only if you typed in an OMDb key, at most 500 lookups a day.</p>
+  <p class="line"><b>What stops it:</b> Empty the OMDb key in Settings, Posters &amp; ratings.</p>
+  <h3 id="imdb">IMDb ratings file and list of titles</h3>
+  <p class="line"><b>Hosts:</b> <code>datasets.imdbws.com</code></p>
+  <p class="line"><b>What it sends:</b> Nothing about your library: Skrin downloads files IMDb publishes for everyone. From the ratings file (about 9 MB) it keeps only the rows for your titles. The list of titles (about 230 MB to download, 76 MB kept) is downloaded only to match names on this computer, with Keep everything on this computer.</p>
+  <p class="line"><b>When:</b> Ratings: the first time, then when the file is over 30 days old, or a week after a new title joined the library. List of titles: only with Keep everything on this computer on and its own switch on, then at most once a month.</p>
+  <p class="line"><b>What stops it:</b> Nothing of yours is sent. With Keep everything on this computer on, each file has its own switch there, in Settings, Privacy; the list of titles is not downloaded without it.</p>
+  <h3 id="theintrodb">TheIntroDB</h3>
+  <p class="line"><b>Hosts:</b> <code>api.theintrodb.org</code></p>
+  <p class="line"><b>What it sends:</b> The TMDB number of what you are playing, with the season and episode for a show.</p>
+  <p class="line"><b>When:</b> When you play an episode or film whose intro or credits are not known, at most once a month for each.</p>
+  <p class="line"><b>What stops it:</b> Look up TheIntroDB, in Settings, Intros &amp; credits.</p>
+  <h3 id="introdb_app">IntroDB</h3>
+  <p class="line"><b>Hosts:</b> <code>api.introdb.app</code></p>
+  <p class="line"><b>What it sends:</b> The IMDb number of what you are playing, with the season and episode for a show.</p>
+  <p class="line"><b>When:</b> When you play something whose intro or credits are still not known, at most once a month for each.</p>
+  <p class="line"><b>What stops it:</b> Look up IntroDB, in Settings, Intros &amp; credits.</p>
+  <h3 id="opensubtitles">OpenSubtitles</h3>
+  <p class="line"><b>Hosts:</b> <code>api.opensubtitles.com</code> <code>www.opensubtitles.com</code></p>
+  <p class="line"><b>What it sends:</b> The title's numbers, season and episode, a fingerprint of the video file (not the file itself), the languages you want, and your sign-in if you added one. The subtitle is then downloaded from the address OpenSubtitles gives (www.opensubtitles.com, or another host OpenSubtitles names for your account).</p>
+  <p class="line"><b>When:</b> Only when you ask for subtitles, and for forced subtitles by themselves if you switched that on.</p>
+  <p class="line"><b>What stops it:</b> Do not ask; forced subtitles are switched off in Settings, Language &amp; subtitles.</p>
+  <h3 id="simkl">SIMKL</h3>
+  <p class="line"><b>Hosts:</b> <code>api.simkl.com</code></p>
+  <p class="line"><b>What it sends:</b> The films and episodes you finish (their numbers and when), and at connect what you had already watched. Nothing is read back.</p>
+  <p class="line"><b>When:</b> Only while SIMKL is connected.</p>
+  <p class="line"><b>What stops it:</b> Disconnect, in Settings, Watch history.</p>
+  <h3 id="trakt">Trakt</h3>
+  <p class="line"><b>Hosts:</b> <code>api.trakt.tv</code></p>
+  <p class="line"><b>What it sends:</b> The films and episodes you finish, at connect what the account lacks, and where you stopped something part-way. Where you stopped elsewhere is read back to resume here.</p>
+  <p class="line"><b>When:</b> Only while Trakt is connected; resume points when a title's page or Home's Continue row is shown.</p>
+  <p class="line"><b>What stops it:</b> Disconnect, in Settings, Watch history. The switch “Continue where you stopped on another device” is there too.</p>
+  <h3 id="discord">Discord</h3>
+  <p class="line"><b>What it sends:</b> To the Discord program on this computer, which passes it on to Discord and shows it on your profile: the title of the film or show playing, an episode's number and name, whether it is paused, when it will end, and the address of its TMDB poster. Never for your own videos or files Skrin has not matched. Discord sends it itself, so Skrin's proxy does not apply to it.</p>
+  <p class="line"><b>When:</b> Only while something plays and “Show what I am watching on Discord” is on; it is off unless you switch it on.</p>
+  <p class="line"><b>What stops it:</b> Show what I am watching on Discord, in Settings, Watch history.</p>
+  <h3 id="own_server">Your own Jellyfin, Emby or Plex server</h3>
+  <p class="line"><b>What it sends:</b> The key or token you type, to the address you type, asking for your watched films and episodes and their ids. The server is yours; nothing goes anywhere else, and the key is not kept.</p>
+  <p class="line"><b>When:</b> Only when you press Bring it in.</p>
+  <p class="line"><b>What stops it:</b> Do not press Bring it in, in Settings, Watch history. Keep everything on this computer leaves it possible: the server is yours.</p>
+  <h3 id="copy_library">Another Skrin on your home network (Copy a library)</h3>
+  <p class="line"><b>What it sends:</b> To the device you pick, and only after you type the code it shows: what you watched and where you stopped, every profile with its own marks and settings (a child's rules too), your playlists, My list, the matches you made by hand, the household's settings, and the paths and sizes of your library's files, so the other device can find them under its own paths. Never a sign-in, key, password or the household PIN. It goes straight to that device over your home network, unencrypted, and nowhere else. To find it, Skrin asks the local network who is receiving (a broadcast, which stays inside your network); a device answers with its name, and listens, only while its Receive a library screen is open.</p>
+  <p class="line"><b>When:</b> Only when you choose Copy this library to another device and type the code. Receiving: only while Receive a library is open.</p>
+  <p class="line"><b>What stops it:</b> Do not open either, in Settings, Advanced.</p>
+  <h3 id="youtube">YouTube (trailers)</h3>
+  <p class="line"><b>Hosts:</b> <code>www.youtube-nocookie.com</code></p>
+  <p class="line"><b>What it sends:</b> The trailer's YouTube number, and the address of the page it plays for, which YouTube requires: Skrin's own (http://tauri.localhost), or on Linux a small page on this computer only (http://127.0.0.1 and a port) that holds the player. YouTube's player then runs as on any website: once a trailer plays, YouTube stores data on this device and may show an ad. Skrin does not block ads. On Android the YouTube app gets the number instead.</p>
+  <p class="line"><b>When:</b> Only when you press Trailer on a title with no trailer file beside it. A trailer file always plays first, and nothing goes to YouTube for it.</p>
+  <p class="line"><b>What stops it:</b> Do not press Trailer, or put the trailer file beside the film. Where YouTube refuses, the trailer opens in your browser instead. A proxy set in Settings does not cover this: the trailer plays from YouTube itself.</p>
+  <h3 id="github">GitHub (new versions)</h3>
+  <p class="line"><b>Hosts:</b> <code>api.github.com</code> <code>github.com</code> <code>release-assets.githubusercontent.com</code></p>
+  <p class="line"><b>What it sends:</b> An ordinary request for the number of Skrin's latest release. When you press Update to Skrin, a download of that release's installer and its checksum, from GitHub's own file servers. Nothing about you or your library.</p>
+  <p class="line"><b>When:</b> Once each time Skrin starts; the download only when you press Update to Skrin.</p>
+  <p class="line"><b>What stops it:</b> Look for new versions, in Settings, Advanced.</p>
+  <h3 id="links">Links that open in your browser</h3>
+  <p>Some buttons open a web page in your browser. Skrin itself sends nothing to these; your browser does, as with any link.</p>
+  <p class="line"><code>www.themoviedb.org</code>: getting a free TMDB key</p>
+  <p class="line"><code>www.omdbapi.com</code>: getting a free OMDb key</p>
+  <p class="line"><code>simkl.com</code>: SIMKL's sign-in and developer pages</p>
+  <p class="line"><code>trakt.tv</code>: Trakt's sign-in page</p>
+  <p class="line"><code>auth.trakt.tv</code>: Trakt's sign-in page</p>
+  <p class="line"><code>app.trakt.tv</code>: Trakt's developer page</p>
+  <p class="line"><code>github.com</code>: Skrin's release page, Skiptro's page, and reporting a bug</p>
+  <p class="line"><code>skrin.org</code>: Skrin's website and its guides, such as how file names are read</p>
+  <p class="line"><code>www.youtube.com</code>: trailers</p>
+  <p>Folders on your own network are read where they are, and the player streams from Skrin on this device only. Copy a library goes from this Skrin to another one on the same network. None of these leaves your home network.</p>
+  <!--/whatLeaves-->
   <p class="note">This list is the same text Skrin shows in Settings → Privacy. A test fails when the code contacts a host the list lacks, so the list stays true.</p>
 
   <h2>What stays on your device</h2>
@@ -65,7 +147,7 @@
   <p>What a service does with a request once it receives it is covered by that service's own privacy policy, not this one: <a href="https://www.themoviedb.org/privacy-policy">TMDB</a>, <a href="https://www.tvmaze.com/site/privacy">TVmaze</a>, <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikidata and Wikipedia</a>, <a href="https://www.imdb.com/privacy">IMDb</a>, <a href="https://trakt.tv/privacy">Trakt</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>, and the sites of <a href="https://www.omdbapi.com/">OMDb</a>, <a href="https://theintrodb.org/">TheIntroDB</a>, <a href="https://introdb.app/">IntroDB</a>, <a href="https://www.opensubtitles.com/">OpenSubtitles</a> and <a href="https://simkl.com/">SIMKL</a>. Like any request on the internet, each one carries your IP address.</p>
 
   <h2>Removing your data</h2>
-  <p><b>On your device.</b> On Windows, uninstalling Skrin removes the program, its shortcuts and its file associations, and asks, with a checkbox, whether to delete the library and settings as well. On Linux, delete the folder above after removing the package. On Android, uninstalling removes everything Skrin kept.</p>
+  <p><b>On your device.</b> On Windows, uninstalling Skrin removes the program, its shortcuts and its file associations, and asks, with a checkbox, whether to delete the library and settings as well. If you used the ZIP, delete its folder, then the Windows folder above and <code>%LOCALAPPDATA%\com.kinema.app</code>. On Linux, delete the folder above and <code>~/.cache/com.kinema.app</code> after removing the package. On Android, uninstalling removes everything Skrin kept.</p>
   <p><b>At a service.</b> Disconnecting SIMKL or Trakt stops anything more being sent and asks the service to end Skrin's sign-in. What was already sent to your SIMKL or Trakt history stays in your account there, where you can delete it; Skrin never removes anything from it.</p>
 
   <h2>This website</h2>
@@ -113,35 +195,5 @@
     <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners.</p>
   </div>
 </footer>
-
-<script>
-(function(){
-  function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
-  function hosts(list){var p=el("p",null,"line");p.appendChild(el("b","Hosts: "));list.forEach(function(h,i){if(i)p.appendChild(document.createTextNode(" "));p.appendChild(el("code",h))});return p}
-  function line(label,text){var p=el("p",null,"line");p.appendChild(el("b",label+": "));p.appendChild(document.createTextNode(text));return p}
-  fetch("whatLeaves.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-    document.getElementById("title").textContent=d.title;
-    document.getElementById("intro").textContent=d.intro;
-    if(d.keep)document.getElementById("keep").textContent=d.keep;
-    var box=document.getElementById("services");
-    d.services.forEach(function(s){
-      box.appendChild(el("h3",s.name));
-      box.appendChild(hosts(s.hosts));
-      box.appendChild(line("What it sends",s.sends));
-      box.appendChild(line("When",s.when));
-      box.appendChild(line("What stops it",s.stop));
-    });
-    var l=document.getElementById("links");
-    l.appendChild(el("h3","Links that open in your browser"));
-    l.appendChild(el("p",d.links.intro));
-    d.links.hosts.forEach(function(h){var p=el("p",null,"line");p.appendChild(el("code",h.host));p.appendChild(document.createTextNode(" – "+h["for"]));l.appendChild(p)});
-    document.getElementById("local").textContent=d.local;
-  }).catch(function(){
-    var p=el("p",null);p.appendChild(document.createTextNode("The list could not be loaded. Read it on "));
-    var a=el("a","GitHub");a.href="https://github.com/basswaves/skrin/blob/master/src/trust/whatLeaves.json";p.appendChild(a);p.appendChild(document.createTextNode("."));
-    document.getElementById("services").appendChild(p);
-  });
-})();
-</script>
 </body>
 </html>

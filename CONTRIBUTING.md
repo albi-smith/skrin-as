@@ -741,7 +741,8 @@ reasoning is in [docs/DESIGN.md](docs/DESIGN.md) and [docs/HISTORY.md](docs/HIST
   Skrin can contact, what it sends, when, and what stops it. Its words are in
   `src/trust/whatLeaves.json`, shared with the website. A change that makes
   Skrin contact a new service, or send something new to one, updates that
-  file in the same pull request. `src/trust/whatLeaves.test.ts` fails when
+  file in the same pull request, then runs `node scripts/privacy-page.mjs`,
+  which writes the list into `site/privacy.html`. `src/trust/whatLeaves.test.ts` fails when
   the code (Rust, TypeScript, Kotlin or the Tauri config) names a host the
   file does not list; a host that is only text, never contacted, goes in the
   test's own list with the reason.

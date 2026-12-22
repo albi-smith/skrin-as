@@ -60,11 +60,12 @@ keeps your library and settings.*
 
 - **Posters, backdrops, cast and episode stills** arrive by themselves and are
   kept locally, so browsing works offline.
-- **Or nothing online at all**: *Keep everything on this computer* (at the
-  first run, or Settings → Privacy) matches names on your device against a
-  list IMDb publishes for everyone, and sends nothing about your library
-  anywhere. Settings → Privacy lists every service Skrin can contact, what it
-  sends and what stops it.
+- **Or keep your library to yourself**: *Keep everything on this computer* (at
+  the first run, or Settings → Privacy) matches names on your device against a
+  list IMDb publishes for everyone, and sends nothing about your library. That
+  list and IMDb's ratings are still downloaded, each with its own switch; with
+  both off, nothing is downloaded. Settings → Privacy lists every service Skrin
+  can contact, what it sends and what stops it.
 - **Continue watching and the next episode**, remembered per file and per
   person: **profiles** for each person at home, and a child's profile limited
   by age rating, folders and daily watch time.
@@ -87,7 +88,9 @@ keeps your library and settings.*
   optional `.nfo` export yourself.
 - **Home videos and clips** get a place of their own, never matched; playlists
   play films, episodes and videos in your order.
-- **SIMKL and Trakt**, if you connect them, are told what you finish.
+- **SIMKL and Trakt**, if you connect them, are told what you finish and what
+  you had already watched. Trakt is also told where you stopped part-way, so
+  another device can go on from there; one switch turns that off.
 
 The full list, and why Skrin exists between VLC, Kodi and Plex, is in
 [What Skrin does](docs/FEATURES.md).

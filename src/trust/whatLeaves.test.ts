@@ -110,6 +110,25 @@ describe('What leaves your computer', () => {
     expect(new Set(page.services.map((s) => s.id)).size).toBe(page.services.length);
   });
 
+  it('is in the website’s privacy page, word for word', () => {
+    const html = import.meta.glob('/site/privacy.html', { query: '?raw', import: 'default', eager: true });
+    const site = html['/site/privacy.html'] as string;
+    const esc = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const words = [
+      page.title,
+      page.intro,
+      page.keep,
+      page.local,
+      ...page.services.flatMap((s) => [s.name, ...s.hosts, s.sends, s.when, s.stop]),
+      ...page.links.hosts.flatMap((l) => [l.host, l.for]),
+    ];
+    const missing = words.filter((w) => !site.includes(esc(w)));
+    expect(missing, 'run: node scripts/privacy-page.mjs').toEqual([]);
+    const listed = [...site.matchAll(/<h3 id="([a-z_]+)">/g)].map((m) => m[1]);
+    expect(listed).toEqual([...page.services.map((s) => s.id), 'links']);
+  });
+
   it('sends each Go to button to a section Settings has, named as it is there', () => {
     // Settings was regrouped once (2026-10-23) and the buttons have to follow.
     for (const s of page.services as { id: string; stop: string; section?: string }[]) {

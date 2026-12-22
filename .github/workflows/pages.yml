@@ -64,10 +64,6 @@ jobs:
           fi
       - if: steps.links.outputs.ok == 'true'
         uses: actions/configure-pages@v6
-      # The privacy page shows the same text as Settings → Privacy, so it
-      # reads the app's own file instead of keeping a second copy in site/.
-      - if: steps.links.outputs.ok == 'true'
-        run: cp src/trust/whatLeaves.json site/whatLeaves.json
       # The download section names the newest release. The page itself asks no
       # other site, so the number is written in here; without one it keeps
       # saying "The newest version".

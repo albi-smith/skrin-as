@@ -123,7 +123,7 @@
       "name": "Do I need an account or an internet connection?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No account. Posters and descriptions come from TMDB through a key Skrin carries, and once fetched they are kept on your device, so browsing works offline. SIMKL, Trakt and OpenSubtitles are optional and stay off until you connect them."
+        "text": "No account. Posters and descriptions come from TMDB through a key Skrin carries, and once fetched they are kept on your device, so browsing works offline. SIMKL and Trakt are optional and stay off until you connect them. OpenSubtitles is asked only when you look for subtitles, or for forced subtitles if you switch that on."
       }
     },
     {
@@ -131,7 +131,7 @@
       "name": "Does Skrin collect data about me?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No accounts, no telemetry, no analytics. Skrin asks metadata services about the titles in your library, and asks GitHub once per launch for the latest version number (you can turn that off in Settings → Advanced → Look for new versions). Keep everything on this computer (Settings → Privacy, or at the first run) stops all of that: names are matched on your device against a list IMDb publishes for everyone, and nothing about your library is sent. The full list of what it connects to, what it sends and what stops it is on the page https://skrin.org/privacy.html, and in Skrin under Settings → Privacy."
+        "text": "No accounts, no telemetry, no analytics. Skrin asks metadata services about the titles in your library, and asks GitHub once per launch for the latest version number (you can turn that off in Settings → Advanced → Look for new versions). Keep everything on this computer (Settings → Privacy, or at the first run) stops both: names are matched on your device against a list IMDb publishes for everyone, and nothing about your library is sent. That list and IMDb's ratings are still downloaded, each with its own switch; with both off, nothing is downloaded. If you connect SIMKL or Trakt, what you finish is added to your account there, and Trakt is also told where you stopped part-way. The full list of what it connects to, what it sends and what stops it is on the page https://skrin.org/privacy.html, and in Skrin under Settings → Privacy."
       }
     },
     {
@@ -234,7 +234,7 @@
       <div class="card rv">
         <span class="tag">Plays anything</span>
         <h3>VLC &amp; MPC-HC</h3>
-        <p>They just work, which is why so many people never leave them. But you get a file browser with a player in it: no posters, no “continue watching”, no next episode, no Skip intro.</p>
+        <p>They just work, which is why so many people never leave them. They can pick a file up where you stopped, too. But you get a file browser with a player in it: no posters, no row of what you were watching, no Skip intro.</p>
       </div>
       <div class="card rv">
         <span class="tag">Yours to shape</span>
@@ -261,14 +261,14 @@
         </thead>
         <tbody>
           <tr><th scope="row">Needs no server</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No, a server has to run</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Library with posters, resume and next episode</th><td class="part">Basic</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Looks like a streaming app out of the box</th><td class="no">No</td><td class="part">With a skin</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Plays your files as they are, with no transcoding</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">Usually, otherwise transcoded</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Refresh rate, HDR and receiver sound set up for you</th><td class="part">Partly, by hand</td><td class="part">Yes, once you switch it on</td><td class="part">Depends on the client app</td><td class="yes us">It checks your equipment and asks you once</td></tr>
+          <tr><th scope="row">Finds posters and descriptions for your films</th><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
+          <tr><th scope="row">Can go on where you stopped</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
+          <tr><th scope="row">Plays your files without transcoding</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">When the app can play them; if not, the server converts</td><td class="yes us">Yes</td></tr>
+          <tr><th scope="row">One library for every device in the house</th><td class="no">No</td><td class="part">With a shared database you set up</td><td class="yes">Yes</td><td class="no us">No, each device keeps its own</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="fine rv">A simplified view from the author's own experience. Each of these is a good program that does its job well. If you mostly open single files and like your player, keep it. If one library should reach every room, a server is the right tool. If you like add-ons and making it your own, choose Kodi. Skrin is for one program on the device in front of you: a library, and a player that sets itself up.</p>
+    <p class="fine rv">The table is facts, kept short. The rest is the author's own opinion: Skrin, Plex and Jellyfin look like a streaming app from the start, and Kodi does once you have found a skin you like. Each of these is a good program that does its job well. If you mostly open single files and like your player, keep it. If one library should reach every room, a server is the right tool. If you like add-ons and making it your own, choose Kodi. Skrin is for one program on the device in front of you: a library, and a player that sets itself up.</p>
   </div>
 </section>
 
@@ -328,7 +328,7 @@
     <p class="chap rv">04 · What it does</p>
     <h2 class="rv">Everything a media library should, and nothing to maintain.</h2>
     <div class="feat">
-      <div class="rv"><span class="k">01</span><h3>Finds your movies and shows</h3><p>Walks the folders you point it at: a local drive, a USB drive or a NAS share. It reads file names, never file contents, so scanning a NAS stays cheap.</p></div>
+      <div class="rv"><span class="k">01</span><h3>Finds your movies and shows</h3><p>Walks the folders you point it at: a local drive, a USB drive or a NAS share. What a file is comes from its name and folder, so finding films on a NAS stays quick. After that Skrin looks inside the files, in the background, for picture and sound details and for intros. It never changes them.</p></div>
       <div class="rv"><span class="k">02</span><h3>Refuses to guess</h3><p>A match it is not confident about goes to a review queue with the reason, rather than silently attaching the wrong movie to your file.</p></div>
       <div class="rv"><span class="k">03</span><h3>Remembers where you were</h3><p>Per file, and offers the next episode. Posters show what you have watched.</p></div>
       <div class="rv"><span class="k">04</span><h3>Skips intros, recaps and credits</h3><p>From community databases, chapter markers, or by comparing a season's audio. Where a film has a scene after its credits, Skip takes you straight to it.</p></div>
@@ -336,7 +336,7 @@
       <div class="rv"><span class="k">06</span><h3>Plays through mpv</h3><p>Hardware decoding, HDR converted for screens that cannot show it, the picture-based subtitles of Blu-ray discs, and untouched 4K disc copies (remuxes). On Android TV it uses Android's own media player, which takes Dolby Vision and receiver sound from the system.</p></div>
       <div class="rv"><span class="k">07</span><h3>Works from the sofa</h3><p>Browsing, search with an on-screen keyboard, playing, subtitles and resume all work with a D-pad. The TV layout fills the screen with bigger text.</p></div>
       <div class="rv"><span class="k">08</span><h3>Yours, and offline</h3><p>Posters and descriptions are cached locally. No account, no telemetry, and a weekly safety copy of your watch history and resume points. Settings → Privacy lists every service Skrin can contact, what it sends and what stops it.</p></div>
-      <div class="rv"><span class="k">09</span><h3>Tracks what you watch, if you want</h3><p>Connect SIMKL or Trakt and what you finish is added to your account. Nothing else is sent, and it stays off until you connect it.</p></div>
+      <div class="rv"><span class="k">09</span><h3>Tracks what you watch, if you want</h3><p>Connect SIMKL or Trakt and what you finish, and what you had already watched, is added to your account. Trakt is also told where you stopped part-way, so another device can go on from there; one switch turns that off. Nothing is sent until you connect it.</p></div>
     </div>
   </div>
 </section>
@@ -461,8 +461,8 @@
       <details><summary>Is Skrin a good Kodi alternative?</summary><div class="a">If you like what Kodi does for your own files but not the effort of skinning, tuning and learning its settings, yes: Skrin gives you a library that looks good and plays right out of the box. If you rely on Kodi add-ons for streaming services, no. Skrin plays only the files you own.</div></details>
       <details><summary>Does it play 4K HDR, Dolby Vision, Atmos, DTS-HD and TrueHD?</summary><div class="a">Yes. On a screen that supports HDR it shows HDR, and on one that does not it converts the picture to look as close to SDR as it can. Atmos, DTS:X and TrueHD can be sent untouched to a receiver that takes them. Dolby Vision: an Android TV box passes it to a TV that takes it; if the box has no Dolby Vision decoder, Skrin plays the HDR10 base layer and says so. A PC never sends a Dolby Vision signal: the picture is made into HDR10 or SDR, with a profile 7 enhancement layer merged where the player can, and the details panel says which. Skrin never claims a picture it did not show. A playback details panel (press <kbd>i</kbd>) shows what is really happening.</div></details>
       <details><summary>Which systems does it run on?</summary><div class="a">Windows 11, Linux (Ubuntu 24.04 or later, Debian 13 and Fedora through packages, other distributions through a folder, on x86-64 and ARM) and Android TV, which is an early version installed by hand. macOS is not available yet.</div></details>
-      <details><summary>Do I need an account or an internet connection?</summary><div class="a">No account. Posters and descriptions come from TMDB through a key Skrin carries, and once fetched they are kept on your device, so browsing works offline. SIMKL, Trakt and OpenSubtitles are optional and stay off until you connect them.</div></details>
-      <details><summary>Does Skrin collect data about me?</summary><div class="a">No accounts, no telemetry, no analytics. Skrin asks metadata services about the titles in your library, and asks GitHub once per launch for the latest version number (you can turn that off in Settings → Advanced → Look for new versions). <strong>Keep everything on this computer</strong> (Settings → Privacy, or at the first run) stops all of that: names are matched on your device against a list IMDb publishes for everyone, and nothing about your library is sent. The full list of what it connects to, what it sends and what stops it is in the <a href="privacy.html">privacy policy</a>, and in Skrin under Settings → Privacy.</div></details>
+      <details><summary>Do I need an account or an internet connection?</summary><div class="a">No account. Posters and descriptions come from TMDB through a key Skrin carries, and once fetched they are kept on your device, so browsing works offline. SIMKL and Trakt are optional and stay off until you connect them. OpenSubtitles is asked only when you look for subtitles, or for forced subtitles if you switch that on.</div></details>
+      <details><summary>Does Skrin collect data about me?</summary><div class="a">No accounts, no telemetry, no analytics. Skrin asks metadata services about the titles in your library, and asks GitHub once per launch for the latest version number (you can turn that off in Settings → Advanced → Look for new versions). <strong>Keep everything on this computer</strong> (Settings → Privacy, or at the first run) stops both: names are matched on your device against a list IMDb publishes for everyone, and nothing about your library is sent. That list and IMDb's ratings are still downloaded, each with its own switch; with both off, nothing is downloaded. If you connect SIMKL or Trakt, what you finish is added to your account there, and Trakt is also told where you stopped part-way. The full list of what it connects to, what it sends and what stops it is in the <a href="privacy.html">privacy policy</a>, and in Skrin under Settings → Privacy.</div></details>
       <details><summary>Will it change or move my files?</summary><div class="a">No. Your files are only read, never renamed, moved or written to. The one exception is an optional export of .nfo files that you have to press yourself.</div></details>
       <details><summary>Windows says “Windows protected your PC”. Is that a problem?</summary><div class="a">Skrin is not code-signed yet, so Windows cannot tell who made it and usually shows this box again for each new version. It does not mean something was found. To open Skrin anyway, choose More info, then Run anyway. Every release publishes a checksum beside each file, so you can check that the one you downloaded is the one that was published. If Smart App Control blocks it completely, please leave that protection on.</div></details>
       <details><summary>Was Skrin made with AI?</summary><div class="a">Yes. It is built by one person together with Claude, Anthropic's AI coding assistant, which writes the code under the author's direction. The checking is out in the open: automated tests on every change, scripted sessions through the real app and player, and every design decision written down with its reasons.</div></details>

@@ -4,23 +4,37 @@
 
 Worth stating up front, because it is unusually small:
 
-- **No server, no daemon, no network listener.** Nothing accepts a connection.
+- **No server and no daemon.** Nothing accepts a connection from another
+  device, with one exception you open yourself: while Settings → Advanced →
+  Receive a library is on screen, Skrin listens on your home network for
+  another Skrin that has the code it shows (`src-tauri/src/copying.rs`). The
+  player and the trailer page also use a port on this device that only this
+  device can reach (`stream.rs`, `trailer_relay.rs`).
 - **No accounts, no telemetry, no analytics.** Nothing is sent anywhere about
   what you watch — unless you connect SIMKL or Trakt yourself, in Settings →
   Keep track of what I watch. Then the films and episodes you finish, and when, are sent to that
-  account (`src-tauri/src/simkl.rs`, `src-tauri/src/trakt.rs`), and nothing
-  else is; for Trakt, Skrin also reads which films and episodes the account
-  has already watched, once, so as not to send them twice. Disconnecting ends
-  it and asks the service to end the sign-in.
-- **Outbound requests only, to seven services for metadata** — TMDB, TVmaze,
-  OMDb, Wikidata (with Wikipedia), TheIntroDB, IntroDB and IMDb's ratings
-  file — **one to GitHub** per launch, asking for the latest
-  release's version number (`src-tauri/src/updates.rs`; Settings → Advanced
-  turns it off), **and three only when you use them**: SIMKL and Trakt once
-  connected, and OpenSubtitles when you ask for subtitles or switch on forced
-  subtitles. No program is downloaded; the files fetched are IMDb's public
-  ratings table, fetched weekly at most, read as it arrives, and not kept
-  (`src-tauri/src/imdb.rs`), and subtitle text from OpenSubtitles. The
+  account (`src-tauri/src/simkl.rs`, `src-tauri/src/trakt.rs`), and once, at
+  connect, what you had already watched. For Trakt, Skrin first reads which
+  films and episodes the account has already watched, so as not to send them
+  twice; it also sends where you stopped something part-way and reads back
+  where you stopped elsewhere (`trakt_resume.rs`, with its own switch).
+  Disconnecting ends it and asks the service to end the sign-in. Discord is
+  shown what you are watching only if you switch that on.
+- **Every service Skrin can contact is on one list**, with what it sends, when,
+  and what stops it: `src/trust/whatLeaves.json`, shown in Settings → Privacy
+  and on [skrin.org](https://skrin.org/privacy.html). A test fails when the code
+  names a host the list lacks. By itself Skrin asks TMDB, TVmaze, Wikidata (with
+  Wikipedia), TheIntroDB and IntroDB about your titles, downloads IMDb's public
+  ratings file, and asks GitHub for the latest version number once per launch
+  (Settings → Advanced turns that off). The others are asked only when you use
+  them or switch them on: OMDb, SIMKL, Trakt, OpenSubtitles, YouTube trailers,
+  Discord, your own media server and Copy a library.
+- **A program is downloaded only when you press Update to Skrin**: the new
+  release's installer from GitHub, checked against the published checksum
+  first (`src-tauri/src/updates.rs`). The other files fetched are pictures,
+  subtitles, and IMDb's public files: the ratings, read as they arrive and not
+  kept (`src-tauri/src/imdb.rs`), and with Keep everything on this computer its
+  list of titles, which is kept. The
   frontend's list is enforced in `src-tauri/capabilities/default.json` for the
   HTTP plugin; the ones made from Rust are TheIntroDB, IntroDB, IMDb, GitHub,
   SIMKL, Trakt and OpenSubtitles.
@@ -88,7 +102,8 @@ the README, and a different one is not from this project. It asks for the
 network, and for read access to video files; on Android 11 and later it also
 asks for "All files access", which only lets it read subtitle files that sit
 beside a film (films play without it). It never writes to your media, does not
-run in the background and accepts no connections. Keys, sign-ins and the
+run in the background, and accepts connections only as on the desktop (see
+above). Keys, sign-ins and the
 database live in the app's private storage, readable by Skrin alone unless the
 device is rooted. The same limits as on the desktop apply to what it sends and
 where (see above). Report a problem in it the same way.

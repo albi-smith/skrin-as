@@ -56,8 +56,9 @@ from your own library; a cinema evening, with a trailer from your own shelf
 before the feature; a watching diary; a shelf for the physical side of a
 collection — editions, and discs not yet ripped; your phone as a keyboard and
 remote, with no app to install; Home Assistant, so the lights follow the film.
-And **two-way Trakt and SIMKL sync** (today Skrin only sends; how often it
-syncs and which side wins when they disagree is being designed first).
+And **two-way Trakt and SIMKL sync** (today Skrin sends what you finish, and
+shares with Trakt where you stopped, but reads no watched marks back; how often
+it syncs and which side wins when they disagree is being designed first).
 
 **Later, once the above is dependable.** Not before the middle of 2027, and
 only when newcomers manage on their own, recovery keeps everyone's history,
@@ -138,16 +139,20 @@ Skrin already does, avoids the problem where the screen allows it.
 
 ### 3D films
 
-Today a side-by-side or top-and-bottom 3D file shows as two squeezed
-pictures, and a 3D Blu-ray plays in 2D without saying so. First, every 3D
-file will be shown correctly in 2D, with a "3D" badge. Then real 3D on
-projectors and 3D TVs: full HD for each eye when the screen is set to the
-1920×2205 frame-packing mode (made once in the graphics card's own settings;
-Skrin recognises it), and half-resolution side by side or top and bottom
-otherwise — which also covers VR headsets through a PC, with Virtual Desktop's
-3D mode. 3D Blu-ray in real 3D needs a decoder for its second eye (MVC), which
-ffmpeg does not have; the plan is to build on
+**Done.** On Windows and Linux a side-by-side or top-and-bottom 3D film plays
+correctly in 2D, with a "3D" badge, and a 3D Blu-ray file plays in 2D and says
+so (0.23.0). On Windows it can also go out in 3D, full screen (0.24.0): full HD
+for each eye when the screen has the 1920×2205 frame-packing mode (made once in
+the graphics card's own settings; Skrin recognises it), or side by side or top
+and bottom if you choose that in Settings, for screens, headsets and glasses
+that take it. **Nobody has confirmed the 3D output on a 3D TV, projector or
+glasses yet**; a report is welcome.
+
+**Still to come.** 3D output on Linux, 3D files shown correctly on Android, and
+3D Blu-ray in real 3D. That last one needs a decoder for the disc's second eye
+(MVC), which ffmpeg does not have; the plan is to build on
 [edge264](https://github.com/tvlabs/edge264) once it has a stable release.
+
 Switching a screen into 3D through the graphics driver is not planned: that
 support is optional, differs between NVIDIA, AMD and Intel, and has partly been
 removed.

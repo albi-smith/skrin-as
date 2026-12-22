@@ -8,9 +8,9 @@ Most people who keep their own video files end up choosing between three kinds
 of program, each good at one thing:
 
 - **VLC and MPC-HC play anything and just work**, which is why so many people
-  never leave them. But what you get is a file browser with a player in it: no
-  posters, no "continue watching", no next episode, no Skip intro — none of the
-  niceties of a modern streaming app.
+  never leave them. They can pick a file up where you stopped, too. But what you
+  get is a file browser with a player in it: no posters, no row of what you were
+  watching, no Skip intro, none of the niceties of a modern streaming app.
 - **Kodi** needs no server, plays almost anything, and with add-ons and skins
   can be shaped exactly the way you want, which is why enthusiasts love it. If
   you enjoy that, it is hard to beat; if you would rather not set much up, it
@@ -109,8 +109,11 @@ A mouse's side buttons (or Alt+←/→) step back and forward between pages.
 A game controller works like a remote too: D-pad or stick to move, A to
 choose, B for Back, Y to play or pause, LB/RB to switch tabs.
 
-- **Finds your movies and shows** by walking folders you nominate. It never reads
-  file contents to identify them, so scanning a NAS stays cheap.
+- **Finds your movies and shows** by walking folders you nominate. What a file is
+  comes from its name and folder (or an `.nfo` file beside it), so finding films
+  on a NAS stays quick. After that Skrin looks inside the files, in the
+  background, for picture and sound details and for intros. It never changes
+  them.
 - **Fetches posters, backdrops, descriptions, cast and episode stills**, and
   caches them locally so browsing works with no connection.
 - **Refuses to guess.** A match it is not confident about goes to a review queue
@@ -149,10 +152,11 @@ choose, B for Back, Y to play or pause, LB/RB to switch tabs.
   a daily watch time if you want one. A library can be copied to another
   device (Settings → Advanced → Receive a library).
 - **Tells SIMKL and Trakt what you watched**, if you connect them: whatever you
-  finish in Skrin is added to your account. Connecting is a code on screen and a
-  tap on your phone. With Trakt connected, Skrin also continues where you
-  stopped on another device (a switch in Settings turns it off); SIMKL only
-  receives.
+  finish in Skrin is added to your account, and so is what you had already
+  watched. Connecting is a code on screen and a tap on your phone. Trakt is also
+  told where you stopped something part-way, and Skrin continues where you
+  stopped on another device (one switch in Settings turns both off). Nothing is
+  read back from SIMKL.
 - **Keeps a safety copy** of your watch history, resume points and hand-made
   matches once a week and before every upgrade, and puts one back from
   Settings if the library is ever damaged (see

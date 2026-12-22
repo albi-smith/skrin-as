@@ -100,7 +100,7 @@ if (!all && groups.size === 0) {
     const ui = files.some(
       (f) => /^(src|e2e)\//.test(f) && !/\.test\.tsx?$/.test(f) && !f.startsWith('src/trust/')
     ) || files.some((f) => /^(package-lock\.json|playwright\.config\.ts|index\.html)$/.test(f));
-    const site = files.some((f) => /^site\/(results\.(json|html)|file-names\.html)$|^scripts\/results-page\.mjs$/.test(f));
+    const site = files.some((f) => /^site\/(results\.(json|html)|file-names\.html|privacy\.html)$|^scripts\/(results|privacy)-page\.mjs$|^src\/trust\/whatLeaves\.json$/.test(f));
     if (js) groups.add('js').add('build');
     if (site) groups.add('site');
     if (rust) groups.add('rust');
@@ -131,6 +131,8 @@ if (groups.has('js')) {
 if (groups.has('site')) {
   // The public "Tested setups" page is written from site/results.json.
   lanes.push([{ name: 'site results', cmd: 'node scripts/results-page.mjs --check' }]);
+  // The privacy page's list is written from src/trust/whatLeaves.json.
+  lanes.push([{ name: 'site privacy', cmd: 'node scripts/privacy-page.mjs --check' }]);
 }
 if (groups.has('build')) {
   // `npm run build` is `tsc && vite build`; tsc already runs above.

@@ -29,12 +29,15 @@ function frame(shell) {
   return { header, footer };
 }
 
-/** A row older than three releases may no longer be true; the page says so. */
-const RELEASES = ['0.26.0', '0.25.0', '0.24.0', '0.23.0', '0.22.0'];
+/** A row three or more releases old may no longer be true; the page says so. */
+const RELEASES = ['0.27.0', '0.26.0', '0.25.0', '0.24.0', '0.23.0', '0.22.0'];
 function maybeStale(version, current) {
-  const at = RELEASES.indexOf(version);
+  if (!version) return false;
   const now = RELEASES.indexOf(current);
-  return at !== -1 && now !== -1 && at - now >= 3;
+  if (now === -1) throw new Error(`add ${current} to RELEASES in scripts/results-page.mjs`);
+  const at = RELEASES.indexOf(version);
+  // A version from before this list is older than all of it.
+  return at === -1 || at - now >= 3;
 }
 
 export function build(data, shell) {
@@ -141,7 +144,7 @@ ${header}
     <p class="chap">Guide · Testing</p>
     <h1>${title}</h1>
     <p class="intro">Skrin has no tracking, so the only way anyone learns whether it works on a setup is a person saying so. This page lists what has been tried, <b>how</b> each result was checked, and what nobody has tried yet. Updated ${esc(data.updated)}, for Skrin ${esc(data.skrin)}.</p>
-    <p class="intro">Only a result a person saw on the TV's or receiver's own display counts as verified. A row more than three releases old is marked as possibly changed. Want to add yours? <a href="test.html">One evening with Skrin</a> is a 20 minute test, and the <a href="${REPO}/issues/new?template=device_report.yml">device report</a> is where the result goes. "It all worked" is as useful as a problem.</p>
+    <p class="intro">Only a result a person saw on the TV's or receiver's own display counts as verified. A row three or more releases old is marked as possibly changed. Want to add yours? <a href="test.html">One evening with Skrin</a> is a 20 minute test, and the <a href="${REPO}/issues/new?template=device_report.yml">device report</a> is where the result goes. "It all worked" is as useful as a problem.</p>
 
     <h2>What the marks mean</h2>
     <ul class="list">

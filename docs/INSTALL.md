@@ -25,10 +25,14 @@ On Windows you can use either file:
   those entries in Windows. It then asks, with a box you must tick, whether
   to delete your library and settings too; left unticked, they stay. Installing
   a newer version over it keeps everything.
-- **The ZIP** needs no installing: extract it anywhere and run `skrin.exe`. It
-  is a folder, and deleting the folder removes it (switch "Offered to Windows as a
-  video player" off in Settings → Playback → Opening videos first if you
-  switched it on; the ZIP never offers itself).
+- **The ZIP** needs no installing: extract it anywhere and run `skrin.exe`.
+  Your library, settings and logs are kept in your Windows account, not in that
+  folder. Deleting the folder removes the program and leaves them; if you want
+  them gone too, delete `%APPDATA%\com.kinema.app` and
+  `%LOCALAPPDATA%\com.kinema.app`. An installed Skrin uses the same library,
+  so leave those two if you have one. (Switch "Offered to Windows as a video
+  player" off in Settings → Playback → Opening videos before you delete the
+  folder, if you switched it on; the ZIP never offers itself.)
 
 ### Windows shows a warning before it runs
 

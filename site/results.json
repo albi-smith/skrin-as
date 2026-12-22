@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-20",
-  "skrin": "0.26.0",
+  "updated": "2026-12-22",
+  "skrin": "0.27.0",
   "legend": [
     { "status": "verified", "mark": "✔", "name": "Verified on hardware", "text": "A person saw it on the TV's or receiver's own display." },
     { "status": "reported", "mark": "◐", "name": "Reported", "text": "A person says it worked, from what Skrin itself shows." },
     { "status": "automated", "mark": "◇", "name": "Emulator or automated only", "text": "It passes our tests, with no real device yet." },
     { "status": "problem", "mark": "✖", "name": "Known problem", "text": "With the report and what is being done." },
-    { "status": "unknown", "mark": "?", "name": "Unknown", "text": "Not tried yet. Most of this page is that at the start, and that is the honest state." }
+    { "status": "unknown", "mark": "?", "name": "Unknown", "text": "Nobody has sent a result yet, or we have not tried it. Most of this page is that at the start, and that is the honest state." }
   ],
   "tables": [
     {
@@ -50,7 +50,10 @@
       "intro": "Desktop, Wayland or X11, the player overlay and display restore.",
       "rows": [
         { "setup": "Ubuntu 26.04, GNOME on Wayland", "status": "problem", "result": "Overlay problem reported. Waiting for the reporter's details.", "how": "", "version": "", "date": "2026-12-19", "issue": 40 },
-        { "setup": "KDE, other desktops, X11", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "KDE Plasma 6.6 on Wayland (Kubuntu 26.04), AMD graphics, a 4K HDR TV and a receiver", "status": "reported", "result": "The screen switched to 23.976 Hz, 4K and HDR for the film and back afterwards, and five sound formats went to the receiver untouched. Not repeated with a newer version.", "how": "Our own test, read from the desktop and the player, not from the TV's display", "version": "0.8.0", "date": "2026-10-01", "issue": null },
+        { "setup": "Sway 1.11 and Hyprland 0.53 on Wayland, AMD graphics, the same TV and receiver", "status": "reported", "result": "The screen switched to 23.976 Hz and 4K for the film and back afterwards, and TrueHD went to the receiver untouched. Hyprland sent HDR10; this Sway has no HDR. Not repeated with a newer version.", "how": "Our own test, read from the desktop and the player, not from the TV's display", "version": "0.8.0", "date": "2026-10-01", "issue": null },
+        { "setup": "Cinnamon on X11", "status": "automated", "result": "Refresh rate and resolution switch on a test screen. Not tried on a real TV.", "how": "Cinnamon's own window manager on a test screen", "version": "0.9.1", "date": "2026-10-03", "issue": null },
+        { "setup": "Other desktops, and X11 on GNOME or KDE", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
         { "setup": "ARM64 packages (.deb, .rpm, folder)", "status": "unknown", "result": "Built by the release workflow. Nobody has run them yet.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": null }
       ]
     },
