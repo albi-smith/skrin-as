@@ -87,6 +87,10 @@ test("a child's Home on a big library is read at the big library's pace (R27-06)
     kinemaMockTitles: '3000',
     kinemaMockGrowing: '1',
   });
+  // The page's clock is the test's from here: a starved page (WebKit beside
+  // other work) took seconds between the two notices, and a pace that was
+  // wrong then looked right.
+  await page.clock.install();
   await page.goto('/');
   await page.locator('.profile-pick', { hasText: 'Ben' }).click();
   await homeReady(page);
@@ -97,10 +101,13 @@ test("a child's Home on a big library is read at the big library's pace (R27-06)
   await grow(page, 3000);
   await quiet(page);
 
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   await grow(page, 0);
   await expect.poll(() => seen(page, (s) => s.reads.length)).toBe(1);
+  // Asked in the same moment: the next read is a whole pace away.
   await grow(page, 0);
+  await page.clock.runFor(5000);
   await expect.poll(() => seen(page, (s) => s.reads.length)).toBe(2);
   // Three seconds for 3,000 titles; the child's few alone would give one.
-  expect(await seen(page, (s) => s.reads[1] - s.reads[0])).toBeGreaterThan(2500);
+  expect(await seen(page, (s) => s.reads[1] - s.reads[0])).toBeCloseTo(3000, -2);
 });

@@ -2453,6 +2453,12 @@ waiting connections; a page opens 7).
 request be refused again, the line under it says whether the test itself got through at that moment; then it is not the
 second address. Read that file before calling a flow slow.
 
+### A pace measured on the real clock can pass when it is wrong (2026-12-22)
+
+A test that asks twice and checks that at least 3 s lie between the answers also passes when its own second question comes
+3 s late, which a starved WebKit does. **Do:** let the test own the page's clock (`page.clock.install`, `pauseAt`, then
+`runFor`), ask both in the same moment, and check the exact gap (`e2e/home-reads.e2e.ts`).
+
 ### Screenshot baselines are per engine and per OS
 
 `toHaveScreenshot` names a picture `name-<look>-<engine>-<platform>.png`:
