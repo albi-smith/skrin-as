@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skrin – free media library &amp; player, no server needed</title>
-<meta name="description" content="Free Netflix-style library and player for the movies and shows on your disk or NAS. 4K HDR, Dolby Vision and Atmos set up for you. No server, no account.">
+<title>Skrin: free media library &amp; player, no server needed</title>
+<meta name="description" content="Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. Free, no server to set up, no account.">
 <link rel="canonical" href="https://skrin.org/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#0a0a0c">
@@ -16,16 +16,16 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Skrin">
-<meta property="og:title" content="Skrin – free media library &amp; player, no server needed">
-<meta property="og:description" content="Netflix-style browsing for the movies and shows already on your disk or NAS, with the picture and sound set up right for your own screen. No server, no account, no settings maze.">
+<meta property="og:title" content="Skrin: press play on what's yours">
+<meta property="og:description" content="Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. No server to set up. No account.">
 <meta property="og:url" content="https://skrin.org/">
 <meta property="og:image" content="https://skrin.org/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Skrin's home screen: a full-width backdrop with rails of film posters beneath it">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Skrin – free media library &amp; player, no server needed">
-<meta name="twitter:description" content="Netflix-style browsing for the films on your disk or NAS, with picture and sound set up right. Free, open source, no server.">
+<meta name="twitter:title" content="Skrin: press play on what's yours">
+<meta name="twitter:description" content="Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. No server to set up. No account.">
 <meta name="twitter:image" content="https://skrin.org/img/og.jpg">
 
 <link rel="preload" as="image" href="img/home.webp" type="image/webp" fetchpriority="high">
@@ -46,7 +46,7 @@
   "isAccessibleForFree": true,
   "license": "https://opensource.org/license/mit",
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "downloadUrl": "https://github.com/basswaves/skrin/releases/latest/download/skrin-windows-x64-setup.exe",
+  "downloadUrl": "https://skrin.org/#download",
   "installUrl": "https://skrin.org/#download",
   "codeRepository": "https://github.com/basswaves/skrin",
   "screenshot": [
@@ -191,8 +191,8 @@
 <section class="hero" style="padding-bottom:0">
   <div class="wrap">
     <p class="eyebrow"><b></b>Free local media library &amp; video player</p>
-    <h1>Your films. <span class="r">Set up right,</span> by itself.</h1>
-    <p class="lede">Skrin is a free, open-source, Netflix-style library and player for the movies and shows already on your disk or NAS. It finds the posters, remembers where you stopped, and gets the picture and sound right for your screen and speakers, with <strong>no server, no account and no settings maze</strong>. (Until version 0.17.0 it was called Kinema.)</p>
+    <h1>Press play on <span class="r">what's yours.</span></h1>
+    <p class="lede">Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. No server to set up. No account.</p>
     <div class="cta">
       <a class="btn primary" data-dl href="#download">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
@@ -200,7 +200,7 @@
       </a>
       <a class="btn ghost" href="#why">Why Skrin?</a>
     </div>
-    <p class="meta">Free and open source (MIT) · Windows 11 · Linux · Android TV (early version)</p>
+    <p class="meta">Free and open source (MIT) · Windows 11 · Linux · Android TV (early version) · Called Kinema until version 0.17.0</p>
 
     <div class="screen" id="screen">
       <div class="frame">
@@ -391,19 +391,31 @@
   <div class="wrap">
     <p class="chap rv">07 · Download</p>
     <h2 class="rv">Free. Pick your system.</h2>
-    <p class="intro rv">Every release is on GitHub, with a checksum beside each file so you can check it is the one that was published.</p>
-    <p class="dl-note dl-phone rv">On a phone? Skrin runs on the computer or Android TV box you watch on, not on the phone. Open this page there, or copy the link to it: <a href="https://skrin.org/#download">skrin.org/#download</a></p>
-    <p class="dl-note rv">Posters and descriptions are looked up online (TMDB) by default. <b>Keep everything on this computer</b>, at the first run or in Settings → Privacy, turns that off. <a href="privacy.html">What leaves your computer</a></p>
-    <p class="dl-note rv">Not sure it works on your equipment? <a href="results.html">Tested setups</a> lists what has been tried, how each result was checked, and what nobody has tried yet.</p>
+    <div class="dl-top">
+      <div class="frame"><img src="img/home.webp" width="1600" height="1000" loading="lazy" decoding="async"
+        alt="Skrin's home screen: a film from the library with a Play button, and a row of recently added posters"></div>
+      <div>
+        <div class="dl-phone">
+          <p>Skrin runs on the PC or TV box you watch on, not on this phone.</p>
+          <button type="button" class="btn primary" id="copylink">Copy link for my PC</button>
+          <p class="small" role="status" id="copied">Or open <a href="https://skrin.org/#download">skrin.org/#download</a> there.</p>
+        </div>
+        <ul class="facts">
+          <li><b><!--version-->The newest version<!--/version--></b>, free and open source. <a href="https://github.com/basswaves/skrin/releases/latest">What's new</a></li>
+          <li><b>Windows shows a warning.</b> Skrin is not code-signed yet, so Windows cannot tell who made it and says “Windows protected your PC”, usually again for each new version. It does not mean something was found. To open it anyway, choose <b>More info</b>, then <b>Run anyway</b>. If Smart App Control blocks it, please leave that protection on.</li>
+          <li><b>You can check the file.</b> Each one has a checksum beside it on the release page, to compare with the file you got. <a href="https://github.com/basswaves/skrin/blob/master/docs/INSTALL.md#windows-shows-a-warning-before-it-runs">How to check</a></li>
+          <li><b>What goes online.</b> Skrin looks up your titles for posters, descriptions and intro times, and asks GitHub for the newest version number. <b>Keep everything on this computer</b>, at the first run or in Settings → Privacy, stops that. <a href="privacy.html">The full list</a></li>
+          <li><b>Not sure it works on your equipment?</b> See the <a href="results.html">tested setups</a>.</li>
+        </ul>
+      </div>
+    </div>
     <div class="dl">
       <article data-for="windows" class="rv">
         <span class="rec">Your system</span>
         <h3>Windows 11</h3>
         <div class="sub">Installer or ZIP</div>
-        <p><b>Installer or ZIP?</b> The installer, if you are unsure. It installs for your account only (no administrator) with a Start menu entry, and Settings → Apps removes it completely; it asks before deleting your library and settings. A newer version installs over it and keeps everything.</p>
-        <p>The ZIP, if you want everything in one folder (a USB stick, nothing installed): extract it anywhere and run <code>skrin.exe</code>. Deleting the folder removes it.</p>
-        <p>Skrin is not code-signed yet, so Windows shows “Windows protected your PC”, usually again for each new version. It does not mean something was found. To open it anyway, choose <b>More info</b>, then <b>Run anyway</b>. This applies to both. If Smart App Control blocks it completely, please leave that protection on.</p>
-        <p>To check a download, run <code>Get-FileHash .\skrin-windows-x64-setup.exe -Algorithm SHA256</code> in PowerShell and compare it with the matching .sha256 file.</p>
+        <p><b>The installer</b>, if you are unsure. It installs for your account only (no administrator), and Settings → Apps removes it; it asks before deleting your library and settings. A newer version installs over it and keeps everything.</p>
+        <p><b>The ZIP</b>, if you want nothing installed: extract it anywhere and run <code>skrin.exe</code>. Your library and settings are kept in your Windows account, not in that folder.</p>
         <div class="btns">
           <a class="btn primary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-windows-x64-setup.exe">Download the installer</a>
           <a class="btn secondary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-windows-x64.zip">Portable ZIP</a>
@@ -433,7 +445,7 @@
         <a class="btn primary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-android.apk">Download the APK</a>
       </article>
     </div>
-    <p class="dl-note rv">Every file has a <code>.sha256</code> checksum beside it on the <a href="https://github.com/basswaves/skrin/releases/latest">release page</a>, and older versions stay there too.</p>
+    <p class="dl-note rv">Older versions stay on the <a href="https://github.com/basswaves/skrin/releases">releases page</a>.</p>
   </div>
 </section>
 
@@ -501,7 +513,8 @@
 <script>
 (function(){
   var html=document.documentElement, ua=navigator.userAgent||"";
-  /* highlight the download that fits this device */
+  /* highlight the download that fits this device. The buttons always lead to the
+     download section, never straight to a file: what to know first stands there */
   /* phones and tablets: Skrin runs on the PC or TV box you watch on, so never start a download here */
   var phone=/iPhone|iPad|iPod/i.test(ua)||(/Android/i.test(ua)&&/Mobile/i.test(ua));
   var os=phone?"":/Android/i.test(ua)?"android":/Windows/i.test(ua)?"windows":/Linux|X11/i.test(ua)?"linux":"";
@@ -509,13 +522,16 @@
   if(os){
     html.setAttribute("data-os",os);
     var label={windows:"Windows",linux:"Linux",android:"Android TV"}[os];
-    var B="https://github.com/basswaves/skrin/releases/latest/download/";
-    var direct={windows:B+"skrin-windows-x64-setup.exe",android:B+"skrin-android.apk"}[os];
     document.querySelectorAll("[data-dl]").forEach(function(a){
-      if(direct)a.href=direct;
       var t=a.querySelector("[data-dl-text]")||a; t.textContent="Download for "+label;
     });
   }
+  var copy=document.getElementById("copylink"), link="https://skrin.org/#download";
+  copy.addEventListener("click",function(){
+    function said(ok){document.getElementById("copied").textContent=ok?"Copied. Paste it in a message to yourself, or in a shared note: "+link:"Could not copy it here. The address is "+link}
+    if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){said(true)},function(){said(false)});
+    else said(false);
+  });
   /* the page is the seek bar */
   var fill=document.getElementById("seekfill"), tc=document.getElementById("tc"), total=7139, tick=false;
   function f(n){var h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=Math.floor(n%60);return h+":"+(m<10?"0":"")+m+":"+(s<10?"0":"")+s}

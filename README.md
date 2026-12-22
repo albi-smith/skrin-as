@@ -5,9 +5,9 @@
 <h1 align="center">Skrin</h1>
 
 <p align="center">
-  <b>Your films. Set up right, by itself.</b><br>
-  A free, Netflix-style library and player for the movies and shows already on
-  your disk or NAS — with no server, no account and no settings maze.
+  <b>Press play on what's yours.</b><br>
+  Turn the films and shows on your drives into a library, right on the device
+  you watch on. Pick up where you left off. No server to set up. No account.
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/basswaves/skrin/releases/latest"><b>Download</b></a> ·
+  <a href="https://skrin.org/#download"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="docs/FEATURES.md">Everything it does</a> ·
   <a href="docs/TROUBLESHOOTING.md#testing-it-and-giving-feedback">Give feedback</a> ·
@@ -110,7 +110,7 @@ sound right without it becoming a project.
 
 ## Install
 
-- **Windows 11:** [the installer](https://github.com/basswaves/skrin/releases/latest)
+- **Windows 11:** [the installer](https://skrin.org/#download)
   (or the ZIP). It is not code-signed yet, so
   Windows shows a warning, usually for each new version; [what it means and how
   to check the file](docs/INSTALL.md#windows-shows-a-warning-before-it-runs).

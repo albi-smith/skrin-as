@@ -8,6 +8,8 @@ on:
     paths:
       - 'site/**'
       - '.github/workflows/pages.yml'
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +22,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A published release changes the version the download section names. A run
+  # started by a release belongs to its tag, and only master may publish the
+  # site, so this starts the workflow once more on master.
+  after-release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo ${{ github.repository }} --ref master
+
   deploy:
+    if: github.event_name != 'release'
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
@@ -52,6 +68,19 @@ jobs:
       # reads the app's own file instead of keeping a second copy in site/.
       - if: steps.links.outputs.ok == 'true'
         run: cp src/trust/whatLeaves.json site/whatLeaves.json
+      # The download section names the newest release. The page itself asks no
+      # other site, so the number is written in here; without one it keeps
+      # saying "The newest version".
+      - if: steps.links.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(gh release view --repo ${{ github.repository }} --json tagName --jq .tagName)
+          if [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && grep -q '<!--version-->' site/index.html; then
+            sed -i "s|<!--version-->.*<!--/version-->|Version ${v#v}|" site/index.html
+          else
+            echo "::warning::The download section names no version (newest release: '$v')"
+          fi
       - if: steps.links.outputs.ok == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
