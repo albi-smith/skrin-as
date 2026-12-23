@@ -471,6 +471,23 @@ function nearestOnScreen(): string | null {
   return best;
 }
 
+/**
+ * The key now down, and whether its last press was the hold repeating it.
+ * Android's WebView marks no repeat of a held key as one (`event.repeat` is
+ * false for every one), so a key that comes again before it was let go, close
+ * after the last, is the hold too. The time is for a release that never
+ * arrives (the on-screen keyboard can keep one). As in player/useScrub.ts.
+ */
+let keyDown: { key: string; at: number } | null = null;
+let heldKey = false;
+const HELD_WITHIN_MS = 700;
+
+function followHold(event: KeyboardEvent): void {
+  const now = performance.now();
+  heldKey = event.repeat || (keyDown?.key === event.key && now - keyDown.at <= HELD_WITHIN_MS);
+  keyDown = { key: event.key, at: now };
+}
+
 function onKeyDown(event: KeyboardEvent): void {
   // A control keeping a key to itself stops its propagation (a card's OK
   // held, a text box's Left), and the press never gets here.
@@ -515,7 +532,7 @@ function onKeyDown(event: KeyboardEvent): void {
     if (next) setFocused(next, 'key');
     // Down with nothing further down reads on — not on a held key, whose
     // presses run past the end.
-    else if (arrow === 'down' && node && !event.repeat) readOn(node, duration);
+    else if (arrow === 'down' && node && !heldKey) readOn(node, duration);
     // Up with nowhere to go is the top: the page comes back up to it.
     else if (arrow === 'up' && node) backToTop(node, duration);
     return;
@@ -539,7 +556,7 @@ function onKeyDown(event: KeyboardEvent): void {
   // Enter: one press, one action — a held OK does not repeat it, and the
   // browser's own click on a focused button does not answer it twice.
   event.preventDefault();
-  if (event.repeat) return;
+  if (heldKey) return;
   entries.get(at)?.select?.();
 }
 
@@ -645,6 +662,10 @@ function install(): void {
   // OK held, a text box's Left) stops it before it gets here.
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keydown', countInput, { capture: true, passive: true });
+  // Ahead of `onKeyDown`, and for a press a control keeps to itself too: a card
+  // that opened a page on OK held must not have the page's Play take the rest.
+  window.addEventListener('keydown', followHold, { capture: true, passive: true });
+  window.addEventListener('keyup', () => { keyDown = null; }, { capture: true, passive: true });
   for (const type of ['pointerdown', 'wheel']) {
     window.addEventListener(type, countInput, { capture: true, passive: true });
   }

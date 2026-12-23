@@ -3767,6 +3767,17 @@ app for the TV's home screen. **Do:** listen with `onBackButtonPress`
 it. `backButton.ts` passes it on as a `BrowserBack` key press to whatever
 has focus, which every screen already handles.
 
+### A held key's repeats are not marked as repeats
+
+Android's WebView gives `event.repeat === false` for every repeat of a held
+key, on current versions too (seen on Android 16 with a key held through
+`uinput`; `input keyevent` cannot hold one). Code that drops a held OK by
+`event.repeat` alone works everywhere else and fails there with no error: My
+list changed 26 times in 1.5 seconds. **Do:** take a key that comes again
+before its `keyup` as the hold (`followHold` in focusStore.ts, useScrub.ts),
+with a time limit for a release that never arrives. In a browser test, send
+the repeats with `repeat: false`.
+
 ### OK does nothing until an arrow has been pressed
 
 At start the WebView does not have Android's focus. An arrow key goes

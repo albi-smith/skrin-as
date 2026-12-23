@@ -3,7 +3,7 @@
  * Against `dev:mock`; see kb.ts and keyboard-*.e2e.ts for the conventions.
  */
 import { expect, test, type Page } from './test';
-import { afterPress, press } from './kb';
+import { afterPress, pause, press } from './kb';
 
 function focused(page: Page): Promise<string> {
   return page.evaluate(() => document.querySelector('.focused')?.textContent?.trim() ?? '');
@@ -131,4 +131,41 @@ test('My list and Play something by mouse', async ({ page }) => {
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: /Play$/ }).click();
   await expect(page.locator('.player')).toBeAttached();
+});
+
+// Android's WebView marks none of a held key's repeats as repeats, so each
+// looked like a new press: My list went on and off until OK was let go.
+test('OK held on My list changes it once, as Android sends the hold', async ({ page }) => {
+  await open(page);
+  await firstCardPage(page);
+  await until(page, 'ArrowRight', 'My list');
+  expect(await focused(page)).toBe('My list');
+  // Every label the button has had, written down in the page.
+  await page.evaluate(() => {
+    const said: string[] = [];
+    (window as unknown as { __said: string[] }).__said = said;
+    const label = () => document.querySelector('.mylist')?.textContent?.trim() ?? '';
+    let last = label();
+    new MutationObserver(() => {
+      if (label() !== last) said.push((last = label()));
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  const enter = (type: 'keydown' | 'keyup') =>
+    page.evaluate((t) => {
+      const at = document.activeElement ?? document.body;
+      at.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', bubbles: true, cancelable: true, repeat: false }));
+    }, type);
+  await enter('keydown');
+  await pause(page, 400, 'a held key waits this long before its first repeat');
+  for (let i = 0; i < 8; i++) {
+    await enter('keydown');
+    await pause(page, 60, 'a held key repeats about this often');
+  }
+  await enter('keyup');
+  await afterPress(page);
+  expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual(['On My list']);
+  // Let go, the next press counts again.
+  await enter('keydown');
+  await enter('keyup');
+  await expect.poll(() => focused(page)).toBe('My list');
 });
