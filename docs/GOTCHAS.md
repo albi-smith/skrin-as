@@ -2479,13 +2479,17 @@ good and no wait is long enough. The app and the branch had nothing to do with i
 What is known: Edge takes `localhost` as `::1` and `127.0.0.1`; Vite listens on the first only. When a stalled machine
 keeps Edge from hearing that `::1` has answered, it tries `127.0.0.1` after 0.3 s, and Windows refuses that at once (seen
 in Edge's network log, 234 times with its network process held for 0.35 s at a time). `::1` then normally wins all the
-same. The same error came through once in some 4,500 loads held like that. That this is the way it happened is likely, not
-proven. Ruled out: a build beside it, a Vite reload, a port still closing, a full queue (Windows refuses only past some 230
+same. The same error came through once in some 4,500 loads held like that.
+**That is not the whole cause.** On 2026-12-23, with everything on `127.0.0.1`, a full run lost one flow the same way: the
+browser was refused one module 0.09 s after the page opened, with `net::ERR_NO_BUFFER_SPACE`. Windows gave the connection
+no buffer; the server was never asked. The next full run, sampled every 5 s, passed and showed no shortage: at most 821
+waiting ports of 16,384, memory free, the kernel's pool steady. Whether the two errors have one cause is not known. **Open.**
+Not tried: a security program's network filter. Ruled out: a build beside it, a Vite reload, a port still closing, a full queue (Windows refuses only past some 230
 waiting connections; a page opens 7).
 **Do:** the tests' dev server and `baseURL` use `127.0.0.1`, one address. A failed flow now leaves `page-log.txt` and
 `page.html` in its folder under `test-results/` (`e2e/test.ts`: import `test` from there, eslint holds you to it). Should a
-request be refused again, the line under it says whether the test itself got through at that moment; then it is not the
-second address. Read that file before calling a flow slow.
+request be refused again, the line under it says whether the test itself got through at that moment. Read that file before
+calling a flow slow, and add what it says here.
 
 ### A pace measured on the real clock can pass when it is wrong (2026-12-22)
 
