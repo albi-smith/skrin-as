@@ -209,7 +209,7 @@ export const shortRecording = (fileId: number, durationSecs: number) =>
 
 export const getProgress = (fileId: number) => invoke<Progress | null>('get_progress', { fileId });
 
-/** The resume point of a video that is not in the library, by path and size. */
+/** The resume point kept by path and size (resume.ts, `progressToStart`). */
 export const getLooseProgress = (path: string) =>
   invoke<Progress | null>('get_loose_progress', { path });
 
