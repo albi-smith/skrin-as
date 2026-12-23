@@ -38,7 +38,8 @@ interface's text gathered in one place after 0.26.0, then translated by
 people who speak the language.
 
 **Plays anything, accurately.** Dolby Vision checked end to end by testers
-with Dolby Vision screens; 3D (below); an **expert drawer** listing every
+with Dolby Vision screens; 3D films recognised better, with a choice while you
+watch (below); an **expert drawer** listing every
 decision Skrin made and why; and **Check my setup**, which plays short
 reference clips (downloaded when you ask, from their official source) and
 reports what really reached the screen and the receiver, keeping what was
@@ -48,6 +49,11 @@ work below.
 **No spoilers.** A choice, for each profile, to hide the pictures and
 descriptions of episodes you have not seen yet, and their names too if you
 like. The next episode to watch keeps its name.
+
+**Your own subtitle files.** Subtitles in a `Subs` folder beside the film will be
+found, as Kodi and VLC find them, and a film will no longer be able to take the
+subtitles of another film in the same folder with a similar name. And for the
+file no rule can place: open a subtitle file yourself, or drop it on the player.
 
 **Evenings and ownership.** A health page for your collection — drives that
 are gone, uncertain matches, unreadable files, a share that keeps dropping
@@ -139,14 +145,24 @@ Skrin already does, avoids the problem where the screen allows it.
 
 ### 3D films
 
-**Done.** On Windows and Linux a side-by-side or top-and-bottom 3D film plays
-correctly in 2D, with a "3D" badge, and a 3D Blu-ray file plays in 2D and says
-so (0.23.0). On Windows it can also go out in 3D, full screen (0.24.0): full HD
-for each eye when the screen has the 1920×2205 frame-packing mode (made once in
-the graphics card's own settings; Skrin recognises it), or side by side or top
-and bottom if you choose that in Settings, for screens, headsets and glasses
-that take it. **Nobody has confirmed the 3D output on a 3D TV, projector or
-glasses yet**; a report is welcome.
+**Done.** On Windows and Linux a side-by-side or top-and-bottom 3D film in your
+library plays correctly in 2D, with a "3D" badge, when the file is marked as 3D
+or its name says so in one of the usual short forms, such as HSBS; a 3D Blu-ray
+file plays in 2D and says so (0.23.0). On Windows it can also go out in 3D,
+full screen (0.24.0): full HD for each eye when the screen has the 1920×2205
+frame-packing mode (made once in the graphics card's own settings; Skrin
+recognises it), or side by side or top and bottom if you choose that in
+Settings, for screens, headsets and glasses that take it. **Nobody has
+confirmed the 3D output on a 3D TV, projector or glasses yet**; a report is
+welcome.
+
+**Next.** Knowing a 3D film better: today many ways of naming one are missed, and
+it then shows as two squeezed pictures. Skrin will also compare the two halves of
+the picture, so that the name matters less and an ordinary film is not taken for
+3D. For the file that still comes out wrong, a 3D choice while you watch: in 2D,
+side by side, top and bottom, or as the file is stored, remembered for that film.
+And the same for a file opened from outside the library. On Windows first; on
+Linux 3D films stay in 2D for now.
 
 **Still to come.** 3D output on Linux, 3D files shown correctly on Android, and
 3D Blu-ray in real 3D. That last one needs a decoder for the disc's second eye
