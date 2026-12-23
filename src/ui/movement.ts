@@ -26,6 +26,8 @@ export type MovementSetting = 'on' | 'off';
 const GHOST_LIMIT_MS = 600;
 
 let setting: MovementSetting = 'on';
+/** Whether `setting` is the person's own yet, not the default it starts with. */
+let known = false;
 const listeners = new Set<() => void>();
 
 function systemReduces(): boolean {
@@ -42,6 +44,8 @@ export function moves(): boolean {
 }
 
 function apply(): void {
+  // The look can be decided before the switch is read: nothing moves on a guess.
+  if (!known) return;
   document.documentElement.dataset.motion = moves() ? 'on' : 'off';
   for (const l of listeners) l();
 }
@@ -50,6 +54,7 @@ function apply(): void {
 export async function loadMovement(): Promise<void> {
   const stored = await getSetting(MOVEMENT_KEY).catch(() => null);
   setting = stored === 'off' ? 'off' : 'on';
+  known = true;
   apply();
 }
 
@@ -69,6 +74,7 @@ export function watchMovement(): void {
 /** Apply at once, persist in the background. */
 export function setMovement(next: MovementSetting): void {
   setting = next;
+  known = true;
   apply();
   void setSetting(MOVEMENT_KEY, next).catch((e) => console.warn('movement: could not save setting', e));
 }

@@ -243,15 +243,44 @@ test('a title page left while scrolled down fades out as it was seen (R27-07)', 
 });
 
 test('no copy is drawn before the movement setting has loaded (R27-07)', async ({ page }) => {
+  // The answer to "movement?" is held back, so the app is really still waiting for it.
+  await page.addInitScript(() => {
+    type Invoke = (cmd: string, args?: { key?: string }, ...rest: unknown[]) => Promise<unknown>;
+    const w = window as unknown as { __TAURI_INTERNALS__: object; __answer: () => void };
+    const answered = new Promise<void>((resolve) => (w.__answer = resolve));
+    let real: Invoke;
+    const held: Invoke = async (cmd, args, ...rest) => {
+      if (cmd === 'get_setting' && args?.key === 'movement') await answered;
+      return real(cmd, args, ...rest);
+    };
+    w.__TAURI_INTERNALS__ = Object.defineProperty({}, 'invoke', {
+      configurable: true,
+      enumerable: true,
+      get: () => held,
+      set: (f: Invoke) => (real = f),
+    });
+  });
   await home(page, 'keyboard');
-  // Read and applied: it must not arrive in the middle of the check.
-  await expect.poll(() => motion(page)).toBe('on');
+  // The look is decided meanwhile, as it is again some 1.5 s after Home
+  // appears: it must not switch movement on for a setting nobody has read.
+  await page.evaluate(async () => {
+    const path = '/src/ui/lightLook.ts';
+    const { setLook } = (await import(/* @vite-ignore */ path)) as { setLook: (s: string) => void };
+    setLook('full');
+  });
+  expect(await motion(page)).toBeNull();
   await onFirstCard(page);
   await step(page, 'keyboard', 'ok');
   await expect(page.locator('.detail:not(.leaving)')).toBeAttached();
-  // As at start, while the setting is still being read: the root says nothing yet.
-  await page.evaluate(() => delete document.documentElement.dataset.motion);
   await step(page, 'keyboard', 'back');
   await expect(page.locator('.detail:not(.leaving)')).toHaveCount(0);
   expect(await copies(page, '.detail')).toEqual([]);
+  // Once answered, the same way in and out leaves its copy.
+  await page.evaluate(() => (window as unknown as { __answer: () => void }).__answer());
+  await expect.poll(() => motion(page)).toBe('on');
+  await step(page, 'keyboard', 'ok');
+  await expect(page.locator('.detail:not(.leaving)')).toBeAttached();
+  await step(page, 'keyboard', 'back');
+  await expect(page.locator('.detail:not(.leaving)')).toHaveCount(0);
+  expect(await copies(page, '.detail')).toEqual([true]);
 });
