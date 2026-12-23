@@ -1184,13 +1184,16 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     val s = surface ?: return
     val media = item ?: return
     val at = old.currentPosition
-    // The subtitles chosen stay chosen; the sound is the fallback's to choose.
-    val subtitles = old.trackSelectionParameters.overrides.values.filter { it.type == C.TRACK_TYPE_TEXT }
+    // The subtitles chosen stay chosen, and so does the sound (a smaller
+    // buffer, a film without its index), until a fallback has to choose it.
+    val chosen = old.trackSelectionParameters.overrides.values.filter {
+      it.type == C.TRACK_TYPE_TEXT || (it.type == C.TRACK_TYPE_AUDIO && audioStep == 0)
+    }
     old.release()
     player = null
     val p = buildPlayer(s)
     p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-      .apply { subtitles.forEach { addOverride(it) } }
+      .apply { chosen.forEach { addOverride(it) } }
       .build()
     // As it was opened — a share's address, its subtitle files — not
     // from its name.
