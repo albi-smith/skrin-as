@@ -10,7 +10,10 @@
 #                                             ~/kinema-android, never in ~/kinema
 #   android-bench.sh lib prepare|clean|show|query   test clips in the library, scanned; `lib
 #                                             prepare names 8000` for a big one; clean takes
-#                                             out only what the kit put there
+#                                             out only what the kit put there. `lib prepare big`
+#                                             (emulator) puts a whole made-up library there in
+#                                             place of its own: 139 films, 3,523 episodes,
+#                                             matched, with pictures, on three folders
 #   android-bench.sh play [--keys] [NAME]     a film through the real player; says whether
 #                                             a picture really shows, and where the photo is
 #   android-bench.sh picture [NAME]           the same question for what is on screen now
@@ -18,7 +21,8 @@
 #                                             put back by `restore`, by the end of a check,
 #                                             and by itself after 30 minutes
 #   android-bench.sh start|stop [tv|tv2|tv12|tv9]  an emulator; tv2 is a second TV 16 for when
-#                                             another session has tv. Never touches a device
+#                                             another session has tv. Never touches a device.
+#                                             BENCH_RAM=2048 before it: a TV with 2 GB
 #   android-bench.sh check NAME               a whole check in one call, with its build:
 #                                             play subtitles sublift keepon resume seeks walk scan webview
 #                                             start [N] (N cold starts, timed; 5)
@@ -538,7 +542,8 @@ add_root_if_new() { # FOLDER KIND
 }
 
 # Copied whole *before* Kinema starts, so its start scan cannot find part of them.
-lib_prepare() { # clips | names COUNT
+lib_prepare() { # clips | names COUNT | big
+  [ "${1:-}" = big ] && { lib_prepare_big; return; }
   local what="${1:-clips}" count="${2:-8000}" folder sub tar
   folder="$(lib_folder "$what")"
   adb_dev shell am force-stop "$PKG"
@@ -570,6 +575,36 @@ lib_prepare() { # clips | names COUNT
     wake_for_real; front_app
     echo "release build: its library cannot be read from here; if this folder is not one of its folders, nothing is scanned"
   fi
+}
+
+# In place of what the app has: its own tables, filled (android-big-library.py).
+lib_prepare_big() {
+  local d drive n=0 root roots
+  is_real_device && die "lib prepare big replaces the library: emulator only"
+  is_debug || die "lib prepare big needs a debug build"
+  drive="$(dev_q shell sm list-volumes public | awk '$2 == "mounted" { print $3; exit }')"
+  roots=("$PRIVATE_LIB/hollow" "$PRIVATE_NAMES/hollow")
+  if [ -n "$drive" ]; then
+    adb_dev shell appops set "$PKG" MANAGE_EXTERNAL_STORAGE allow
+    roots+=("/storage/$drive/hollow")
+  fi
+  start_real; sleep 3
+  adb_dev shell am force-stop "$PKG"
+  d="$(mktemp -d)"
+  "$adb_bin" -s "$(serial)" exec-out run-as "$PKG" cat library.db > "$d/library.db"
+  "$adb_bin" -s "$(serial)" exec-out run-as "$PKG" cat library.db-wal > "$d/library.db-wal" 2>/dev/null || true
+  python3 -I "$scripts_dir/android-big-library.py" "$d/library.db" "$d" "${roots[@]}" || die "the library was not made"
+  for root in "${roots[@]}"; do
+    case "$root" in
+      /storage/*) adb_dev shell "mkdir -p '$root' && cd '$root' && tar -xf -" < "$d/files-$n.tar" ;;
+      *) adb_dev shell "run-as $PKG sh -c 'mkdir -p $root && cd $root && tar -xf -'" < "$d/files-$n.tar" ;;
+    esac
+    n=$(( n + 1 ))
+  done
+  tar -C "$d" -cf - artwork | adb_dev shell "run-as $PKG tar -xf -"
+  adb_dev shell "run-as $PKG sh -c 'rm -f library.db-wal library.db-shm; cat > library.db'" < "$d/library.db"
+  rm -rf "$d"
+  lib_show
 }
 
 lib_clean() {
@@ -1202,6 +1237,7 @@ case "$cmd" in
       # shell that started it — under `wsl.exe`, as soon as the command ends.
       setsid nohup "$emulator_bin" -avd "$(avd_of "$t")" -port "$port" \
         -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+        ${BENCH_RAM:+-memory "$BENCH_RAM"} \
         < /dev/null > "$state/$t.log" 2>&1 &
       echo $! > "$state/$t.pid"
     fi
@@ -1342,7 +1378,7 @@ case "$cmd" in
       prepare) need_tv_free "Kinema closes, files are copied, and it opens again"; shift; lib_prepare "$@" ;;
       clean) need_tv_free "Kinema closes"; lib_clean ;;
       query) is_debug || die "a release build's library cannot be read from here"; lib_query "$2" ;;
-      *) die "lib prepare [clips|names COUNT] | clean | show | query 'SQL'" ;;
+      *) die "lib prepare [clips|names COUNT|big] | clean | show | query 'SQL'" ;;
     esac
     ;;
 
