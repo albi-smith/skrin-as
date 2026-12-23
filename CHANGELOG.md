@@ -13,10 +13,8 @@ makes no stability promises.
 
 ### Fixed
 
-- **Windows: a film with a very long path has its times and its seek bar.** Where the folder and file names came to 260 characters or more together, the film played but both times read `--:--`, and seeking, skips and the watched mark did nothing. The same happened to every film in a folder whose address was typed in an unusual way, such as `D:` without the backslash. Skrin now knows the film it opened whatever its path looks like; nothing needs to be scanned or added again. (GitHub #85 and #88 show the same thing; whether this was the cause there is not confirmed yet.)
 - **A film that stops early is no longer marked as watched.** A half-copied file, or a drive that went away in the middle, ended just like a finished film: ticked as watched, on to the next episode or back to the library, without a word. Skrin now keeps your place, marks nothing, and says where the file stopped and whether it can still be read, with Try again, Mark as watched, the next episode and the way back. A half-copied recording (.ts, .m2ts) that gives its own cut length as the whole is found by the length the film should have, when it is under half of it.
 - **A 10-second skip is about 10 seconds.** Many films have few places a player can jump to quickly, often one every ten seconds. There a skip could move 2 seconds, 19, or, when paused, not at all. Skips by arrow key, on-screen button and remote now land within about five seconds of where they should in such films, and are still quick. The seek bar goes exactly where you put it, as before.
-- **The next film you choose is the one that plays, also from a slow drive.** Choosing another film, or leaving the player, while a sleeping drive was still answering for the first one could let the first one start after all.
 - **A video file that lists a second picture track with nothing in it is no longer read from end to end.** On a network drive, reading such a file's details could take half a minute and pull hundreds of megabytes before giving up.
 - **Linux: a film no longer stands still for good after a change of sound track.** With an older mpv (0.37, as Ubuntu 24.04 has it), choosing another language, or Skrin trying another way to open a sound output that failed, could stop the picture until you skipped. Skrin now notices and goes on from the same place.
 - **Reading a file's details gives up on time when the drive has dropped out.** Skrin stops waiting for ffprobe after a while, but where ffprobe was installed as a small starter program, as some package managers do, it went on waiting for as long as the real one ran.
@@ -43,6 +41,20 @@ makes no stability promises.
 - **Your library shows while a scan names new titles, also where reading it is slow.** Every title the scan named made Home read the library again and drop the reading before it, so where that took longer than the pause between two titles, the films you already had stayed away until the scan was over.
 - **Android: Home asks again when the answer with your films is lost.** It waited for good, and only a finished scan or a new start brought the films.
 - **Bringing in what you watched elsewhere no longer loses your place.** A film or episode finished in another player and half watched again in Skrin is ticked as watched and keeps where you were, unless the other player's watch is the later one.
+
+## [0.27.1] — 2026-12-23
+
+A small release for one fault, with nothing else new in it.
+
+### Fixed
+
+- **Windows: films from a folder chosen at first start have their times and seek bar again** (GitHub #85, #88). This hit you if you set Skrin up with 0.26.0 or 0.27.0 and chose a folder on a drive, such as `D:\Movies`, on the welcome pages. The film played, but both times read `--:--`, you could not move in it, and it was never resumed or marked as watched. The same film was fine through "Open with". Skrin had written the folder's path down with a character too many and then did not recognise its own film. They work again after updating, with no new scan and no folder to add again. Folders added in Settings were not affected.
+- **If you added that folder a second time in Settings, one of the two should go.** On 0.26.0 and 0.27.0 that put every file in it in the library twice, on Windows and Linux, and updating leaves both. Settings → Library shows the two folders: remove the one written with the extra character, `D:\/Movies` on Windows or `//mnt/films` on Linux, and keep `D:\Movies` or `/mnt/films`. Your files are not touched. What you watched stays for films Skrin has recognised. For the others, and for your own videos, watched marks, places and matches made by hand under the folder you remove go with it; on Linux that includes where you stopped in them.
+- **A film you half watched through "Open with" goes on from there when you play it from the library.** That was the way round this fault, and its place was kept apart from the library's. It counts for any library film with no progress of its own, on Windows and Linux.
+- **The same for two rarer cases on Windows:** a film whose folder and file names come to 260 characters or more together, and a drive typed as `D:` without the backslash.
+- **Library → Folders knows such a folder is in your library.** It offered to add it once more.
+- **Linux: a folder chosen under "This computer" at first start is stored as it should be.** Films in it played as normal, but adding the same folder again put every file in the library twice, and "Open with" did not know the film as one from your library. A folder already stored that way now works too.
+- **The next film you choose is the one that plays, also from a slow drive.** If you chose another film, or left the player, while a sleeping drive was still answering for the first one, the first one could start after all.
 
 ## [0.27.0] — 2026-12-20
 
