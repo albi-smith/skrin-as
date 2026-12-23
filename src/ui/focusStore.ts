@@ -658,13 +658,15 @@ function install(): void {
     },
     { capture: true, passive: true }
   );
+  // Ahead of `onKeyDown`, and for a press a control keeps to itself too: a card
+  // that opened a page on OK held must not have the page's Play take the rest.
+  // Registered first as well: a key sent straight to `window` (mpv's own, the
+  // self-test's) gets its listeners in that order in Chromium, capture or not.
+  window.addEventListener('keydown', followHold, { capture: true, passive: true });
   // Bubble phase on `window`: a control that keeps a key to itself (a card's
   // OK held, a text box's Left) stops it before it gets here.
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keydown', countInput, { capture: true, passive: true });
-  // Ahead of `onKeyDown`, and for a press a control keeps to itself too: a card
-  // that opened a page on OK held must not have the page's Play take the rest.
-  window.addEventListener('keydown', followHold, { capture: true, passive: true });
   window.addEventListener('keyup', () => { keyDown = null; }, { capture: true, passive: true });
   for (const type of ['pointerdown', 'wheel']) {
     window.addEventListener(type, countInput, { capture: true, passive: true });

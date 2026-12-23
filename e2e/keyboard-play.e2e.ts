@@ -192,3 +192,42 @@ for (const [label, errors, notice] of [
     await expect.poll(() => focused(page)).toContain('Play');
   });
 }
+
+// Linux: mpv's own window has the keyboard and tells Skrin of each press, never
+// of a release. A press was then taken for the last one held on, and lost.
+test('two quick presses on mpv\'s own window count as two: a seek, OK, an arrow', async ({ page }) => {
+  await open(page, 'linux');
+  await press(page, 'Enter');
+  await expect.poll(async () => (await mpv(page)).position).toBeGreaterThan(1);
+  /** Pressed on mpv's window, `gap` ms apart, as its key bindings write it (mpvKeys.ts). */
+  const onMpv = (key: string, gap: number) =>
+    page.evaluate(
+      async ([name, ms]) => {
+        const pressed = (window as unknown as { __fakeMpvKey: (dom: string) => void }).__fakeMpvKey;
+        const seen: { paused: boolean; ring: string }[] = [];
+        for (let i = 0; i < 2; i++) {
+          pressed(name as string);
+          await new Promise((r) => setTimeout(r, ms as number));
+          seen.push({
+            paused: (window as unknown as { __fakeMpv: { paused: boolean } }).__fakeMpv.paused,
+            ring: document.querySelector('.focused')?.getAttribute('title') ?? '',
+          });
+        }
+        return seen;
+      },
+      [key, gap] as const
+    );
+  // Two taps are 10 s each; the second taken for a hold was 3 s.
+  const from = (await mpv(page)).position;
+  await onMpv('ArrowRight', 200);
+  await expect.poll(async () => (await mpv(page)).position).toBeGreaterThan(from + 5);
+  const moved = (await mpv(page)).position - from;
+  expect(moved).toBeGreaterThanOrEqual(19);
+  expect(moved).toBeLessThan(26);
+  // The controls up, with the ring on Pause: OK is that button's now.
+  await press(page, 'ArrowUp');
+  await expect.poll(() => page.evaluate(() => document.querySelector('.focused')?.getAttribute('title') ?? '')).toMatch(/^Pause/);
+  expect((await onMpv('Enter', 300)).map((s) => s.paused)).toEqual([true, false]);
+  const rings = (await onMpv('ArrowRight', 200)).map((s) => s.ring);
+  expect(new Set(rings).size, `each press moved the ring: ${rings.join(' / ')}`).toBe(2);
+});

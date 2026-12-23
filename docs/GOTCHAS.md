@@ -3778,6 +3778,13 @@ before its `keyup` as the hold (`followHold` in focusStore.ts, useScrub.ts),
 with a time limit for a release that never arrives. In a browser test, send
 the repeats with `repeat: false`.
 
+The other side of it: **a press made in the page needs its release.** The keys
+mpv's own window hands over (Linux) had none, so a second OK within 0.7 s was
+taken for the first one held and lost, and two quick Rights went 13 s instead of
+20. And a key sent straight to `window` runs its listeners capture first in
+WebKit, but in the order they were added in Chromium: one engine can hide what
+the other shows.
+
 ### OK does nothing until an arrow has been pressed
 
 At start the WebView does not have Android's focus. An arrow key goes

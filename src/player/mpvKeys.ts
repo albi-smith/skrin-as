@@ -22,9 +22,11 @@
  * pressed twice is one change. A counter does not work either: mpv refuses
  * `add` on user-data.
  *
- * mpv reports presses, not releases. The one handler that wants a release —
- * the accelerating seek — already commits on its own half a second after the
- * last press.
+ * mpv reports presses, not releases, and a key held down once: it repeats only
+ * commands it lists as repeatable, and `cycle-values` is not one (0.37 and
+ * 0.41). So each change is one whole press, and is given to the page as a press
+ * and its release (usePlaybackEngine.ts): without the release a second press
+ * soon after looked like the first one held, and was lost.
  */
 
 /** mpv's name for a key, and the DOM `key` Skrin's handlers already know. */

@@ -435,7 +435,10 @@ export function usePlaybackEngine({
       // A key pressed on mpv's own window (Linux): pressed on this page the
       // way the self-test presses one, so every handler here takes it as is.
       if (event.type === 'key') {
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: event.key, bubbles: true }));
+        // Let go too: mpv says each press once and never a release (mpvKeys.ts).
+        for (const type of ['keydown', 'keyup']) {
+          window.dispatchEvent(new KeyboardEvent(type, { key: event.key, bubbles: true }));
+        }
       }
       // The mouse on mpv's own window (Linux): done again on this page, as
       // real mouse input where the picture of the page shows that point.

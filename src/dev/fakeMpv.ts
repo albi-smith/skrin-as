@@ -17,6 +17,7 @@
  * rather than by watching television.
  */
 import { emit } from '@tauri-apps/api/event';
+import { KEY_PROPERTY, MPV_KEYS } from '../player/mpvKeys';
 import { isCatalogued, MPV_PROPERTIES, topLevel } from '../player/mpvProps';
 
 const CHANNEL = 'mpv-event-main';
@@ -590,5 +591,12 @@ export function exposeFakeMpv(): FakeMpvState {
   // it draws it (the page draws it in a 3D output, StereoSubtitles.tsx).
   (window as unknown as { __fakeMpvSubText: (text: string) => void }).__fakeMpvSubText = (text) =>
     change('sub-text', text);
+  // A key pressed on mpv's own window (Linux), as its bindings write it
+  // (mpvKeys.ts): each press a change, the same key twice included.
+  let side = 'b';
+  (window as unknown as { __fakeMpvKey: (dom: string) => void }).__fakeMpvKey = (dom) => {
+    side = side === 'a' ? 'b' : 'a';
+    change(KEY_PROPERTY, `${MPV_KEYS.findIndex(([, key]) => key === dom)}${side}`);
+  };
   return state;
 }
