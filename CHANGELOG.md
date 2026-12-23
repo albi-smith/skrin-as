@@ -13,6 +13,8 @@ makes no stability promises.
 
 ### Fixed
 
+- **Windows: a film with a very long path has its times and its seek bar.** Where the folder and file names came to 260 characters or more together, the film played but both times read `--:--`, and seeking, skips and the watched mark did nothing. The same happened to every film in a folder whose address was typed in an unusual way, such as `D:` without the backslash. Skrin now knows the film it opened whatever its path looks like; nothing needs to be scanned or added again. (GitHub #85 and #88 show the same thing; whether this was the cause there is not confirmed yet.)
+- **The next film you choose is the one that plays, also from a slow drive.** Choosing another film, or leaving the player, while a sleeping drive was still answering for the first one could let the first one start after all.
 - **A video file that lists a second picture track with nothing in it is no longer read from end to end.** On a network drive, reading such a file's details could take half a minute and pull hundreds of megabytes before giving up.
 - **Linux: a film no longer stands still for good after a change of sound track.** With an older mpv (0.37, as Ubuntu 24.04 has it), choosing another language, or Skrin trying another way to open a sound output that failed, could stop the picture until you skipped. Skrin now notices and goes on from the same place.
 - **Reading a file's details gives up on time when the drive has dropped out.** Skrin stops waiting for ffprobe after a while, but where ffprobe was installed as a small starter program, as some package managers do, it went on waiting for as long as the real one ran.
