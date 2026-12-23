@@ -4139,6 +4139,24 @@ with Android's media provider frozen (`am freeze`, Android 14 and later), so tha
 every read of `/storage` waits for good, Skrin still draws Home (`check
 deaddrive`).
 
+### "The latest read wins" can mean that no read ever does
+
+Home drops an answer once a newer read has begun, so that an older list never
+covers a newer one. While a scan names titles a new read begins every second or
+so; where one read takes longer than that, every answer is dropped, and the
+library stays away until the scan ends (0.27.0: 14 reads in 55 s, none shown).
+Nothing is logged. **Do:** drop an older answer only once something is shown
+(`listed` in `Browse.tsx`).
+
+### A long answer on Android can be lost without an error
+
+Tauri sends an answer of 8 KB or more in two steps there: Rust keeps it, and the
+page fetches it. Taking it removes it, so when that fetch fails, Tauri's second
+try finds "data not found", writes that to the console, and the `invoke` neither
+answers nor fails. A fetch that never ends leaves no line at all. Only a real
+library is long enough. **Do:** what a page cannot do without is asked for again
+after a while (`ASK_AGAIN_MS`), and never rely on `catch` alone.
+
 ### An Android log that stops after `look:` says nothing about a black start
 
 Up to 0.27.0 that was the last line of a healthy start: seven lines, then silence

@@ -49,8 +49,10 @@ export const metadataHandlers: Record<string, Handler> = {
   // metadata
   // `kinemaMockNoMatch=1` with `kinemaMockEmpty`: the first scan finds the
   // files and names none of them (INBOX #10).
-  // A test sets `kinemaMockSlowTitles` (ms) for a list that answers late.
+  // A test sets `kinemaMockSlowTitles` (ms) for a list that answers late, and
+  // `kinemaMockLostTitles` (ms) for answers lost while the page is younger.
   list_titles: async () => {
+    if (performance.now() < Number(flag('kinemaMockLostTitles') || 0)) return new Promise<never>(() => undefined);
     const late = Number(flag('kinemaMockSlowTitles') || 0);
     if (late > 0) await new Promise((done) => setTimeout(done, late));
     return later(

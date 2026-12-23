@@ -63,3 +63,27 @@ test('a list of films that is late: Home says what it waits for, then shows it',
   await expect(page.locator('.hero')).toBeVisible();
   await expect(page.locator('#starting')).toHaveCount(0);
 });
+
+test('a scan that names titles faster than the list can be read: Home comes up all the same', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('kinemaMockSlowTitles', '2500');
+    localStorage.setItem('kinemaMockGrowing', '1');
+    localStorage.setItem('kinemaMockTitles', '60');
+  });
+  await page.goto('/');
+  await expect(page.locator('.top-nav')).toBeVisible();
+  // The scan goes on throughout, one more title a second.
+  await page.evaluate(() => {
+    const mock = (window as unknown as { __kinemaMock: { growLibrary: (n: number) => void } }).__kinemaMock;
+    window.setInterval(() => mock.growLibrary(1), 1000);
+  });
+  await expect(page.locator('.hero')).toBeVisible({ timeout: 8000 });
+});
+
+test('a list of films whose answers are lost: Home asks again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinemaMockLostTitles', '10000'));
+  await page.goto('/');
+  await expect(page.locator('.top-nav')).toBeVisible();
+  await expect(page.locator('#starting-step')).toHaveText('Waiting for the list of films and shows');
+  await expect(page.locator('.hero')).toBeVisible({ timeout: 25_000 });
+});

@@ -40,6 +40,8 @@ makes no stability promises.
 - **Android: the language you chose stays when the device refuses the sound at first.** Skrin then opens the film's sound again with a smaller buffer, and went back to the first sound track without a word.
 - **The safety copy no longer holds up a start.** Skrin read through its newest safety copy before showing anything, at every start since 0.26.0, and made the weekly one then too. Both now wait until Home is up and nothing is playing.
 - **A start that takes long says so.** After a few seconds of nothing, the screen says that Skrin is starting and what it is waiting for, and the log in Send a report names each step with its time, also those of an earlier start that never finished. This now goes on until Home has something to show: it used to end while Home was still waiting for its lists, which left a dark page with only the menu on it and nothing in the log. On Android the log also says whether the screen showed a picture. (For GitHub #86, whose cause is still not known.)
+- **Your library shows while a scan names new titles, also where reading it is slow.** Every title the scan named made Home read the library again and drop the reading before it, so where that took longer than the pause between two titles, the films you already had stayed away until the scan was over.
+- **Android: Home asks again when the answer with your films is lost.** It waited for good, and only a finished scan or a new start brought the films.
 - **Bringing in what you watched elsewhere no longer loses your place.** A film or episode finished in another player and half watched again in Skrin is ticked as watched and keeps where you were, unless the other player's watch is the later one.
 
 ## [0.27.0] — 2026-12-20

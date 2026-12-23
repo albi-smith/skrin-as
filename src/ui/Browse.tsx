@@ -114,7 +114,7 @@ import { childCanPlay, pathInRoots, rootAllowed, rulesOf, titleAllowed } from '.
 import { leftText, timeIsUp, useWatchLeft } from '../profiles/watchTime';
 import { systemCountry } from './ageRating';
 import TimesUp from './TimesUp';
-import { startAsks, startDrawn } from '../starting';
+import { startAsks, startDrawn, startStep } from '../starting';
 import './ui.css';
 
 /** The nav entries, in order. Detail and player are reached, not navigated to. */
@@ -155,6 +155,8 @@ type View =
 
 /** The OK of the error line: what a remote presses to put it away. */
 const ERROR_OK_KEY = 'browse-error-ok';
+/** When Home asks for lists that have not come, in ms after it was opened (well past "Waiting for"). */
+const ASK_AGAIN_MS = [15_000, 60_000, 180_000];
 const NAV_FOCUS_KEY = 'top-nav';
 const GRID_FOCUS_KEY = 'grid-view';
 
@@ -471,8 +473,15 @@ export default function Browse() {
   const shellRef = useRef<HTMLDivElement>(null);
 
   const reads = useRef(latestRead());
+  /** Home has had a list to show. Until then any answer is better than none. */
+  const listed = useRef(false);
   const load = useCallback(async () => {
-    const current = reads.current.begin();
+    const latest = reads.current.begin();
+    // Only the newest read's answer is shown, except the first one: a scan that
+    // names titles asks for a new read every second, and where a read takes
+    // longer than that each was dropped for the next, and Home stayed dark for
+    // as long as the scan went on (#86).
+    const current = () => latest() || !listed.current;
     try {
       // Pages left half-way when the app was closed open again, read with the
       // first list so Home never shows the library for a moment before them.
@@ -509,6 +518,8 @@ export default function Browse() {
         (t) => t.file_count > 0 && titleAllowed(t, rules, country)
       );
       setTitles((shown) => keepSame(shown, watchable, (t) => t.id));
+      listed.current = true;
+      setLoaded(true);
       const shownIds = new Set(watchable.map((t) => t.id));
       const inOwnFolder = (path: string) => pathInRoots(path, ownFolders);
       const ownResume = rules
@@ -533,16 +544,29 @@ export default function Browse() {
     } catch (e) {
       console.error('library: Home could not read its lists:', e);
       setError(userError(e));
+      // A newer read may still bring them, and Home without titles is the Welcome page.
+      if (latest()) setLoaded(true);
     }
-    // Not for an answer that was dropped: the newer read's has yet to come, and
-    // Home without titles is the Welcome page.
-    if (current()) setLoaded(true);
   }, []);
 
   // The start is over once the first view has something to show (starting.ts).
   useEffect(() => {
     if (loaded || view.name !== 'home') startDrawn();
   }, [loaded, view.name]);
+
+  // An answer can be lost on its way to the page: a long one is fetched in a
+  // second step on Android, and Tauri then neither answers nor fails. Asked
+  // again, a few times only, so a device that is just slow is not buried.
+  useEffect(() => {
+    if (loaded || view.name !== 'home') return;
+    const timers = ASK_AGAIN_MS.map((ms) =>
+      window.setTimeout(() => {
+        startStep("Asking for Home's lists again");
+        void load();
+      }, ms)
+    );
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [loaded, view.name, load]);
 
   /**
    * Bumped when a missing file is relinked or removed: a Videos folder page
