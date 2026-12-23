@@ -152,11 +152,15 @@ export default function Home(props: Props) {
     // doing, not the Welcome page again, which read as setup starting over.
     if (scan) {
       return (
-        <section className="first-run first-scan">
-          <h1>Reading your library</h1>
-          <p className="muted">{scanWords(scan)}</p>
-          <p className="muted">Your films and shows appear here as soon as they are found.</p>
-        </section>
+        // The key of the rows below: the same screen when the titles come, so
+        // the ring goes to Play then, or stays where a press has moved it.
+        <FocusScreen key="home">
+          <section className="first-run first-scan">
+            <h1>Reading your library</h1>
+            <p className="muted">{scanWords(scan)}</p>
+            <p className="muted">Your films and shows appear here as soon as they are found.</p>
+          </section>
+        </FocusScreen>
       );
     }
     // A child's profile with nothing allowed on it: a line saying why, not a

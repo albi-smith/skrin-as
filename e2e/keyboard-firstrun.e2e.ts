@@ -453,3 +453,49 @@ test('first start: a folder whose files all go unnamed ends on what was found, n
   await press(page, 'Enter');
   await expect(page.locator('.fixmatch h1')).toHaveText('Needs attention');
 });
+
+for (const moved of [false, true]) {
+  test(`Reading your library answers the remote, and the first titles ${
+    moved ? 'leave the ring where it was moved to' : 'put it on Play'
+  }`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('kinemaMockEmpty', '1');
+      // The scan does not end, as a big library on a network drive does not
+      // for minutes; its titles come while it runs, as in the real app.
+      type Invoke = (cmd: string, ...rest: unknown[]) => Promise<unknown>;
+      const w = window as unknown as { __TAURI_INTERNALS__?: { invoke: Invoke } };
+      const hook = setInterval(() => {
+        const internals = w.__TAURI_INTERNALS__;
+        if (!internals?.invoke) return;
+        clearInterval(hook);
+        const invoke = internals.invoke;
+        internals.invoke = async (cmd, ...rest) => {
+          const answer = await invoke(cmd, ...rest);
+          return cmd === 'scan_library' ? new Promise(() => undefined) : answer;
+        };
+      }, 1);
+    });
+    await chooseFirstFolder(page, 'windows');
+    for (let i = 0; i < 4 && (await focused(page)) !== 'Scan my library'; i++) await press(page, 'ArrowDown');
+    await press(page, 'Enter');
+    await expect(page.locator('.first-start')).toHaveAttribute('data-step', 'found');
+    // Out of the questions while the scan still reads.
+    await expect.poll(async () => {
+      if ((await page.locator('.first-start').count()) > 0) await press(page, 'Enter');
+      return page.locator('.first-start').count();
+    }).toBe(0);
+    await expect(page.locator('.first-scan h1')).toHaveText('Reading your library');
+    await expect.poll(() => focused(page)).toBe('Home');
+    if (moved) {
+      await press(page, 'ArrowRight');
+      await expect.poll(() => focused(page)).toBe('Movies');
+    }
+    await page.evaluate(async () => {
+      const path = '/src/library/growth.ts';
+      const growth = await import(/* @vite-ignore */ path);
+      growth.libraryGrew();
+    });
+    await expect(page.locator('.home')).toBeVisible();
+    await expect.poll(() => focused(page)).toContain(moved ? 'Movies' : 'Play');
+  });
+}
