@@ -82,6 +82,30 @@ test('Version by keyboard: the best fit first, another picked, Play uses it, rem
   expect(await version(page)).toContain('1080p');
 });
 
+test('a playlist gets the version Play uses, not the first file', async ({ page }) => {
+  await open(page);
+  await filmPage(page);
+  await version(page);
+  await fromMore(page, 'Version');
+  await press(page, 'ArrowDown');
+  await press(page, 'Enter');
+  await expect.poll(() => focused(page)).toBe('More');
+  await fromMore(page, 'Add to a playlist');
+  await expect.poll(() => focused(page)).toBe('+ New playlist');
+  await press(page, 'Enter');
+  await page.keyboard.type('Road');
+  await press(page, 'Enter');
+  await expect(page.locator('.detail-note')).toHaveText('Added 1 item to Road');
+  const paths = await page.evaluate(async () => {
+    const path = '/src/library/playlists.ts';
+    const api = await import(/* @vite-ignore */ path);
+    const [road] = await api.listPlaylists();
+    return (await api.playlistEntries(road.id)).map((i: { path: string }) => i.path);
+  });
+  expect(paths).toHaveLength(1);
+  expect(paths[0]).toContain('1080p');
+});
+
 test('Back closes the Version list and leaves the choice alone', async ({ page }) => {
   await open(page);
   await filmPage(page);

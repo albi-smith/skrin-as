@@ -395,22 +395,24 @@ export default function TitleDetailView({
   const filmFileId = primary?.fileId ?? detail?.movie_file_id ?? null;
 
   /**
-   * An episode row's Play: where that episode is here more than once, the
-   * version with the words picked last time, else the one that fits the screen.
+   * An episode here more than once: the version with the words picked last
+   * time, else the one that fits the screen. Null where there is one file.
    */
+  const episodeVersion = useCallback(
+    async (season: number, episode: number): Promise<Version | null> => {
+      const files = versionsHere.groups.get(`${season}:${episode}`);
+      if (!files) return null;
+      return pickVersion(await readVersions(files), versionsHere.choice, versionsHere.screen);
+    },
+    [versionsHere]
+  );
+  /** An episode row's Play. */
   const playEpisode = useCallback(
     async (request: PlayRequest, season: number, episode: number) => {
-      const files = versionsHere.groups.get(`${season}:${episode}`);
-      if (files) {
-        const v = pickVersion(await readVersions(files), versionsHere.choice, versionsHere.screen);
-        if (v) {
-          onPlayFile({ ...request, path: v.path, fileId: v.file_id });
-          return;
-        }
-      }
-      onPlayFile(request);
+      const v = await episodeVersion(season, episode);
+      onPlayFile(v ? { ...request, path: v.path, fileId: v.file_id } : request);
     },
-    [versionsHere, onPlayFile]
+    [episodeVersion, onPlayFile]
   );
 
   /**
@@ -497,18 +499,27 @@ export default function TitleDetailView({
    * of the season shown that are here, in order. A single episode is added
    * by the "+" on its row, or from the player.
    */
-  const playlistItems = useMemo((): NewItem[] => {
-    if (title.kind === 'series') {
-      return visibleEpisodes.flatMap((e) =>
-        e.file_id !== null && e.file_path ? [{ path: e.file_path, file_id: e.file_id }] : []
-      );
-    }
-    return detail?.movie_path ? [{ path: detail.movie_path, file_id: detail.movie_file_id }] : [];
-  }, [title.kind, visibleEpisodes, detail]);
+  const playlistEpisodes = useMemo(
+    () => (title.kind === 'series' ? visibleEpisodes.filter((e) => e.file_id !== null && e.file_path) : []),
+    [title.kind, visibleEpisodes]
+  );
   /** The playlist dialog, open for these items: the page's, or one episode's. */
   const [playlistFor, setPlaylistFor] = useState<{ items: NewItem[]; what: string } | null>(null);
   const seasonWords = season === 0 ? 'specials' : `season ${season ?? ''}`;
   const [playlistNote, setPlaylistNote] = useState<string | null>(null);
+  /** A playlist is a list of files: of one here more than once, the one Play uses. */
+  const addEpisodes = useCallback(
+    async (episodes: typeof visibleEpisodes, what: string) => {
+      const items = await Promise.all(
+        episodes.map(async (e): Promise<NewItem> => {
+          const v = await episodeVersion(e.season, e.episode).catch(() => null);
+          return v ? { path: v.path, file_id: v.file_id } : { path: e.file_path as string, file_id: e.file_id };
+        })
+      );
+      setPlaylistFor({ items, what });
+    },
+    [episodeVersion]
+  );
 
   /**
    * Look for a trailer file on disk, anchored on any video we hold for this
@@ -736,14 +747,13 @@ export default function TitleDetailView({
     countOf(ownedCount, 'episode')
   );
   more(
-    playlistItems.length > 0,
+    series ? playlistEpisodes.length > 0 : primary !== null,
     'list',
     'Add to a playlist',
-    () =>
-      setPlaylistFor({
-        items: playlistItems,
-        what: !series ? 'the film' : season === 0 ? 'the specials' : seasonWords,
-      }),
+    () => {
+      if (series) void addEpisodes(playlistEpisodes, season === 0 ? 'the specials' : seasonWords);
+      else if (primary) setPlaylistFor({ items: [{ path: primary.path, file_id: primary.fileId ?? null }], what: 'the film' });
+    },
     series ? (season === 0 ? 'Specials' : `Season ${season ?? ''}`) : undefined
   );
   more(overviewCut, 'text', 'Read the whole description', () => setOverviewOpen(true));
@@ -1139,13 +1149,10 @@ export default function TitleDetailView({
                 onToggleWatched={(e) => void toggleWatched(e.file_id as number, !e.watched)}
                 onAddToPlaylist={(e) =>
                   e.file_path &&
-                  setPlaylistFor({
-                    items: [{ path: e.file_path, file_id: e.file_id }],
-                    what:
-                      season === 0
-                        ? `special ${e.episode}`
-                        : `season ${season ?? ''}, episode ${e.episode}`,
-                  })
+                  void addEpisodes(
+                    [e],
+                    season === 0 ? `special ${e.episode}` : `season ${season ?? ''}, episode ${e.episode}`
+                  )
                 }
                 onPlay={(e) =>
                   e.file_path &&
