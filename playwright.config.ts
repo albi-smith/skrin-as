@@ -11,6 +11,7 @@
  * WebView2 — so it is only run on Windows, and nothing is downloaded for it.
  */
 import { defineConfig } from '@playwright/test';
+import { EDGE } from './e2e/edge';
 
 // Node's own global, declared rather than pulling in @types/node for one line
 // (vite.config.ts does the same with a ts-expect-error).
@@ -67,12 +68,12 @@ export default defineConfig({
   projects: [
     { name: 'webkit', use: { browserName: 'webkit' } },
     ...(process.platform === 'win32'
-      ? [{ name: 'edge', use: { browserName: 'chromium' as const, channel: 'msedge' } }]
+      ? [{ name: 'edge', use: { browserName: 'chromium' as const, launchOptions: EDGE } }]
       : []),
   ],
   webServer: {
-    // An address, not `localhost`: that is two, the server listens on one, and Edge
-    // tries the other when a busy machine keeps it waiting (GOTCHAS, "localhost is two").
+    // An address, not `localhost`: that is two, the server listens on one, and an
+    // error on the first is told as a refusal by the second (GOTCHAS, "a lost module").
     command: `npm run dev:mock -- --host 127.0.0.1 --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,

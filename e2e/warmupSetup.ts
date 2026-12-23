@@ -8,6 +8,7 @@
  * failure here is ignored, the flows report their own.
  */
 import { chromium, webkit, type FullConfig } from '@playwright/test';
+import { EDGE } from './edge';
 
 declare const process: { platform: string };
 
@@ -16,7 +17,7 @@ export default async function warmup(config: FullConfig) {
   if (!baseURL) return;
   const engine =
     process.platform === 'win32'
-      ? () => chromium.launch({ channel: 'msedge' })
+      ? () => chromium.launch(EDGE)
       : () => webkit.launch();
   try {
     const browser = await engine();

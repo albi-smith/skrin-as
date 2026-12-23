@@ -7,6 +7,7 @@
  * `npm run test:ui` (1440) does. Same two engines as `playwright.config.ts`.
  */
 import { defineConfig } from '@playwright/test';
+import { EDGE } from './e2e/edge';
 
 declare const process: { platform: string; env: Record<string, string | undefined> };
 
@@ -15,7 +16,7 @@ const PORT = Number(process.env.KINEMA_E2E_NAV_PORT ?? 1441);
 const ENGINES = [
   { name: 'webkit', use: { browserName: 'webkit' as const } },
   ...(process.platform === 'win32'
-    ? [{ name: 'edge', use: { browserName: 'chromium' as const, channel: 'msedge' } }]
+    ? [{ name: 'edge', use: { browserName: 'chromium' as const, launchOptions: EDGE } }]
     : []),
 ];
 
@@ -56,8 +57,8 @@ export default defineConfig({
     { name: e.name, use: e.use, metadata: { engine: e.name }, grep: /write the map/, dependencies: [`${e.name}-lag`] },
   ]),
   webServer: {
-    // An address, not `localhost`: that is two, the server listens on one, and Edge
-    // tries the other when a busy machine keeps it waiting (GOTCHAS, "localhost is two").
+    // An address, not `localhost`: that is two, the server listens on one, and an
+    // error on the first is told as a refusal by the second (GOTCHAS, "a lost module").
     command: `npm run dev:mock -- --host 127.0.0.1 --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,

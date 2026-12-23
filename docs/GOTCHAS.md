@@ -2470,26 +2470,26 @@ port is `KINEMA_E2E_PORT` / `KINEMA_E2E_NAV_PORT` (verify picks free ones, so
 two worktrees can verify at once; a plain `npx playwright test` is still
 1440). Do not answer the next one with a longer timeout or a retry.
 
-### `localhost` is two addresses, and a lost module leaves a blank page (2026-12-22)
+### A lost module leaves a blank page: Windows refuses a random port now and then (2026-12-23)
 
 About once in several full runs, one Edge flow waited 30 s for its first focus on a page that had drawn nothing, and
-passed alone. Caught once (load 615 of a loop): `net::ERR_CONNECTION_REFUSED` for `/@react-refresh`, one of 378 requests,
-from a dev server that answered all the others. A module that fails is not asked for again, so the page stays blank for
-good and no wait is long enough. The app and the branch had nothing to do with it.
-What is known: Edge takes `localhost` as `::1` and `127.0.0.1`; Vite listens on the first only. When a stalled machine
-keeps Edge from hearing that `::1` has answered, it tries `127.0.0.1` after 0.3 s, and Windows refuses that at once (seen
-in Edge's network log, 234 times with its network process held for 0.35 s at a time). `::1` then normally wins all the
-same. The same error came through once in some 4,500 loads held like that.
-**That is not the whole cause.** On 2026-12-23, with everything on `127.0.0.1`, a full run lost one flow the same way: the
-browser was refused one module 0.09 s after the page opened, with `net::ERR_NO_BUFFER_SPACE`. Windows gave the connection
-no buffer; the server was never asked. The next full run, sampled every 5 s, passed and showed no shortage: at most 821
-waiting ports of 16,384, memory free, the kernel's pool steady. Whether the two errors have one cause is not known. **Open.**
-Not tried: a security program's network filter. Ruled out: a build beside it, a Vite reload, a port still closing, a full queue (Windows refuses only past some 230
-waiting connections; a page opens 7).
-**Do:** the tests' dev server and `baseURL` use `127.0.0.1`, one address. A failed flow now leaves `page-log.txt` and
-`page.html` in its folder under `test-results/` (`e2e/test.ts`: import `test` from there, eslint holds you to it). Should a
-request be refused again, the line under it says whether the test itself got through at that moment. Read that file before
-calling a flow slow, and add what it says here.
+passed alone. One module of 378 had been refused; a module that fails is not asked for again, so the page stays blank for
+good and no wait is long enough. The app, the branch and the load had nothing to do with it.
+**Cause:** since version 141 Chromium asks Windows for a random port for each connection (`SO_RANDOMIZE_PORT`), and Windows
+now and then answers that with error 10055, "no buffer space", with thousands of ports free. Chromium knows
+(crbug.com/572515601) and asks again in newer versions; Edge 159 does not. Measured in Edge: 15 refused of 331,178
+connections, none of 320,309 with the random ports off; a few lines of Python show the same without a browser. A page opens 7
+connections, a full run some 3,650, so it was bound to hit a run now and then.
+It has two faces. On `127.0.0.1` it is `net::ERR_NO_BUFFER_SPACE`. On `localhost` it is `net::ERR_CONNECTION_REFUSED`: `::1`
+fails that way, Edge goes on to `127.0.0.1`, nothing listens there, and only the last error is told.
+Windows' own events 4231 and 4266 ("all such ports are in use") come on most days with some hundred ports in use: do not
+read them as a shortage. A refusal that a program can make happen once in ten thousand is found by asking a hundred thousand
+times, not by loading pages.
+**Do:** start Edge through `e2e/edge.ts`, which turns the random ports off (WebKit and Node never used them); the dev server and
+`baseURL` stay on `127.0.0.1`, one address, so that an error is the real one. The installed app reads its own interface
+without the network and cannot meet this at a start; a picture or a trailer from the internet can, as in any Chromium browser.
+A failed flow leaves `page-log.txt` and `page.html` in its folder under `test-results/` (`e2e/test.ts`: import `test` from
+there, eslint holds you to it). Read that file before calling a flow slow.
 
 ### A pace measured on the real clock can pass when it is wrong (2026-12-22)
 
