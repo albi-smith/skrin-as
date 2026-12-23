@@ -19,7 +19,7 @@
  * the last one, is the key held.
  */
 import { useCallback, useEffect, useRef, type Dispatch, type RefObject } from 'react';
-import { seekTo } from './engine';
+import { skipTo } from './engine';
 import {
   CHAIN_MS,
   COMMIT_IDLE_MS,
@@ -45,6 +45,8 @@ export function useScrub({
   const scrubRef = useRef<Scrub | null>(null);
   /** The last committed one, so quick taps keep accelerating across commits. */
   const lastScrub = useRef<Scrub | null>(null);
+  /** Where the film was when the steering began: what the skip is measured from. */
+  const from = useRef(0);
   const scrubTimer = useRef<number | undefined>(undefined);
   /** Whether the seek being steered had the key's own repeats: held, not tapped. */
   const held = useRef(false);
@@ -60,7 +62,7 @@ export function useScrub({
     scrubRef.current = null;
     lastScrub.current = s;
     dispatch({ type: 'scrub-end' });
-    void seekTo(s.target, true).catch(fail);
+    void skipTo(s.target, from.current).catch(fail);
     showOsd();
   }, [dispatch, fail, showOsd]);
 
@@ -78,6 +80,7 @@ export function useScrub({
       if (!scrubRef.current) {
         dispatch({ type: 'scrub-start' });
         held.current = false;
+        from.current = position ?? 0;
       }
       if (isHold) held.current = true;
       const next = scrubStep(

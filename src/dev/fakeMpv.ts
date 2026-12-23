@@ -40,6 +40,8 @@ export interface FakeMpvState {
    * length with nothing played, as an MP4 does (docs/GOTCHAS.md).
    */
   cutAt: number | null;
+  /** A keyframe every so many seconds, as x264 leaves by itself; null: everywhere. */
+  keyframeEvery: number | null;
   /** Seconds of playback per real second: the tests' fast clock. */
   speed: number;
   /** mpv's own `speed` property (the player's playback speed), on top of `speed`. */
@@ -145,6 +147,7 @@ const state: FakeMpvState = {
   paused: false,
   eof: false,
   cutAt: null,
+  keyframeEvery: null,
   cacheBuffering: null,
   cacheAhead: 60,
   speed: 1,
@@ -354,7 +357,11 @@ export function command(name: string, args: unknown[]): null {
       break;
     case 'seek': {
       const [amount, mode] = args as [number, string];
-      seek(mode === 'relative' ? state.position + Number(amount) : Number(amount));
+      const target = mode.startsWith('relative') ? state.position + Number(amount) : Number(amount);
+      // The keyframe before for `absolute`, the one after for a step forward: as mpv does.
+      const gap = mode.endsWith('+keyframes') ? state.keyframeEvery : null;
+      const nearby = (x: number) => (mode.startsWith('relative') && Number(amount) > 0 ? Math.ceil(x) : Math.floor(x));
+      seek(gap === null ? target : nearby(target / gap) * gap);
       break;
     }
     case 'set': {

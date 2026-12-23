@@ -36,7 +36,7 @@ import { endsAtLabel } from '../ui/format';
 import { useTvMode } from '../ui/tv';
 import { episodeRefName, setWatched, type EpisodeRef, type PlaybackTarget } from './api';
 import { createClickPause } from './clickPause';
-import { hasMpv, isPaused, seekBy, seekTo, setPaused, type Chapter } from './engine';
+import { hasMpv, isPaused, seekTo, setPaused, skipBy, type Chapter } from './engine';
 import { MINI_PLAY_KEY, PLAYER_PLAY_KEY, PLAYER_SHELL_KEY, STOPPED_TRY_KEY } from './focusKeys';
 import PlayerControls from './PlayerControls';
 import MiniControls from './MiniControls';
@@ -447,7 +447,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
 
   const seekRelative = useCallback(
     async (delta: number) => {
-      await seekBy(delta).catch(fail);
+      await skipBy(delta).catch(fail);
       showOsd();
     },
     [showOsd, fail]

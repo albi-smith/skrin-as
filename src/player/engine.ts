@@ -46,6 +46,7 @@ import { keyCommand, keyFromValue, KEY_PROPERTY, MPV_KEYS } from './mpvKeys';
 import { loadfile } from './loadfile';
 import { newWish, openedFile, sendLoad } from './openedFile';
 import { playedPlace } from './playedPlace';
+import { quickSkip } from './quickSkip';
 import { noteChosen, noteChosenAll } from './chosenOptions';
 import {
   asMpvText,
@@ -399,6 +400,7 @@ export async function onPlaybackEvent(handle: (event: PlaybackEvent) => void): P
         handle({ type: 'loaded' });
         break;
       case 'playback-restart':
+        landed?.();
         handle({ type: 'restarted' });
         break;
       case 'end-file': {
@@ -616,23 +618,72 @@ export async function isPaused(): Promise<boolean> {
   return (await mpvGet('pause')) as boolean;
 }
 
-/**
- * `quick` lands on the nearest keyframe instead of the exact second: the
- * picture shows sooner, a fraction of a second off, because the frames
- * between the keyframe and the second are not decoded and thrown away —
- * on a 4K remux and a weak decoder, up to a second or two per skip. For
- * skips only; resume, the seek bar, chapters and marker jumps stay exact.
- */
-export async function seekTo(seconds: number, quick = false): Promise<void> {
+/** Seeks asked for so far: a skip in two steps stops when a newer one comes. */
+let seeks = 0;
+/** Resolved when mpv says playback goes on after a jump (`playback-restart`). */
+let landed: (() => void) | null = null;
+/** The longest a jump is waited for: a share can take seconds. */
+const LANDING_MS = 8000;
+
+/** Exactly there: resume, the seek bar, chapters and marker jumps. */
+export async function seekTo(seconds: number): Promise<void> {
+  seeks += 1;
   playedPlace.asked();
-  if (isMedia3()) return media3.seek(seconds, false, quick);
-  await command('seek', [seconds, quick ? 'absolute+keyframes' : 'absolute']);
+  if (isMedia3()) return media3.seek(seconds, false);
+  await command('seek', [seconds, 'absolute']);
 }
 
-export async function seekBy(seconds: number): Promise<void> {
+/** One jump of a skip, and where the film stands after it; null when mpv does not say in time. */
+async function jump(seconds: number, how: string): Promise<number | null> {
+  let timer = 0;
+  // Asked for before the jump is sent, or its answer could come first.
+  const there = new Promise<boolean>((done) => {
+    landed = () => done(true);
+    timer = window.setTimeout(() => done(false), LANDING_MS);
+  });
+  try {
+    await command('seek', [seconds, how]);
+    return (await there) ? await mpvGet('time-pos') : null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/**
+ * A skip from `from` to `seconds`: quick, on a keyframe near it, because the
+ * frames between a keyframe and the exact second are not decoded and thrown
+ * away — on a 4K remux and a weak decoder, up to a second or two per skip.
+ * Which keyframe is quickSkip.ts's rule; Media3 is told the same limits and
+ * chooses itself (Media3Plugin.kt).
+ */
+export async function skipTo(seconds: number, from: number): Promise<void> {
+  const mine = ++seeks;
   playedPlace.asked();
-  if (isMedia3()) return media3.seek(seconds, true);
-  await command('seek', [seconds, 'relative']);
+  if (isMedia3()) return media3.seek(seconds, false, true);
+  await quickSkip(
+    from,
+    seconds,
+    {
+      keyframeBefore: (s) => jump(s, 'absolute+keyframes'),
+      keyframeAfter: (s) => jump(s, 'relative+keyframes'),
+      exactly: (s) => jump(s, 'absolute+exact'),
+    },
+    () => mine === seeks
+  );
+}
+
+/** A skip from where the film is: the on-screen buttons and a remote's transport keys. */
+export async function skipBy(seconds: number): Promise<void> {
+  if (isMedia3()) {
+    playedPlace.asked();
+    return media3.seek(seconds, true, true);
+  }
+  const from = await mpvGet('time-pos');
+  if (from === null) return;
+  const duration = await mpvGet('duration');
+  // A second short of the end, as the arrows stop: the film then ends by itself.
+  const last = duration && duration > 1 ? duration - 1 : Number.POSITIVE_INFINITY;
+  await skipTo(Math.min(Math.max(0, from + seconds), Math.max(from, last)), from);
 }
 
 /**

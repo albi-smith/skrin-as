@@ -165,7 +165,7 @@ class SeekArgs {
   var seconds: Double = 0.0
   /** Relative to where it is, rather than from the start. */
   var relative: Boolean = false
-  /** The nearest keyframe, not the exact moment: a skip, which should show at once (engine.ts seekTo). */
+  /** A keyframe near it, not the exact moment: a skip, which should show at once (engine.ts skipTo). */
   var quick: Boolean = false
 }
 
@@ -216,6 +216,9 @@ private const val EXTERNAL = "kinema-file:"
 
 /** How long a taken video decoder is given before Kinema asks again. */
 private const val RETRY_MS = 1500L
+
+/** The furthest past its target a skip may land (`quickSkip`). */
+private const val QUICK_SKIP_PAST_US = 20_000_000L
 
 /**
  * How long the frames' times are waited for (FrameTiming.kt) where the file
@@ -1386,6 +1389,18 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 
+  /**
+   * How far off a skip may land to land on a keyframe: half of itself short of
+   * the target, so it always goes on, or 20 s past it. Media3 takes the nearer
+   * of the two within that, and the exact place when neither is
+   * (quickSkip.ts is the same rule for mpv).
+   */
+  private fun quickSkip(byMs: Long): SeekParameters {
+    val halfUs = Math.abs(byMs) * 1000 / 2
+    // Back, "past the target" is towards where the skip began: never that far.
+    return if (byMs >= 0) SeekParameters(halfUs, QUICK_SKIP_PAST_US) else SeekParameters(halfUs, minOf(QUICK_SKIP_PAST_US, halfUs))
+  }
+
   @Command
   fun seek(invoke: Invoke) {
     val args = invoke.parseArgs(SeekArgs::class.java)
@@ -1400,7 +1415,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       } else {
         val target = if (args.relative) p.currentPosition + (args.seconds * 1000).toLong() else (args.seconds * 1000).toLong()
         seeking = true
-        p.setSeekParameters(if (args.quick) SeekParameters.CLOSEST_SYNC else SeekParameters.EXACT)
+        p.setSeekParameters(if (args.quick) quickSkip(target - p.currentPosition) else SeekParameters.EXACT)
         p.seekTo(target.coerceAtLeast(0))
         invoke.resolve()
       }

@@ -2838,8 +2838,10 @@ trick only where the system says it is supported.
   stays flat. Threads, handles and memory returned to the same floor after
   every film.
 - **Skips were exact.** Each skip decoded and discarded frames from the
-  keyframe before the target. Skips now land on the nearest keyframe (Media3
-  `CLOSEST_SYNC`, mpv `absolute+keyframes`) while resume, the seek bar,
+  keyframe before the target. Skips now land on a keyframe (Media3
+  `CLOSEST_SYNC`, the nearest; mpv `absolute+keyframes`, which is *not* the
+  nearest but the one before: put right 2026-12-23, "A skip goes where it
+  says") while resume, the seek bar,
   chapters and markers stay exact: skip to picture went from 0.3–3.4 seconds
   to 0.2–0.7.
 
@@ -6008,3 +6010,12 @@ they end a finished film, and the player believed it. Decided:
   title's known running time, only under half of it, and only for `.ts`,
   `.m2ts` and `.mts`: between half and whole it cannot be told from a shorter
   cut, and `.vob` and `.mpg` are cut into parts on purpose.
+
+### A skip goes where it says (2026-12-23)
+
+A skip lands on the keyframe before the target, unless that is more than half
+the skip short: then on the next one, and exactly on the target when that is
+the wrong way or over 20 s past it (`quickSkip.ts`; Media3 is given the same
+limits). Not "always exact": that is what made skips slow on weak decoders.
+Not mpv's own relative keyframe seek either, which the on-screen buttons and
+the remote's keys used: it always goes past the target, up to a whole gap.

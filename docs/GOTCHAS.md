@@ -296,6 +296,15 @@ A cut `.ts` gives its cut length as its `duration`, so its position is right at
 the end. **Do:** go through `playedPlace.ts` for "is this the end" and for what
 to save as the place.
 
+### `absolute+keyframes` is the keyframe before, not the nearest
+
+mpv takes the last keyframe at or before the target. With one every 10.4 s
+(x264's default at 24 frames a second) ten seconds on is anything from nothing
+to 10 s, and ten back up to 20. `relative` without flags goes to a keyframe too,
+the next one *past* the target. HISTORY said "nearest" for two months.
+**Do:** skip with `skipTo` / `skipBy` (`engine.ts`); `seekTo` is exact. Beyond the
+last keyframe `relative+keyframes` does not end the film: it lands exactly.
+
 ### mpv does not give a path back as it was given
 
 On Windows mpv (0.42) tidies the path it opens, and its `path` is the tidied one:
