@@ -19,6 +19,7 @@
  * active from `open` and `timePos`) rather than being part of the file's life.
  */
 import type { DiscFailure } from './engine';
+import type { EarlyEnd, StopReason } from './playedPlace';
 
 export interface Session {
   /** The file this session is for — the player's target. */
@@ -60,10 +61,27 @@ export interface Session {
    * never again for this file.
    */
   ended: boolean;
+  /**
+   * The file stopped before the film's end (playedPlace.ts): it is over, but
+   * not seen, and nothing follows it by itself. Null for a real end.
+   */
+  stopped: Stopped | null;
   /** Where playback resumed from, for the toast; cleared when it has shown. */
   resumedFrom: number | null;
   error: string | null;
 }
+
+export interface Stopped extends EarlyEnd {
+  /** Null while the file is being looked at. */
+  why: StopReason | null;
+  /** What the length should be about, for `short`. */
+  expected: number | null;
+  /** Marked as watched by hand from the card: its place is no longer kept. */
+  marked: boolean;
+}
+
+/** Going back this far from where it stopped, the film plays again. */
+const UNSTOP_SECS = 1;
 
 export type Event =
   /** A new target: forget everything about the previous file. */
@@ -83,7 +101,12 @@ export type Event =
   | { type: 'pause'; value: boolean }
   | { type: 'waiting'; value: boolean }
   /** `eof-reached`, from the observer or the poll, or `end-file` with reason `eof`. */
-  | { type: 'eof' }
+  | { type: 'eof'; early?: EarlyEnd | null }
+  /** Why it stopped is known now, or a recording turned out to be cut short. */
+  | { type: 'stopped-why'; why: StopReason; expected?: number | null }
+  | { type: 'stopped-marked' }
+  /** Try again, and the file would not even open: the card again, with the same place. */
+  | { type: 'still-stopped'; place: number }
   /** The credits were skipped: the same end as a natural one. */
   | { type: 'end-early' }
   /**
@@ -122,6 +145,7 @@ export function initialSession(path: string): Session {
     waiting: false,
     scrubbing: false,
     ended: false,
+    stopped: null,
     resumedFrom: null,
     error: null,
   };
@@ -236,6 +260,12 @@ export function reduce(state: Session, event: Event): Session {
 
     case 'time-pos':
       if (!state.open || state.scrubbing) return state;
+      // Stopped early: the bar stays on the person's place, until they go back.
+      if (state.stopped) {
+        return event.value !== null && event.value < state.stopped.from - UNSTOP_SECS
+          ? { ...state, timePos: event.value, ended: false, stopped: null }
+          : state;
+      }
       if (
         event.value !== null &&
         state.timePos !== null &&
@@ -260,10 +290,39 @@ export function reduce(state: Session, event: Event): Session {
       // Once per file, and only for this file: during a change of episode
       // the outgoing one is still reporting that it has ended.
       if (!state.open || state.ended) return state;
+      if (event.type === 'eof' && event.early) {
+        return {
+          ...state,
+          ended: true,
+          timePos: event.early.place,
+          resumedFrom: null,
+          stopped: { ...event.early, why: null, expected: null, marked: false },
+        };
+      }
       return { ...state, ended: true };
 
+    case 'stopped-why': {
+      if (!state.ended) return state;
+      const place = state.timePos ?? 0;
+      const stopped = state.stopped ?? {
+        from: place, at: place, place, why: null, expected: null, marked: false,
+      };
+      return { ...state, stopped: { ...stopped, why: event.why, expected: event.expected ?? null } };
+    }
+
+    case 'still-stopped':
+      return {
+        ...state,
+        ended: true,
+        timePos: event.place,
+        stopped: { from: event.place, at: null, place: event.place, why: null, expected: null, marked: false },
+      };
+
+    case 'stopped-marked':
+      return state.stopped ? { ...state, stopped: { ...state.stopped, marked: true } } : state;
+
     case 'reopen':
-      return state.ended ? { ...state, ended: false } : state;
+      return state.ended ? { ...state, ended: false, stopped: null } : state;
 
     case 'error':
       return { ...state, error: event.message };

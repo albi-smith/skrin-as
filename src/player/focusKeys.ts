@@ -14,3 +14,5 @@ export const PLAYER_CHAPTERS_KEY = 'player-chapters-button';
 export const PLAYER_EPISODES_KEY = 'player-episodes-button';
 export const PLAYER_SEEK_KEY = 'player-seek';
 export const MINI_PLAY_KEY = 'mini-play';
+/** Try again, on the card for a file that stopped early (StoppedCard.tsx). */
+export const STOPPED_TRY_KEY = 'stopped-try';

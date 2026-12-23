@@ -31,6 +31,7 @@ export const playbackHandlers: Record<string, Handler> = {
         }
       : null;
   },
+  short_recording: () => null,
   trakt_resume_sync: () => traktResumeSync(),
   save_progress: (a) => {
     // A test can make saving fail, as a full disk does (e2e/save-fails).

@@ -277,6 +277,25 @@ log says `file-loaded for …E03, not …E04: left alone`.
 throwing left the file permanently unable to raise a Skip button — with no error
 visible anywhere except a missing button.
 
+### The end of a file is not the end of the film
+
+A half-copied file, one filled only partly, and one whose reads start to fail
+all end with `eof-reached`, as a finished film does. Only the position says so,
+and it has three traps, all measured on clips cut at 35 %:
+
+- An **MP4 opened (`start=`) beyond the cut** reports `time-pos` equal to the
+  whole length, with `eof-reached`, and nothing played. Taken as it comes, that
+  is a finished film. A Matroska file there goes back to where the cut is.
+- After a **seek beyond the cut** the pushed `time-pos` is the place asked for,
+  until the end arrives. Ask for the position at the end; never use the last push.
+- **Media3 cannot open a cut Matroska file at a place**: its index was in the
+  missing part, so it starts from 0 without a word, and the save every few
+  seconds then wrote 0:01 over the person's place.
+
+A cut `.ts` gives its cut length as its `duration`, so its position is right at
+the end. **Do:** go through `playedPlace.ts` for "is this the end" and for what
+to save as the place.
+
 ### mpv does not give a path back as it was given
 
 On Windows mpv (0.42) tidies the path it opens, and its `path` is the tidied one:

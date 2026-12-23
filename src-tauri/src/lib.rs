@@ -618,6 +618,7 @@ pub fn run() {
             local_art::choose_local_picture,
             playback::save_progress,
             playback::get_progress,
+            playback::short_recording,
             playback::get_loose_progress,
             playback::save_loose_progress,
             opened::opened_at_launch,

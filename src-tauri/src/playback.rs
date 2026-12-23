@@ -134,6 +134,44 @@ fn written_lately(path: &std::path::Path, now: i64) -> bool {
     crate::files::metadata(path).is_ok_and(|m| now - m.modified_secs() < STILL_ARRIVING_SECS)
 }
 
+/// Files that carry no length of their own: the player works it out from the
+/// first and last times in them, so a half-copied one gives its cut length as
+/// the whole and ends exactly where it says it should. Matroska and MP4 write
+/// the length down. DVD's `.vob` and old `.mpg` are left out, being cut into
+/// parts on purpose.
+const LENGTH_AS_FOUND: [&str; 3] = ["ts", "m2ts", "mts"];
+
+/// The length a transport stream should be about, when this one is under half
+/// of it (`history::PARTIAL_OF_RUNTIME`). Between half and whole it cannot be
+/// told from a shorter cut, so nothing is said.
+fn short_of_runtime(conn: &rusqlite::Connection, file_id: i64, duration: f64) -> rusqlite::Result<Option<f64>> {
+    let path: Option<String> = conn
+        .query_row("SELECT path FROM media_files WHERE id = ?1", params![file_id], |r| r.get(0))
+        .optional()?;
+    let as_found = path.is_some_and(|p| {
+        std::path::Path::new(&p)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| LENGTH_AS_FOUND.iter().any(|x| e.eq_ignore_ascii_case(x)))
+    });
+    if !as_found || duration <= 0.0 {
+        return Ok(None);
+    }
+    Ok(crate::history::runtime_secs(conn, file_id)?
+        .filter(|expected| duration < expected * crate::history::PARTIAL_OF_RUNTIME))
+}
+
+/// [`short_of_runtime`] for the player, which says so instead of going on.
+#[tauri::command]
+pub fn short_recording(
+    db: tauri::State<Db>,
+    file_id: i64,
+    duration_secs: f64,
+) -> Result<Option<f64>, String> {
+    let conn = db.0.lock().map_err(to_string_err)?;
+    short_of_runtime(&conn, file_id, duration_secs).map_err(to_string_err)
+}
+
 /// How long `save_progress` waits for the film's drive. It runs on the
 /// window's thread on purpose (its order with the Home reload that follows,
 /// GOTCHAS "A command without `async`…"), so the wait is kept far below the
@@ -193,6 +231,14 @@ pub(crate) fn save(
             crate::log!(
                 "playback: not marking file {file_id} watched — it was written to in the last \
                  {STILL_ARRIVING_SECS} s, so it is probably still arriving"
+            );
+            completed = false;
+        }
+        if let Some(expected) = short_of_runtime(conn, file_id, duration_secs.unwrap_or(0.0)).map_err(to_string_err)? {
+            crate::log!(
+                "playback: not marking file {file_id} watched — it is {:.0} s long, where about \
+                 {expected:.0} s was expected",
+                duration_secs.unwrap_or(0.0)
             );
             completed = false;
         }
@@ -1032,6 +1078,37 @@ mod tests {
         .unwrap();
         store_progress(&conn, 1, 1400.0, Some(1500.0), true, 1).unwrap();
         assert_eq!(last_watched_per_series(&conn).unwrap(), vec![]);
+    }
+
+    /// A half-copied transport stream gives its cut length as the whole, so
+    /// playing it to its end is no proof the film was seen; a file that writes
+    /// its length down, or one near the film's length, is taken at its word.
+    #[test]
+    fn a_recording_under_half_the_film_is_not_watched() {
+        let conn = loose_library();
+        conn.execute_batch(
+            "INSERT INTO library_roots (id, path, kind, added_at) VALUES (1, 'D:/F', 'movies', 0);
+             INSERT INTO titles (id, kind, title, provider, provider_id, runtime_mins, fetched_at)
+             VALUES (1, 'movie', 'A Film', 'tmdb', '1', 100, 0);
+             INSERT INTO media_files (id, root_id, path, parent_dir, file_name, extension,
+                                      size_bytes, modified_at, first_seen_at, last_seen_at,
+                                      match_status, title_id)
+             VALUES (1, 1, 'D:/F/a.TS', 'D:/F', 'a.TS', 'ts', 1, 0, 0, 0, 'matched', 1),
+                    (2, 1, 'D:/F/b.mkv', 'D:/F', 'b.mkv', 'mkv', 1, 0, 0, 0, 'matched', 1);",
+        )
+        .unwrap();
+        let watched = |id: i64| -> bool {
+            conn.query_row("SELECT completed FROM playback_state WHERE file_id = ?1", [id], |r| r.get(0)).unwrap()
+        };
+        assert_eq!(super::short_of_runtime(&conn, 1, 2500.0).unwrap(), Some(6000.0));
+        super::save(&conn, 1, 2500.0, Some(2500.0), None, 1).unwrap();
+        assert!(!watched(1));
+        assert_eq!(super::short_of_runtime(&conn, 2, 2500.0).unwrap(), None);
+        super::save(&conn, 2, 2500.0, Some(2500.0), None, 1).unwrap();
+        assert!(watched(2));
+        assert_eq!(super::short_of_runtime(&conn, 1, 5800.0).unwrap(), None);
+        super::save(&conn, 1, 5800.0, Some(5800.0), None, 2).unwrap();
+        assert!(watched(1));
     }
 
     /// A re-watch moves the position but keeps the ✓.

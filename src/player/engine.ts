@@ -45,6 +45,7 @@ import { capabilitiesNow, loadCapabilities } from '../capabilities';
 import { keyCommand, keyFromValue, KEY_PROPERTY, MPV_KEYS } from './mpvKeys';
 import { loadfile } from './loadfile';
 import { newWish, openedFile, sendLoad } from './openedFile';
+import { playedPlace } from './playedPlace';
 import { noteChosen, noteChosenAll } from './chosenOptions';
 import {
   asMpvText,
@@ -623,11 +624,13 @@ export async function isPaused(): Promise<boolean> {
  * skips only; resume, the seek bar, chapters and marker jumps stay exact.
  */
 export async function seekTo(seconds: number, quick = false): Promise<void> {
+  playedPlace.asked();
   if (isMedia3()) return media3.seek(seconds, false, quick);
   await command('seek', [seconds, quick ? 'absolute+keyframes' : 'absolute']);
 }
 
 export async function seekBy(seconds: number): Promise<void> {
+  playedPlace.asked();
   if (isMedia3()) return media3.seek(seconds, true);
   await command('seek', [seconds, 'relative']);
 }

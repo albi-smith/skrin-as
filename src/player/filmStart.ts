@@ -224,7 +224,11 @@ export async function fileOpened(
   const pos = now?.position ?? null;
   // The resume point went with the load; say so on screen. Opened at a share
   // of the file: where that came to is the position.
-  const resumedFrom = pending.seek ?? (pending.share !== null ? pos : null);
+  // Unless the file has nothing there and the player stands at its end (playedPlace.ts).
+  const shareAt = pending.share !== null && now?.duration ? pending.share * now.duration : null;
+  const resumedFrom =
+    pending.seek ??
+    (pending.share === null ? null : pos !== null && shareAt !== null && pos > shareAt + 30 ? shareAt : pos);
   pending.seek = null;
   pending.share = null;
   // Open *before* the rest, not after. Everything below is per-file polish —

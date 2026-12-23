@@ -14,7 +14,7 @@ import { capabilitiesNow } from '../capabilities';
 import { isTvMode, keepTvFullscreen } from '../ui/tv';
 import { readStartFullscreen, shouldStartFullscreen, startFullscreenOffered } from './startFullscreen';
 import { getSetting } from '../metadata/api';
-import { getLooseProgress, getProgress, type PlaybackTarget } from './api';
+import { getLooseProgress, getProgress, shortRecording, type PlaybackTarget } from './api';
 import {
   applyAudioPlan,
   applyFallback,
@@ -81,6 +81,7 @@ import {
   type PendingResume,
 } from './filmStart';
 import { resetSpeed } from './speed';
+import { earlyEnd, playedPlace } from './playedPlace';
 
 /**
  * The longest the black cover may stay up waiting for a first frame. A file
@@ -97,6 +98,11 @@ const AUDIO_CHECK_MS = 1500;
  */
 const PICTURE_CHECK_MS = 1000;
 const PICTURE_CHECKS = 12;
+/**
+ * How long a look at a file that stopped early may take. A share that has gone
+ * silent can hold it for minutes, which is an answer in itself.
+ */
+const STOP_LOOK_MS = 4000;
 /** How often the sound output is read while a film plays (soundWatch.ts). */
 const SOUND_WATCH_MS = 2000;
 /**
@@ -152,6 +158,8 @@ export function usePlaybackEngine({
   lastAid,
   applyPrefs,
   setChapters,
+  countedCreditsStart,
+  retry,
   handlePlaybackEnded,
 }: {
   target: PlaybackTarget;
@@ -170,6 +178,10 @@ export function usePlaybackEngine({
   applyPrefs: () => Promise<void>;
   /** The chapters of the open file, for the credits ladder (useSkipMarkers). */
   setChapters: (chapters: Chapter[]) => void;
+  /** Where the credits start, when that counts as watched (useSkipMarkers). */
+  countedCreditsStart: RefObject<number | null>;
+  /** Try again after the file stopped early: the same film, opened anew at `at`. */
+  retry: { target: PlaybackTarget; at: number } | null;
   /** The file ended: offer the next episode or leave (useUpNext). */
   handlePlaybackEnded: () => Promise<void>;
 }) {
@@ -256,7 +268,10 @@ export function usePlaybackEngine({
       openFile,
       matchScreen: () => canMatch() ? matchScreen() : Promise.resolve(),
       nowPlaying,
-      opened: (info) => dispatch({ type: 'opened', ...info }),
+      opened: (info) => {
+        playedPlace.opened(info.resumedFrom);
+        dispatch({ type: 'opened', ...info });
+      },
       addSubtitlesBeside,
       applyTitleLanguages: () => latestHandlers.current.applyPrefs(),
       applyVideoSync: () => mpvSet('video-sync', videoSync.current),
@@ -266,6 +281,32 @@ export function usePlaybackEngine({
     }),
     [matchScreen, dispatch, setChapters]
   );
+
+  const targetRef = useRef(target);
+  /** Where Try again opened this file, while that is what is being opened. */
+  const retriedAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    targetRef.current = target;
+  });
+
+  /**
+   * The engine says the file is over. Where it stands is asked for, not taken
+   * from the last push: after a jump beyond the end of a half-copied file the
+   * push still says the place that was asked for.
+   */
+  const atEnd = useCallback(async () => {
+    const { seq, open, ended } = sessionRef.current;
+    if (!open || ended) return;
+    const now = await nowPlaying().catch(() => null);
+    const s = sessionRef.current;
+    if (s.seq !== seq || !s.open) return;
+    const early = earlyEnd(
+      { position: now?.position ?? s.timePos, duration: now?.duration ?? s.duration },
+      countedCreditsStart.current,
+      playedPlace
+    );
+    dispatch({ type: 'eof', early });
+  }, [sessionRef, dispatch, countedCreditsStart]);
 
   // ---- load, resume, and apply remembered tracks --------------------------
   useEffect(() => {
@@ -287,26 +328,33 @@ export function usePlaybackEngine({
     openingFileId.current = target.fileId;
     gaps.current = { picture: null, sound: null, otherSound: false };
 
+    const again = retry?.target === target ? retry : null;
     // Everything up to the film playing, in its order (filmStart.ts).
     const film = {
       path: target.path,
       fileId: target.fileId,
       fromStart: target.fromStart,
       resumeByPath: target.resumeByPath,
-      resumeAt: target.resumeAt,
-      startPaused: target.startPaused,
+      resumeAt: again ? again.at : target.resumeAt,
+      startPaused: again ? false : target.startPaused,
     };
     // A restore during the open already retired this file's switch, even
     // if the player is still mounted as the desktop comes back.
     const player = steps(beginDisplayMatch());
+    retriedAt.current = again?.at ?? null;
     startFilm(film, player, pending.current, () => !cancelled).catch((e) => {
-      if (!cancelled) fail(e);
+      if (cancelled) return;
+      if (again) dispatch({ type: 'still-stopped', place: again.at });
+      else fail(e);
     });
 
     return () => {
       cancelled = true;
       cancelDisplayMatch();
     };
+    // `target` itself only answers whose try again it is: a new object for
+    // the film that plays must not open it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     target.path,
     target.fileId,
@@ -314,6 +362,7 @@ export function usePlaybackEngine({
     target.resumeByPath,
     target.resumeAt,
     target.startPaused,
+    retry,
     fail,
     steps,
     dispatch,
@@ -338,7 +387,8 @@ export function usePlaybackEngine({
         void (async () => {
           if (disposed) return;
           const track = await silencedAudioTrack(lastAid.current);
-          if (track === null) return;
+          // Over with nothing played (playedPlace.ts), no output was ever needed.
+          if (track === null || sessionRef.current.ended) return;
           // A track this system cannot decode is not an output that refused
           // it: no fallback would open it, so say what is wrong instead.
           const [tracks, decoders] = await Promise.all([readTrackFacts(), readDecoders()]);
@@ -382,12 +432,19 @@ export function usePlaybackEngine({
       // when a file ends for another reason. `other` is us tearing down or the
       // user leaving, which must not roll on to the next episode.
       if (event.type === 'ended') {
-        if (event.reason === 'eof') dispatch({ type: 'eof' });
+        if (event.reason === 'eof') void atEnd();
         // `openFile` resolves as soon as the engine *accepts* the file, so a
         // file that has been deleted, renamed or sits on a share that went
         // away fails here and nowhere else — without this, a black screen
         // reading `--:-- / --:--`, indistinguishable from a hang.
-        if (event.reason === 'error') {
+        // Broken off after it had played: not a file that would not open.
+        if (event.reason === 'error' && sessionRef.current.open && playedPlace.hasPlayed()) {
+          console.warn(`playback broke off: ${event.detail ?? 'no reason given'}`);
+          void atEnd();
+        } else if (event.reason === 'error' && retriedAt.current !== null) {
+          console.warn(`tried again, and it would not open: ${event.detail ?? 'no reason given'}`);
+          dispatch({ type: 'still-stopped', place: retriedAt.current });
+        } else if (event.reason === 'error') {
           // A disc's reason is only in mpv's log (an encrypted one, most
           // often); the wait for it is short, and its answer is dropped if
           // another file was started meanwhile.
@@ -428,10 +485,13 @@ export function usePlaybackEngine({
 
       if (event.type === 'paused') dispatch({ type: 'pause', value: event.value });
       if (event.type === 'waiting') dispatch({ type: 'waiting', value: event.value });
-      if (event.type === 'position') dispatch({ type: 'time-pos', value: event.value });
+      if (event.type === 'position') {
+        if (event.value !== null) playedPlace.position(event.value);
+        dispatch({ type: 'time-pos', value: event.value });
+      }
       if (event.type === 'duration') dispatch({ type: 'duration', value: event.value });
       // The real end-of-playback signal while keep-open holds the last frame.
-      if (event.type === 'reached-end') dispatch({ type: 'eof' });
+      if (event.type === 'reached-end') void atEnd();
       // A key pressed on mpv's own window (Linux): pressed on this page the
       // way the self-test presses one, so every handler here takes it as is.
       if (event.type === 'key') {
@@ -465,7 +525,7 @@ export function usePlaybackEngine({
     // dispatch, state setters and callbacks built from nothing that changes —
     // so this is still registered once. Anything that does change belongs in
     // `latestHandlers` instead.
-  }, [lastAid, steps, dispatch, sessionRef, setNotice, revealOsd]);
+  }, [lastAid, steps, dispatch, sessionRef, setNotice, revealOsd, atEnd]);
 
   /**
    * End-of-file detection by polling as well, for mpv.
@@ -483,10 +543,10 @@ export function usePlaybackEngine({
     if (!hasMpv()) return;
     const id = window.setInterval(async () => {
       if (sessionRef.current.ended) return;
-      if (await hasReachedEnd()) dispatch({ type: 'eof' });
+      if (await hasReachedEnd()) await atEnd();
     }, 1000);
     return () => window.clearInterval(id);
-  }, [sessionRef, dispatch]);
+  }, [sessionRef, atEnd]);
 
   /**
    * The sound output going away mid-film: pause and say so (soundWatch.ts).
@@ -569,8 +629,37 @@ export function usePlaybackEngine({
    * first, or because its credits were skipped.
    */
   useEffect(() => {
-    if (session.ended) void latestHandlers.current.handlePlaybackEnded();
-  }, [session.ended, session.seq]);
+    if (!session.ended) return;
+    void (async () => {
+      const { seq, duration, stopped } = sessionRef.current;
+      const { path, fileId } = targetRef.current;
+      const same = () => sessionRef.current.seq === seq && sessionRef.current.ended;
+      if (stopped) {
+        revealOsd();
+        const state = await Promise.race([
+          fileState(path),
+          new Promise<'unknown'>((done) => window.setTimeout(() => done('unknown'), STOP_LOOK_MS)),
+        ]);
+        console.warn(
+          `stopped early: at ${stopped.at?.toFixed(1) ?? 'nothing played'} of ${duration?.toFixed(1)} s, ` +
+            `place kept ${stopped.place.toFixed(1)}; the file is ${state}`
+        );
+        // A share Skrin reads itself (smb://) is not looked at: `unknown`.
+        if (same()) dispatch({ type: 'stopped-why', why: state === 'readable' ? 'cut' : 'unreachable' });
+        return;
+      }
+      const expected =
+        fileId !== null && duration ? await shortRecording(fileId, duration).catch(() => null) : null;
+      if (!same()) return;
+      if (expected !== null) {
+        console.warn(`stopped early: a recording of ${duration} s, where about ${expected} s was expected`);
+        revealOsd();
+        dispatch({ type: 'stopped-why', why: 'short', expected });
+        return;
+      }
+      await latestHandlers.current.handlePlaybackEnded();
+    })();
+  }, [session.ended, session.seq, sessionRef, dispatch, revealOsd]);
 
   // Frame timing, read at playback time rather than held in the shell, so
   // changing the setting takes effect on the next episode without a restart.

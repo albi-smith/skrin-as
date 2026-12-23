@@ -34,6 +34,12 @@ export interface FakeMpvState {
   position: number;
   paused: boolean;
   eof: boolean;
+  /**
+   * Where a half-copied file stops, though it says it is longer: playing on or
+   * a jump beyond it ends here, and one opened beyond it stands at its whole
+   * length with nothing played, as an MP4 does (docs/GOTCHAS.md).
+   */
+  cutAt: number | null;
   /** Seconds of playback per real second: the tests' fast clock. */
   speed: number;
   /** mpv's own `speed` property (the player's playback speed), on top of `speed`. */
@@ -138,6 +144,7 @@ const state: FakeMpvState = {
   position: 0,
   paused: false,
   eof: false,
+  cutAt: null,
   cacheBuffering: null,
   cacheAhead: 60,
   speed: 1,
@@ -194,22 +201,25 @@ function startTicking(): void {
   ticker = window.setInterval(() => {
     if (state.paused || state.eof || state.path === null || state.duration === null) return;
     if (state.cacheBuffering !== null) return;
-    state.position = Math.min(state.duration, state.position + (TICK_MS / 1000) * state.speed * state.playSpeed);
+    const end = state.cutAt ?? state.duration;
+    state.position = Math.min(end, state.position + (TICK_MS / 1000) * state.speed * state.playSpeed);
     change('time-pos', state.position);
-    if (state.position >= state.duration) {
-      // keep-open=yes: no end-file at the natural end, only eof-reached.
-      state.eof = true;
-      change('eof-reached', true);
-      // And pauses, as keep-open does — heard a moment after the end, as the
-      // real player's was (round 12b: it held every Up next count).
-      window.setTimeout(() => {
-        if (!state.eof || state.paused) return;
-        state.paused = true;
-        eofPaused = true;
-        change('pause', true);
-      }, 400);
-    }
+    if (state.position >= end) reachEnd();
   }, TICK_MS);
+}
+
+/** keep-open=yes: no end-file at the natural end, only eof-reached. */
+function reachEnd(): void {
+  state.eof = true;
+  change('eof-reached', true);
+  // And pauses, as keep-open does — heard a moment after the end, as the
+  // real player's was (round 12b: it held every Up next count).
+  window.setTimeout(() => {
+    if (!state.eof || state.paused) return;
+    state.paused = true;
+    eofPaused = true;
+    change('pause', true);
+  }, 400);
 }
 
 /** Paused by the end of the file itself, which a new file undoes (as the real one did). */
@@ -217,11 +227,15 @@ let eofPaused = false;
 
 function seek(target: number): void {
   if (state.duration === null) throw new Error('seek: nothing loaded');
-  state.position = Math.max(0, Math.min(state.duration, target));
+  const end = state.cutAt ?? state.duration;
+  // The place asked for is reported first, whatever the file has there.
+  if (target > end) change('time-pos', Math.min(state.duration, target));
+  state.position = Math.max(0, Math.min(end, target));
   const wasEof = state.eof;
-  state.eof = state.position >= state.duration;
+  state.eof = state.position >= end;
   change('time-pos', state.position);
   if (wasEof && !state.eof) change('eof-reached', false);
+  if (!wasEof && state.eof) reachEnd();
   send({ event: 'playback-restart' });
 }
 
@@ -321,6 +335,11 @@ function loadfile(args: unknown[]): void {
     change('time-pos', state.position);
     change('eof-reached', false);
     send({ event: 'playback-restart' });
+    if (state.cutAt !== null && state.position > state.cutAt) {
+      state.position = state.duration;
+      change('time-pos', state.position);
+      reachEnd();
+    }
     startTicking();
   }, state.loadDelayMs);
 }
@@ -453,7 +472,10 @@ export function setProperty(name: string, value: unknown): null {
   if (name === 'pause') {
     // At the end of a file keep-open stays paused, whatever it is told (seen
     // on the real player, round 12b).
-    state.paused = value === true || value === 'yes' || state.eof;
+    const held = value === true || value === 'yes';
+    state.paused = held || state.eof;
+    // That pause is the end's own too, however soon it was told to play.
+    if (state.eof) eofPaused = !held;
     change('pause', state.paused);
   }
   if (name === 'volume') state.volume = Number(value);

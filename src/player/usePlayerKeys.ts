@@ -26,6 +26,7 @@ type Report = (what: string) => void;
 
 export function usePlayerKeys({
   togglePauseByKey,
+  tryAgain,
   paused,
   toggleFullscreen,
   backOut,
@@ -69,6 +70,8 @@ export function usePlayerKeys({
 }: {
   /** Space, OK with nothing on offer, and the remote's play/pause. */
   togglePauseByKey: () => Promise<void>;
+  /** The file stopped early (StoppedCard.tsx): play means open it again. */
+  tryAgain: (() => void) | null;
   /** Paused, OK plays again before it takes any prompt (GitHub #25). */
   paused: boolean;
   toggleFullscreen: () => Promise<void>;
@@ -152,7 +155,8 @@ export function usePlayerKeys({
             break;
           case 'MediaPlay':
             e.preventDefault();
-            void setPaused(false);
+            if (tryAgain) tryAgain();
+            else void setPaused(false);
             break;
           case 'MediaPause':
             e.preventDefault();
@@ -267,7 +271,8 @@ export function usePlayerKeys({
           break;
         case 'MediaPlay':
           e.preventDefault();
-          void setPaused(false).then(showOsd);
+          if (tryAgain) tryAgain();
+          else void setPaused(false).then(showOsd);
           break;
         case 'MediaPause':
           e.preventDefault();
@@ -387,6 +392,7 @@ export function usePlayerKeys({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     togglePauseByKey,
+    tryAgain,
     paused,
     toggleFullscreen,
     backOut,

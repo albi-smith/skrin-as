@@ -200,6 +200,13 @@ export const saveProgress = (
  */
 export const traktResumeSync = () => invoke<number>('trakt_resume_sync');
 
+/**
+ * What a transport stream's length should be about, when it is under half of
+ * it: a half-copied one gives its own cut length as the whole (playback.rs).
+ */
+export const shortRecording = (fileId: number, durationSecs: number) =>
+  invoke<number | null>('short_recording', { fileId, durationSecs });
+
 export const getProgress = (fileId: number) => invoke<Progress | null>('get_progress', { fileId });
 
 /** The resume point of a video that is not in the library, by path and size. */

@@ -34,10 +34,10 @@ import { useLanding, useNavArea } from '../ui/focusStore';
 import type { Arrow } from '../ui/focusModel';
 import { endsAtLabel } from '../ui/format';
 import { useTvMode } from '../ui/tv';
-import { episodeRefName, type EpisodeRef, type PlaybackTarget } from './api';
+import { episodeRefName, setWatched, type EpisodeRef, type PlaybackTarget } from './api';
 import { createClickPause } from './clickPause';
 import { hasMpv, isPaused, seekBy, seekTo, setPaused, type Chapter } from './engine';
-import { MINI_PLAY_KEY, PLAYER_PLAY_KEY, PLAYER_SHELL_KEY } from './focusKeys';
+import { MINI_PLAY_KEY, PLAYER_PLAY_KEY, PLAYER_SHELL_KEY, STOPPED_TRY_KEY } from './focusKeys';
 import PlayerControls from './PlayerControls';
 import MiniControls from './MiniControls';
 import { useMiniPlayer } from './useMiniPlayer';
@@ -66,6 +66,7 @@ import { atNormal } from './speed';
 import { usePlaybackEngine } from './usePlaybackEngine';
 import { usePlaybackSession } from './usePlaybackSession';
 import { useProgressSave } from './useProgressSave';
+import StoppedCard from './StoppedCard';
 import { useDiscordPresence } from './useDiscordPresence';
 import { useWatchTimeCount } from '../profiles/watchTime';
 import { TV_FULLSCREEN_NOTICE, useScreen } from './useScreen';
@@ -97,9 +98,13 @@ interface Props {
 
 const SHELL = { kind: 'column', current: PLAYER_PLAY_KEY, hold: ['up', 'down', 'left', 'right'] as Arrow[] } as const;
 
-/** The ring arrives on Play/Pause (useLanding needs to be inside the screen). */
-function Landing() {
-  useLanding(PLAYER_PLAY_KEY);
+/**
+ * The ring arrives on Play/Pause (useLanding needs to be inside the screen).
+ * Until the first press the landing claims the ring at every change, so while
+ * the card for a file that stopped early is up, the card is the landing.
+ */
+function Landing({ stopped }: { stopped: boolean }) {
+  useLanding(stopped ? STOPPED_TRY_KEY : PLAYER_PLAY_KEY);
   return null;
 }
 
@@ -335,7 +340,10 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     countedCreditsStart,
     say: setNotice,
   });
+  const [retry, setRetry] = useState<{ target: PlaybackTarget; at: number } | null>(null);
   const { reopenSound } = usePlaybackEngine({
+    retry,
+    countedCreditsStart,
     target,
     session,
     dispatch,
@@ -361,12 +369,50 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     return () => window.clearTimeout(id);
   }, [notice, paused]);
 
+  // ---- the file stopped before the film did (playedPlace.ts) ---------------
+  const { stopped } = session;
+  const stoppedShown = stopped !== null;
+  const tryAgain = useCallback(() => {
+    const place = sessionRef.current.stopped?.place;
+    if (place === undefined) return;
+    leaveOsdFocus();
+    setRetry({ target, at: place });
+  }, [sessionRef, target, leaveOsdFocus]);
+  const markStopped = useCallback(async () => {
+    if (target.fileId === null) return;
+    dispatch({ type: 'stopped-marked' });
+    try {
+      await setWatched(target.fileId, true);
+      await exit();
+    } catch (e) {
+      fail(e);
+    }
+  }, [target.fileId, dispatch, exit, fail]);
+  // The card is a question, so the ring goes to it.
+  // The controls have to take the arrows first: handed them, the ring lands on
+  // Play by itself, so the card is aimed at once that is done, and only once.
+  const aimAtCard = useRef(false);
+  useEffect(() => {
+    aimAtCard.current = stoppedShown;
+    if (stoppedShown) enterOsdFocus();
+  }, [stoppedShown, enterOsdFocus]);
+  useEffect(() => {
+    if (!stoppedShown || !osdFocus || !aimAtCard.current) return;
+    aimAtCard.current = false;
+    navFocus(STOPPED_TRY_KEY);
+  }, [stoppedShown, osdFocus]);
+
   // ---- controls -----------------------------------------------------------
   /** Resolves to whether it is paused now, or null if mpv did not answer. */
   const togglePause = useCallback(async (): Promise<boolean | null> => {
     // Asked, not heard back: at the end of a file mpv stays paused whatever
     // it is told (keep-open), so the count could not tell (GitHub #29).
     holdUpNext();
+    // Stopped early, the engine stays paused whatever it is told: play is Try again.
+    if (sessionRef.current.stopped) {
+      tryAgain();
+      return false;
+    }
     try {
       const current = await isPaused();
       await setPaused(!current);
@@ -376,7 +422,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
       fail(e);
       return null;
     }
-  }, [showOsd, fail, holdUpNext]);
+  }, [showOsd, fail, holdUpNext, sessionRef, tryAgain]);
 
   // A click on the picture pauses after a short wait for a second click; a
   // double click is full screen only (clickPause.ts, GitHub #24).
@@ -534,15 +580,16 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
   });
   usePlayerKeys({
     togglePauseByKey,
+    tryAgain: stoppedShown ? tryAgain : null,
     paused,
     toggleFullscreen,
     backOut,
     exit,
     seekRelative,
     showOsd,
-    skipPrompt,
+    skipPrompt: stoppedShown ? null : skipPrompt,
     performSkip,
-    upNext,
+    upNext: stoppedShown ? null : upNext,
     upNextAtEnd: countdown !== null || asking || held,
     steps,
     osdFocus,
@@ -583,7 +630,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
   // The controls step back out of the way on their own (useOsd.ts).
   useOsdIdleLeave({
     osdFocus,
-    idle: !paused && !showTracks && !showStats && !showChapters && !showEpisodes && upNext === null,
+    idle: !paused && !showTracks && !showStats && !showChapters && !showEpisodes && upNext === null && !stoppedShown,
     leaveOsdFocus,
   });
 
@@ -605,7 +652,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
 
   return (
     <FocusScreen keys={osdFocus || mini}>
-    <Landing />
+    <Landing stopped={stoppedShown} />
     <NavParent value={PLAYER_SHELL_KEY}>
     <div
       className={`stereo-out stereo-out-${stereo.output.kind}`}
@@ -694,7 +741,19 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
         )}
       </div>
 
-      {upNext && (
+      {stopped && (
+        <StoppedCard
+          stopped={stopped}
+          duration={duration}
+          placeKept={target.fileId !== null || target.resumeByPath === true}
+          onTryAgain={tryAgain}
+          onWatched={target.fileId !== null ? () => void markStopped() : null}
+          next={steps.next}
+          onLeave={() => void exit()}
+        />
+      )}
+
+      {upNext && !stopped && (
         <UpNextCard
           episode={upNext}
           countdown={countdown}
@@ -710,7 +769,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
       {/* Out of the way while a panel is open: both sit in the same corner,
           and the button covered the panel's last rows and the ring on them
           (found on a box, round 7 F6). It is back when the panel closes. */}
-      {skipPrompt && !showTracks && !showChapters && !showEpisodes && (
+      {skipPrompt && !stopped && !showTracks && !showChapters && !showEpisodes && (
         <SkipButton
           key={skipPrompt.key}
           prompt={skipPrompt}

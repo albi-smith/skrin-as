@@ -479,7 +479,7 @@ const PARTIAL_OF_NEW: f64 = 0.7;
 
 /// The same, against the length the metadata gives the film or episode. Lower,
 /// because it is weaker evidence: it describes the title and not this file.
-const PARTIAL_OF_RUNTIME: f64 = 0.5;
+pub(crate) const PARTIAL_OF_RUNTIME: f64 = 0.5;
 
 /// The file's bytes changed size. That alone says nothing about what was
 /// watched: a better copy under the same name, or a tool adding a subtitle
@@ -560,7 +560,7 @@ fn old_copy_secs(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<f64
 }
 
 /// The length the metadata gives what this file shows, if it is matched.
-fn runtime_secs(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<f64>> {
+pub(crate) fn runtime_secs(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<f64>> {
     let minutes: Option<i64> = conn
         .query_row(
             "SELECT CASE WHEN t.kind = 'movie' THEN t.runtime_mins

@@ -5990,3 +5990,21 @@ such files (`lifecycle/counting.rs`).
   (`waiting_for`), and looked up in the stored list at every scan, with no
   request. The list grows by the usual refresh: a day after a running show's
   next episode, else after six months. A show linked by hand stays held.
+
+### A film that stops early is not watched (2026-12-23)
+
+mpv and Media3 end a half-copied file, or one whose drive went away, exactly as
+they end a finished film, and the player believed it. Decided:
+
+- The position decides, by the same rule as the watched mark (94 %, or known
+  credits). Short of it nothing is marked, sent to SIMKL or Trakt, or played
+  next; the place is kept and a card says where it stopped. Skipped credits are
+  a person's own end and still count.
+- The card says two things only, both checked: where it stopped, and whether
+  the file can be read now. Not why: a cut copy and a damaged one look the same.
+- "Mark as watched" and the next episode are on the card because some files
+  claim to be longer than they are, and only the person knows.
+- A cut transport stream gives its cut length as its whole. Caught only by the
+  title's known running time, only under half of it, and only for `.ts`,
+  `.m2ts` and `.mts`: between half and whole it cannot be told from a shorter
+  cut, and `.vob` and `.mpg` are cut into parts on purpose.

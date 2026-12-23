@@ -357,6 +357,9 @@ export const libraryHandlers: Record<string, Handler> = {
   // was relinked or removed is in `window.__missingFile` for a test to read.
   // Without it the answer is unknown, as before there was one.
   file_state: (a) => {
+    // `kinemaMockFileState` answers for every file, as a look at it would.
+    const said = localStorage.getItem('kinemaMockFileState');
+    if (said) return said;
     const gone = localStorage.getItem('kinemaMockGone');
     return gone && !mockFound.has(String(a.path)) ? 'missing' : 'unknown';
   },
