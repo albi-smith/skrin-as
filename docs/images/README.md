@@ -1,35 +1,39 @@
 # Screenshots
 
 The top of the [README](../../README.md) shows `home` full width with `detail`
-and `player` side by side beneath it; `stats` sits small beside the README's
-"Press `i`" point and in [What Skrin does](../FEATURES.md); `settings` is in
-[Setting Skrin up](../SETUP.md). The three at the top must be wide (landscape)
-so their rows line up; a tall picture there stretches its row.
-
-`home`, `detail` and `player` were retaken in Skrin's orange look on
-2026-11-15 (fullscreen PNGs at 2559 × 1599, saved here as 2000 × 1250 JPEG at
-quality 86); `stats` and `settings` are older but show nothing the colour
-change touched. Keep the same file names and the README needs no edit. A wide
-shot of the player with the playback details panel open would let the top
-become an even 2×2 grid.
+and `player` side by side beneath it; `stats` sits beside its "Press `i`" point
+and `tv` beside its line about the sofa. [What Skrin does](../FEATURES.md) shows
+`detail`, `player`, `tv` and `playback-details`; `settings` is in
+[Setting Skrin up](../SETUP.md). The wide ones share one shape (16:9), so that
+rows line up.
 
 | File | What it shows |
 |---|---|
-| `home.jpg` | The home screen — hero backdrop and the rails beneath it, with "Skrin" at the top left |
-| `detail.jpg` | A 4K HDR film's detail page: badges under the buttons, scores, the cast row |
-| `player.jpg` | The player controls over a paused film |
-| `stats.png` | The playback details panel (`i` while watching) |
-| `settings.png` | The Settings section list and search box, cut from a fullscreen shot |
+| `home.jpg` | Home as a library in use: a film at the top, Continue watching beneath it |
+| `detail.jpg` | A 4K HDR film's page: badges under the buttons, scores, the cast row |
+| `player.jpg` | An episode resumed part way, paused, with the controls up |
+| `playback-details.jpg` | The playback details panel (`i` while watching), side to side as it shows on a full screen |
+| `stats.png` | One column of the same panel, cut out so that it can be read on a phone |
+| `tv.jpg` | The TV layout, with the remote's ring on a film |
+| `settings.png` | The Settings section list and search box, cut from a fullscreen shot (older) |
 
-Take them in fullscreen, with no viewing history, playlists or device names on
-screen. Never show Settings → Library: it lists the library's folder paths.
-Check the audio list in `player` too: each track's title is often the file's
-release name, so the current picture has those names painted out. `stats` is
-the panel cut out of a player shot. The website uses the same pictures, smaller,
-as `site/img/*.webp`, and `og.jpg` (1200 × 630) is the top of `home`. The site's
+All but `settings` were taken on 2026-12-23 from a small library made only for
+pictures: plain file names, a few well-known films and shows, and the open
+film *Sintel* (© Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
+What has been watched in it is made up, and so is the time of day. Everything
+else is what Skrin shows by itself, at the size of a full 1080p screen.
+
+The website uses the same pictures as `site/img/*.webp`; there `stats` is the
+whole panel, and `stats-phone` the cut-out column, shown on a narrow screen. `og.jpg`
+(1200 × 630), the picture shown with a link, is the top of `home`. The site's
 `settings.webp` is a different shot: Picture & sound → Screen, beside the text
 about setting the screen up. It still says "Kinema" in its text (2026-11-15):
 retake it, 1200 × 843.
+
+When retaking: no viewing history, playlists or device names of your own on
+screen. Never show Settings → Library: it lists the library's folder paths.
+Check the audio list in `player` too: each track's title is often the file's
+release name.
 
 ## Choosing the film at the top of Home
 

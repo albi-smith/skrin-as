@@ -25,14 +25,13 @@
   <a href="https://skrin.org/">skrin.org</a>
 </p>
 
-<!-- Three wide shots (docs/images/README.md). A fourth wide one (the player
-     with the playback details panel open) could make this a 2x2 grid. -->
+<!-- How these pictures are made: docs/images/README.md -->
 <p align="center">
-  <img src="docs/images/home.jpg" width="100%" alt="Home: a full-width backdrop for a title from the library, with rails of posters beneath it">
+  <img src="docs/images/home.jpg" width="100%" alt="Home: a full-width backdrop for a film from the library, and Continue watching beneath it">
 </p>
 <p align="center">
   <img src="docs/images/detail.jpg" width="49%" alt="A 4K HDR film's page: poster, description, scores, and badges for the picture, sound and file">
-  <img src="docs/images/player.jpg" width="49%" alt="The player: the film's title and end time at the top, the seek bar and controls beneath the picture">
+  <img src="docs/images/player.jpg" width="49%" alt="The player with an episode resumed part way: its title and end time at the top, the seek bar and controls beneath the picture">
 </p>
 
 *Skrin was called Kinema until version 0.17.0. Installing Skrin over Kinema
@@ -49,7 +48,7 @@ keeps your library and settings.*
 - **Press `i` and it shows its working.** The display's real refresh rate, the
   frame cadence, which scaler ran and why, and the colour pipeline end to end.
 
-  <img src="docs/images/stats.png" width="300" alt="The playback details panel: what the screen can show, the source, the display and the cadence">
+  <img src="docs/images/stats.png" width="460" alt="A part of the playback details panel: what goes out on the cable, how the HDR film is tone mapped for this screen, and the colour it is shown in">
 
 - **Nothing invented.** No machine-learning upscaling, no frame interpolation,
   and no quality presets: what is in the film is what is shown.
@@ -76,6 +75,8 @@ keeps your library and settings.*
 - **Subtitles in your language** when the sound is in another, and none when it
   is not; one press finds more on OpenSubtitles.
 - **Mouse, keyboard or remote**, with a TV layout that fills the screen for the sofa.
+
+  <img src="docs/images/tv.jpg" width="640" alt="The TV layout: rows of film posters in bigger sizes, one of them picked with the remote and shown larger">
 
 ## Your files, left alone
 

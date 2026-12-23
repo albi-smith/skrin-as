@@ -100,7 +100,7 @@ series, what the season on screen holds, and which episodes differ — and
 beside the year are its age rating and its IMDb, Rotten Tomatoes and TMDB
 scores. Posters everywhere show what you have watched.
 
-![The player's controls: the seek bar, the transport in the middle, chapters, audio and subtitles and volume at the right](images/player.jpg)
+![The player with an episode resumed part way: the seek bar, the transport in the middle, audio and subtitles and volume at the right](images/player.jpg)
 
 A remote works the way it does on any streaming app: **OK** pauses, **←/→**
 seek (hold to go faster), and **↑/↓** bring up the controls — the seek bar,
@@ -168,6 +168,9 @@ choose, B for Back, Y to play or pause, LB/RB to switch tabs.
 - **Works from a sofa.** Browsing, searching (with an on-screen keyboard),
   playing, subtitles and resume all work with a D-pad, and the TV layout fills
   the screen with bigger text.
+
+  ![The TV layout: rows of film posters in bigger sizes, one of them picked with the remote and shown larger](images/tv.jpg)
+
 - **Speaks your language.** Subtitles in your language when the audio is in
   another, and none when it is not — set once, remembered per show when you
   change it. Forced subtitles, for the lines in yet another language, show
@@ -182,12 +185,12 @@ choose, B for Back, Y to play or pause, LB/RB to switch tabs.
   at a home cinema and another at a desk. The first run asks; Home says when
   something connected can do more than you have chosen.
 
-![The playback statistics panel, listing resolution, codec, cadence, scaling and colour information](images/stats.png)
+![The playback details panel along the bottom of the player: picture size, HDR, motion, colour depth and sound at the top, and beneath them the film's own numbers, how it is shown on this screen, and a graph of its brightness](images/playback-details.jpg)
 
 Press `i` while watching — or choose Playback details at the end of Audio &
 subtitles, or a remote's Info key — for what is actually happening: the display's real
 refresh rate, the frame cadence, which scaler ran and why, and the colour
-pipeline end to end. It reports rather than flatters — the cadence line above is
+pipeline end to end. It reports rather than flatters: *Judders* above is
 telling the truth about 24p on a 60 Hz panel. At the bottom, graphs of the
 last five minutes: the bitrate, and on an HDR film the picture's measured
 brightness against your screen's peak, with the film's own Dolby Vision or

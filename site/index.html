@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://skrin.org/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Skrin's home screen: a full-width backdrop with rails of film posters beneath it">
+<meta property="og:image:alt" content="Skrin's home screen: a full-width backdrop for a film in the library, and Continue watching beneath it">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Skrin: press play on what's yours">
 <meta name="twitter:description" content="Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. No server to set up. No account.">
@@ -52,7 +52,8 @@
   "screenshot": [
     "https://skrin.org/img/home.webp",
     "https://skrin.org/img/detail.webp",
-    "https://skrin.org/img/player.webp"
+    "https://skrin.org/img/player.webp",
+    "https://skrin.org/img/tv.webp"
   ],
   "featureList": [
     "Netflix-style browsing of local movies and TV shows",
@@ -204,8 +205,8 @@
 
     <div class="screen" id="screen">
       <div class="frame">
-        <img src="img/home.webp" width="1600" height="1000" fetchpriority="high" decoding="async"
-             alt="Skrin's home screen: a full-width backdrop for a film in the library, with a Play button, and a rail of recently added film posters beneath it">
+        <img src="img/home.webp" width="1600" height="900" fetchpriority="high" decoding="async"
+             alt="Skrin's home screen: a full-width backdrop for a film in the library, with a Play button, and Continue watching beneath it, each picture with a bar for how far it was watched">
       </div>
     </div>
     <div class="pills" aria-label="Highlights">
@@ -287,18 +288,23 @@
           <li><span class="n">03</span><div><b>Subtitles in your language</b><span>When the sound is in another, and none when it is not.</span></div></li>
           <li><span class="n">04</span><div><b>Uncertain matches go to you, not to a guess</b><span>When Skrin is not sure which film a file is, it puts the file aside for you to check instead of guessing.</span></div></li>
         </ul>
+      </div>
+      <div>
         <p class="intro rv">You answer a few plain questions once, on the first run, each with what it gives and what it costs, and each skippable. If you know what all this means, the setup is the part you get to skip, and the details are one key away.</p>
         <div class="frame rv" style="margin:1.5rem 0"><img src="img/settings.webp" width="1200" height="843" loading="lazy" decoding="async"
           alt="Settings, Picture &amp; sound, Screen: Match the refresh rate, Resolution and Turn HDR on for HDR videos, each a row of plain choices with a short explanation of what it does"></div>
         <blockquote class="quote rv">There is no quality preset to fiddle with, on purpose: the right choice depends on the film and the screen, and Skrin already knows both.<small>Nothing is invented either: no machine-learning upscaling that makes up detail the master never had, and no frame interpolation that makes up frames.</small></blockquote>
       </div>
-      <figure class="stats rv" style="margin:0">
-        <div class="head"><span>Playback details</span><span>press <kbd>i</kbd> while watching</span></div>
-        <div class="shot"><img src="img/stats.webp" width="460" height="872" loading="lazy" decoding="async"
-          alt="Skrin's playback details panel: output check, source, display and rendering sections listing the real refresh rate, frame cadence, scaler and colour pipeline"></div>
-        <figcaption class="sr">The playback details panel reports what is really happening: the display's measured refresh rate, the frame cadence, which scaler ran and why, and the colour pipeline end to end. It reports rather than flatters.</figcaption>
-      </figure>
     </div>
+    <figure class="stats rv">
+      <div class="head"><span>Playback details</span><span>press <kbd>i</kbd> while watching</span></div>
+      <picture>
+        <source media="(max-width:700px)" srcset="img/stats-phone.webp" width="672" height="503">
+        <img src="img/stats.webp" width="2000" height="867" loading="lazy" decoding="async"
+          alt="The playback details panel along the bottom of the player: picture size, HDR, motion, colour depth and sound at the top, and beneath them the film's own numbers, how it is shown on this screen, and a graph of its brightness">
+      </picture>
+      <figcaption class="sr">The playback details panel reports what is really happening: the display's measured refresh rate, the frame cadence, which scaler ran and why, and the colour pipeline end to end. It reports rather than flatters.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -309,13 +315,13 @@
     <h2 class="rv">Browse like a streaming app. Know what you're playing.</h2>
     <div class="duo">
       <figure class="rv">
-        <div class="frame"><img src="img/detail.webp" width="1400" height="875" loading="lazy" decoding="async"
-          alt="A 4K HDR film's detail page: poster, description, IMDb and TMDB scores, badges for resolution, HDR format, video codec, frame rate, aspect ratio, sound formats, source and bitrate, and a row of cast portraits"></div>
+        <div class="frame"><img src="img/detail.webp" width="1400" height="788" loading="lazy" decoding="async"
+          alt="A 4K HDR film's detail page: poster, description, IMDb and TMDB scores, badges for resolution, frame rate, HDR format and sound, the codec, aspect ratio and bitrate beneath them, and a row of cast portraits"></div>
         <figcaption><b>Badges that say what the file really holds</b>: resolution, Dolby Vision profile, HDR, the exact sound format, frame rate and an aspect ratio measured from the picture itself, beside scores and cast.</figcaption>
       </figure>
       <figure class="rv">
-        <div class="frame"><img src="img/player.webp" width="1400" height="875" loading="lazy" decoding="async"
-          alt="The player: the film's title and end time at the top, and beneath the picture a seek bar, transport buttons, Chapters, Audio and subtitles, and volume"></div>
+        <div class="frame"><img src="img/player.webp" width="1400" height="788" loading="lazy" decoding="async"
+          alt="The player with an episode resumed part way: its title and end time at the top, and beneath the picture a seek bar, transport buttons, Chapters, Audio and subtitles, and volume"></div>
         <figcaption><b>A player that stays out of the way</b>: seek bar, audio and subtitles, volume, and when the film will end. It works the same with a remote, a keyboard or a mouse.</figcaption>
       </figure>
     </div>
@@ -392,8 +398,8 @@
     <p class="chap rv">07 · Download</p>
     <h2 class="rv">Free. Pick your system.</h2>
     <div class="dl-top">
-      <div class="frame"><img src="img/home.webp" width="1600" height="1000" loading="lazy" decoding="async"
-        alt="Skrin's home screen: a film from the library with a Play button, and a row of recently added posters"></div>
+      <div class="frame"><img src="img/tv.webp" width="1400" height="788" loading="lazy" decoding="async"
+        alt="The TV layout: rows of film posters in bigger sizes, one of them picked with the remote and shown larger"></div>
       <div>
         <div class="dl-phone">
           <p>Skrin runs on the PC or TV box you watch on, not on this phone.</p>
@@ -507,7 +513,7 @@
         <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
       </ul>
     </div>
-    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners.</p>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners; <em>Sintel</em> is © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
   </div>
 </footer>
 
