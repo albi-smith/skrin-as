@@ -5970,7 +5970,15 @@ such files (`lifecycle/counting.rs`).
   asked for. A placement by hand is never touched.
 - What the name said is kept in `counted_from`, apart from `placed_from`,
   because the latter means "a person decided" to half the library's rules.
-- `Show - 105` stays season 1 episode 5, as the file-name guide says.
+- `Show - 105` stays season 1 episode 5, as the file-name guide says, also in a
+  show with a 105th episode. But only while the show's list has that episode:
+  `Show - 400` was put at season 4 "Episode 0". A split place the list does not
+  have is a guess, so the whole number is counted instead, or the file waits
+  (2026-12-23). Season 0 is never meant by a split number: `005` is the fifth.
+  Left as it was: no list yet; a season folder that says the same season (its
+  list is only behind); a place a person chose, also when it is the split one.
+  What the number was split into is kept while the file waits, so a list that
+  grows can still prove it right.
 - A season and no number (`Season 2/Show - The Wall.mkv`): placed when what
   follows the show's name is exactly one episode's name in that season, with
   only release words after it. Case and punctuation do not count; everything

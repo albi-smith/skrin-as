@@ -199,7 +199,9 @@ pub struct Placement {
 /// numbers are kept in `placed_from` the first time (a second move keeps the
 /// first record, so the undo always goes back to the name), and a placement
 /// that lands exactly where the name says clears the mark: nothing is placed
-/// any more. A matched file placed by hand becomes a hand decision (`reason`,
+/// any more. Unless the name says it only by a number split in two, at a place
+/// the show's list does not have: the next scan would take that away from the
+/// person who chose it (`counting::only_a_split`). A matched file placed by hand becomes a hand decision (`reason`,
 /// `manual:...`), so nothing that re-matches by score touches it.
 ///
 /// No file is opened, renamed or written: only these rows change.
@@ -238,7 +240,9 @@ pub fn placed(conn: &mut Connection, places: &[Placement], reason: Option<&str>)
             // A range ending where it starts is one episode.
             let last = p.episode_last.filter(|l| Some(*l) != p.episode);
             n += put.execute(rusqlite::params![p.file_id, p.season, p.episode, last, reason])?;
-            same.execute([p.file_id])?;
+            if !counting::only_a_split(&tx, p.file_id)? {
+                same.execute([p.file_id])?;
+            }
         }
     }
     tx.commit()?;

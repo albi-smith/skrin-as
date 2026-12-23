@@ -336,6 +336,153 @@ fn linked_to_another_show_it_is_counted_through_that_one() {
     assert_eq!(at(&conn, 1), (Some(1), Some(30)));
 }
 
+// ---- a bare number read as both ----------------------------------------------
+
+/// As the parser reads `Lantern Harbor - {number}.mkv`.
+fn split(conn: &Connection, id: i64, folder: &str, number: &str) {
+    let n: i64 = number.parse().unwrap();
+    file(conn, id, &format!("{folder}/Lantern Harbor - {number}.mkv"), Some(n / 100), n % 100, "title 100%");
+}
+
+/// Where these land in a show of these seasons: a place, or None for waiting.
+fn landed(lengths: &[i64], numbers: &[&str]) -> Vec<Option<(i64, i64)>> {
+    let mut conn = library(&seasons(lengths));
+    for (id, number) in (1..).zip(numbers) {
+        split(&conn, id, "Lantern Harbor", number);
+    }
+    settle(&mut conn, None, When::Linked).unwrap();
+    (1..=numbers.len() as i64)
+        .map(|id| {
+            let (season, episode) = at(&conn, id);
+            (state(&conn, id).0 == "matched").then(|| (season.unwrap(), episode.unwrap()))
+        })
+        .collect()
+}
+
+#[test]
+fn a_split_number_the_show_does_not_have_is_counted_whole_or_waits() {
+    // Five short seasons: no season 4 episode 0, and no 400th episode.
+    assert_eq!(landed(&[7, 13, 13, 13, 16], &["400"]), [None]);
+    assert_eq!(landed(&[500], &["400", "100"]), [Some((1, 400)), Some((1, 100))]);
+    assert_eq!(landed(&[100, 200, 200], &["400"]), [Some((3, 100))]);
+    // Season 10 episode 15 is not there; the 1015th is.
+    assert_eq!(landed(&[1100], &["1015"]), [Some((1, 1015))]);
+    // Never season 0: `005` is the fifth.
+    assert_eq!(landed(&[500], &["005", "012"]), [Some((1, 5)), Some((1, 12))]);
+}
+
+#[test]
+fn a_split_number_the_show_has_stays_split() {
+    assert_eq!(landed(&[12, 12], &["105", "212"]), [Some((1, 5)), Some((2, 12))]);
+    // Also in a show with a 105th episode: the guide says how 105 is read.
+    assert_eq!(landed(&[500], &["105"]), [Some((1, 5))]);
+    // Untouched, so not marked as counted either.
+    let mut conn = library(&seasons(&[12, 12]));
+    split(&conn, 1, "Lantern Harbor", "105");
+    assert_eq!(settle_after_scan(&mut conn).unwrap(), Settled::default());
+}
+
+#[test]
+fn a_split_number_waits_for_the_list_before_it_is_judged() {
+    let mut conn = library(&[]);
+    split(&conn, 1, "Lantern Harbor", "105");
+    split(&conn, 2, "Lantern Harbor", "400");
+    assert_eq!(settle_after_scan(&mut conn).unwrap(), Settled::default());
+    assert_eq!((at(&conn, 1), at(&conn, 2)), ((Some(1), Some(5)), (Some(4), Some(0))));
+
+    // The list has come: 105 is confirmed, 400 is counted.
+    for e in 1..=500 {
+        conn.execute("INSERT INTO episodes (title_id, season, episode) VALUES (7, 1, ?1)", [e]).unwrap();
+    }
+    assert_eq!(settle_after_scan(&mut conn).unwrap().placed, [2]);
+    assert_eq!((at(&conn, 1), at(&conn, 2)), ((Some(1), Some(5)), (Some(1), Some(400))));
+}
+
+#[test]
+fn an_episode_0_from_before_is_put_right_by_a_scan() {
+    let mut conn = library(&seasons(&[13, 13, 13, 13]));
+    split(&conn, 1, "Lantern Harbor", "400");
+    split(&conn, 2, "Lantern Harbor", "414");
+    assert_eq!(on_the_page(&conn), [(4, 0), (4, 14)]);
+    assert_eq!(settle_after_scan(&mut conn).unwrap().waiting, [1, 2]);
+    assert_eq!(on_the_page(&conn), []);
+    // Asked about once more with a fresh list, as `link_files` does it.
+    assert_eq!(state(&conn, 1).0, "failed");
+    for id in [1, 2] {
+        uncount(&mut conn, &[id]).unwrap();
+        matched(&mut conn, &[id], 7, Some(0.95), Some("title 100%")).unwrap();
+        settle(&mut conn, Some(&[id]), When::Linked).unwrap();
+    }
+    assert_eq!(needs_attention(&conn), [1, 2]);
+    // It waits as number 400 of no season: 4 and 0 are not offered as its place.
+    assert_eq!((at(&conn, 1), at(&conn, 2)), ((None, Some(400)), (None, Some(414))));
+    assert!(state(&conn, 1).3.contains("has no episode 400 in its list"), "{}", state(&conn, 1).3);
+    assert_eq!(settle_after_scan(&mut conn).unwrap(), Settled::default());
+
+    // The season got its 14th episode: the split was right after all.
+    conn.execute("INSERT INTO episodes (title_id, season, episode) VALUES (7, 4, 14)", []).unwrap();
+    assert_eq!(settle_after_scan(&mut conn).unwrap().placed, [2]);
+    assert_eq!(on_the_page(&conn), [(4, 14)]);
+    assert_eq!(needs_attention(&conn), [1]);
+    // Off the show, the name says again what it always said.
+    unlinked(&mut conn, &[2], "unlinked by hand").unwrap();
+    assert_eq!(at(&conn, 2), (Some(4), Some(14)));
+}
+
+#[test]
+fn a_place_a_person_chose_or_the_name_writes_is_not_a_split_number() {
+    let mut conn = library(&seasons(&[13, 13]));
+    split(&conn, 1, "Lantern Harbor", "400");
+    let by_hand = Placement { file_id: 1, season: Some(4), episode: Some(0), episode_last: None };
+    placed(&mut conn, &[by_hand], Some("manual: placed")).unwrap();
+    file(&conn, 2, "Lantern Harbor/Lantern Harbor S04E00.mkv", Some(4), 0, "title 100%");
+    file(&conn, 3, "Lantern Harbor/Lantern Harbor 4x00.mkv", Some(4), 0, "title 100%");
+    file(&conn, 4, "Lantern Harbor/Lantern Harbor S00E05.mkv", Some(0), 5, "title 100%");
+    // Chosen after it had waited, at the place its number was split into.
+    split(&conn, 7, "Lantern Harbor", "214");
+    settle(&mut conn, Some(&[7]), When::Linked).unwrap();
+    assert_eq!(at(&conn, 7), (None, Some(214)));
+    uncount(&mut conn, &[7]).unwrap();
+    matched(&mut conn, &[7], 7, None, Some("manual: “Lantern Harbor” via tmdb")).unwrap();
+    let by_hand = Placement { file_id: 7, season: Some(2), episode: Some(14), episode_last: None };
+    placed(&mut conn, &[by_hand], None).unwrap();
+    assert_eq!(settle(&mut conn, Some(&[7]), When::Linked).unwrap(), Settled::default());
+    // The folder says season 2 as well; its list is only behind.
+    file(&conn, 5, "Lantern Harbor/Season 2/Lantern Harbor - 214.mkv", Some(2), 14, "title 100%");
+    // A special by its folder.
+    file(&conn, 6, "Lantern Harbor/Specials/Lantern Harbor - 001.mkv", Some(0), 1, "title 100%");
+    assert_eq!(settle_after_scan(&mut conn).unwrap(), Settled::default());
+}
+
+#[test]
+fn a_show_linked_by_hand_is_held_and_asks_only_for_the_season() {
+    let mut conn = library(&seasons(&[13, 13]));
+    file(&conn, 1, "Lantern Harbor/Lantern Harbor - 400.mkv", Some(4), 0, "manual: “Lantern Harbor” via tmdb");
+    settle(&mut conn, Some(&[1]), When::Linked).unwrap();
+    assert_eq!((state(&conn, 1).0.as_str(), state(&conn, 1).2), ("unmatched", 1));
+    assert_eq!(at(&conn, 1), (None, Some(400)));
+}
+
+#[test]
+fn the_number_that_was_split_is_found_in_the_name() {
+    let show = ["Lantern Harbor", "Room 104"];
+    for (name, season, episode, whole) in [
+        ("Lantern Harbor - 400.mkv", 4, 0, Some(400)),
+        ("Lantern.Harbor.400.720p.WEB.mkv", 4, 0, Some(400)),
+        ("Lantern Harbor [400].mkv", 4, 0, Some(400)),
+        ("400.mkv", 4, 0, Some(400)),
+        ("Lantern Harbor - 0105.mkv", 1, 5, Some(105)),
+        ("Room 104 - 105.mkv", 1, 5, Some(105)),
+        ("Room 104 S01E04.mkv", 1, 4, None),
+        ("Room 104 - 1x04.mkv", 1, 4, None),
+        ("Lantern Harbor - S04E00.mkv", 4, 0, None),
+        ("Lantern Harbor - S04E00 - 400.mkv", 4, 0, None),
+        ("Lantern Harbor.mkv", 4, 0, None),
+    ] {
+        assert_eq!(split_number(name, &show, season, episode), whole, "{name}");
+    }
+}
+
 // ---- a season and no number --------------------------------------------------
 
 const SEASON_TWO: [(i64, &str); 9] = [

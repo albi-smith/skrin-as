@@ -84,7 +84,7 @@ main code{font-family:var(--mono);font-size:.92em;color:#fff;overflow-wrap:anywh
       <li><code>Example Show - S02E05 - Episode name.mkv</code> is season 2, episode 5. The tail is ignored.</li>
       <li><code>Example.Show.S01E01E02.1080p.mkv</code> and <code>Example Show S01E01-E03.mkv</code> are files holding several episodes. Skrin keeps the first and last, so none shows as missing.</li>
       <li><code>Example.Show.S00E01.Special.mkv</code> is season 0, which is where specials go.</li>
-      <li><code>Example Show - 105.mkv</code> is read as season 1, episode 5.</li>
+      <li><code>Example Show - 105.mkv</code> is read as season 1, episode 5. From version 0.28.0, a number that gives an episode the show does not have, such as <code>400</code> for season 4, episode 0, is counted through the seasons instead, or waits in Needs attention.</li>
       <li><code>Example Show - 12.mkv</code> gives no season. From version 0.28.0, Skrin uses season 1 when the show has one season, and otherwise counts through the seasons: number 30 of a show with 24 + 24 episodes is season 2, episode 6. When it cannot be sure, the file waits in Needs attention.</li>
       <li><code>Season 2/Example Show - The Wall.mkv</code> gives a season and no episode number. From version 0.28.0, Skrin places it when the rest of the name is exactly the name of one episode in that season. Otherwise the file waits in Needs attention.</li>
     </ul>

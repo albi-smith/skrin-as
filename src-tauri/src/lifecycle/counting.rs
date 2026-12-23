@@ -17,6 +17,11 @@
 //!   list, with no list, or when the evidence points two ways ([`doubt`]): a
 //!   wrong place is worse than none.
 //!
+//! A bare number of three or four digits is read as both halves: `Show - 105` is
+//! season 1 episode 5 ([`split_number`]). That holds while the show has such an
+//! episode. When it has not (`Show - 400`: season 4 has no episode 0), the
+//! whole number is counted like any other, or the file waits.
+//!
 //! What the name said is kept in `counted_from`, so a file that leaves the
 //! show goes back to it. That is not `placed_from`: a person's placement is
 //! never touched here, and a counted one is not a person's.
@@ -214,11 +219,12 @@ struct Names<'a> {
     last: Option<i64>,
 }
 
+const SPECIAL: &str = "it looks like a special or an extra, not a numbered episode";
+
 /// Why the number in a name may not be what it looks like, or None when
 /// nothing speaks against it.
 fn doubt(names: &Names) -> Option<&'static str> {
     const LATER: &str = "the name or its folder points to a later season";
-    const SPECIAL: &str = "it looks like a special or an extra, not a numbered episode";
     const NUMBER: &str = "the episode number in the name can be read more than one way";
 
     let shows: Vec<Vec<String>> = names.titles.iter().map(|t| words(t)).collect();
@@ -433,6 +439,32 @@ fn by_name(names: &Names, season: i64, episodes: &[(i64, String)]) -> Result<i64
     }
 }
 
+/// The bare number in the name that was read as this season and episode: 400
+/// for season 4 episode 0. None when the name writes them apart (`S04E00`,
+/// `4x00`), or when it is not from the name at all.
+fn split_number(file_name: &str, titles: &[&str], season: i64, episode: i64) -> Option<i64> {
+    let stem = file_name.rsplit_once('.').map_or(file_name, |(s, _)| s);
+    let all = all_words(stem);
+    let known: Vec<Vec<String>> = titles.iter().map(|t| all_words(t)).collect();
+    let rest = after_title(&all, &known).unwrap_or(&all);
+    // `s04e00`, `4x00`: a season's own digits, and more after the letter.
+    let apart = |word: &String| {
+        let (word, letter) = word.strip_prefix('s').map_or((word.as_str(), 'x'), |w| (w, 'e'));
+        word.split_once(letter).is_some_and(|(a, b)| {
+            (1..=2).contains(&a.len())
+                && digits(a).is_some()
+                && b.starts_with(|c: char| c.is_ascii_digit())
+        })
+    };
+    if rest.iter().any(apart) {
+        return None;
+    }
+    rest.iter()
+        .filter(|w| (3..=4).contains(&w.len()))
+        .filter_map(|w| digits(w))
+        .find(|n| *n == season * 100 + episode)
+}
+
 // ---- the files ---------------------------------------------------------------
 
 /// When the files are settled.
@@ -466,13 +498,18 @@ struct File {
     last: Option<i64>,
     by_hand: bool,
     confidence: Option<f64>,
+    /// The season and episode its bare number was split into. `season` and
+    /// `episode` are then none and the whole number.
+    split: Option<(i64, i64)>,
     /// Refused before because the show's list did not have it. It holds no
     /// link, and gets one back only when the list now does.
     refused: bool,
 }
 
 /// Matched to a show, without both numbers, and not placed by a person; or
-/// refused earlier for want of a longer list (`waiting_for`, the show).
+/// refused earlier for want of a longer list (`waiting_for`, the show); or with
+/// both, at a place the show's list does not have ([`split_number`] says which
+/// of those are looked at). Season 0 is one a split number never means.
 /// Not a title kept under its own name: it has no list to count through, and
 /// it takes no file without a season (`local_title::check_kind`).
 const UNPLACED: &str = "
@@ -484,7 +521,13 @@ const UNPLACED: &str = "
             OR (m.match_status = 'unmatched' AND m.match_hold = 0 AND m.waiting_for IS NOT NULL
                 AND (m.match_reason LIKE 'season not known:%'
                      OR m.match_reason LIKE 'episode not known:%')))
-       AND (m.parsed_season IS NULL OR m.parsed_episode IS NULL)
+       AND (m.parsed_season IS NULL OR m.parsed_episode IS NULL
+            OR (m.match_status = 'matched' AND m.counted_from IS NULL
+                AND EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND e.season > 0)
+                AND (m.parsed_season = 0
+                     OR NOT EXISTS (SELECT 1 FROM episodes e
+                                     WHERE e.title_id = t.id AND e.season = m.parsed_season
+                                       AND e.episode = m.parsed_episode))))
        AND m.placed_from IS NULL";
 
 /// Another file of the show, where it is.
@@ -494,7 +537,7 @@ struct Holder {
     season: i64,
     first: i64,
     last: i64,
-    /// Its place was counted from a name with no season, as these are.
+    /// Its place was counted from a number alone, as these are.
     counted: bool,
 }
 
@@ -507,13 +550,15 @@ pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlit
             "SELECT m.id, t.id, m.parent_dir, m.file_name, COALESCE(r.path, ''),
                     COALESCE(m.parsed_title, ''), m.parsed_episode, m.parsed_episode_last,
                     COALESCE(m.match_reason, '') LIKE 'manual:%', m.match_confidence,
-                    m.parsed_season, m.match_status <> 'matched'
+                    m.parsed_season, m.match_status <> 'matched',
+                    json_extract(m.counted_from, '$.season'), json_extract(m.counted_from, '$.episode'),
+                    t.title, COALESCE(t.english_title, '')
              {UNPLACED} {} ORDER BY m.id",
             if ids.is_some() { "AND m.id IN (SELECT value FROM json_each(?1))" } else { "AND ?1 IS NULL" }
         ))?;
         let wanted = ids.map(|ids| serde_json::json!(ids).to_string());
         let rows = stmt.query_map([wanted], |r| {
-            Ok(File {
+            let mut file = File {
                 id: r.get(0)?,
                 title_id: r.get(1)?,
                 parent_dir: r.get(2)?,
@@ -526,10 +571,23 @@ pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlit
                 confidence: r.get(9)?,
                 season: r.get(10)?,
                 refused: r.get(11)?,
-            })
+                // Waiting since an earlier scan: what its number was split into.
+                split: r.get::<_, Option<i64>>(12)?.zip(r.get(13)?),
+            };
+            if let Some((season, episode)) = file.season.zip(file.episode) {
+                let (title, english): (String, String) = (r.get(14)?, r.get(15)?);
+                let titles = [title.as_str(), english.as_str(), file.parsed_title.as_str()];
+                let Some(whole) = split_number(&file.file_name, &titles, season, episode) else {
+                    return Ok(None);
+                };
+                file.split = Some((season, episode));
+                file.season = None;
+                file.episode = Some(whole);
+            }
+            Ok(Some(file))
         })?;
         for file in rows {
-            let file = file?;
+            let Some(file) = file? else { continue };
             by_title.entry(file.title_id).or_default().push(file);
         }
     }
@@ -601,7 +659,10 @@ fn settle_show(
             continue;
         };
         let last = file.last.unwrap_or(episode).max(episode);
-        let to = if let Some(why) = doubt(&names) {
+        let doubted = doubt(&names);
+        let to = if let Some((season, episode)) = file.split.filter(|place| list.contains(place)) {
+            Ok((season, episode, episode))
+        } else if let Some(why) = doubted {
             Err((why.to_string(), false))
         } else if list.is_empty() {
             Err((format!("there is no episode list for “{title}” yet"), true))
@@ -612,6 +673,16 @@ fn settle_show(
                 _ => Err((format!("“{title}” has no episode {last} in its list"), true)),
             }
         };
+        // The folder says the same season (or that it is a special), so this is
+        // where it goes: the list is only behind. There is no episode 0 to wait for.
+        if let (Some((season, episode)), Err(_), false) = (file.split, &to, file.refused) {
+            let folder = names.folders.iter().rev().find_map(|f| season_said(&words(f)));
+            if (episode > 0 && folder == Some(season) && season > 0)
+                || (season == 0 && doubted == Some(SPECIAL))
+            {
+                continue;
+            }
+        }
         found.push((file, to));
     }
 
@@ -623,7 +694,7 @@ fn settle_show(
             .prepare(
                 "SELECT id, parent_dir, parsed_season, parsed_episode,
                         COALESCE(parsed_episode_last, parsed_episode),
-                        counted_from IS NOT NULL AND json_extract(counted_from, '$.season') IS NULL
+                        counted_from IS NOT NULL AND json_extract(counted_from, '$.episode') IS NOT NULL
                    FROM media_files
                   WHERE title_id = ?1 AND missing = 0
                     AND parsed_season IS NOT NULL AND parsed_episode IS NOT NULL",
@@ -649,7 +720,8 @@ fn settle_show(
         for (file, to) in &mut found {
             let Ok((season, first, last)) = *to else { continue };
             // Its season is written and its name is the episode's: a second copy.
-            if file.season.is_some() {
+            // So is a split number the list now has.
+            if file.season.is_some() || file.split == Some((season, first)) {
                 continue;
             }
             let taken = holders.iter().any(|h| {
@@ -677,8 +749,9 @@ fn settle_show(
         if let Ok((season, first, last)) = *to {
             tx.prepare_cached(
                 "UPDATE media_files
-                    SET counted_from = json_object('season', parsed_season, 'episode', parsed_episode,
-                                                   'episode_last', parsed_episode_last),
+                    SET counted_from = COALESCE(counted_from,
+                            json_object('season', parsed_season, 'episode', parsed_episode,
+                                        'episode_last', parsed_episode_last)),
                         parsed_season = ?2, parsed_episode = ?3, parsed_episode_last = ?4
                   WHERE id = ?1",
             )?
@@ -710,9 +783,40 @@ fn settle_show(
                 )?;
             }
         }
+        // It waits as the number it is, with no season: what it was split into is
+        // no place, and must not be offered as one. Kept, for a longer list.
+        if let Some((season, episode)) = file.split {
+            conn.execute(
+                "UPDATE media_files
+                    SET counted_from = json_object('season', ?2, 'episode', ?3, 'episode_last', ?4),
+                        parsed_season = NULL, parsed_episode = ?5, parsed_episode_last = NULL
+                  WHERE id = ?1",
+                params![file.id, season, episode, file.last, file.episode],
+            )?;
+        }
         done.waiting.push(file.id);
     }
     Ok(())
+}
+
+/// Whether the place this file has now is only its bare number split in two,
+/// and not one the show's list has: what [`settle`] would not leave there.
+pub fn only_a_split(conn: &Connection, id: i64) -> rusqlite::Result<bool> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT m.file_name, COALESCE(m.parsed_title, ''), COALESCE(t.title, ''),
+                COALESCE(t.english_title, ''), m.parsed_season, m.parsed_episode,
+                m.parsed_season > 0 AND EXISTS (SELECT 1 FROM episodes e
+                    WHERE e.title_id = t.id AND e.season = m.parsed_season
+                      AND e.episode = m.parsed_episode)
+           FROM media_files m LEFT JOIN titles t ON t.id = m.title_id
+          WHERE m.id = ?1 AND m.parsed_season IS NOT NULL AND m.parsed_episode IS NOT NULL",
+    )?;
+    let mut rows = stmt.query([id])?;
+    let Some(r) = rows.next()? else { return Ok(false) };
+    let text = |i| r.get::<_, String>(i);
+    let titles = [text(1)?, text(2)?, text(3)?];
+    let split = split_number(&text(0)?, &titles.each_ref().map(String::as_str), r.get(4)?, r.get(5)?);
+    Ok(split.is_some() && !r.get::<_, bool>(6)?)
 }
 
 /// The names' own numbers back, for files counted here: they are about to be
