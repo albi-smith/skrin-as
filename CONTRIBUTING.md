@@ -142,7 +142,9 @@ files need, side by side: `check`, the bundler, cargo test and clippy, and the
 keyboard flows (Edge on Windows, WebKit elsewhere). One line per step; a
 failing step prints the end of its output, and every step's full output is in
 `.verify/`. `npm run verify -- --all` runs everything; `npm run verify -- js
-rust` runs chosen groups (`js`, `build`, `rust`, `ui`, `nav`). If a private
+rust` runs chosen groups (`js`, `build`, `rust`, `ui`, `nav`). `npm run verify
+-- --wait`, from another terminal, waits for the run going in this checkout
+and prints its result. If a private
 word list exists (`notes/private-words.txt`, or `KINEMA_PRIVATE_WORDS`), it
 also checks what the change adds against it (`scripts/privacy-check.mjs`):
 the maintainer's guard for "nothing personal", below. The separate

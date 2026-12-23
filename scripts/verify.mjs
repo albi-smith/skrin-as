@@ -6,6 +6,9 @@
  *   npm run verify -- --all     everything (before a release, or when unsure)
  *   npm run verify -- js rust ui   just these groups (also: build, nav, smoke)
  *   npm run verify -- --dry     say what would run, run nothing
+ *   npm run verify -- --wait    wait for the run going in this checkout and
+ *                               print its result (up to 9 minutes, then exit
+ *                               code 2: still running; --minutes n changes it)
  *
  * What runs is picked from the changed files (committed since the base, staged,
  * unstaged and untracked): the TypeScript checks and the bundler for anything
@@ -30,6 +33,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
 import { cpus, homedir } from 'node:os';
+import { beginRun, waitForRuns } from './verify-runs.mjs';
 
 /** A port nothing listens on, so two verify runs (two worktrees) never share a dev server. */
 const freePort = () =>
@@ -58,7 +62,11 @@ const base = flag('--base') ?? 'origin/master';
 const engines = flag('--engines') ?? 'default';
 const all = args.includes('--all');
 const dry = args.includes('--dry');
+const waitMinutes = Number(flag('--minutes') ?? 9);
+const runsDir = join(logDir, 'runs');
+if (args.includes('--wait')) process.exit(await waitForRuns(runsDir, { limitMs: waitMinutes * 60_000 }));
 const groups = new Set(args.filter((a) => !a.startsWith('--')));
+const run = dry ? { say: console.log, stepStarted() {}, stepEnded() {} } : beginRun(runsDir);
 const win = process.platform === 'win32';
 
 function changedFiles() {
@@ -106,7 +114,7 @@ if (!all && groups.size === 0) {
     if (rust) groups.add('rust');
     if (ui) groups.add('ui');
     if (groups.size === 0 && !privacyList) {
-      console.log(`Nothing to check: ${files.length} changed file(s), none of them code.`);
+      run.say(`Nothing to check: ${files.length} changed file(s), none of them code.`);
       process.exit(0);
     }
   }
@@ -167,7 +175,7 @@ if (groups.has('rust')) {
       },
     });
   } else {
-    console.log(
+    run.say(
       'SKIP  clippy android: needs the aarch64-linux-android target and the NDK (Linux/WSL); CI runs it. Run it with: scripts/wsl.ps1 "npm run verify -- rust"'
     );
   }
@@ -205,6 +213,7 @@ const results = [];
 function runStep(step) {
   return new Promise((resolve) => {
     const started = Date.now();
+    run.stepStarted(step.name);
     const child = spawn(step.cmd, {
       cwd: root,
       shell: true,
@@ -219,11 +228,12 @@ function runStep(step) {
       writeFileSync(file, out);
       const ok = code === 0;
       const summary = summarise(step.name, out);
-      console.log(`${ok ? 'PASS' : 'FAIL'}  ${step.name.padEnd(11)} ${secs.padStart(6)}s  ${summary}`);
+      run.stepEnded(step.name);
+      run.say(`${ok ? 'PASS' : 'FAIL'}  ${step.name.padEnd(11)} ${secs.padStart(6)}s  ${summary}`);
       if (!ok) {
         const lines = out.trimEnd().split('\n');
-        console.log(lines.slice(-TAIL).map((l) => `      ${l}`).join('\n'));
-        console.log(`      (full output: .verify/${file.split(/[\\/]/).pop()})`);
+        run.say(lines.slice(-TAIL).map((l) => `      ${l}`).join('\n'));
+        run.say(`      (full output: .verify/${file.split(/[\\/]/).pop()})`);
       }
       results.push({ step: step.name, ok });
       resolve(ok);
@@ -255,7 +265,7 @@ function summarise(name, out) {
   return '';
 }
 
-console.log(`verify: ${[...groups].join(', ')}`);
+run.say(`verify: ${[...groups].join(', ')}`);
 if (dry) process.exit(0);
 const t0 = Date.now();
 await Promise.all(
@@ -265,5 +275,5 @@ await Promise.all(
 );
 const failed = results.filter((r) => !r.ok).map((r) => r.step);
 const secs = ((Date.now() - t0) / 1000).toFixed(0);
-console.log(failed.length ? `FAILED: ${failed.join(', ')} (${secs}s)` : `All passed (${secs}s)`);
+run.say(failed.length ? `FAILED: ${failed.join(', ')} (${secs}s)` : `All passed (${secs}s)`);
 process.exit(failed.length ? 1 : 0);
