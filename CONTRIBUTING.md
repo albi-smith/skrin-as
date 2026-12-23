@@ -792,7 +792,7 @@ boxes in the template — particularly the two failure modes above.
 If you are unsure whether something fits, open an issue first. A question costs
 less than a rewrite.
 
-Translations are planned (decided 2026-12-18): after 0.26.0 the interface's
-text is gathered in one place, and translations then come from people who
+Translations are planned (decided 2026-12-18): first the interface's text is
+gathered in one place, and translations then come from people who
 speak the language. Until that is done, please open an issue rather than
 translating the text where it stands.

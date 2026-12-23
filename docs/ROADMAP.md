@@ -15,60 +15,77 @@ The order, roughly. Films and TV shows come first, because they are what
 Skrin is used for every evening; playing every file as accurately as the
 equipment allows is what Skrin is, so that work follows close behind.
 
-**Proven, not only built.** Skrin gained features faster than they could be
-tried on real equipment, so from 0.26.0 every release has three parts:
-building, proving and reaching people. Before each release, a review that
-looks only for what happens when things fail halfway or happen at once. A
-public page of what has been tested on which equipment — tried by a person on
-the TV or receiver, reported, tested only in an emulator, or not tried yet —
-and a short test anyone can run on their own setup. Until something has been
-tried on real equipment, the release notes say so.
+**Right every evening.** First, what is wrong today: a film that plays without
+its times and its seek bar, a skip that lands in the wrong place, a half-copied
+film that counts as watched, a line in the playback details that says more than
+Skrin knows. What is already repaired is in the [changelog](../CHANGELOG.md)
+under *Unreleased*.
 
-**Android, reliable.** Android downloads now match Windows. After 0.26.0 comes
-a round that only makes what is there dependable on TV boxes: network drives
-old and new, typing with a remote, installing and updating, and playback that
-recovers when a share drops out. No new Android features in that round.
+**Your own subtitle files.** Subtitles in a `Subs` folder beside the film will be
+found, as Kodi and VLC find them, and a film will no longer be able to take the
+subtitles of another film in the same folder with a similar name. And for the
+file no rule can place: open a subtitle file yourself, or drop it on the player,
+on Windows and Linux.
 
-**Ready for newcomers.** A code-signed Windows download, so Windows no longer
-asks whether to run it. The free signing service for open-source projects
-looks for projects people already know, so this comes with growth. The first
-evening made shorter and measured: from adding a folder to a film playing,
-with the rest organised in the background. **Translations**: the
-interface's text gathered in one place after 0.26.0, then translated by
+**Ready for newcomers.** Today Windows asks whether to run Skrin, because the
+download is not code-signed. **The Microsoft Store** should have a copy that
+installs without that question and is kept up to date by the Store; a trial of it
+comes first, to see what works there. The free signing service for open-source projects has been asked
+as well, for the direct download, which stays.
+
+**New films appear by themselves.** Today Skrin looks through your folders when
+it starts and when you press Scan now. A film copied to the computer while Skrin
+is open should be there almost at once. On a network drive that can depend on the
+drive: at the latest it is there when you come back to Skrin. A sleeping drive is
+left asleep, and a film that plays is never disturbed. A folder dropped on the window will be offered to the library.
+
+**Translations.** The interface's text gathered in one place, then translated by
 people who speak the language.
-
-**Plays anything, accurately.** Dolby Vision checked end to end by testers
-with Dolby Vision screens; 3D films recognised better, with a choice while you
-watch (below); an **expert drawer** listing every
-decision Skrin made and why; and **Check my setup**, which plays short
-reference clips (downloaded when you ask, from their official source) and
-reports what really reached the screen and the receiver, keeping what was
-measured, what the equipment reported and what you saw apart. The projector
-work below.
 
 **No spoilers.** A choice, for each profile, to hide the pictures and
 descriptions of episodes you have not seen yet, and their names too if you
 like. The next episode to watch keeps its name.
 
-**Your own subtitle files.** Subtitles in a `Subs` folder beside the film will be
-found, as Kodi and VLC find them, and a film will no longer be able to take the
-subtitles of another film in the same folder with a similar name. And for the
-file no rule can place: open a subtitle file yourself, or drop it on the player.
+**The living room.** Small things for the sofa: wake a sleeping network drive when
+you press Play, a sleep timer, a quiet screen of your own films when nobody is
+choosing, starting with the PC straight into the TV view, long lists that speed
+up while a button is held, a row of your shows' coming episodes, and old Windows
+Media Center recordings.
+
+**Proven, not only built.** Skrin gained features faster than they could be
+tried on real equipment, so every round of work has three parts: building,
+proving and reaching people. Before each release, a review that looks only for what happens
+when things fail halfway or happen at once. [Tested setups](https://skrin.org/results.html)
+shows what has been tried on which equipment, and
+[a short test](https://skrin.org/test.html) is there for anyone who wants to add
+theirs. Next comes a sheet of difficult files with dates and results, beside
+other players. Until something has been tried on real equipment, the release
+notes say so.
+
+**Plays anything, accurately.** Dolby Vision checked end to end by testers
+with Dolby Vision screens; 3D films recognised better, with a choice while you
+watch (below); and **Check my setup**, which plays short
+reference clips (downloaded when you ask, from their official source) and
+tells what reached the screen and the receiver as far as that can be known, keeping
+what was measured, what the equipment reported and what you saw apart. The projector
+work below.
 
 **Evenings and ownership.** A health page for your collection — drives that
 are gone, uncertain matches, unreadable files, a share that keeps dropping
-out, films on one disk only, and how recent your safety copy is; channels made
-from your own library; a cinema evening, with a trailer from your own shelf
-before the feature; a watching diary; a shelf for the physical side of a
-collection — editions, and discs not yet ripped; your phone as a keyboard and
-remote, with no app to install; Home Assistant, so the lights follow the film.
-And **two-way Trakt and SIMKL sync** (today Skrin sends what you finish, and
-shares with Trakt where you stopped, but reads no watched marks back; how often
-it syncs and which side wins when they disagree is being designed first).
+out, films on one disk only, and how recent your safety copy is.
+
+**Further ahead, no date.** Channels made from your own library; a cinema evening,
+with a trailer from your own shelf before the feature; a watching diary; a shelf
+for the physical side of a collection: editions, and discs not yet ripped; your
+phone as a keyboard and remote, with no app to install; Home Assistant, so the
+lights follow the film.
 
 **Later, once the above is dependable.** Not before the middle of 2027, and
-only when newcomers manage on their own, recovery keeps everyone's history,
-and the tested-equipment page has real results: music — a good player first
+only when newcomers manage on their own, recovery keeps everyone's history and
+choices, Skrin stays as quick from release to release, and the tested-equipment
+page has real results: two-way Trakt and SIMKL sync (today Skrin sends what you
+finish, and shares with Trakt where you stopped, but reads no watched marks back;
+how often, and which side wins, is designed first); music — a good player first
 (a library, bit-perfect and gapless playback, a window showing the signal
 path), the specialist parts later; syncing watch state between devices
 through a folder of your own; a Jellyfin server as a source beside your
@@ -84,16 +101,18 @@ copy; and searching in plain words ("the heist film with the twist").
 folders and daily time, and copying a library to another device (0.24.0);
 graphs of bitrate and brightness in the playback details, Android's badges
 (0.23.0); **Copy facts** and correcting a fact about your equipment (0.22.0);
-**keep everything on this computer**, matching titles against a catalogue
-downloaded once, and seek previews on Android (0.21.0); seek previews on
+**keep everything on this computer**, matching titles against a catalogue kept on
+your computer and fetched anew about once a month, and seek previews on Android (0.21.0); seek previews on
 Windows and Linux, fixing subtitle timing automatically, *More like this* and
 *Extras* on title pages (0.20.0); volume levelling and a dialogue lift on the
 desktop (0.15.0). Earlier: Trakt resume points, Videos folders, Folders,
 playlists, a Windows installer, Blu-ray folders and disc images, Skrin as a
 video player.)
 
-**Android**, an early version (beta) since 0.10.0. Besides the round above,
-its open items: intro detection from the audio, volume levelling and the
+**Android**, an early version (beta) since 0.10.0. A round of repairs comes with the
+next release: network drives that drop out, damaged files, a slow start, and films
+that went on as sound alone. A black screen at the start on some devices is still
+being looked into. Its open items: intro detection from the audio, volume levelling and the
 dialogue lift, Blu-ray folders, disc images and 4K UHD `.m2ts` files. See
 [Other platforms](#other-platforms).
 
@@ -103,8 +122,8 @@ dialogue lift, Blu-ray folders, disc images and 4K UHD `.m2ts` files. See
 
 ### Projectors: tone mapping, screen shape and calibration
 
-Skrin sends HDR to the TV as it was mastered and lets the TV fit it to its
-panel, as a disc player does. Projectors (often 100–200 nits, with weak tone
+To a TV with HDR switched on, Skrin sends HDR10 as it was mastered and lets the TV
+fit it to its panel, as a disc player does. Projectors (often 100–200 nits, with weak tone
 mapping of their own) and TVs set to HGIG expect the source to do it. Planned,
 as settings that describe the equipment rather than taste:
 
@@ -127,12 +146,13 @@ not planned: they are taste or invented detail.
 The Windows installer came with 0.11.0: it leaves nothing behind when
 removed — the program, its shortcuts, the "Open with" entries, and the library
 and settings too, after asking. The winget package is `Basswaves.Kinema`, the
-id it keeps from the old name; 0.11.0 is in winget, and newer versions are
-submitted as updates for winget's volunteer moderators. Since 0.26.0 Skrin
-carries its own small ffmpeg, so the package brings nothing else along. Other
-package managers may follow. The
+id it keeps from the old name; each new version is submitted as an update for
+winget's volunteer moderators. Since 0.26.0 Skrin
+carries its own small ffmpeg, so the package brings nothing else along.
+Chocolatey, Scoop and the Arch User Repository are planned. The
 release workflow writes and checks the package's description on every build, so
-a new version needs little hand work there. Automatic updates stay out.
+a new version needs little hand work there. Automatic updates of the direct
+download stay out.
 
 ### Smooth motion
 
@@ -166,8 +186,9 @@ Linux 3D films stay in 2D for now.
 
 **Still to come.** 3D output on Linux, 3D files shown correctly on Android, and
 3D Blu-ray in real 3D. That last one needs a decoder for the disc's second eye
-(MVC), which ffmpeg does not have; the plan is to build on
-[edge264](https://github.com/tvlabs/edge264) once it has a stable release.
+(MVC), which ffmpeg does not have yet. Two projects are working on one,
+[edge264](https://github.com/tvlabs/edge264) and a proposed addition to ffmpeg; Skrin
+will build on whichever is ready and stable first.
 
 Switching a screen into 3D through the graphics driver is not planned: that
 support is optional, differs between NVIDIA, AMD and Intel, and has partly been
@@ -202,16 +223,15 @@ reasons in full.
   the display, which Skrin can see; settings describe equipment, not taste.
 - **Anything that stops working by itself if left alone** — for example YouTube
   trailers in the app through a downloader or with ads blocked. (YouTube's own
-  player, with its ads, plays them in the app on Windows and in the YouTube app
-  on Android; on Linux, and whenever YouTube refuses, they open in the
-  browser — playing them inside Skrin on Linux too is being tried.)
+  player, with its ads, plays them in the app on Windows and Linux and in the
+  YouTube app on Android; whenever YouTube refuses, they open in the browser.)
   Trailers on your disk play in Skrin first.
 - **Bundled third-party programs** beyond libmpv and Skrin's own small ffmpeg
   build. Skiptro can be used if you have installed it; Skrin never ships or
   downloads it.
 - **Looking up a whole library in TheIntroDB at once.** It is asked about one
   episode at a time, when that episode is played, on its terms.
-- **Automatic updates.** Skrin says when a new version is out, and you
+- **Automatic updates** of the direct download. Skrin says when a new version is out, and you
   download it when you choose. On Linux the `.deb` and `.rpm` are the system's
   own package format, which is how Linux users expect to install a program and
   what fetches mpv for them, and a folder is there too.
@@ -229,7 +249,8 @@ NVIDIA 595+), and on Hyprland, which switches it by itself (at 8 bits unless
 set to 10); Sway's HDR (1.12) is used where Sway reports it, and has not yet
 been tried on a real TV. Since 0.9.1 the screen is switched on Cinnamon
 too (refresh rate and resolution; Cinnamon has no HDR), and the mouse works
-in the Linux player as it does on Windows.
+in the Linux player as it does on Windows. One open fault: on GNOME, out of full
+screen, a second set of controls can show behind the film.
 
 **Android** is an early version (beta) since 0.10.0, with its own player
 engine (Media3) for Dolby Vision and passthrough on TV boxes: the interface,
@@ -252,9 +273,9 @@ step the first time (to be explained with the build). See
 ## Help wanted: untested on real equipment
 
 Everything below is built and works where it has been tried, but has only been
-tried on a small number of setups. Reports — from `app.log` and `mpv.log`
-(Settings → Advanced → Developer tools → Open log folder) — are the most
-useful contribution there is.
+tried on a small number of setups. Reports are the most useful contribution there
+is. The logs help: Settings → Advanced → Developer tools → **Send a report** on a
+computer, **Share the log** on Android.
 
 - **Android on more devices.** An early version since 0.10.0, tried here on one
   TV box and the emulator, with user reports from a few more
@@ -282,12 +303,11 @@ useful contribution there is.
   the picture is made into HDR10 or SDR, with a profile 7 enhancement layer
   merged where the player can, and the details say which.
   The detail page's badge — the profile, and FEL or MEL for profile 7 — has
-  been checked against dovi_tool's sample data, not against a real disc.
+  been checked against dovi_tool's sample data and one real Blu-ray folder.
 - **The picture and sound badges on more files.** DTS:X, DD+ Atmos, HDR10+,
   HLG and Auro-3D names have been checked only against sample output; the
   aspect-ratio measurement has not yet met a film with IMAX scenes or a remux
-  with black bars. The logs (Settings → Advanced → Developer tools → Open log
-  folder) and a note of what the badge said against what the disc box says
+  with black bars. The logs (see above) and a note of what the badge said against what the disc box says
   make a useful report.
 - **Intro and credits detection on more shows.** The thresholds were tuned
   against one programme. Shows with a quiet intro, a spoken cold open, no
@@ -313,7 +333,8 @@ useful contribution there is.
 - **.nfo files from other programs** (Kodi, MediaElch, tinyMediaManager). Only
   Skrin's own exported files have been read back.
 - **TV overscan and the TV layout's size** from a sofa, on different TVs.
-- **Large libraries** — several hundred titles.
+- **Large libraries** of real films, with pictures and on a network drive, over
+  weeks. Thousands of made-up files have been scanned; that is not the same.
 - **Movies identified through Wikidata**, the fallback when no TMDB key works.
   It has matched the films it has been tried on; how it does with a large,
   messily named movie collection is unknown. To try it, build from source
