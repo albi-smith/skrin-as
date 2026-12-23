@@ -42,3 +42,24 @@ test('an ordinary start goes straight to Home, with no start screen left behind'
   await expect(page.locator('.top-nav')).toBeVisible();
   await expect(page.locator('#starting')).toHaveCount(0);
 });
+
+test('a list of films that is late: Home says what it waits for, then shows it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinemaMockSlowTitles', '9000'));
+  await page.goto('/');
+  // Home is up, with nothing in it: that was a dark page for as long as it took.
+  await expect(page.locator('.top-nav')).toBeVisible();
+  await expect(page.locator('.hero')).toHaveCount(0);
+  await expect(page.locator('#starting')).toBeVisible();
+  await expect(page.locator('#starting-step')).toHaveText('Waiting for the list of films and shows');
+  await expect(page.locator('#starting-step')).toBeVisible();
+  // The words lie over Home and take nothing from it.
+  expect(
+    await page.evaluate(() => {
+      const box = document.querySelector('.top-nav')!.getBoundingClientRect();
+      const at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return !!at?.closest('.browse');
+    })
+  ).toBe(true);
+  await expect(page.locator('.hero')).toBeVisible();
+  await expect(page.locator('#starting')).toHaveCount(0);
+});

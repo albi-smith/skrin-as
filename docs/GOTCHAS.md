@@ -4139,6 +4139,17 @@ with Android's media provider frozen (`am freeze`, Android 14 and later), so tha
 every read of `/storage` waits for good, Skrin still draws Home (`check
 deaddrive`).
 
+### An Android log that stops after `look:` says nothing about a black start
+
+Up to 0.27.0 that was the last line of a healthy start: seven lines, then silence
+while Home is up, also while a scan looks up titles. From then on `start: drawn` and
+`page: on the screen: a picture` (Android's own copy of the window, `StartNote.picture`)
+come after it. A page can have drawn and the window be one colour, and only the second
+line can tell. **And:** two test scripts on one emulator stop each other's Skrin,
+and it looks just like a start that hangs.
+An emulator worked hard for an hour (a screenshot a second) grew to 14 GB and took all
+of WSL with it: stop and start it between long runs.
+
 ### Work in `setup` is black screen
 
 Nothing is drawn until `setup` has returned, on any system. The weekly safety

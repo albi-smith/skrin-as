@@ -387,6 +387,14 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve(JSObject().apply { put("inFront", !behind) })
   }
 
+  /** What is on the screen of a page that has drawn, for the log (StartNote.kt). */
+  @Command
+  fun onScreen(invoke: Invoke) {
+    main.post {
+      StartNote.picture(activity) { invoke.resolve(JSObject().apply { put("shows", it) }) }
+    }
+  }
+
   /**
    * Whether this is a TV device, as the system says it: the television UI
    * mode, or the leanback feature every Android TV / Google TV device has.

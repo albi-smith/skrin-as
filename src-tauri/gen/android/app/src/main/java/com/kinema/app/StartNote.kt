@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.Handler
@@ -12,6 +13,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
+import android.view.PixelCopy
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -97,6 +99,35 @@ object StartNote {
       (words?.parent as? ViewGroup)?.removeView(words)
       words = null
     }
+  }
+
+  /**
+   * What is in Skrin's window as Android has it: a page can have drawn and the
+   * screen still be black. Told in words for the log; `null` where Android cannot
+   * be asked (before 8). Only a page with nothing playing: a film is on a surface
+   * of its own, which this does not see.
+   */
+  fun picture(activity: Activity, tell: (String?) -> Unit) {
+    val view = activity.window.decorView
+    if (Build.VERSION.SDK_INT < 26) return tell(null)
+    if (view.width == 0 || view.height == 0) return tell("no window")
+    val small = Bitmap.createBitmap(96, 54, Bitmap.Config.ARGB_8888)
+    try {
+      PixelCopy.request(activity.window, small, { answer ->
+        tell(if (answer == PixelCopy.SUCCESS) inWords(small) else "not told ($answer)")
+      }, main)
+    } catch (e: IllegalArgumentException) {
+      // Android's answer for a window it has nothing of yet.
+      tell("nothing drawn: ${e.message}")
+    }
+  }
+
+  private fun inWords(picture: Bitmap): String {
+    val dots = IntArray(picture.width * picture.height)
+    picture.getPixels(dots, 0, picture.width, 0, 0, picture.width, picture.height)
+    // Text alone is a few dots on a page of one colour, and still a picture.
+    val one = dots[0]
+    return if (dots.all { it == one }) "one colour, ${String.format("#%08x", one)}" else "a picture"
   }
 
   private fun full() =

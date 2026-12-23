@@ -49,14 +49,18 @@ export const metadataHandlers: Record<string, Handler> = {
   // metadata
   // `kinemaMockNoMatch=1` with `kinemaMockEmpty`: the first scan finds the
   // files and names none of them (INBOX #10).
-  list_titles: () =>
-    later(
+  // A test sets `kinemaMockSlowTitles` (ms) for a list that answers late.
+  list_titles: async () => {
+    const late = Number(flag('kinemaMockSlowTitles') || 0);
+    if (late > 0) await new Promise((done) => setTimeout(done, late));
+    return later(
       EMPTY && (!emptyLibrary.scanned || flag('kinemaMockNoMatch') === '1')
         ? []
         : [...titles, ...extraTitles.slice(0, live.extraShown ?? undefined)]
             .map(withWatchState)
             .map(withoutRemoved)
-    ),
+    );
+  },
   get_title_detail: (a) => titleDetail(num(a, 'titleId')),
   get_person: (a) => personOf(String(a?.personId)),
   poster_options: (a) => posterOptions(num(a, 'titleId')),

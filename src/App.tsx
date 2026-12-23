@@ -21,7 +21,7 @@ import LeaveDialog from './ui/LeaveDialog';
 import { FocusScreen } from './ui/focusEngine';
 import { launchRequest } from './library/opened';
 import { selfTestPlan } from './selftest';
-import { startDrawn, startStep } from './starting';
+import { startAsks, startBehindHome, startDrawn, startStep } from './starting';
 import { isTvMode } from './ui/tv';
 import {
   currentProfile,
@@ -44,12 +44,13 @@ import './App.css';
  */
 async function pickerAtStart(): Promise<boolean> {
   startStep('Opening your library');
-  const plan = await selfTestPlan();
+  const plan = await startAsks('the start', selfTestPlan());
   // A plan's `profile`: that person from the start (selftest.ts).
   if (plan?.profile !== undefined) {
     await switchProfileTo(plan.profile).catch((e) => console.warn('selftest: profile', e));
   }
-  const { list } = await loadProfiles();
+  const { list } = await startAsks('the profiles', loadProfiles());
+  startStep('Reading your films and shows');
   if (list.length < 2 || launchRequest()) return false;
   // A self-test skips it, unless its plan asks to see it (`picker`).
   return plan === null || plan.picker === true;
@@ -239,9 +240,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [showShortcuts]);
 
-  // The first view of all is on screen.
+  // "Who's watching?" is a whole view by itself; Home says when it has something
+  // to show (Browse.tsx).
   useEffect(() => {
-    if (picking !== null) startDrawn();
+    if (picking === true) startDrawn();
+    else if (picking === false) startBehindHome();
   }, [picking]);
 
   // Asking whether to show the picker: the start screen stays (index.html). It is

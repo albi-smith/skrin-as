@@ -381,6 +381,13 @@ button:disabled {
   font-size: var(--text-body);
 }
 
+/* Home is up behind it, with nothing in it yet. */
+#starting.over-home {
+  z-index: 1;
+  background: none;
+  pointer-events: none;
+}
+
 #starting p {
   margin: 0;
   animation: starting-words 1ms 4s both;

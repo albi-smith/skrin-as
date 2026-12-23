@@ -33,6 +33,8 @@ fn main() {
             "output",
             "decoder_limits",
             "in_front",
+            // starting.ts asks it what a page that has drawn looks like on the screen (#86).
+            "on_screen",
             // links.ts asks it whether a web link should show a QR code (B1).
             "television",
             "hold_screen",

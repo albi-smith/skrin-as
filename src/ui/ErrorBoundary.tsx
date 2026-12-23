@@ -27,6 +27,7 @@ import { powerAction } from './api';
 import { capabilitiesNow } from '../capabilities';
 import { makeReport, openReportForm, reportSaved, showReport, type Report } from './report';
 import { rawError } from './errors';
+import { startDrawn } from '../starting';
 
 interface Props {
   children: ReactNode;
@@ -77,6 +78,9 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
       }
     );
   };
+
+  // A start that failed is over too: "starting" must not lie over this.
+  useEffect(() => startDrawn(), []);
 
   // Arrow keys step between the buttons, so a remote can use them.
   useEffect(() => {

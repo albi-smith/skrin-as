@@ -114,6 +114,7 @@ import { childCanPlay, pathInRoots, rootAllowed, rulesOf, titleAllowed } from '.
 import { leftText, timeIsUp, useWatchLeft } from '../profiles/watchTime';
 import { systemCountry } from './ageRating';
 import TimesUp from './TimesUp';
+import { startAsks, startDrawn } from '../starting';
 import './ui.css';
 
 /** The nav entries, in order. Detail and player are reached, not navigated to. */
@@ -478,10 +479,10 @@ export default function Browse() {
       const setup = setupLooked.current ? null : getSetting(SETUP_PAGES_KEY).catch(() => null);
       setupLooked.current = true;
       const [list, resume, setupState, folders] = await Promise.all([
-        listTitles(),
-        continueWatching(20),
-        setup,
-        listLibraryRoots(),
+        startAsks('the list of films and shows', listTitles()),
+        startAsks('Continue Watching', continueWatching(20)),
+        setup && startAsks('the settings', setup),
+        startAsks('the library folders', listLibraryRoots()),
       ]);
       // The whole library sets the pace of the next read, not a child's share of it.
       sizeOfLibrary(list.length);
@@ -490,9 +491,9 @@ export default function Browse() {
       if (!current()) return;
       // A child's profile sees its own folders and titles only (child.ts).
       // A merge replaces the selected folder IDs while Settings is open.
-      const now = currentProfile(profilesNow())?.is_child ? await loadProfiles() : profilesNow();
+      const now = currentProfile(profilesNow())?.is_child ? await startAsks('the profiles', loadProfiles()) : profilesNow();
       const rules = rulesOf(currentProfile(now), now.roots);
-      const country = rules ? await systemCountry() : null;
+      const country = rules ? await startAsks('the country', systemCountry()) : null;
       // A newer read began while this one waited: its answer is the one to show.
       if (!current()) return;
       const ownFolders = rules ? folders.filter((r) => rootAllowed(r.id, rules)) : folders;
@@ -530,11 +531,18 @@ export default function Browse() {
         .then(setFfmpegMissing)
         .catch((e) => console.warn('ffmpeg notice:', e));
     } catch (e) {
+      console.error('library: Home could not read its lists:', e);
       setError(userError(e));
-    } finally {
-      setLoaded(true);
     }
+    // Not for an answer that was dropped: the newer read's has yet to come, and
+    // Home without titles is the Welcome page.
+    if (current()) setLoaded(true);
   }, []);
+
+  // The start is over once the first view has something to show (starting.ts).
+  useEffect(() => {
+    if (loaded || view.name !== 'home') startDrawn();
+  }, [loaded, view.name]);
 
   /**
    * Bumped when a missing file is relinked or removed: a Videos folder page

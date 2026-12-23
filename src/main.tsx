@@ -10,7 +10,7 @@ import { installGamepad } from './ui/gamepad';
 import { installContextMenu } from './ui/contextMenu';
 import { installDragScroll } from './ui/dragScroll';
 import { loadLaunchRequest } from './library/opened';
-import { startStep } from './starting';
+import { startAsks, startBegins, startStep } from './starting';
 import { watchPresence } from './library/presence';
 
 /**
@@ -24,6 +24,7 @@ import { watchPresence } from './library/presence';
 function start(): void {
   // Installed before anything else renders, so errors during startup are caught.
   installDevLog();
+  startBegins();
   startStep('Asking what to show first');
   // Asked now, answered long before Leave or Settings can be opened.
   void loadCapabilities();
@@ -36,7 +37,7 @@ function start(): void {
   installDragScroll();
   // A video Skrin was started for decides the first view (opened.ts): asked
   // before drawing, so Home never shows for a moment first.
-  void loadLaunchRequest().then(() =>
+  void startAsks('what to show first', loadLaunchRequest()).then(() =>
     ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(<App />)
   );
 }

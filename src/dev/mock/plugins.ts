@@ -84,6 +84,7 @@ export const pluginsHandlers: Record<string, Handler> = {
   // Media3, Android's player (Media3Plugin.kt).
   'plugin:media3|register_listener': (a) => fakeMedia3.registerListener(a),
   'plugin:media3|in_front': () => ({ inFront: true }),
+  'plugin:media3|on_screen': () => ({ shows: 'a picture' }),
   // Recorded for the flows: what the page asked of the screen, in order.
   'plugin:media3|hold_screen': (a) => {
     const w = window as unknown as { __screenHold?: boolean[] };
