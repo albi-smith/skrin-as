@@ -139,7 +139,8 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
     args=("${args[@]:1}")
   done
   case "${args[0]:-}" in
-    ready) in_mirror "$@"; exit $? ;;
+    # `build` too: packing whatever the mirror last held gave three "versions" that were one.
+    ready|build) in_mirror "$@"; exit $? ;;
     check)
       if [ "$no_build" = 0 ]; then
         [ "$on_device" = 1 ] || to_wsl "${flags[@]}" start >/dev/null || exit $?
