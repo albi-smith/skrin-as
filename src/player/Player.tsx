@@ -72,6 +72,7 @@ import { TV_FULLSCREEN_NOTICE, useScreen } from './useScreen';
 import { useScrub } from './useScrub';
 import { useSkipMarkers } from './useSkipMarkers';
 import { useSubtitleLift } from './subtitleLift';
+import { isSubtitlePositionNotice, useSubtitlePosition } from './subtitlePosition';
 import { useTracks } from './useTracks';
 import { useAudioDelay } from './useAudioDelay';
 import { useSoundDevice } from './useSoundDevice';
@@ -105,7 +106,7 @@ function Landing() {
 
 /** How long a notice about the sound stays on screen. */
 const AUDIO_NOTICE_MS = 12000;
-/** How long a passing word stays: "Full screen in TV mode". */
+/** How long a passing word stays: "Full screen in TV mode", a position step. */
 const SHORT_NOTICE_MS = 2000;
 
 export default function Player({ target, onExit, onPlayTarget }: Props) {
@@ -121,6 +122,12 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
    * spatial sound, mpv opened no audio at all and the film played mute).
    */
   const [notice, setNotice] = useState<string | null>(null);
+  /** Bumped when the same position feedback is said again, to restart its timer. */
+  const [noticeAgain, setNoticeAgain] = useState(0);
+  const sayPosition = useCallback((text: string) => {
+    setNotice(text);
+    setNoticeAgain((n) => n + 1);
+  }, []);
   // A child's daily watch time, counted only while the film plays (watchTime.ts).
   useWatchTimeCount(!paused && !error && duration !== null, setNotice);
   const {
@@ -182,6 +189,13 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     aid,
     duration,
   });
+  const { offset: subPosition, changePosition } = useSubtitlePosition(sayPosition);
+  const changeSubPosition = useCallback(
+    (delta: number, reset = false, report?: (what: string) => void) => {
+      if (hasMpv()) changePosition(delta, reset, report);
+    },
+    [changePosition]
+  );
   const { speed, changeSpeed, stepBy: stepSpeed } = useSpeed(String(session.seq));
   const sound = useSoundLevel({
     target,
@@ -352,12 +366,17 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
   // Except the one saying the film paused because the sound went away: while
   // paused, it is the only thing that tells whoever comes back why. And the
   // one saying there is no picture: the screen stays black, so it stays.
+  // Passing words — full screen in TV mode, a subtitle position step — go
+  // in about two seconds; each new step restarts this timer (noticeAgain).
   useEffect(() => {
     if (!notice || (paused && isSoundLostNotice(notice)) || isNoPictureNotice(notice)) return;
-    const ms = notice === TV_FULLSCREEN_NOTICE ? SHORT_NOTICE_MS : AUDIO_NOTICE_MS;
+    const ms =
+      notice === TV_FULLSCREEN_NOTICE || isSubtitlePositionNotice(notice)
+        ? SHORT_NOTICE_MS
+        : AUDIO_NOTICE_MS;
     const id = window.setTimeout(() => setNotice(null), ms);
     return () => window.clearTimeout(id);
-  }, [notice, paused]);
+  }, [notice, noticeAgain, paused]);
 
   // ---- controls -----------------------------------------------------------
   /** Resolves to whether it is paused now, or null if mpv did not answer. */
@@ -566,6 +585,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     playNow,
     changeDelay,
     changeTiming,
+    changePosition: changeSubPosition,
     mini,
     restore: onRestore,
     sayKey,
@@ -593,8 +613,9 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
   const controlsShown = osdVisible || showTracks || osdFocus;
   /** How far the film is loaded, for the seek bar while it shows (buffered.ts). */
   const loadedTo = useBufferedEnd(controlsShown, target.path, timePos, duration);
-  // Subtitles above the controls while they show (GitHub #32).
-  useSubtitleLift(shellRef, controlsShown && !mini, duration !== null);
+  // Subtitles above the controls while they show (GitHub #32), and at the
+  // person's own height above mpv's place (subtitlePosition.ts).
+  useSubtitleLift(shellRef, controlsShown && !mini, duration !== null, subPosition);
   const subTracks = tracks.filter((t) => t.type === 'sub');
   // A 3D output: the page shown once per eye, and text subtitles drawn here
   // (stereoLayout.ts, StereoSubtitles.tsx).
@@ -769,6 +790,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
           subStyle={subStyle}
           subSizes={hasMpv()}
           onSubStyle={(style) => void changeSubStyle(style)}
+          position={hasMpv() ? { offset: subPosition, onChange: changeSubPosition } : null}
           delay={hasMpv() ? { ms: delayMs, onChange: changeDelay } : null}
           device={soundDevice}
           timing={hasMpv() ? { ms: subDelayMs, onChange: changeTiming, auto: autoTiming } : null}
