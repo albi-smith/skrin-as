@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Skrin works: a media library without a server</title>
+<meta name="description" content="No server, no account. Skrin reads the folders you choose, finds the posters, asks when it is not sure, and sets the screen for each film.">
+<link rel="canonical" href="https://skrin.org/how-it-works.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Skrin">
+<meta property="og:title" content="How Skrin works: a media library without a server">
+<meta property="og:description" content="No server, no account. Skrin reads the folders you choose, finds the posters, asks when it is not sure, and sets the screen for each film.">
+<meta property="og:url" content="https://skrin.org/how-it-works.html">
+<meta property="og:image" content="https://skrin.org/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Skrin's home screen: a full-width backdrop for a film in the library, and Continue watching beneath it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" href="fonts/darker-grotesque.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/albert-sans.woff2" crossorigin>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Skrin", "item": "https://skrin.org/"}, {"@type": "ListItem", "position": 2, "name": "How it works", "item": "https://skrin.org/how-it-works.html"}]}
+</script>
+<style>
+main{padding-top:44px}.two{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}.two.first{padding-top:84px;align-items:start}
+.two svg,.three svg,.big{display:block;width:100%}svg text{fill:var(--text)}svg .ink{fill:#2a211a}.t text{text-anchor:middle;font-size:19px;font-weight:600}.q{fill:var(--muted)!important}
+.p path{fill:none;stroke:#6d675f;stroke-width:6;stroke-linecap:round}.p.o path,.p path.o{stroke:var(--accent)}
+.bk{animation:bk 1.8s steps(2,jump-none) infinite}@keyframes bk{from{opacity:.25}to{opacity:1}}
+figcaption{font:800 2rem/1 var(--head);letter-spacing:-.02em;margin-top:18px}figure p{color:var(--muted);margin-top:9px;max-width:38ch}
+.big{margin-top:50px}.big.m{display:none}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:50px;text-align:center}.three figcaption{margin-top:8px}.three p{margin-inline:auto}
+.fake{display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--card);border-radius:14px;padding:26px 28px;font-weight:650;font-size:1.2rem}.fake i{flex:none;width:66px;height:38px;border-radius:99px;background:var(--accent);position:relative}.fake i::after{content:"";position:absolute;right:5px;top:5px;width:28px;height:28px;border-radius:50%;background:#fff}.set{margin:0}
+.lead b{color:var(--text)}.lead a{color:var(--text)}
+.open{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.open a{font:800 1.75rem/1.02 var(--head);letter-spacing:-.015em;display:block}.open span{display:block;color:var(--muted);margin-top:8px}.go{margin-top:40px}
+@media(max-width:800px){main{padding-top:14px}.two{grid-template-columns:1fr;gap:54px}.two.first{padding-top:60px}.big.d{display:none}.big.m{display:block;max-width:380px;margin-inline:auto}.three{grid-template-columns:1fr;gap:34px}.three svg{max-width:240px;margin:auto}.open{grid-template-columns:1fr 1fr}.fake{font-size:1.05rem;padding:20px}}
+</style>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!--top-->
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+    <nav aria-label="Main"><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html" aria-current="page">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></nav>
+    <details class="menu"><summary>Menu</summary><div><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html" aria-current="page">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></div></details>
+  </div>
+</header>
+<!--/top-->
+<main id="main">
+<div class="wrap"><h1>One app. Nothing behind it.</h1><p class="lead">Skrin runs on the thing you watch on. Your drives stay where they are.</p></div>
+<section class="wrap two first"><figure><svg viewBox="0 0 520 250" role="img" aria-label="With a server: your drives, then a server that has to stay on, then an app on your TV">
+<g class="p"><path d="M112 118h76M334 118h64"/></g><g transform="translate(14 60)"><rect width="92" height="116" rx="12" fill="#5a3920"/><circle cx="46" cy="46" r="29" fill="#2b1c12" stroke="#a8663c" stroke-width="3"/><circle cx="46" cy="46" r="7" fill="#a8663c"/><path d="M16 96h36" stroke="#a8663c" stroke-width="5" stroke-linecap="round"/><circle cx="74" cy="96" r="5" fill="#ff5a00"/></g>
+<g transform="translate(192 34)"><rect width="138" height="168" rx="12" fill="#2b2522" stroke="#4a4039" stroke-width="4"/><path d="M20 34h98M20 76h98M20 118h98" stroke="#4a4039" stroke-width="20" stroke-linecap="round"/><g fill="#ffc078"><circle class="bk" cx="112" cy="34" r="5"/><circle class="bk" cx="112" cy="76" r="5" style="animation-delay:.6s"/><circle class="bk" cx="112" cy="118" r="5" style="animation-delay:1.1s"/></g></g><rect x="402" y="72" width="112" height="78" rx="9" fill="#060403" stroke="#4a4039" stroke-width="4"/><rect x="411" y="81" width="94" height="60" rx="3" fill="#3b2a1e"/><path d="M434.0 162h48" stroke="#4a4039" stroke-width="7" stroke-linecap="round"/>
+<g class="t"><text x="60" y="236">Your drives</text><text x="261" y="236">A server, always on</text><text x="458" y="236">An app</text></g></svg><figcaption>With a server</figcaption><p>It reaches every room, and your phone on the bus. Somebody has to look after it.</p></figure>
+<figure><svg viewBox="0 0 520 250" role="img" aria-label="With Skrin: your drives, then Skrin on the device you watch on"><g class="p o"><path d="M112 118h172"/></g><g transform="translate(14 60)"><rect width="92" height="116" rx="12" fill="#5a3920"/><circle cx="46" cy="46" r="29" fill="#2b1c12" stroke="#a8663c" stroke-width="3"/><circle cx="46" cy="46" r="7" fill="#a8663c"/><path d="M16 96h36" stroke="#a8663c" stroke-width="5" stroke-linecap="round"/><circle cx="74" cy="96" r="5" fill="#ff5a00"/></g><rect x="288" y="24" width="226" height="146" rx="9" fill="#060403" stroke="#4a4039" stroke-width="4"/><rect x="297" y="33" width="208" height="128" rx="3" fill="#2b1c12"/><path d="M377.0 182h48" stroke="#4a4039" stroke-width="7" stroke-linecap="round"/><g transform="translate(312 52)"><rect width="62" height="90" rx="6" fill="#ff5a00"/><circle cx="31" cy="36" r="15" fill="#ffc078"/><path d="M0 72l22-20 14 12 12-9 14 12v17a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#2b1c12"/></g><g transform="translate(384 52)"><rect width="62" height="90" rx="6" fill="#a8663c"/><circle cx="31" cy="36" r="15" fill="#f3ebdd"/><path d="M0 72l22-20 14 12 12-9 14 12v17a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#2b1c12"/></g><g transform="translate(456 52)"><rect width="38" height="90" rx="6" fill="#ffc078"/><circle cx="24" cy="36" r="13" fill="#ff5a00"/><path d="M0 72l22-20 16 14v24H6a6 6 0 0 1-6-6z" fill="#2b1c12"/></g>
+<g class="t"><text x="60" y="236">Your drives</text><text x="401" y="236">Skrin</text></g></svg><figcaption>With Skrin</figcaption><p>Nothing to host. Close it, and nothing is left running. Each device keeps its own library.</p></figure></section>
+<section class="wrap"><h2>Not sure? It asks.</h2><p class="lead">A wrong poster is worse than none.</p>
+<svg class="big d" viewBox="0 0 1100 330" role="img" aria-label="Skrin reads the file’s name and looks the title up. A sure match goes to your library. An unsure one waits under Needs attention for you.">
+<g class="p"><path d="M232 165h110M590 165h60"/><path class="o" d="M650 165c50 0 40-88 100-88h70"/><path d="M650 165c50 0 40 88 100 88h70" stroke-dasharray="3 14"/></g>
+<g transform="translate(20 92)"><path d="M0 8a8 8 0 0 1 8-8h140l44 42v96a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" fill="#f3ebdd"/><path d="M148 0v42h44z" fill="#d8ccb9"/><path d="M78 46v46l40-23z" fill="#8a7a67"/><text x="96" y="124" text-anchor="middle" font-size="18" font-weight="650" class="ink">PARASITE.mkv</text></g>
+<g transform="translate(352 100)"><rect width="238" height="130" rx="14" fill="#2b1c12"/><text x="119" y="50" text-anchor="middle" font-size="24" font-weight="700">Looks it up</text><text x="119" y="82" text-anchor="middle" font-size="19" class="q">1982, or 2019?</text></g>
+<g transform="translate(838 24) scale(1.18)"><rect width="62" height="90" rx="6" fill="#ff5a00"/><circle cx="31" cy="36" r="15" fill="#ffc078"/><path d="M0 72l22-20 14 12 12-9 14 12v17a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#2b1c12"/></g><text x="930" y="72" font-size="26" font-weight="750">Your library</text><text x="930" y="101" font-size="19" class="q">when it is sure</text>
+<g transform="translate(838 200)"><rect width="73" height="106" rx="7" fill="none" stroke="#f3ebdd" stroke-width="4" stroke-dasharray="9 8"/><text x="36" y="73" text-anchor="middle" font-size="58" font-weight="900" font-family="Darker Grotesque">?</text></g><text x="930" y="248" font-size="26" font-weight="750">You choose</text><text x="930" y="277" font-size="19" class="q">when it is not</text></svg>
+<svg class="big m" viewBox="0 0 360 470" aria-hidden="true"><g class="p"><path d="M180 128v36M180 268v26"/><path class="o" d="M180 294c0 30-90 20-90 50v4"/><path d="M180 294c0 30 90 20 90 50v4" stroke-dasharray="3 12"/></g>
+<g transform="translate(96 4) scale(.875)"><path d="M0 8a8 8 0 0 1 8-8h140l44 42v92a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" fill="#f3ebdd"/><path d="M148 0v42h44z" fill="#d8ccb9"/><path d="M78 42v46l40-23z" fill="#8a7a67"/><text x="96" y="122" text-anchor="middle" font-size="20" font-weight="650" class="ink">PARASITE.mkv</text></g>
+<g transform="translate(62 168)"><rect width="236" height="98" rx="14" fill="#2b1c12"/><text x="118" y="44" text-anchor="middle" font-size="22" font-weight="700">Looks it up</text><text x="118" y="72" text-anchor="middle" font-size="18" class="q">1982, or 2019?</text></g>
+<g transform="translate(66 352) scale(.78)"><rect width="62" height="90" rx="6" fill="#ff5a00"/><circle cx="31" cy="36" r="15" fill="#ffc078"/><path d="M0 72l22-20 14 12 12-9 14 12v17a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#2b1c12"/></g><text x="90" y="448" text-anchor="middle" font-size="18" font-weight="700">Your library</text><g transform="translate(246 352)"><rect width="48" height="70" rx="6" fill="none" stroke="#f3ebdd" stroke-width="3.5" stroke-dasharray="7 6"/><text x="24" y="49" text-anchor="middle" font-size="40" font-weight="900" font-family="Darker Grotesque">?</text></g><text x="270" y="448" text-anchor="middle" font-size="18" font-weight="700">You choose</text></svg></section>
+<section class="wrap"><h2>Your screen, before and after.</h2><p class="lead">Skrin sets it for the film, once you have said yes, and puts it back.</p>
+<div class="three"><figure><svg viewBox="0 0 300 200" aria-hidden="true"><rect x="20" y="14" width="260" height="156" rx="9" fill="#060403" stroke="#4a4039" stroke-width="4"/><rect x="29" y="23" width="242" height="138" rx="3" fill="#2b2522"/><path d="M126.0 182h48" stroke="#4a4039" stroke-width="7" stroke-linecap="round"/><g fill="#4a4039"><rect x="44" y="40" width="90" height="12" rx="4"/><rect x="44" y="62" width="150" height="12" rx="4"/><rect x="44" y="84" width="120" height="12" rx="4"/></g></svg><figcaption>Your desktop</figcaption><p>60 Hz, HDR off</p></figure>
+<figure><svg viewBox="0 0 300 200" aria-hidden="true"><rect x="20" y="14" width="260" height="156" rx="9" fill="#060403" stroke="#4a4039" stroke-width="4"/><rect x="29" y="23" width="242" height="138" rx="3" fill="#ffc078"/><path d="M126.0 182h48" stroke="#4a4039" stroke-width="7" stroke-linecap="round"/><ellipse cx="150" cy="84" rx="34" ry="34" fill="#ff5a00"/><path d="M29 146l62-46 40 32 44-26 96 46v9H29z" fill="#5a3920"/></svg><figcaption>The film</figcaption><p>23.976 Hz, HDR on</p></figure>
+<figure><svg viewBox="0 0 300 200" aria-hidden="true"><rect x="20" y="14" width="260" height="156" rx="9" fill="#060403" stroke="#4a4039" stroke-width="4"/><rect x="29" y="23" width="242" height="138" rx="3" fill="#2b2522"/><path d="M126.0 182h48" stroke="#4a4039" stroke-width="7" stroke-linecap="round"/><g fill="#4a4039"><rect x="44" y="40" width="90" height="12" rx="4"/><rect x="44" y="62" width="150" height="12" rx="4"/><rect x="44" y="84" width="120" height="12" rx="4"/></g></svg><figcaption>Your desktop again</figcaption><p>60 Hz, HDR off</p></figure></div></section>
+<section class="wrap two"><div><h2>What goes online?</h2><p class="lead">Titles, to fetch posters and descriptions. Never your files.</p><p class="lead">One switch, <b>Keep everything on this computer</b>, stops even that. <a href="privacy.html">Every address it contacts</a></p></div>
+<figure class="set"><div class="fake" aria-hidden="true"><span>Keep everything on this computer</span><i></i></div></figure></section>
+<section class="wrap" id="made"><h2>One person and an AI.</h2><p class="lead">Claude writes the code. The author decides what Skrin is, and what it is not. That has to earn trust another way, so the checking is out in the open.</p>
+<ul class="open"><li><a href="https://github.com/basswaves/skrin">All the code</a><span>MIT licence</span></li><li><a href="https://github.com/basswaves/skrin/actions">Every test run</a><span>on each change to the app, on Windows and Linux</span></li><li><a href="https://github.com/basswaves/skrin/blob/master/docs/HISTORY.md">Every decision</a><span>and the reason for it</span></li><li><a href="results.html">Every setup tried</a><span>also the ones that failed</span></li></ul>
+<p class="fine">It is an early project, tested on a small number of setups. <a href="help.html#tell">Yours counts</a>.</p>
+<p class="go"><a class="btn primary" href="download.html">Download Skrin</a></p></section>
+</main>
+
+<!--foot-->
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+      <p>Free and open source (MIT). <a href="how-it-works.html#made">Made by one person, together with Claude</a>.</p>
+      <p style="margin-top:12px">This site loads nothing from other sites and has no analytics.</p>
+    </div>
+    <div>
+      <h4>Skrin</h4>
+      <ul>
+        <li><a href="picture-and-sound.html">Picture and sound</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="compare.html">Compare</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="download.html">Download</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Guides</h4>
+      <ul>
+        <li><a href="results.html">Tested setups</a></li>
+        <li><a href="test.html">One evening with Skrin</a></li>
+        <li><a href="file-names.html">How to name your files</a></li>
+        <li><a href="blu-ray.html">How to rip DVDs and Blu-rays</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>On GitHub</h4>
+      <ul>
+        <li><a href="https://github.com/basswaves/skrin">Source</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/basswaves/skrin/discussions">Discussions</a></li>
+        <li><a href="https://github.com/basswaves/skrin/issues/new/choose">Report a bug or a device</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security</a></li>
+      </ul>
+    </div>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the pictures belong to their owners; <em>Sintel</em> is © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+  </div>
+</footer>
+<!--/foot-->
+</body>
+</html>

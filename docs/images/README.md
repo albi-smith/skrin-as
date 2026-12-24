@@ -25,10 +25,7 @@ else is what Skrin shows by itself, at the size of a full 1080p screen.
 
 The website uses the same pictures as `site/img/*.webp`; there `stats` is the
 whole panel, and `stats-phone` the cut-out column, shown on a narrow screen. `og.jpg`
-(1200 × 630), the picture shown with a link, is the top of `home`. The site's
-`settings.webp` is a different shot: Picture & sound → Screen, beside the text
-about setting the screen up. It still says "Kinema" in its text (2026-11-15):
-retake it, 1200 × 843.
+(1200 × 630), the picture shown with a link, is the top of `home`.
 
 When retaking: no viewing history, playlists or device names of your own on
 screen. Never show Settings → Library: it lists the library's folder paths.

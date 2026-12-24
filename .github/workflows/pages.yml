@@ -1,5 +1,5 @@
-# Publishes site/ (the one-page site) to GitHub Pages. Only runs when the site
-# or this file changes; the app's own CI and release workflows are separate.
+# Publishes site/ to GitHub Pages. Only runs when the site, this file, or the
+# roadmap and changelog its Roadmap page is written from change; the app's own CI and release workflows are separate.
 name: Site
 
 on:
@@ -7,6 +7,8 @@ on:
     branches: [master]
     paths:
       - 'site/**'
+      - 'docs/ROADMAP.md'
+      - 'CHANGELOG.md'
       - '.github/workflows/pages.yml'
   release:
     types: [published]
@@ -22,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A published release changes the version the download section names. A run
+  # A published release changes the version the download page names. A run
   # started by a release belongs to its tag, and only master may publish the
   # site, so this starts the workflow once more on master.
   after-release:
@@ -64,7 +66,11 @@ jobs:
           fi
       - if: steps.links.outputs.ok == 'true'
         uses: actions/configure-pages@v6
-      # The download section names the newest release. The page itself asks no
+      # The Roadmap page is written from docs/ROADMAP.md and CHANGELOG.md as they
+      # are now, so it never lags behind them. Node is on the runner already.
+      - if: steps.links.outputs.ok == 'true'
+        run: node scripts/site-pages.mjs || echo "::warning::The Roadmap page was not written again; the one in site/ is published"
+      # The download page names the newest release. The page itself asks no
       # other site, so the number is written in here; without one it keeps
       # saying "The newest version".
       - if: steps.links.outputs.ok == 'true'
@@ -72,10 +78,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(gh release view --repo ${{ github.repository }} --json tagName --jq .tagName)
-          if [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && grep -q '<!--version-->' site/index.html; then
-            sed -i "s|<!--version-->.*<!--/version-->|Version ${v#v}|" site/index.html
+          if [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && grep -q '<!--version-->' site/download.html; then
+            sed -i "s|<!--version-->.*<!--/version-->|Version ${v#v}|" site/download.html
           else
-            echo "::warning::The download section names no version (newest release: '$v')"
+            echo "::warning::The download page names no version (newest release: '$v')"
           fi
       - if: steps.links.outputs.ok == 'true'
         uses: actions/upload-pages-artifact@v5

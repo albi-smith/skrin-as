@@ -750,6 +750,12 @@ reasoning is in [docs/DESIGN.md](docs/DESIGN.md) and [docs/HISTORY.md](docs/HIST
   the code (Rust, TypeScript, Kotlin or the Tauri config) names a host the
   file does not list; a host that is only text, never contacted, goes in the
   test's own list with the reason.
+- **The website is plain HTML in `site/`.** The menu, the foot and the table of
+  formats (`site/formats.json`) are written into the pages by
+  `node scripts/site-pages.mjs`, then `node scripts/results-page.mjs`; a change to
+  what Skrin plays changes `formats.json` in the same pull request. The Roadmap
+  page is written from [ROADMAP.md](docs/ROADMAP.md) and the changelog each time
+  the site is published.
 - **A proxy setting covers Skrin's own requests.** Settings → Privacy can send every lookup,
   picture, the update check and download through an HTTP(S) or SOCKS5 proxy, and
   never falls back to a direct connection. A new Rust client starts from

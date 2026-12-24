@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skrin’s roadmap: what is done, next and not planned</title>
+<meta name="description" content="What just came out in Skrin, what is being worked on, what is further ahead, and what was turned down, with the reasons.">
+<link rel="canonical" href="https://skrin.org/roadmap.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Skrin">
+<meta property="og:title" content="Skrin’s roadmap: what is done, next and not planned">
+<meta property="og:description" content="What just came out in Skrin, what is being worked on, what is further ahead, and what was turned down, with the reasons.">
+<meta property="og:url" content="https://skrin.org/roadmap.html">
+<meta property="og:image" content="https://skrin.org/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Skrin's home screen: a full-width backdrop for a film in the library, and Continue watching beneath it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" href="fonts/darker-grotesque.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/albert-sans.woff2" crossorigin>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Skrin", "item": "https://skrin.org/"}, {"@type": "ListItem", "position": 2, "name": "Roadmap", "item": "https://skrin.org/roadmap.html"}]}
+</script>
+<style>
+main{padding-top:44px}.lead a{color:var(--text)}.stage{display:grid;grid-template-columns:.8fr 1.2fr;gap:50px;align-items:start}.stage .faq{margin-top:0}.stage h2{font-size:clamp(3.1rem,5.6vw,4.7rem)}.stage .a>*+*{margin-top:12px}.stage .a ul{padding-left:1.2em}
+.rels{display:flex;gap:34px;margin-top:44px;overflow-x:auto;padding-bottom:14px;scroll-snap-type:x proximity}.rel{flex:1 0 300px;scroll-snap-align:start}.rel>p{color:var(--muted);margin-top:4px}.rel ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:11px;line-height:1.38}.rel li{border-top:1px solid var(--line);padding-top:11px}
+@media(max-width:800px){main{padding-top:14px}.stage{grid-template-columns:1fr;gap:26px}}
+</style>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!--top-->
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+    <nav aria-label="Main"><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></nav>
+    <details class="menu"><summary>Menu</summary><div><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></div></details>
+  </div>
+</header>
+<!--/top-->
+<main id="main">
+<div class="wrap"><h1>What’s coming.</h1><p class="lead">No dates. What people report decides a lot of it.</p></div>
+<!--roadmap-->
+  <section class="wrap stage">
+    <div><h2>Next.</h2><p class="lead">Roughly in this order.</p></div>
+    <div class="faq">
+      <details><summary>Right every evening</summary><div class="a"><p>First, what is wrong today: a film that plays without its times and its seek bar, a skip that lands in the wrong place, a half-copied film that counts as watched, a line in the playback details that says more than Skrin knows. What is already repaired is in the <a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">changelog</a> under <em>Unreleased</em>.</p></div></details>
+      <details><summary>Your own subtitle files</summary><div class="a"><p>Subtitles in a <code>Subs</code> folder beside the film will be found, as Kodi and VLC find them, and a film will no longer be able to take the subtitles of another film in the same folder with a similar name. And for the file no rule can place: open a subtitle file yourself, or drop it on the player, on Windows and Linux.</p></div></details>
+      <details><summary>Ready for newcomers</summary><div class="a"><p>Today Windows asks whether to run Skrin, because the download is not code-signed. <b>The Microsoft Store</b> should have a copy that installs without that question and is kept up to date by the Store; a trial of it comes first, to see what works there. The free signing service for open-source projects has been asked as well, for the direct download, which stays.</p></div></details>
+      <details><summary>New films appear by themselves</summary><div class="a"><p>Today Skrin looks through your folders when it starts and when you press Scan now. A film copied to the computer while Skrin is open should be there almost at once. On a network drive that can depend on the drive: at the latest it is there when you come back to Skrin. A sleeping drive is left asleep, and a film that plays is never disturbed. A folder dropped on the window will be offered to the library.</p></div></details>
+      <details><summary>Translations</summary><div class="a"><p>The interface's text gathered in one place, then translated by people who speak the language.</p></div></details>
+      <details><summary>No spoilers</summary><div class="a"><p>A choice, for each profile, to hide the pictures and descriptions of episodes you have not seen yet, and their names too if you like. The next episode to watch keeps its name.</p></div></details>
+      <details><summary>The living room</summary><div class="a"><p>Small things for the sofa: wake a sleeping network drive when you press Play, a sleep timer, a quiet screen of your own films when nobody is choosing, starting with the PC straight into the TV view, long lists that speed up while a button is held, a row of your shows' coming episodes, and old Windows Media Center recordings.</p></div></details>
+      <details><summary>Proven, not only built</summary><div class="a"><p>Skrin gained features faster than they could be tried on real equipment, so every round of work has three parts: building, proving and reaching people. Before each release, a review that looks only for what happens when things fail halfway or happen at once. <a href="https://skrin.org/results.html">Tested setups</a> shows what has been tried on which equipment, and <a href="https://skrin.org/test.html">a short test</a> is there for anyone who wants to add theirs. Next comes a sheet of difficult files with dates and results, beside other players. Until something has been tried on real equipment, the release notes say so.</p></div></details>
+      <details><summary>Plays anything, accurately</summary><div class="a"><p>Dolby Vision checked end to end by testers with Dolby Vision screens; 3D films recognised better, with a choice while you watch (below); and <b>Check my setup</b>, which plays short reference clips (downloaded when you ask, from their official source) and tells what reached the screen and the receiver as far as that can be known, keeping what was measured, what the equipment reported and what you saw apart. The projector work below.</p></div></details>
+      <details><summary>Evenings and ownership</summary><div class="a"><p>A health page for your collection, drives that are gone, uncertain matches, unreadable files, a share that keeps dropping out, films on one disk only, and how recent your safety copy is.</p></div></details>
+      <details><summary>Android</summary><div class="a"><p>An early version (beta) since 0.10.0. A round of repairs comes with the next release: network drives that drop out, damaged files, a slow start, and films that went on as sound alone. A black screen at the start on some devices is still being looked into. Its open items: intro detection from the audio, volume levelling and the dialogue lift, Blu-ray folders, disc images and 4K UHD <code>.m2ts</code> files. See <a href="https://github.com/basswaves/skrin/blob/master/docs/ROADMAP.md#other-platforms">Other platforms</a>.</p></div></details>
+    </div>
+  </section>
+  <section class="wrap stage">
+    <div><h2>Further ahead.</h2><p class="lead">No dates, and no promises.</p></div>
+    <div class="faq">
+      <details><summary>Someday</summary><div class="a"><p>Channels made from your own library; a cinema evening, with a trailer from your own shelf before the feature; a watching diary; a shelf for the physical side of a collection: editions, and discs not yet ripped; your phone as a keyboard and remote, with no app to install; Home Assistant, so the lights follow the film.</p></div></details>
+      <details><summary>Later</summary><div class="a"><p>Not before the middle of 2027, and only when newcomers manage on their own, recovery keeps everyone's history and choices, Skrin stays as quick from release to release, and the tested-equipment page has real results: two-way Trakt and SIMKL sync (today Skrin sends what you finish, and shares with Trakt where you stopped, but reads no watched marks back; how often, and which side wins, is designed first); music, a good player first (a library, bit-perfect and gapless playback, a window showing the signal path), the specialist parts later; syncing watch state between devices through a folder of your own; a Jellyfin server as a source beside your folders, played directly, never transcoded (Plex after a check of its terms); and themes and layouts for the interface, never for the film's picture.</p></div></details>
+      <details><summary>Being looked into</summary><div class="a"><p>Handing a film over to Skrin on another TV in the house; watching together with a friend, each from their own copy; and searching in plain words (&quot;the heist film with the twist&quot;).</p></div></details>
+      <details><summary>Projectors: tone mapping, screen shape and calibration</summary><div class="a"><p>To a TV with HDR switched on, Skrin sends HDR10 as it was mastered and lets the TV fit it to its panel, as a disc player does. Projectors (often 100–200 nits, with weak tone mapping of their own) and TVs set to HGIG expect the source to do it. Planned, as settings that describe the equipment rather than taste:</p><ul><li><b>Brightness and contrast</b>, how bright the projector really is and how deep its black goes, so Skrin's frame-by-frame tone mapping fits it. Windows' own brightness figure is often a round number rather than a measurement, so it is entered rather than read.</li><li><b>Screen shape</b>, 16:9, or a wide 2.35/2.40 screen filled by zooming or an anamorphic lens. Films fill the height, and subtitles and Skrin's controls move inside the picture so nothing lands on the masked area; shape changes inside a film (IMAX scenes) are followed.</li><li><b>Calibration</b>, a 3D LUT or ICC profile made with DisplayCAL, Calman or ColourSpace, loaded per display.</li></ul><p>Sharpening, &quot;detail enhancement&quot;, vivid colour modes and motion smoothing are not planned: they are taste or invented detail.</p></div></details>
+      <details><summary>winget, and other package managers</summary><div class="a"><p>The Windows installer came with 0.11.0: it leaves nothing behind when removed, the program, its shortcuts, the &quot;Open with&quot; entries, and the library and settings too, after asking. The winget package is <code>Basswaves.Kinema</code>, the id it keeps from the old name; each new version is submitted as an update for winget's volunteer moderators. Since 0.26.0 Skrin carries its own small ffmpeg, so the package brings nothing else along. Chocolatey, Scoop and the Arch User Repository are planned. The release workflow writes and checks the package's description on every build, so a new version needs little hand work there. Automatic updates of the direct download stay out.</p></div></details>
+      <details><summary>Smooth motion</summary><div class="a"><p>Blending the one refresh where a 24 fps film changes frame on a 60 Hz screen (what madVR calls smooth motion) trades the regular judder for a slight smear. It changes frames, which goes against one of Skrin's principles, nothing is added to the picture that was not in the source, so it is a decision to be made deliberately, not an improvement to switch on. Matching the refresh rate, which Skrin already does, avoids the problem where the screen allows it.</p></div></details>
+      <details><summary>3D films</summary><div class="a"><p><b>Done.</b> On Windows and Linux a side-by-side or top-and-bottom 3D film in your library plays correctly in 2D, with a &quot;3D&quot; badge, when the file is marked as 3D or its name says so in one of the usual short forms, such as HSBS; a 3D Blu-ray file plays in 2D and says so (0.23.0). On Windows it can also go out in 3D, full screen (0.24.0): full HD for each eye when the screen has the 1920×2205 frame-packing mode (made once in the graphics card's own settings; Skrin recognises it), or side by side or top and bottom if you choose that in Settings, for screens, headsets and glasses that take it. <b>Nobody has confirmed the 3D output on a 3D TV, projector or glasses yet</b>; a report is welcome.</p><p><b>Next.</b> Knowing a 3D film better: today many ways of naming one are missed, and it then shows as two squeezed pictures. Skrin will also compare the two halves of the picture, so that the name matters less and an ordinary film is not taken for 3D. For the file that still comes out wrong, a 3D choice while you watch: in 2D, side by side, top and bottom, or as the file is stored, remembered for that film. And the same for a file opened from outside the library. On Windows first; on Linux 3D films stay in 2D for now.</p><p><b>Still to come.</b> 3D output on Linux, 3D files shown correctly on Android, and 3D Blu-ray in real 3D. That last one needs a decoder for the disc's second eye (MVC), which ffmpeg does not have yet. Two projects are working on one, <a href="https://github.com/tvlabs/edge264">edge264</a> and a proposed addition to ffmpeg; Skrin will build on whichever is ready and stable first.</p><p>Switching a screen into 3D through the graphics driver is not planned: that support is optional, differs between NVIDIA, AMD and Intel, and has partly been removed.</p></div></details>
+      <details><summary>Machine-learning upscaling</summary><div class="a"><p>Some streaming boxes are bought for their AI upscaling alone, and Skrin is meant as much for people who want that as for purists. The well-known ones cannot be used here: they belong to one chip or one graphics maker, and Skrin behaves the same on AMD, Intel and NVIDIA. What could fit is a shader that runs on any graphics card through mpv, of the kind that redraws edges cleanly rather than adding texture the film never had, used only where the graphics card has room for it, chosen by Skrin rather than by a slider, and named in the details panel (<code>i</code>) whenever it is on. The good ones are heavy for integrated graphics at 4K, and every one of them draws some detail of its own, which goes against one of Skrin's principles, so, as with smooth motion, it is a decision to be made deliberately. Until then Skrin upscales with classical filters, which add nothing.</p></div></details>
+    </div>
+  </section>
+  <section class="wrap stage">
+    <div><h2>Not planned.</h2><p class="lead">Turned down, with the reason.</p></div>
+    <div class="faq">
+      <details><summary>Frame interpolation</summary><div class="a"><p><b>Frame interpolation</b>, and <b>sharpening as a matter of taste</b>, a slider or a &quot;detail&quot; setting. Skrin shows what is in the file. (Machine-learning upscaling chosen by Skrin itself is under <a href="https://github.com/basswaves/skrin/blob/master/docs/ROADMAP.md#machine-learning-upscaling">Being considered</a>.)</p></div></details>
+      <details><summary>A picture-quality preset menu</summary><div class="a"><p>The right settings depend on the file and the display, which Skrin can see; settings describe equipment, not taste.</p></div></details>
+      <details><summary>Anything that stops working by itself if left alone</summary><div class="a"><p><b>Anything that stops working by itself if left alone</b>, for example YouTube trailers in the app through a downloader or with ads blocked. (YouTube's own player, with its ads, plays them in the app on Windows and Linux and in the YouTube app on Android; whenever YouTube refuses, they open in the browser.) Trailers on your disk play in Skrin first.</p></div></details>
+      <details><summary>Bundled third-party programs</summary><div class="a"><p><b>Bundled third-party programs</b> beyond libmpv and Skrin's own small ffmpeg build. Skiptro can be used if you have installed it; Skrin never ships or downloads it.</p></div></details>
+      <details><summary>Looking up a whole library in TheIntroDB at once</summary><div class="a"><p>It is asked about one episode at a time, when that episode is played, on its terms.</p></div></details>
+      <details><summary>Automatic updates</summary><div class="a"><p><b>Automatic updates</b> of the direct download. Skrin says when a new version is out, and you download it when you choose. On Linux the <code>.deb</code> and <code>.rpm</code> are the system's own package format, which is how Linux users expect to install a program and what fetches mpv for them, and a folder is there too.</p></div></details>
+    </div>
+  </section>
+<!--/roadmap-->
+<section class="wrap" id="done"><h2>Just done.</h2>
+<div class="rels">
+<!--released-->
+    <div class="rel">
+      <h3>In the next version</h3>
+      <p>Finished, not out yet</p>
+      <ul>
+        <li>Up next can be turned off</li>
+        <li>A film that stops early is no longer marked as watched</li>
+        <li>A 10-second skip is about 10 seconds</li>
+        <li>A video file that lists a second picture track with nothing in it is no longer read from end to end</li>
+        <li>Linux: a film no longer stands still for good after a change of sound track</li>
+        <li>Reading a file's details gives up on time when the drive has dropped out</li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">and 23 more</a></li>
+      </ul>
+    </div>
+    <div class="rel">
+      <h3>0.27.1</h3>
+      <p>2026-12-23</p>
+      <ul>
+        <li>Windows: films from a folder chosen at first start have their times and seek bar again</li>
+        <li>If you added that folder a second time in Settings, one of the two should go</li>
+        <li>A film you half watched through &quot;Open with&quot; goes on from there when you play it from the library</li>
+        <li>The same for two rarer cases on Windows</li>
+        <li>Library → Folders knows such a folder is in your library</li>
+        <li>Linux: a folder chosen under &quot;This computer&quot; at first start is stored as it should be</li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">and 1 more</a></li>
+      </ul>
+    </div>
+    <div class="rel">
+      <h3>0.27.0</h3>
+      <p>2026-12-20</p>
+      <ul>
+        <li>A little movement</li>
+        <li>Dolby Vision found on discs that carry it in a second video stream</li>
+        <li>Home shows new titles as the scan names them, not when it ends</li>
+        <li>Home: every row's name opens its full list</li>
+        <li>A wrong user name on a network drive now says so</li>
+        <li>The focus ring no longer covers text or is cut off</li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">and 2 more</a></li>
+      </ul>
+    </div>
+<!--/released-->
+</div></section>
+<section class="wrap"><h2>Missing something?</h2><p class="lead"><a href="help.html#tell">Tell me what you are trying to do</a>. What people send is what shapes the list.</p></section>
+</main>
+
+<!--foot-->
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+      <p>Free and open source (MIT). <a href="how-it-works.html#made">Made by one person, together with Claude</a>.</p>
+      <p style="margin-top:12px">This site loads nothing from other sites and has no analytics.</p>
+    </div>
+    <div>
+      <h4>Skrin</h4>
+      <ul>
+        <li><a href="picture-and-sound.html">Picture and sound</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="compare.html">Compare</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="download.html">Download</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Guides</h4>
+      <ul>
+        <li><a href="results.html">Tested setups</a></li>
+        <li><a href="test.html">One evening with Skrin</a></li>
+        <li><a href="file-names.html">How to name your files</a></li>
+        <li><a href="blu-ray.html">How to rip DVDs and Blu-rays</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>On GitHub</h4>
+      <ul>
+        <li><a href="https://github.com/basswaves/skrin">Source</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/basswaves/skrin/discussions">Discussions</a></li>
+        <li><a href="https://github.com/basswaves/skrin/issues/new/choose">Report a bug or a device</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security</a></li>
+      </ul>
+    </div>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the pictures belong to their owners; <em>Sintel</em> is © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+  </div>
+</footer>
+<!--/foot-->
+</body>
+</html>

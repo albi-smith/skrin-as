@@ -1,0 +1,24 @@
+{
+  "about": "What Skrin does with each format. scripts/site-pages.mjs writes it into index.html (rows with short: true) and picture-and-sound.html. A cell starts with y (yes), d (depends) or n (not). Facts: docs/FEATURES.md, docs/PLATFORMS.md, docs/ROADMAP.md.",
+  "groups": [
+    { "name": "Picture", "rows": [
+      { "id": "24p", "name": "24p motion", "short": true, "windows": "y Yes", "linux": "d Depends", "android": "d Depends", "why": "The screen changes to the film’s own speed, and back afterwards. You say yes once. On Linux it works on GNOME, KDE Plasma, Cinnamon, Sway and Hyprland." },
+      { "id": "hdr10", "name": "HDR10", "short": true, "windows": "y Yes", "linux": "d Depends", "android": "y Yes", "why": "HDR comes on for the film and goes off after it, on a screen that has it. Linux needs mpv 0.40, and a desktop and driver that offer HDR." },
+      { "id": "sdr", "name": "HDR film, ordinary screen", "windows": "y Yes", "linux": "y Yes", "android": "y Yes", "why": "Converted as it plays, to look as close as the screen can." },
+      { "id": "dolby-vision", "name": "Dolby Vision", "short": true, "windows": "d As HDR", "linux": "d As HDR", "android": "d Depends", "why": "A PC shows it as HDR10, or converted for an ordinary screen. On Android TV it is built to go out as Dolby Vision when the box and the TV can. Nobody has confirmed that on a Dolby Vision TV yet." },
+      { "id": "fel", "name": "Dolby Vision, second layer (FEL)", "windows": "y Yes", "linux": "d Depends", "android": "d Depends", "why": "Added back into the picture when the graphics card can keep up. Linux needs mpv 0.42. An Android TV box needs a decoder for it." },
+      { "id": "3d", "name": "3D, side by side", "short": true, "windows": "y 2D or 3D", "linux": "d In 2D", "android": "n Not yet", "why": "Shown in 2D in the right shape when the file or its name says it is 3D. Windows can also send it out in 3D. Nobody has confirmed that on a 3D screen yet." }
+    ] },
+    { "name": "Sound", "rows": [
+      { "id": "atmos", "name": "Dolby Atmos, DTS:X", "short": true, "windows": "y Yes", "linux": "y Yes", "android": "d Depends", "why": "TrueHD and DTS-HD go untouched to a receiver that takes them. Without one, you hear them on the speakers you have." },
+      { "id": "dolby-digital", "name": "Dolby Digital, DTS", "windows": "y Yes", "linux": "y Yes", "android": "d Depends", "why": "Untouched to a receiver that takes them, or played on the speakers you have." },
+      { "id": "night", "name": "Night volume, clearer speech", "windows": "y Yes", "linux": "y Yes", "android": "n Not yet", "why": "Evens out loud and quiet scenes, and lifts the dialogue, when you ask for it." }
+    ] },
+    { "name": "Files and discs", "rows": [
+      { "id": "files", "name": "MKV, MP4, AVI and more", "short": true, "windows": "y Yes", "linux": "y Yes", "android": "d Depends", "why": "Also MOV, WebM, TS, M4V, WMV, FLV, MPG and older ones. On Android TV it depends on what the box can decode." },
+      { "id": "blu-ray", "name": "Blu-ray folder or ISO", "short": true, "windows": "y Yes", "linux": "y Yes", "android": "n Not yet", "why": "The main film, with its chapters and languages. No disc menus." },
+      { "id": "encrypted", "name": "Encrypted disc", "windows": "n No", "linux": "n No", "android": "n No", "why": "Not played, and Skrin says why." },
+      { "id": "drives", "name": "Disk, USB, network drive", "windows": "y Yes", "linux": "y Yes", "android": "y Yes", "why": "Your files are only read. Never moved, renamed or changed." }
+    ] }
+  ]
+}

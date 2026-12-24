@@ -6,7 +6,7 @@
  * added row there, and this script writes the page again. The page is plain
  * HTML with no script, so it works from a file and loads nothing from other
  * sites. Its header and footer are taken from site/file-names.html, so a
- * change to the site's footer reaches this page too.
+ * change to the site's menu or footer (site-pages.mjs) reaches this page too.
  *
  *   node scripts/results-page.mjs           write site/results.html
  *   node scripts/results-page.mjs --check   fail if the page is out of date
@@ -89,7 +89,7 @@ ${rows}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} — Skrin</title>
+<title>${title}: which TVs, boxes and PCs work | Skrin</title>
 <meta name="description" content="${description}">
 <link rel="canonical" href="https://skrin.org/results.html">
 <meta name="robots" content="index, follow">
@@ -102,35 +102,28 @@ ${rows}
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Skrin">
-<meta property="og:title" content="${title} — Skrin">
+<meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="https://skrin.org/results.html">
 <meta property="og:image" content="https://skrin.org/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${title} — Skrin">
+<meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="https://skrin.org/img/og.jpg">
 
-<script>document.documentElement.className+=" js"</script>
+<script>document.documentElement.className="js"</script>
+<link rel="preload" as="font" type="font/woff2" href="fonts/darker-grotesque.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/albert-sans.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
 <style>
-main h1{font-size:clamp(2.2rem,6vw,3.6rem);max-width:22ch}
-main h2{font-size:clamp(1.5rem,3.4vw,2rem);margin-top:48px;max-width:none}
-main .list{max-width:48rem;margin:18px 0 0;padding-left:0;list-style:none;color:#cfcfd8;display:grid;gap:10px}
-main .tw{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-main table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:46rem}
-main th,main td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
-main th{font:600 .72rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
-main tr:last-child td{border-bottom:0}
-main td:nth-child(1){min-width:12rem}
-main td:nth-child(2){min-width:18rem}
-main .st{display:inline-block;min-width:1.4em;font-weight:700;color:var(--accent-text)}
-main .st-unknown{color:var(--dim)}
-main .st-problem{color:#ff8a7a}
-main .st-verified{color:#7fdc9a}
-main td i{color:var(--dim)}
+.guide .list{list-style:none;padding-left:0;max-width:none}
+.tw{margin-top:22px}.tw table{font-size:1rem;min-width:52rem}.tw thead th{font-size:1.25rem}
+.tw td:nth-child(1){min-width:12rem;color:var(--text)}.tw td:nth-child(2){min-width:18rem}
+.st{display:inline-block;min-width:1.4em;font-weight:700;color:var(--accent-text)}.st-unknown{color:var(--dim)}.st-problem{color:#ff8a7a}.st-verified{color:var(--green)}
+.tw td i{color:var(--dim)}.tw td:nth-child(5){white-space:nowrap}
 </style>
 </head>
 <body id="top">
@@ -138,10 +131,9 @@ main td i{color:var(--dim)}
 
 ${header}
 
-<main id="main">
+<main id="main" class="guide">
 <section>
   <div class="wrap">
-    <p class="chap">Guide · Testing</p>
     <h1>${title}</h1>
     <p class="intro">Skrin has no tracking, so the only way anyone learns whether it works on a setup is a person saying so. This page lists what has been tried, <b>how</b> each result was checked, and what nobody has tried yet. Updated ${esc(data.updated)}, for Skrin ${esc(data.skrin)}.</p>
     <p class="intro">Only a result a person saw on the TV's or receiver's own display counts as verified. A row three or more releases old is marked as possibly changed. Want to add yours? <a href="test.html">One evening with Skrin</a> is a 20 minute test, and the <a href="${REPO}/issues/new?template=device_report.yml">device report</a> is where the result goes. "It all worked" is as useful as a problem.</p>

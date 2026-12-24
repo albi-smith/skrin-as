@@ -27,51 +27,49 @@
 <meta name="twitter:description" content="Rip the discs you own with MakeMKV, keep the picture and sound as they are, and end up with a tidy film library.">
 <meta name="twitter:image" content="https://skrin.org/img/og.jpg">
 
-<script>document.documentElement.className+=" js"</script>
+<script>document.documentElement.className="js"</script>
+<link rel="preload" as="font" type="font/woff2" href="fonts/darker-grotesque.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/albert-sans.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
 <style>
-.page h1{font-size:clamp(2rem,5.4vw,3.2rem);max-width:22ch}
-.page h2{font-size:clamp(1.45rem,3.2vw,1.9rem);margin:56px 0 12px;max-width:none}
-.page h3{font-size:1.12rem;margin:26px 0 8px;letter-spacing:-.01em}
-.page ol,.page ul{color:var(--muted);max-width:46rem;padding-left:1.3em;margin:0 0 12px}
+.page ol,.page ul{color:var(--muted);max-width:70ch;padding-left:1.3em;margin:0 0 12px}
 .page li{margin:0 0 6px}
 .page b{color:var(--text)}
-.page a{color:#fff}
-.page code{font-family:var(--mono);color:#fff;overflow-wrap:anywhere}
+.page a:not(.btn){color:var(--text)}
 .nw{white-space:nowrap}
-.lead{font-size:1.12rem;color:#cfcfd8!important}
-.answer{max-width:46rem;margin:26px 0 8px;padding:20px 22px 18px;background:linear-gradient(180deg,rgba(255,90,0,.13),rgba(255,90,0,.03) 70%),var(--card);border:1px solid rgba(255,90,0,.45);border-radius:var(--r)}
-.answer h2{margin:0 0 10px;font-size:1rem;font:600 .78rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text)}
-.answer ol{margin:0;color:#e4e4ea}
+.answer{max-width:52rem;margin:40px 0 8px;padding:30px 34px 28px!important;background:var(--wall);border-radius:16px}
+.answer h2{margin:0 0 14px;font-size:2.2rem}
+.answer ol{margin:0;color:var(--text)}
 .answer li{margin:0 0 4px}
-.toc{max-width:46rem;margin:22px 0 0;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2)}
-.toc p{margin:0 0 6px!important;font:600 .74rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)!important}
+.toc{max-width:52rem;margin:34px 0 0}
+.toc p{margin:0 0 10px!important;font:800 1.5rem/1 var(--head);color:var(--text)!important}
 .toc ol{columns:2 15rem;column-gap:28px;margin:0;font-size:.95rem}
-.toc a{color:#c9c9d2;text-decoration:none}
-.toc a:hover{color:#fff;text-decoration:underline}
-.tbl{max-width:52rem;margin:16px 0 14px;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.toc a{color:var(--muted)!important;text-decoration:none}
+.toc a:hover{color:var(--text)!important;text-decoration:underline}
+.tbl{max-width:56rem;margin:20px 0 14px;overflow-x:auto}
 .tbl table{width:100%;border-collapse:collapse;font-size:.95rem}
-.tbl th,.tbl td{padding:11px 14px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
-.tbl thead th{border-top:0;color:var(--muted);font-weight:700;font-size:.9rem}
+.tbl th,.tbl td{padding:12px 16px 12px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.tbl thead th{border-top:0;font:800 1.35rem/1 var(--head)}
 .tbl tbody th{color:var(--text);font-weight:600}
 .tbl td{color:var(--muted)}
-.tbl .k{color:#dff6ea;font-weight:700;white-space:nowrap}
-.tbl .k::before{content:"✓ ";color:var(--green)}
-.tbl .s{color:#cbbfc0;font-weight:700;white-space:nowrap}
-.tbl .s::before{content:"✕ ";color:#e0656b}
-.tbl .c{color:#f6e6c4;font-weight:700;white-space:nowrap}
+.tbl .k{color:var(--text);font-weight:700;white-space:nowrap}
+.tbl .k::before{content:"✓ ";color:var(--accent-text)}
+.tbl .s{color:var(--muted);font-weight:700;white-space:nowrap}
+.tbl .s::before{content:"✕ ";color:#978c7f}
+.tbl .c{color:var(--text);font-weight:700;white-space:nowrap}
 .tbl .c::before{content:"◐ ";color:var(--amber)}
 @media (max-width:620px){.tbl table{font-size:.86rem}.tbl th,.tbl td{padding:9px 8px}.tbl .k,.tbl .s,.tbl .c{white-space:normal}}
 .fig{margin:22px 0 18px;max-width:40rem}
 .fig.wide{max-width:56rem}
 .fig.sm{max-width:28rem}
-.fig figcaption{margin-top:10px;font-size:.88rem;color:var(--dim);max-width:46rem}
+.fig figcaption{margin-top:10px;font-size:.88rem;color:var(--dim);max-width:70ch}
 .ill{display:block;width:100%;height:auto}
 .ill text{font-family:var(--sans)}
 .ill .bx{fill:var(--card-2);stroke:var(--line-2);stroke-width:2}
 .ill .win{fill:var(--bg-2);stroke:var(--line-2);stroke-width:2}
 .ill .hi{fill:rgba(255,90,0,.14);stroke:var(--accent);stroke-width:2}
-.ill .ok{fill:rgba(82,201,150,.14);stroke:var(--green);stroke-width:2}
+.ill .ok{fill:rgba(255,192,120,.13);stroke:var(--lamp);stroke-width:2}
 .ill .ico{fill:none;stroke:var(--text);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .ill .icf{fill:none;stroke:var(--dim);stroke-width:1.5}
 .ill .red{fill:var(--accent)}
@@ -83,11 +81,11 @@
 .ill .m{fill:var(--muted);font-size:16px}
 .ill .d{fill:var(--dim);font-size:14px}
 .ill .r{fill:var(--accent-text);font-size:16px;font-weight:700}
-.ill .g{fill:var(--green);font-size:16px;font-weight:700}
+.ill .g{fill:var(--lamp);font-size:16px;font-weight:700}
 .ill .mo{font-family:var(--mono)}
-.ill .seg1{fill:#5a5a66}.ill .seg2{fill:#3f3f4a}.ill .seg3{fill:#71717e}.ill .seg4{fill:#2e2e37}
+.ill .seg1{fill:#7a5236}.ill .seg2{fill:#5a3920}.ill .seg3{fill:#a8663c}.ill .seg4{fill:#40291a}
 .ill .segt{fill:#fff;font-size:15px;font-weight:700}
-.ill .bl{fill:#4a4a55}
+.ill .bl{fill:#5a3920}
 .ill .blm{fill:var(--accent)}
 .ill .chk{fill:var(--card-2);stroke:var(--muted);stroke-width:1.6}
 .ill .chk.on{fill:var(--accent);stroke:var(--accent)}
@@ -95,26 +93,25 @@
 .only-narrow{display:none}
 @media (max-width:620px){.only-wide{display:none}.only-narrow{display:block}.fig.narrow-max{max-width:24rem}}
 .steps{list-style:none;padding:0!important;margin:20px 0 0!important;max-width:none!important;display:grid;gap:26px;counter-reset:s}
-.steps>li{counter-increment:s;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25rem);gap:20px 32px;align-items:start;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:0!important}
-.steps>li>div>h3{margin:0 0 8px;font-size:1.2rem;display:flex;gap:12px;align-items:center}
-.steps>li>div>h3::before{content:counter(s);flex:0 0 32px;height:32px;border-radius:9px;background:rgba(255,90,0,.14);border:1px solid rgba(255,90,0,.5);display:grid;place-items:center;font:700 .85rem var(--mono);color:var(--accent-text)}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25rem);gap:20px 32px;align-items:start;padding:28px;background:var(--card);border-radius:var(--r);margin:0!important}
+.steps>li>div>h3{color:var(--text);margin:0 0 12px;display:flex;gap:12px;align-items:center}
+.steps>li>div>h3::before{content:counter(s);font:900 2.6rem/.7 var(--head);color:var(--accent)}
 .steps p{margin:0 0 10px}
 .steps .fig{margin:0}
 @media (max-width:860px){.steps>li{grid-template-columns:1fr;padding:18px}.steps .fig{max-width:28rem}}
-.callout{max-width:46rem;margin:16px 0;padding:14px 18px;border-left:3px solid var(--amber);background:rgba(242,184,75,.06);border-radius:0 12px 12px 0;color:var(--muted)}
-.callout b{color:#f6e6c4}
+.callout{max-width:70ch;margin:16px 0;padding:14px 18px;background:var(--card);border-radius:12px;color:var(--muted)}
+.callout b{color:var(--text)}
 .trouble{max-width:52rem}
 .trouble dt{color:var(--text);font-weight:700;margin-top:18px}
 .trouble dd{margin:4px 0 0;color:var(--muted)}
-.deep{max-width:52rem;margin-top:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg-2)}
-.deep>summary{cursor:pointer;list-style:none;padding:18px 48px 18px 22px;font-weight:700;font-size:1.08rem;position:relative}
+.deep{max-width:56rem;margin-top:14px;border-radius:var(--r);background:var(--card)}
+.deep>summary{cursor:pointer;list-style:none;padding:18px 48px 18px 22px;font:800 1.55rem/1.05 var(--head);position:relative}
 .deep>summary::-webkit-details-marker{display:none}
 .deep>summary::after{content:"+";position:absolute;right:20px;top:12px;font:300 1.9rem/1 var(--sans);color:var(--accent-text);transition:transform .2s}
 .deep[open]>summary::after{transform:rotate(45deg)}
 .deep>div{padding:0 22px 20px}
 .deep h3:first-child{margin-top:4px}
 .page .faq{margin-top:20px}
-.page .faq summary{font-size:1.05rem}
 .src{font-size:.9rem}
 @media (prefers-reduced-motion:reduce){.deep>summary::after{transition:none}}
 </style>
@@ -184,26 +181,18 @@
   <symbol id="ic-tv" viewBox="0 0 60 60"><rect style="fill:none;stroke:var(--text);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round" x="3" y="9" width="54" height="35" rx="4"/><path style="fill:none;stroke:var(--text);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round" d="M21 53H39M30 44V53"/><path style="fill:var(--accent)" d="M25 18L39 26.5L25 35Z"/></symbol>
 </svg>
 
+<!--top-->
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="./" aria-label="Skrin, back to the top">
-      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg>
-      <span>Skrin</span>
-    </a>
-    <nav aria-label="Main">
-      <a href="./#why">Why Skrin</a>
-      <a href="./#setup">Sets itself up</a>
-      <a href="./#for-you">Is it for you?</a>
-      <a href="./#faq">FAQ</a>
-      <a href="privacy.html">Privacy</a>
-    </nav>
-    <a class="btn small primary" href="./#download">Download</a>
+    <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+    <nav aria-label="Main"><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></nav>
+    <details class="menu"><summary>Menu</summary><div><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></div></details>
   </div>
 </header>
+<!--/top-->
 
-<main id="main" class="page">
+<main id="main" class="guide page">
   <div class="wrap">
-    <p class="chap">Guide · Discs</p>
     <h1>How to rip your DVDs, <span class="nw">Blu-rays</span> and 4K discs: a <span class="nw">plain-English</span> guide</h1>
     <p class="lead">Ripping means copying a film from a disc you own into a file on your computer. Done right, the file looks and sounds exactly like the disc. This guide is for someone who has never done it. It uses MakeMKV, the tool most people use for this, and works the same for DVDs, Blu-rays and 4K UHD discs.</p>
     <p class="note" style="margin-top:0">Copying discs you own is legal in some countries and not in others. Check the rules where you live.</p>
@@ -517,7 +506,7 @@
       <li><b>No server and no account.</b> One program on the computer connected to your TV.</li>
     </ul>
     <p>If you would rather stream to phones and other rooms from one server, Jellyfin and Plex do that. If you want a full media centre with add-ons, there is Kodi. All three play these files too.</p>
-    <p><a class="btn small primary" href="./#download">Download Skrin</a></p>
+    <p><a class="btn primary" href="download.html">Download Skrin</a></p>
 
     <h2 id="trouble">When something goes wrong</h2>
     <dl class="trouble">
@@ -624,42 +613,49 @@
   </div>
 </main>
 
+<!--foot-->
 <footer>
   <div class="wrap foot">
     <div>
-      <a class="brand" href="./"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg><span>Skrin</span></a>
-      <p>A free local media library and video player. MIT licence. This page loads nothing from other sites and has no analytics.</p>
+      <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+      <p>Free and open source (MIT). <a href="how-it-works.html#made">Made by one person, together with Claude</a>.</p>
+      <p style="margin-top:12px">This site loads nothing from other sites and has no analytics.</p>
     </div>
     <div>
-      <h4>Project</h4>
+      <h4>Skrin</h4>
       <ul>
-        <li><a href="https://github.com/basswaves/skrin">Source on GitHub</a></li>
-        <li><a href="https://github.com/basswaves/skrin/releases/latest">Latest release</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/docs/ROADMAP.md">Roadmap</a></li>
+        <li><a href="picture-and-sound.html">Picture and sound</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="compare.html">Compare</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="download.html">Download</a></li>
       </ul>
     </div>
     <div>
       <h4>Guides</h4>
       <ul>
-        <li><a href="file-names.html">How Skrin reads file names</a></li>
-        <li><a href="blu-ray.html">How to rip DVDs, Blu-rays and 4K discs</a></li>
         <li><a href="results.html">Tested setups</a></li>
         <li><a href="test.html">One evening with Skrin</a></li>
-        <li><a href="privacy.html">Privacy policy</a></li>
+        <li><a href="file-names.html">How to name your files</a></li>
+        <li><a href="blu-ray.html">How to rip DVDs and Blu-rays</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
       </ul>
     </div>
     <div>
-      <h4>Help &amp; feedback</h4>
+      <h4>On GitHub</h4>
       <ul>
+        <li><a href="https://github.com/basswaves/skrin">Source</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
         <li><a href="https://github.com/basswaves/skrin/discussions">Discussions</a></li>
         <li><a href="https://github.com/basswaves/skrin/issues/new/choose">Report a bug or a device</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security &amp; privacy</a></li>
         <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security</a></li>
       </ul>
     </div>
-    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, MakeMKV, HandBrake, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners.</p>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the pictures belong to their owners; <em>Sintel</em> is © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
   </div>
 </footer>
+<!--/foot-->
 </body>
 </html>

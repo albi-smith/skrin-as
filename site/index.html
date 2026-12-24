@@ -9,32 +9,28 @@
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#0a0a0c">
 <meta name="color-scheme" content="dark">
-
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Skrin">
 <meta property="og:title" content="Skrin: press play on what's yours">
-<meta property="og:description" content="Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. No server to set up. No account.">
+<meta property="og:description" content="Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. Free, no server to set up, no account.">
 <meta property="og:url" content="https://skrin.org/">
 <meta property="og:image" content="https://skrin.org/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Skrin's home screen: a full-width backdrop for a film in the library, and Continue watching beneath it">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Skrin: press play on what's yours">
-<meta name="twitter:description" content="Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. No server to set up. No account.">
-<meta name="twitter:image" content="https://skrin.org/img/og.jpg">
-
+<link rel="preload" as="font" type="font/woff2" href="fonts/darker-grotesque.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/albert-sans.woff2" crossorigin>
 <link rel="preload" as="image" href="img/home.webp" type="image/webp" fetchpriority="high">
-
-<script>document.documentElement.className+=" js"</script>
+<script>document.documentElement.className="js"</script>
 <link rel="stylesheet" href="style.css">
-
+<script>/* addresses from the old one-page site */(function(){var h={"#download":"download.html","#faq":"help.html","#why":"compare.html","#for-you":"compare.html#for-you","#made":"how-it-works.html#made","#setup":"picture-and-sound.html"}[location.hash];if(h)location.replace(h)})()</script>
 <script type="application/ld+json">
-{
+[
+ {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Skrin",
@@ -45,527 +41,210 @@
   "operatingSystem": "Windows 11, Linux, Android TV",
   "isAccessibleForFree": true,
   "license": "https://opensource.org/license/mit",
-  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "downloadUrl": "https://skrin.org/#download",
-  "installUrl": "https://skrin.org/#download",
+  "offers": {
+   "@type": "Offer",
+   "price": "0",
+   "priceCurrency": "USD"
+  },
+  "downloadUrl": "https://skrin.org/download.html",
+  "installUrl": "https://skrin.org/download.html",
   "codeRepository": "https://github.com/basswaves/skrin",
   "screenshot": [
-    "https://skrin.org/img/home.webp",
-    "https://skrin.org/img/detail.webp",
-    "https://skrin.org/img/player.webp",
-    "https://skrin.org/img/tv.webp"
+   "https://skrin.org/img/home.webp",
+   "https://skrin.org/img/detail.webp",
+   "https://skrin.org/img/player.webp",
+   "https://skrin.org/img/tv.webp"
   ],
   "featureList": [
-    "Netflix-style browsing of local movies and TV shows",
-    "No media server and no account",
-    "4K HDR, Dolby Vision, Atmos, DTS-HD and TrueHD playback",
-    "Screen refresh rate and HDR matched to the film",
-    "Intro, recap and credits skipping",
-    "Subtitles in your language, with online search",
-    "Mouse, keyboard and TV remote control"
+   "Netflix-style browsing of local movies and TV shows",
+   "No media server and no account",
+   "4K HDR, Dolby Vision, Atmos, DTS-HD and TrueHD playback",
+   "4K HDR, Dolby Vision files, Atmos, DTS-HD and TrueHD",
+   "Intro, recap and credits skipping",
+   "Subtitles in your language, with online search",
+   "Remote, game controller, keyboard and mouse"
   ]
-}
-</script>
-<script type="application/ld+json">
-{
+ },
+ {
   "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is Skrin?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Skrin is a free, open-source media library and video player for Windows 11, Linux and Android TV. It scans the folders where you keep your movies and TV shows, on a local drive, a USB drive or a NAS, finds posters and descriptions, remembers where you stopped, and plays everything through mpv (through Android's own media player on Android TV)."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Is Skrin really free?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. It is MIT-licensed open source, with no premium tier, no subscription and no ads, and it will stay free and open source."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Do I need a media server like Plex or Jellyfin?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. Skrin is one program: there is nothing to host or keep updated, and when you close it nothing is left running. The other side of that is that a film plays on the device Skrin runs on; it does not stream to your other devices."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Is Skrin a good Kodi alternative?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "If you like what Kodi does for your own files but not the effort of skinning, tuning and learning its settings, yes: Skrin gives you a library that looks good and plays right out of the box. If you rely on Kodi add-ons for streaming services, no. Skrin plays only the files you own."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Does it play 4K HDR, Dolby Vision, Atmos, DTS-HD and TrueHD?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. On a screen that supports HDR it shows HDR, and on one that does not it converts the picture to look as close to SDR as it can. Atmos, DTS:X and TrueHD can be sent untouched to a receiver that takes them. Dolby Vision: an Android TV box passes it to a TV that takes it; if the box has no Dolby Vision decoder, Skrin plays the film’s HDR10 picture, where it has one, and says so. A PC never sends a Dolby Vision signal: the picture is made into HDR10 or SDR, with a profile 7 enhancement layer merged where the player can, and the details panel says which. Skrin never claims a picture it did not show. A playback details panel (press i) shows what is really happening."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Which systems does it run on?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Windows 11, Linux (Ubuntu 24.04 or later, Debian 13 and Fedora through packages, other distributions through a folder, on x86-64 and ARM) and Android TV, which is an early version installed by hand. macOS is not available yet."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Do I need an account or an internet connection?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No account. Posters and descriptions come from TMDB through a key Skrin carries, and once fetched they are kept on your device, so browsing works offline. SIMKL and Trakt are optional and stay off until you connect them. OpenSubtitles is asked only when you look for subtitles, or for forced subtitles if you switch that on."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Does Skrin collect data about me?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No accounts, no telemetry, no analytics. Skrin asks metadata services about the titles in your library, and asks GitHub once per launch for the latest version number (you can turn that off in Settings → Advanced → Look for new versions). Keep everything on this computer (Settings → Privacy, or at the first run) stops both: names are matched on your device against a list IMDb publishes for everyone, and nothing about your library is sent. That list and IMDb's ratings are still downloaded, each with its own switch; with both off, nothing is downloaded. If you connect SIMKL or Trakt, what you finish is added to your account there, and Trakt is also told where you stopped part-way. The full list of what it connects to, what it sends and what stops it is on the page https://skrin.org/privacy.html, and in Skrin under Settings → Privacy."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Will it change or move my files?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. Your files are only read, never renamed, moved or written to. The one exception is an optional export of .nfo files that you have to press yourself."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Windows says “Windows protected your PC”. Is that a problem?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Skrin is not code-signed yet, so Windows cannot tell who made it and usually shows this box again for each new version. It does not mean something was found. To open Skrin anyway, choose More info, then Run anyway. Every release publishes a checksum beside each file, so you can check that the one you downloaded is the one that was published. If Smart App Control blocks it completely, please leave that protection on."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Was Skrin made with AI?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. It is built by one person together with Claude, Anthropic's AI coding assistant, which writes the code under the author's direction. The checking is out in the open: automated tests on every change, scripted sessions through the real app and player, and every design decision written down with its reasons."
-      }
-    }
-  ]
-}
+  "@type": "WebSite",
+  "name": "Skrin",
+  "url": "https://skrin.org/"
+ }
+]
 </script>
-</head>
+<style>
+.hero{position:relative;height:calc(min(960px,100vh) - 96px);min-height:600px;overflow:hidden;background:var(--wall)}.room{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.say{position:absolute;z-index:2;top:clamp(84px,9.6vh,124px);left:max(20px,calc(50vw - 590px));width:min(450px,100% - 40px)}.say h1{font-size:clamp(4.2rem,7.4vw,6.8rem)}.say p{margin:22px 0 26px;font-size:1.2rem;max-width:32ch}.say .f{margin:14px 0 0;font-size:1rem;color:#d9c9b4}
+[role=button]{cursor:pointer;outline:none}[role=button]:focus-visible .fr{opacity:1}.fr{fill:none;stroke:var(--accent);stroke-width:5;opacity:0}
+.lit,.glow,.film,.on,.wait,.again,.eyes,.dim,.hint{transition:opacity 1.3s var(--ease)}.glow,.film,.on,.again,.dim,.hint{opacity:0}.again,.hint{pointer-events:none}
+.play .glow,.play .film,.play .on{opacity:1}.play .wait,.play .eyes{opacity:0}.play .wait{pointer-events:none}.play:not(.dark) .hint{opacity:1}.play .off,.stop .wait{opacity:0}.off{transition:opacity .4s}.stop .wait{pointer-events:none}.stop .again{opacity:1;pointer-events:auto}
+.dark .lit{opacity:0}.dark .dim{opacity:.74}.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s var(--ease) infinite}@keyframes pulse{from{transform:scale(1);opacity:.75}80%,to{transform:scale(1.75);opacity:0}}
+.big{transform-box:fill-box;transform-origin:center;transition:transform .25s var(--ease)}[role=button]:hover .big{transform:scale(1.07)}
+.play .glow{animation:fl 5s ease-in-out infinite 1.4s}@keyframes fl{0%,100%{opacity:1}30%{opacity:.8}45%{opacity:.95}70%{opacity:.72}}
+.tail{transform-origin:1222px 690px;animation:tail 5s ease-in-out infinite}@keyframes tail{0%,60%,100%{rotate:0deg}75%{rotate:9deg}88%{rotate:-5deg}}.eyes ellipse{transform-box:fill-box;transform-origin:center;animation:bl 4.6s infinite}@keyframes bl{0%,93%,100%{transform:none}96%{transform:scaleY(.08)}}
+.tag{fill:#fff;font:700 24px "Albert Sans","Segoe UI",sans-serif}.sub{fill:#fff;font:600 27px "Albert Sans","Segoe UI",sans-serif;paint-order:stroke;stroke:#000;stroke-width:5px}@keyframes ring{0%,100%{opacity:1;transform:none}50%{opacity:0;transform:scale(1.05)}}
+.now{min-height:96px;display:flex;align-items:center;justify-content:space-between;gap:26px;padding:14px 0}.now b{display:block;font:800 clamp(1.6rem,2.6vw,2.2rem)/1 "Darker Grotesque","Segoe UI",sans-serif;letter-spacing:-.02em}.now span{display:block;color:var(--muted);font-size:1rem;margin-top:5px}.now .btn{flex:none}.now .btn[hidden]{display:none}
+.turn{position:relative;overflow:hidden;border-radius:16px;margin-top:44px;aspect-ratio:16/9;background:#0a0a0c;container-type:inline-size;perspective:1800px}.turn .in{position:absolute;inset:0;width:100%;height:100%}.turn img{width:100%;height:100%;display:block}
+.cell{position:absolute;background:var(--text);color:#2a211a;display:flex;flex-direction:column;align-items:center;padding-top:3.4%;text-align:center;font:500 1.02cqw/1.3 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere;transform-origin:left;backface-visibility:hidden;transition:transform .75s var(--ease),opacity .3s linear .45s;transition-delay:calc(var(--i)*75ms),calc(var(--i)*75ms + .4s)}.cell svg{width:52%;margin-bottom:6%}.cell span{padding:0 7%}
+.path{align-items:start;text-align:left;padding:2.2% 4.3%;font-size:1.5cqw;border-bottom:1px solid #d8ccb9;transform-origin:top}.path i{font-style:normal;color:#85796b;font-size:1.05cqw;margin-top:.9%}.skrin .cell{transform:rotateY(-92deg);opacity:0}.skrin .path{transform:rotateX(92deg)}
+.sw{display:flex;gap:6px;margin:22px auto 0;width:max-content;background:#1d1815;border-radius:99px;padding:5px}.sw button{border:0;background:none;color:var(--muted);font:650 1.05rem "Albert Sans","Segoe UI",sans-serif;padding:10px 22px;border-radius:99px;cursor:pointer}.sw button[aria-pressed=true]{background:var(--text);color:#17110c}
+.row{display:block;width:100%;margin-top:40px;border-radius:14px}.also{font:800 clamp(1.7rem,3.2vw,2.6rem)/1.05 "Darker Grotesque","Segoe UI",sans-serif;letter-spacing:-.02em;margin-top:34px;max-width:24ch}
+.things{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:44px}.things svg{width:100%;max-width:210px;display:block;margin:auto;fill:none;stroke:var(--text);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.things .k{fill:var(--accent);stroke:var(--accent)}.things figcaption{text-align:center;font:800 1.7rem/1 "Darker Grotesque","Segoe UI",sans-serif;margin-top:16px}
+.rest{background:var(--wall);margin-top:150px;padding:110px 0 100px}.no{display:grid;grid-template-columns:1.15fr 1fr;gap:30px;align-items:end}.no h2{font-size:clamp(3.8rem,9.6vw,8.4rem);white-space:nowrap}.no svg{width:100%;display:block}
+.got{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:44px}.got svg{display:block;width:100%;border-radius:12px;background:#1b1a1a}.got p{font:800 1.75rem/1.02 "Darker Grotesque","Segoe UI",sans-serif;letter-spacing:-.015em;margin-top:18px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:56px}.duo svg{display:block;width:100%;margin-bottom:26px}.duo p{color:var(--muted);margin-top:12px;max-width:38ch}
+.up{animation:up 6s var(--ease) infinite}@keyframes up{0%,14%{transform:translateY(-62px)}48%,86%{transform:none}100%{transform:translateY(-62px)}}.sq{transform-origin:100px 0;animation:sq 6s var(--ease) infinite}@keyframes sq{0%,18%{transform:scaleX(.5)}48%,86%{transform:none}100%{transform:scaleX(.5)}}.rt{animation:rt 6s var(--ease) infinite}@keyframes rt{0%,18%{opacity:1}34%,90%{opacity:0}100%{opacity:1}}
+.end{margin-top:150px;background:var(--accent);color:#160700;overflow:hidden}.end .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:end}.end .t{padding:84px 0 76px}.end p{margin-top:16px;max-width:40ch}.end .btn{background:#160700;color:var(--text);margin-top:28px}.end svg{display:block;width:100%;max-height:330px}
+@media(max-width:800px){.tag{font-size:36px}.sub{font-size:36px}}
+@media(max-width:1080px){.hero{height:auto;min-height:0;display:flex;flex-direction:column}.say{position:relative;top:auto;left:auto;margin:92px 20px 0}.room{position:relative;height:auto;aspect-ratio:900/784;margin-top:10px}}
+@media(min-width:641px) and (max-width:1080px){.say{width:auto;display:grid;grid-template-columns:1.1fr 1fr;column-gap:40px;justify-items:start}.say h1{grid-row:1/4;font-size:clamp(4rem,8.8vw,5.7rem)}.say p{margin:6px 0 16px}.say .f{margin-top:10px}.room{margin-top:0}}
+@media(max-width:800px){.now{flex-direction:column;align-items:flex-start;gap:14px;min-height:150px;justify-content:center}.turn{aspect-ratio:950/1080}.turn .in{width:202.1%}.cell{font-size:2.35cqw}.path{font-size:3.4cqw}.path i{font-size:2.4cqw}.things{grid-template-columns:1fr 1fr;gap:34px 20px}.things svg{max-width:130px}.no,.got,.duo,.end .wrap{grid-template-columns:1fr}.rest{margin-top:104px;padding:80px 0 70px}.end .t{padding:64px 0 0}.duo{gap:64px}.got{gap:34px}.got p{margin-top:12px}}
 
+.top{position:absolute;inset:0 0 auto;z-index:3}.end p a{color:inherit}main{padding-bottom:0}footer{border-top:0}
+html:not(.js) .wait,html:not(.js) .sw,html:not(.js) .now{display:none}
+.got div.c{position:relative;aspect-ratio:378/112;overflow:hidden;border-radius:12px;background:#1b1a1a}.got .c img{position:absolute;width:529.1%;max-width:none;left:calc(var(--x)/-378*100%);top:-192.86%}
+</style>
+<script src="site.js" defer></script>
+</head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
-
+<!--top-->
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="#top" aria-label="Skrin, back to the top">
-      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg>
-      <span>Skrin</span>
-    </a>
-    <nav aria-label="Main">
-      <a href="#why">Why Skrin</a>
-      <a href="#setup">Sets itself up</a>
-      <a href="#for-you">Is it for you?</a>
-      <a href="#faq">FAQ</a>
-      <a href="privacy.html">Privacy</a>
-    </nav>
-    <span class="tc" id="tc" aria-hidden="true">0:00:00 / 1:58:59</span>
-    <a class="btn small primary" data-dl href="#download">Download</a>
+    <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+    <nav aria-label="Main"><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></nav>
+    <details class="menu"><summary>Menu</summary><div><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></div></details>
   </div>
-  <div class="seek" aria-hidden="true"><i id="seekfill"></i></div>
 </header>
-
+<!--/top-->
 <main id="main">
+<div class="hero" id="hero"><div class="say"><h1>Press play on what’s yours.</h1><p>Skrin turns the films and shows on your drives into a library, and remembers where you stopped.</p><a class="btn primary" href="download.html">Download Skrin</a><p class="f">Free. No server. No account.</p></div>
+<svg class="room" viewBox="0 0 1440 860" preserveAspectRatio="xMaxYMax meet" role="group" aria-label="A living room at night, seen from behind the sofa. A cat sits on the back of it.">
+<defs><radialGradient id="l"><stop stop-color="#ffb765" stop-opacity=".78"/><stop offset=".5" stop-color="#e98a3c" stop-opacity=".28"/><stop offset="1" stop-color="#e98a3c" stop-opacity="0"/></radialGradient><radialGradient id="g"><stop stop-color="#ffc068" stop-opacity=".62"/><stop offset=".55" stop-color="#d8783a" stop-opacity=".22"/><stop offset="1" stop-color="#d8783a" stop-opacity="0"/></radialGradient><linearGradient id="so" x2="0" y2="1"><stop stop-color="#b5521d"/><stop offset="1" stop-color="#7d3511"/></linearGradient><clipPath id="tv"><rect x="640" y="190" width="608" height="342" rx="5"/></clipPath></defs>
+<rect x="-2000" y="-4000" width="4400" height="4860" fill="#2b1c12"/><rect x="-2000" y="640" width="4400" height="220" fill="#170f0a"/><path d="M-2000 640h4400" stroke="#40291a" stroke-width="6"/>
+<g class="lit"><circle cx="1362" cy="300" r="560" fill="url(#l)"/></g>
+<rect class="dim" x="-2000" y="-4000" width="4400" height="4860" fill="#050302"/>
+<g class="glow"><ellipse cx="944" cy="360" rx="680" ry="450" fill="url(#g)"/><path d="M640 640h608l190 220H450z" fill="#f0a24d" opacity=".15"/></g>
+<g id="lamp" role="button" tabindex="0" aria-label="Lamp" aria-pressed="true"><rect x="1300" y="230" width="124" height="440" fill="transparent"/><path d="M1362 330v318M1330 648h64" stroke="#0b0705" stroke-width="9" stroke-linecap="round"/><path d="M1318 334l18-84h52l18 84z" fill="#6b4a30"/><path class="lit" d="M1318 334l18-84h52l18 84z" fill="#ffd9a0"/><rect class="fr" x="1304" y="236" width="116" height="112" rx="10"/><g class="hint"><circle class="pulse" cx="1362" cy="292" r="50" fill="none" stroke="#fff" stroke-width="4"/><text x="1362" y="188" text-anchor="middle" class="tag">Lamp’s<tspan x="1362" dy="1.05em">yours</tspan></text></g></g>
+<g fill="#0e0906"><rect x="546" y="372" width="62" height="270" rx="7"/><rect x="1272" y="372" width="46" height="270" rx="7"/><rect x="560" y="92" width="44" height="58" rx="7"/><rect x="1276" y="92" width="44" height="58" rx="7"/></g><g fill="#2d2019" stroke="#4a3426" stroke-width="3"><circle cx="577" cy="406" r="10"/><circle cx="577" cy="452" r="18"/><circle cx="577" cy="508" r="22"/><circle cx="577" cy="572" r="22"/><circle cx="1295" cy="406" r="8"/><circle cx="1295" cy="452" r="14"/><circle cx="1295" cy="508" r="16"/><circle cx="1295" cy="572" r="16"/><circle cx="582" cy="126" r="12"/><circle cx="1298" cy="126" r="12"/></g>
+<g class="on" fill="none" stroke="#ffc078" stroke-width="4" stroke-linecap="round"><path d="M620 478q12 30 0 60M632 464q18 44 0 88M614 108q8 14 0 28M626 98q14 24 0 48M1266 108q-8 14 0 28M1254 98q-14 24 0 48"/></g>
+<rect x="628" y="178" width="632" height="366" rx="12" fill="#060403"/>
+<g clip-path="url(#tv)"><svg x="640" y="190" width="608" height="342" viewBox="0 0 1600 900"><image href="img/home.webp" width="1600" height="900"/></svg>
+<g class="film"><svg x="640" y="190" width="608" height="342" viewBox="960 70 640 360"><image href="img/home.webp" width="1600" height="900"/></svg><g class="tvb"><rect x="1036" y="204" width="198" height="44" rx="7" fill="#000" opacity=".68"/><text x="1135" y="234" text-anchor="middle" fill="#fff" font-size="23" font-weight="700">23.976 Hz  HDR</text></g><text x="944" y="506" text-anchor="middle" class="sub">(the cat purrs)</text></g>
+<g class="again" id="again" role="button" tabindex="-1" aria-label="Carry on where you stopped"><svg x="640" y="190" width="608" height="342" viewBox="14 541 612 344"><image href="img/home.webp" width="1600" height="900"/><rect x="30" y="586" width="280" height="206" fill="#0a0a0c"/><svg x="37" y="590" width="267" height="150" viewBox="960 70 640 360"><image href="img/home.webp" width="1600" height="900"/></svg><rect x="46" y="728" width="248" height="4" rx="2" fill="#fff" opacity=".45"/><rect x="46" y="728" width="62" height="4" rx="2" fill="#ff5a00"/><g fill="#fff" font-size="13" font-family="Segoe UI,Albert Sans"><text x="37" y="762" font-weight="600">Dune: Part Two</text><text x="304" y="762" text-anchor="end" fill="#b9b9bd">126 min left</text><text x="37" y="780" fill="#b9b9bd">2024</text></g><rect class="pulse" x="37" y="590" width="267" height="150" rx="8" fill="none" stroke="#fff" stroke-width="3" style="animation-name:ring"/><rect x="35" y="588" width="271" height="154" rx="9" fill="none" stroke="#fff" stroke-width="3"/><circle cx="170" cy="665" r="27" fill="#fff"/><path d="M161 651v28l23-14z" fill="#0a0a0c"/></svg><rect class="fr" x="643" y="193" width="602" height="336"/></g>
+<g class="wait" id="go" role="button" tabindex="0" aria-label="Press play"><rect x="640" y="190" width="608" height="342" fill="#000" opacity=".34"/><circle class="pulse" cx="944" cy="352" r="62" fill="none" stroke="#fff" stroke-width="5"/><g class="big"><circle cx="944" cy="352" r="62" fill="#fff"/><path d="M924 318v68l58-34z" fill="#0a0a0c"/></g><rect class="fr" x="643" y="193" width="602" height="336"/></g></g>
+<rect x="600" y="586" width="688" height="70" rx="6" fill="#5a3920"/><path d="M600 612h206M1082 612h206" stroke="#472b17" stroke-width="3"/><rect x="820" y="598" width="248" height="46" rx="5" fill="#0b0705"/><circle cx="1044" cy="621" r="12" fill="#3b2a1e"/><text class="off" x="836" y="628" fill="#8f7a68" font-size="19" font-weight="600">Stereo</text><text class="on" x="836" y="628" fill="#ffc078" font-size="19" font-weight="700">TrueHD Atmos</text>
+<g transform="translate(650 0)"><path d="M0 560h12v26H0zM36 552h11v34H36z" fill="#f3ebdd"/><path d="M14 554h10v32H14zM62 556h12v30H62z" fill="#ff5a00"/><path d="M26 562h8v24h-8zM49 558h11v28H49z" fill="#8a7a67"/></g>
+<path d="M508 860V748q0-54 56-54h826q56 0 56 54v112z" fill="#67290c"/><path d="M536 860V766q0-44 44-44h390v138zM984 860V722h390q44 0 44 44v94z" fill="url(#so)"/><path d="M970 722v138M560 742q190-14 392 0M1002 742q190-14 392 0" stroke="#d06a2c" stroke-width="3" fill="none" opacity=".5"/><path d="M448 860v-62q0-46 46-46t46 46v62z" fill="#53200a"/>
+<path d="M640 690h150l14 170H622z" fill="#f3ebdd"/><path d="M634 744h162M631 762h167M627 812h174" stroke="#ff5a00" stroke-width="8"/><path d="M637 722h157" stroke="#2b1c12" stroke-width="4"/>
+<g fill="#070403" transform="translate(130 0)"><path class="tail" d="M1086 712q44 14 38 62t24 46" fill="none" stroke="#070403" stroke-width="15" stroke-linecap="round"/><path d="M984 716q-14-84 36-104 52-18 74 28 20 42 8 76-58 12-118 0z"/><path d="M990 628q-9-56-1-76l27 20h36l27-20q8 20-1 76-44 36-88 0z"/><g class="eyes"><ellipse cx="1016" cy="604" rx="10" ry="11" fill="#ff8a2b"/><ellipse cx="1052" cy="604" rx="10" ry="11" fill="#ff8a2b"/><path d="M1016 595v18M1052 595v18" stroke="#070403" stroke-width="5" stroke-linecap="round"/><path d="M1029 620h10l-5 6z" fill="#7a4630"/></g></g>
+</svg></div>
 
-<!-- ───────────── hero ───────────── -->
-<section class="hero" style="padding-bottom:0">
-  <div class="wrap">
-    <p class="eyebrow"><b></b>Free local media library &amp; video player</p>
-    <h1>Press play on <span class="r">what's yours.</span></h1>
-    <p class="lede">Turn the films and shows on your drives into a library, right on the device you watch on. Pick up where you left off. No server to set up. No account.</p>
-    <div class="cta">
-      <a class="btn primary" data-dl href="#download">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
-        <span data-dl-text>Download</span>
-      </a>
-      <a class="btn ghost" href="#why">Why Skrin?</a>
-    </div>
-    <p class="meta">Free and open source (MIT) · Windows 11 · Linux · Android TV (early version) · Called Kinema until version 0.17.0</p>
+<div class="wrap now" aria-live="polite"><div><b id="n1">The film is picked. The cat is waiting.</b><span id="n2">Press the button on the TV.</span></div><button class="btn cream" id="nb" hidden></button></div>
 
-    <div class="screen" id="screen">
-      <div class="frame">
-        <img src="img/home.webp" width="1600" height="900" fetchpriority="high" decoding="async"
-             alt="Skrin's home screen: a full-width backdrop for a film in the library, with a Play button, and Continue watching beneath it, each picture with a bar for how far it was watched">
-      </div>
-    </div>
-    <div class="pills" aria-label="Highlights">
-      <span><i>●</i>No server</span>
-      <span><i>●</i>No account</span>
-      <span><i>●</i>Mouse, keyboard or remote</span>
-      <span><i>●</i>24p, HDR and Atmos set up for you</span>
-    </div>
-  </div>
-</section>
+<section class="wrap"><h2>Turn a folder<br>into this.</h2><p class="lead">Skrin finds the posters. Your files stay as they are.</p>
+<div class="turn" id="turn"><div class="in"><img src="img/tv.webp" width="1400" height="788" loading="lazy" decoding="async" alt="Skrin’s Movies page: rows of film posters with titles, years and ratings"><div id="cells" aria-hidden="true"></div></div></div>
+<div class="sw" id="sw"><button aria-pressed="true">Your folder</button><button aria-pressed="false">In Skrin</button></div></section>
 
-<div class="strip" aria-label="What it plays">
-  <ul>
-    <li>4K HDR</li><li>Dolby Vision</li><li>Atmos</li><li>DTS-HD</li><li>TrueHD</li><li>24p</li><li>NAS &amp; USB</li><li>Remuxes</li>
-  </ul>
-</div>
+<section class="wrap"><h2>Where were we?</h2><p class="lead">Half a film last night, half a series last winter. Skrin kept your place, and everyone at home has their own.</p>
+<svg class="row" id="cont" viewBox="20 545 1580 245" role="img" aria-label="Skrin’s Continue watching row: five films and episodes, each with the minutes left"><image href="img/home.webp" width="1600" height="900"/></svg>
+<p class="also">It can skip the intro, find subtitles and play the next one too.</p></section>
 
-<!-- ───────────── why ───────────── -->
-<section id="why">
-  <div class="wrap">
-    <p class="chap rv">01 · Why Skrin</p>
-    <h2 class="rv">The missing middle between VLC, Kodi and Plex.</h2>
-    <p class="intro rv">Most people who keep their own video files end up choosing between three kinds of program, each good at one thing. Skrin is a Kodi and Plex alternative for people who would rather just press play.</p>
+<section class="wrap"><h2>Pause with whatever you’re holding.</h2><div class="things"><figure><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="42" y="8" width="36" height="104" rx="14"/><circle cx="60" cy="42" r="12"/><circle class="k" cx="60" cy="42" r="4.5"/><path d="M53 70h4M63 70h4M53 82h4M63 82h4M53 94h4M63 94h4"/></svg><figcaption>Remote</figcaption></figure><figure><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M34 34h52c16 0 24 18 26 42 1 15-14 19-22 8l-8-11H38l-8 11c-8 11-23 7-22-8 2-24 10-42 26-42z"/><path d="M38 46v14M31 53h14"/><circle class="k" cx="82" cy="45" r="3.6"/><circle cx="74" cy="53" r="2.4"/><circle cx="90" cy="53" r="2.4"/><circle cx="82" cy="61" r="2.4"/></svg><figcaption>Controller</figcaption></figure><figure><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="32" width="108" height="56" rx="8"/><path d="M18 46h6M32 46h6M46 46h6M60 46h6M74 46h6M88 46h12M18 60h10M36 60h6M50 60h6M64 60h6M78 60h6M92 60h8"/><path class="k s" d="M38 75h44"/></svg><figcaption>Keyboard</figcaption></figure><figure><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="36" y="14" width="48" height="92" rx="24"/><path d="M60 14v34M36 48h48"/><path class="k s" d="M60 27v10"/></svg><figcaption>Mouse</figcaption></figure></div></section>
 
-    <div class="cards">
-      <div class="card rv">
-        <span class="tag">Plays anything</span>
-        <h3>VLC &amp; MPC-HC</h3>
-        <p>They just work, which is why so many people never leave them. They can pick a file up where you stopped, too. But you get a file browser with a player in it: no posters, no row of what you were watching, no Skip intro.</p>
-      </div>
-      <div class="card rv">
-        <span class="tag">Yours to shape</span>
-        <h3>Kodi</h3>
-        <p>No server, plays almost anything, and add-ons and skins let you shape it exactly the way you want. If you enjoy that, it is hard to beat. If you would rather not set much up, it can be a lot to start with.</p>
-      </div>
-      <div class="card rv">
-        <span class="tag">Looks the part</span>
-        <h3>Plex &amp; Jellyfin</h3>
-        <p>They close the gap, but only once a server is running somewhere and somebody keeps it maintained.</p>
-      </div>
-      <div class="card us rv">
-        <span class="tag">The one in between</span>
-        <h3>Skrin</h3>
-        <p>The library and polish of a streaming app, the “press play and it works” of VLC, and no server. One program that looks good out of the box, with nothing to host, skin or maintain, and stays quick on a TV box as well as a big PC.</p>
-      </div>
-    </div>
+<section class="rest"><div class="wrap no"><h2>No server.<br>No account.<br>No bill.</h2><div><svg viewBox="0 0 460 250" role="img" aria-label="A cat asleep on a laptop that is closed"><path d="M30 214h400l-18 22H48z" fill="#5a3920"/><rect x="70" y="190" width="320" height="24" rx="8" fill="#b8aea1"/><path d="M70 203h320" stroke="#6d675f" stroke-width="3"/><path d="M118 190q-8-78 78-92 96-14 132 38 22 30 8 54z" fill="#f3ebdd"/><path d="M118 190q-24-6-22-38 2-26 14-44l20 14h20l20-14q12 28 2 54-14 34-54 28z" fill="#ff5a00"/><path d="M336 190H176q-22 0-22-12t22-12h112" fill="none" stroke="#ff5a00" stroke-width="22" stroke-linecap="round"/><path d="M114 148q7 7 14 0M144 148q7 7 14 0M132 160h8" fill="none" stroke="#160700" stroke-width="4" stroke-linecap="round"/><g fill="#b8aea1" font-family="Darker Grotesque" font-weight="900"><text x="196" y="80" font-size="30">z</text><text x="222" y="54" font-size="42">z</text></g></svg><p class="lead">Skrin runs on the thing you watch on. Close it, and nothing is left running.</p></div></div></section>
 
-    <div class="scroll rv" role="region" aria-label="Comparison table" tabindex="0">
-      <table class="cmp">
-        <caption>At a glance</caption>
-        <thead>
-          <tr><th scope="col"><span class="sr">Feature</span></th><th scope="col">VLC &amp; MPC-HC</th><th scope="col">Kodi</th><th scope="col">Plex &amp; Jellyfin</th><th scope="col" class="us">Skrin</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Needs no server</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No, a server has to run</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Finds posters and descriptions for your films</th><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Can go on where you stopped</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">Plays your files without transcoding</th><td class="yes">Yes</td><td class="yes">Yes</td><td class="part">When the app can play them; if not, the server converts</td><td class="yes us">Yes</td></tr>
-          <tr><th scope="row">One library for every device in the house</th><td class="no">No</td><td class="part">With a shared database you set up</td><td class="yes">Yes</td><td class="no us">No, each device keeps its own</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="fine rv">The table is facts, kept short. The rest is the author's own opinion: Skrin, Plex and Jellyfin look like a streaming app from the start, and Kodi does once you have found a skin you like. Each of these is a good program that does its job well. If you mostly open single files and like your player, keep it. If one library should reach every room, a server is the right tool. If you like add-ons and making it your own, choose Kodi. Skrin is for one program on the device in front of you: a library, and a player that sets itself up.</p>
-  </div>
-</section>
+<section class="wrap"><h2>What did your TV actually get?</h2><p class="lead">Press i while you watch, and Skrin tells you. Here is a 4K film on an ordinary 1080p screen.</p>
+<div class="got"><div><div class="c" style="--x:50"><img src="img/stats.webp" width="2000" height="867" loading="lazy" decoding="async" alt="Picture size: 4K video shrunk to fit the screen"></div><p>The film is 4K. The screen isn’t.</p></div><div><div class="c" style="--x:431"><img src="img/stats.webp" width="2000" height="867" loading="lazy" decoding="async" alt="HDR: tone mapped"></div><p>The film is HDR. The screen isn’t.</p></div><div><div class="c" style="--x:812"><img src="img/stats.webp" width="2000" height="867" loading="lazy" decoding="async" alt="Motion: judders"></div><p>24 pictures don’t fit evenly into 60.</p></div></div></section>
 
-<!-- ───────────── sets itself up ───────────── -->
-<section id="setup" style="background:linear-gradient(180deg,var(--bg),var(--bg-2));border-block:1px solid var(--line)">
-  <div class="wrap">
-    <p class="chap rv">02 · It sets itself up</p>
-    <h2 class="rv">You don't need to know what 24p is.</h2>
-    <div class="split">
-      <div>
-        <p class="intro rv">Getting a film to look and sound right at home depends on things most people have never heard of: whether the screen switches to the film's 24 frames a second or shows it with judder, whether HDR is on, which sound formats the receiver can take untouched, which subtitles should show. Enthusiasts spend hours on this in MPC-HC or Kodi. Everyone else never does, and gets a picture or sound that is a little wrong without ever knowing. Settings are grouped by what you want to do, with a search box at the top.</p>
-        <p class="intro rv"><strong>Skrin asks your equipment what it can do, and sets things up from the answer.</strong></p>
-        <ul class="ticks rv">
-          <li><span class="n">01</span><div><b>The screen matches the film</b><span>Its refresh rate for smooth 24p, and HDR switched on for an HDR film.</span></div></li>
-          <li><span class="n">02</span><div><b>Atmos, DTS:X and TrueHD go to a receiver untouched</b><span>When the receiver takes them.</span></div></li>
-          <li><span class="n">03</span><div><b>Subtitles in your language</b><span>When the sound is in another, and none when it is not.</span></div></li>
-          <li><span class="n">04</span><div><b>Uncertain matches go to you, not to a guess</b><span>When Skrin is not sure which film a file is, it puts the file aside for you to check instead of guessing.</span></div></li>
-        </ul>
-      </div>
-      <div>
-        <p class="intro rv">You answer a few plain questions once, on the first run, each with what it gives and what it costs, and each skippable. If you know what all this means, the setup is the part you get to skip, and the details are one key away.</p>
-        <div class="frame rv" style="margin:1.5rem 0"><img src="img/settings.webp" width="1200" height="843" loading="lazy" decoding="async"
-          alt="Settings, Picture &amp; sound, Screen: Match the refresh rate, Resolution and Turn HDR on for HDR videos, each a row of plain choices with a short explanation of what it does"></div>
-        <blockquote class="quote rv">There is no quality preset to fiddle with, on purpose: the right choice depends on the film and the screen, and Skrin already knows both.<small>Nothing is invented either: no machine-learning upscaling that makes up detail the master never had, and no frame interpolation that makes up frames.</small></blockquote>
-      </div>
-    </div>
-    <figure class="stats rv">
-      <div class="head"><span>Playback details</span><span>press <kbd>i</kbd> while watching</span></div>
-      <picture>
-        <source media="(max-width:700px)" srcset="img/stats-phone.webp" width="672" height="503">
-        <img src="img/stats.webp" width="2000" height="867" loading="lazy" decoding="async"
-          alt="The playback details panel along the bottom of the player: picture size, HDR, motion, colour depth and sound at the top, and beneath them the film's own numbers, how it is shown on this screen, and a graph of its brightness">
-      </picture>
-      <figcaption class="sr">The playback details panel reports what is really happening: the display's measured refresh rate, the frame cadence, which scaler ran and why, and the colour pipeline end to end. It reports rather than flatters.</figcaption>
-    </figure>
-  </div>
-</section>
+<section class="wrap duo"><div><svg viewBox="0 0 520 300" aria-hidden="true"><path d="M260 292L40 208l220-84 220 84z" fill="#5a3920"/><path d="M260 270l-162-62 162-62 162 62z" fill="#b5521d"/><g class="up"><path d="M260 236L40 152l220-84 220 84z" fill="#ffc078" opacity=".55"/><path d="M260 192l-104-40 104-40 104 40z" fill="#fff"/></g></svg><h3>Some Dolby Vision has two layers.</h3><p>On Windows, Skrin puts them back together.</p></div>
+<div><svg viewBox="0 0 520 300" aria-hidden="true"><defs><clipPath id="sc"><rect x="60" y="50" width="400" height="225" rx="8"/></clipPath><g id="sn"><path d="M100 50h320v225H100z" fill="#ffc078"/><ellipse cx="260" cy="146" rx="47" ry="58" fill="#ff5a00"/><path d="M100 220l90-70 70 60 60-40 100 70v35H100z" fill="#5a3920"/></g></defs><rect x="50" y="40" width="420" height="245" rx="14" fill="#2f2a28"/><g clip-path="url(#sc)"><g transform="translate(-65 0) scale(1.25 1)"><g class="sq"><use href="#sn"/></g><g class="rt"><path d="M260 50h160v225H260z" fill="#5a3920"/><g transform="translate(210 0) scale(.5 1)"><use href="#sn"/></g></g></g></g></svg><h3>3D films still play here.</h3><p>In the right shape on any PC screen. From Windows, in 3D as well.</p></div></section>
 
-<!-- ───────────── look ───────────── -->
-<section id="look">
-  <div class="wrap">
-    <p class="chap rv">03 · What it looks like</p>
-    <h2 class="rv">Browse like a streaming app. Know what you're playing.</h2>
-    <div class="duo">
-      <figure class="rv">
-        <div class="frame"><img src="img/detail.webp" width="1400" height="788" loading="lazy" decoding="async"
-          alt="A 4K HDR film's detail page: poster, description, IMDb and TMDB scores, badges for resolution, frame rate, HDR format and sound, the codec, aspect ratio and bitrate beneath them, and a row of cast portraits"></div>
-        <figcaption><b>Badges that say what the file really holds</b>: resolution, Dolby Vision profile, HDR, the exact sound format, frame rate and an aspect ratio measured from the picture itself, beside scores and cast.</figcaption>
-      </figure>
-      <figure class="rv">
-        <div class="frame"><img src="img/player.webp" width="1400" height="788" loading="lazy" decoding="async"
-          alt="The player with an episode resumed part way: its title and end time at the top, and beneath the picture a seek bar, transport buttons, Chapters, Audio and subtitles, and volume"></div>
-        <figcaption><b>A player that stays out of the way</b>: seek bar, audio and subtitles, volume, and when the film will end. It works the same with a remote, a keyboard or a mouse.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
+<p class="wrap fine">3D out and Dolby Vision out to a TV are built, but not confirmed on a real screen yet. Got one? <a href="help.html#tell">Tell me what you see</a>.</p>
 
-<!-- ───────────── features ───────────── -->
-<section id="features" style="padding-top:0">
-  <div class="wrap">
-    <p class="chap rv">04 · What it does</p>
-    <h2 class="rv">Everything a media library should, and nothing to maintain.</h2>
-    <div class="feat">
-      <div class="rv"><span class="k">01</span><h3>Finds your movies and shows</h3><p>Walks the folders you point it at: a local drive, a USB drive or a NAS share. What a file is comes from its name and folder, so finding films on a NAS stays quick. After that Skrin looks inside the files, in the background, for picture and sound details and for intros. It never changes them.</p></div>
-      <div class="rv"><span class="k">02</span><h3>Refuses to guess</h3><p>A match it is not confident about goes to a review queue with the reason, rather than silently attaching the wrong movie to your file.</p></div>
-      <div class="rv"><span class="k">03</span><h3>Remembers where you were</h3><p>Per file, and offers the next episode. Posters show what you have watched.</p></div>
-      <div class="rv"><span class="k">04</span><h3>Skips intros, recaps and credits</h3><p>From community databases, chapter markers, or by comparing a season's audio. Where a film has a scene after its credits, Skip takes you straight to it.</p></div>
-      <div class="rv"><span class="k">05</span><h3>Subtitles that fit</h3><p>In your language when the audio is in another, forced subtitles for foreign lines, and online search when a file has none in yours.</p></div>
-      <div class="rv"><span class="k">06</span><h3>Plays through mpv</h3><p>Hardware decoding, HDR converted for screens that cannot show it, the picture-based subtitles of Blu-ray discs, and untouched 4K disc copies (remuxes). On Android TV it uses Android's own media player, which takes Dolby Vision and receiver sound from the system.</p></div>
-      <div class="rv"><span class="k">07</span><h3>Works from the sofa</h3><p>Browsing, search with an on-screen keyboard, playing, subtitles and resume all work with a D-pad. The TV layout fills the screen with bigger text.</p></div>
-      <div class="rv"><span class="k">08</span><h3>Yours, and offline</h3><p>Posters and descriptions are cached locally. No account, no telemetry, and a weekly safety copy of your watch history and resume points. Settings → Privacy lists every service Skrin can contact, what it sends and what stops it.</p></div>
-      <div class="rv"><span class="k">09</span><h3>Tracks what you watch, if you want</h3><p>Connect SIMKL or Trakt and what you finish, and what you had already watched, is added to your account. Trakt is also told where you stopped part-way, so another device can go on from there; one switch turns that off. Nothing is sent until you connect it.</p></div>
-    </div>
-  </div>
-</section>
+<section class="wrap"><h2>Will it play on yours?</h2><!--formats:short-->
+<table class="spec">
+  <thead><tr><th><span class="sr">Format</span></th><th scope="col">Windows 11</th><th scope="col">Linux</th><th scope="col">Android TV<small>early version</small></th></tr></thead>
+  <tbody>
+    <tr class="r" id="f-24p"><th scope="row"><button type="button">24p motion</button></th><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>Depends</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>Depends</span></td></tr>
+    <tr class="x"><td colspan="4">The screen changes to the film’s own speed, and back afterwards. You say yes once. On Linux it works on GNOME, KDE Plasma, Cinnamon, Sway and Hyprland.</td></tr>
+    <tr class="r" id="f-hdr10"><th scope="row"><button type="button">HDR10</button></th><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>Depends</span></td><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td></tr>
+    <tr class="x"><td colspan="4">HDR comes on for the film and goes off after it, on a screen that has it. Linux needs mpv 0.40, and a desktop and driver that offer HDR.</td></tr>
+    <tr class="r" id="f-dolby-vision"><th scope="row"><button type="button">Dolby Vision</button></th><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>As HDR</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>As HDR</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>Depends</span></td></tr>
+    <tr class="x"><td colspan="4">A PC shows it as HDR10, or converted for an ordinary screen. On Android TV it is built to go out as Dolby Vision when the box and the TV can. Nobody has confirmed that on a Dolby Vision TV yet.</td></tr>
+    <tr class="r" id="f-3d"><th scope="row"><button type="button">3D, side by side</button></th><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>2D or 3D</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>In 2D</span></td><td class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#6d675f" stroke-width="2.4"/></svg><span>Not yet</span></td></tr>
+    <tr class="x"><td colspan="4">Shown in 2D in the right shape when the file or its name says it is 3D. Windows can also send it out in 3D. Nobody has confirmed that on a 3D screen yet.</td></tr>
+    <tr class="r" id="f-atmos"><th scope="row"><button type="button">Dolby Atmos, DTS:X</button></th><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>Depends</span></td></tr>
+    <tr class="x"><td colspan="4">TrueHD and DTS-HD go untouched to a receiver that takes them. Without one, you hear them on the speakers you have.</td></tr>
+    <tr class="r" id="f-files"><th scope="row"><button type="button">MKV, MP4, AVI and more</button></th><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#ff5a00" stroke-width="2.4"/><path d="M12 2.2a9.8 9.8 0 0 0 0 19.6z" fill="#ff5a00"/></svg><span>Depends</span></td></tr>
+    <tr class="x"><td colspan="4">Also MOV, WebM, TS, M4V, WMV, FLV, MPG and older ones. On Android TV it depends on what the box can decode.</td></tr>
+    <tr class="r" id="f-blu-ray"><th scope="row"><button type="button">Blu-ray folder or ISO</button></th><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff5a00"/><path d="M7 12.4l3.4 3.4L17 9" fill="none" stroke="#0a0a0c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></td><td class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="none" stroke="#6d675f" stroke-width="2.4"/></svg><span>Not yet</span></td></tr>
+    <tr class="x"><td colspan="4">The main film, with its chapters and languages. No disc menus.</td></tr>
+  </tbody>
+</table>
+<!--/formats:short--><p class="fine"><a href="picture-and-sound.html">Every format, and why</a>. Or see <a href="compare.html">how it compares</a> with VLC, Kodi, Plex and Jellyfin.</p></section>
 
-<!-- ───────────── for you ───────────── -->
-<section id="for-you" style="padding-top:0">
-  <div class="wrap">
-    <p class="chap rv">05 · Is it for you?</p>
-    <h2 class="rv">An honest answer, in both directions.</h2>
-    <div class="fit">
-      <div class="yes rv">
-        <h3>Yes, if you…</h3>
-        <p class="sub">…keep your own movies and shows as files on a PC, a laptop plugged into the TV, a Linux box or an Android TV box, and want them to look and sound right without it becoming a project.</p>
-        <ul>
-          <li><b>Never wondered what a refresh rate or a sound format has to do with a film</b>, and should not have to. Skrin sets it up, so the picture and sound are what the film's makers meant, on the equipment you have.</li>
-          <li><b>Know exactly what they are</b>, have spent evenings in a config file for them, and would rather have them just work. Skrin does what you would have configured, shows its working, and gives the evenings back.</li>
-        </ul>
-      </div>
-      <div class="nope rv">
-        <h3>Probably not, if you want…</h3>
-        <p class="sub">Better to know before you download.</p>
-        <ul>
-          <li><b>Your library on every screen in the house, or on the road.</b> With no server, a film plays on the device Skrin runs on. Several devices can read the same NAS (a network drive), but each keeps its own library and its own place in a film.</li>
-          <li><b>Streaming-service apps or an add-on store.</b> Skrin plays the files you own. Keeping that kind of thing working is a job of its own, and Skrin is built to run for years without one.</li>
-          <li><b>A tuning bench.</b> If you enjoy comparing upscalers and writing shader chains, Skrin takes those decisions away on purpose: no quality presets, no machine-learning upscaling, no frame interpolation.</li>
-          <li><b>Apple TV, iPhone or iPad.</b> Not planned. A Mac version is on the list for later, with no promise attached.</li>
-          <li><b>Something to pay for.</b> Skrin is free and open source, and will stay that way: no premium tier, no subscription, no “unlock 4K” button. If paying is how you know software is good, we are sorry; there is nobody to hand the money to.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ───────────── made ───────────── -->
-<section id="made" class="made">
-  <div class="wrap">
-    <p class="chap rv">06 · Who makes it</p>
-    <h2 class="rv">Built with an AI assistant. Checked in the open.</h2>
-    <p class="intro rv">Skrin is built by one person together with Claude, Anthropic's AI coding assistant, which writes the code under the author's direction; the author decides what Skrin is, and what it deliberately is not. A project made that way has to earn trust differently, so the checking is out in the open.</p>
-    <ul class="checks rv">
-      <li>Automated tests run on every change, on Windows and Linux (x86-64 and ARM).</li>
-      <li>Scripts run the real app and the real player through scripted sessions, not just the parts in isolation.</li>
-      <li>Every design decision is written down with its reasons in <a href="https://github.com/basswaves/skrin/blob/master/docs/HISTORY.md">HISTORY</a>, and every trap found along the way in <a href="https://github.com/basswaves/skrin/blob/master/docs/GOTCHAS.md">GOTCHAS</a>.</li>
-      <li>It is MIT-licensed and <a href="https://github.com/basswaves/skrin">all of it is on GitHub</a> to read.</li>
-    </ul>
-    <p class="intro rv">It is an early project, tested on a small number of setups. <a href="https://github.com/basswaves/skrin/discussions" style="color:#fff">Reports from yours</a>, working or not, are what shapes it.</p>
-  </div>
-</section>
-
-<!-- ───────────── download ───────────── -->
-<section id="download">
-  <div class="wrap">
-    <p class="chap rv">07 · Download</p>
-    <h2 class="rv">Free. Pick your system.</h2>
-    <div class="dl-top">
-      <div class="frame"><img src="img/tv.webp" width="1400" height="788" loading="lazy" decoding="async"
-        alt="The TV layout: rows of film posters in bigger sizes, one of them picked with the remote and shown larger"></div>
-      <div>
-        <div class="dl-phone">
-          <p>Skrin runs on the PC or TV box you watch on, not on this phone.</p>
-          <button type="button" class="btn primary" id="copylink">Copy link for my PC</button>
-          <p class="small" role="status" id="copied">Or open <a href="https://skrin.org/#download">skrin.org/#download</a> there.</p>
-        </div>
-        <ul class="facts">
-          <li><b><!--version-->The newest version<!--/version--></b>, free and open source. <a href="https://github.com/basswaves/skrin/releases/latest">What's new</a></li>
-          <li><b>Windows shows a warning.</b> Skrin is not code-signed yet, so Windows cannot tell who made it and says “Windows protected your PC”, usually again for each new version. It does not mean something was found. To open it anyway, choose <b>More info</b>, then <b>Run anyway</b>. If Smart App Control blocks it, please leave that protection on.</li>
-          <li><b>You can check the file.</b> Each one has a checksum beside it on the release page, to compare with the file you got. <a href="https://github.com/basswaves/skrin/blob/master/docs/INSTALL.md#windows-shows-a-warning-before-it-runs">How to check</a></li>
-          <li><b>What goes online.</b> Skrin looks up your titles for posters, descriptions and intro times, and asks GitHub for the newest version number. <b>Keep everything on this computer</b>, at the first run or in Settings → Privacy, stops that. <a href="privacy.html">The full list</a></li>
-          <li><b>Not sure it works on your equipment?</b> See the <a href="results.html">tested setups</a>.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="dl">
-      <article data-for="windows" class="rv">
-        <span class="rec">Your system</span>
-        <h3>Windows 11</h3>
-        <div class="sub">Installer or ZIP</div>
-        <p><b>The installer</b>, if you are unsure. It installs for your account only (no administrator), and Settings → Apps removes it; it asks before deleting your library and settings. A newer version installs over it and keeps everything.</p>
-        <p><b>The ZIP</b>, if you want nothing installed: extract it anywhere and run <code>skrin.exe</code>. Your library and settings are kept in your Windows account, not in that folder.</p>
-        <div class="btns">
-          <a class="btn primary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-windows-x64-setup.exe">Download the installer</a>
-          <a class="btn secondary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-windows-x64.zip">Portable ZIP</a>
-        </div>
-      </article>
-      <article data-for="linux" class="rv">
-        <span class="rec">Your system</span>
-        <h3>Linux</h3>
-        <div class="sub">.deb · .rpm · folder · x86-64 &amp; ARM</div>
-        <p>Ubuntu 24.04 or later, Debian 13 and Fedora through the packages; other distributions through the folder. Skrin uses your system's mpv and WebKitGTK, and the package manager installs them.</p>
-        <p>HDR needs mpv 0.40 or later and a desktop and graphics driver that offer it; the playback details panel says which one is missing.</p>
-        <p class="small">After downloading: <code>sudo apt install ./skrin-linux-amd64.deb</code> or <code>sudo dnf install ./skrin-linux-x86_64.rpm</code></p>
-        <div class="btns">
-          <a class="btn primary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-linux-amd64.deb">Ubuntu / Debian (.deb)</a>
-          <a class="btn secondary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-linux-x86_64.rpm">Fedora (.rpm)</a>
-          <a class="btn secondary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-linux-x86_64.tar.gz">Other (folder, .tar.gz)</a>
-        </div>
-        <p class="small" style="margin:12px 0 0">These are for x86-64 PCs. ARM computers: <a href="https://github.com/basswaves/skrin/releases/latest/download/skrin-linux-arm64.deb">.deb</a> · <a href="https://github.com/basswaves/skrin/releases/latest/download/skrin-linux-aarch64.rpm">.rpm</a> · <a href="https://github.com/basswaves/skrin/releases/latest/download/skrin-linux-aarch64.tar.gz">.tar.gz</a></p>
-      </article>
-      <article data-for="android" class="rv">
-        <span class="rec">Your system</span>
-        <h3>Android TV</h3>
-        <div class="sub">APK · early version</div>
-        <p><strong>Made for Android TV boxes and TVs with Android TV or Google TV.</strong> Not made for phones and tablets yet.</p>
-        <p>An early version, installed by hand: copy the <code>.apk</code> to the box (a USB stick works) and open it. Android asks once to allow installs from that source.</p>
-        <p>Reported working so far on a few TV boxes (<a href="results.html">tested setups</a>), so reports from other boxes are especially welcome.</p>
-        <a class="btn primary" href="https://github.com/basswaves/skrin/releases/latest/download/skrin-android.apk">Download the APK</a>
-      </article>
-    </div>
-    <p class="dl-ask rv"><b>Got stuck? Tell me where.</b> One line is enough: write to <a href="mailto:contact@skrin.org">contact@skrin.org</a>, or in <a href="https://github.com/basswaves/skrin/discussions">Discussions on GitHub</a>.</p>
-    <p class="dl-note rv">Older versions stay on the <a href="https://github.com/basswaves/skrin/releases">releases page</a>.</p>
-  </div>
-</section>
-
-<!-- ───────────── faq ───────────── -->
-<section id="faq" style="padding-top:0">
-  <div class="wrap">
-    <p class="chap rv">08 · Questions</p>
-    <h2 class="rv">Frequently asked questions.</h2>
-    <div class="faq rv">
-      <details><summary>What is Skrin?</summary><div class="a">Skrin is a free, open-source media library and video player for Windows 11, Linux and Android TV. It scans the folders where you keep your movies and TV shows, on a local drive, a USB drive or a NAS, finds posters and descriptions, remembers where you stopped, and plays everything through mpv (through Android's own media player on Android TV).</div></details>
-      <details><summary>Is Skrin really free?</summary><div class="a">Yes. It is MIT-licensed open source, with no premium tier, no subscription and no ads, and it will stay free and open source.</div></details>
-      <details><summary>Do I need a media server like Plex or Jellyfin?</summary><div class="a">No. Skrin is one program: there is nothing to host or keep updated, and when you close it nothing is left running. The other side of that is that a film plays on the device Skrin runs on; it does not stream to your other devices.</div></details>
-      <details><summary>Is Skrin a good Kodi alternative?</summary><div class="a">If you like what Kodi does for your own files but not the effort of skinning, tuning and learning its settings, yes: Skrin gives you a library that looks good and plays right out of the box. If you rely on Kodi add-ons for streaming services, no. Skrin plays only the files you own.</div></details>
-      <details><summary>Does it play 4K HDR, Dolby Vision, Atmos, DTS-HD and TrueHD?</summary><div class="a">Yes. On a screen that supports HDR it shows HDR, and on one that does not it converts the picture to look as close to SDR as it can. Atmos, DTS:X and TrueHD can be sent untouched to a receiver that takes them. Dolby Vision: an Android TV box passes it to a TV that takes it; if the box has no Dolby Vision decoder, Skrin plays the film’s HDR10 picture, where it has one, and says so. A PC never sends a Dolby Vision signal: the picture is made into HDR10 or SDR, with a profile 7 enhancement layer merged where the player can, and the details panel says which. Skrin never claims a picture it did not show. A playback details panel (press <kbd>i</kbd>) shows what is really happening.</div></details>
-      <details><summary>Which systems does it run on?</summary><div class="a">Windows 11, Linux (Ubuntu 24.04 or later, Debian 13 and Fedora through packages, other distributions through a folder, on x86-64 and ARM) and Android TV, which is an early version installed by hand. macOS is not available yet.</div></details>
-      <details><summary>Do I need an account or an internet connection?</summary><div class="a">No account. Posters and descriptions come from TMDB through a key Skrin carries, and once fetched they are kept on your device, so browsing works offline. SIMKL and Trakt are optional and stay off until you connect them. OpenSubtitles is asked only when you look for subtitles, or for forced subtitles if you switch that on.</div></details>
-      <details><summary>Does Skrin collect data about me?</summary><div class="a">No accounts, no telemetry, no analytics. Skrin asks metadata services about the titles in your library, and asks GitHub once per launch for the latest version number (you can turn that off in Settings → Advanced → Look for new versions). <strong>Keep everything on this computer</strong> (Settings → Privacy, or at the first run) stops both: names are matched on your device against a list IMDb publishes for everyone, and nothing about your library is sent. That list and IMDb's ratings are still downloaded, each with its own switch; with both off, nothing is downloaded. If you connect SIMKL or Trakt, what you finish is added to your account there, and Trakt is also told where you stopped part-way. The full list of what it connects to, what it sends and what stops it is in the <a href="privacy.html">privacy policy</a>, and in Skrin under Settings → Privacy.</div></details>
-      <details><summary>Will it change or move my files?</summary><div class="a">No. Your files are only read, never renamed, moved or written to. The one exception is an optional export of .nfo files that you have to press yourself.</div></details>
-      <details><summary>Windows says “Windows protected your PC”. Is that a problem?</summary><div class="a">Skrin is not code-signed yet, so Windows cannot tell who made it and usually shows this box again for each new version. It does not mean something was found. To open Skrin anyway, choose More info, then Run anyway. Every release publishes a checksum beside each file, so you can check that the one you downloaded is the one that was published. If Smart App Control blocks it completely, please leave that protection on.</div></details>
-      <details><summary>Was Skrin made with AI?</summary><div class="a">Yes. It is built by one person together with Claude, Anthropic's AI coding assistant, which writes the code under the author's direction. The checking is out in the open: automated tests on every change, scripted sessions through the real app and player, and every design decision written down with its reasons.</div></details>
-    </div>
-  </div>
-</section>
-
+<div class="end" id="download"><div class="wrap"><div class="t"><h2>The cat is still waiting.</h2><a class="btn primary" href="download.html">Download Skrin</a><p>Free and open source. Windows 11, Linux, and an early version for Android TV. <a href="download.html#warning">Windows may warn you first</a>.</p></div><svg viewBox="940 520 260 210" aria-hidden="true"><g fill="#160700"><path d="M984 740q-14-108 36-128 52-18 74 28 20 42 14 100z"/><path d="M990 628q-9-56-1-76l27 20h36l27-20q8 20-1 76-44 36-88 0z"/></g><g class="eyes"><ellipse cx="1016" cy="604" rx="10" ry="11" fill="#f3ebdd"/><ellipse cx="1052" cy="604" rx="10" ry="11" fill="#f3ebdd"/><path d="M1016 595v18M1052 595v18" stroke="#160700" stroke-width="5" stroke-linecap="round"/><path d="M1029 620h10l-5 6z" fill="#ff5a00"/></g></svg></div></div>
 </main>
 
+<!--foot-->
 <footer>
   <div class="wrap foot">
     <div>
-      <a class="brand" href="#top"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg><span>Skrin</span></a>
-      <p>A free local media library and video player. MIT licence. This page loads nothing from other sites and has no analytics.</p>
+      <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+      <p>Free and open source (MIT). <a href="how-it-works.html#made">Made by one person, together with Claude</a>.</p>
+      <p style="margin-top:12px">This site loads nothing from other sites and has no analytics.</p>
     </div>
     <div>
-      <h4>Project</h4>
+      <h4>Skrin</h4>
       <ul>
-        <li><a href="https://github.com/basswaves/skrin">Source on GitHub</a></li>
-        <li><a href="https://github.com/basswaves/skrin/releases/latest">Latest release</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/docs/ROADMAP.md">Roadmap</a></li>
+        <li><a href="picture-and-sound.html">Picture and sound</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="compare.html">Compare</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="download.html">Download</a></li>
       </ul>
     </div>
     <div>
       <h4>Guides</h4>
       <ul>
-        <li><a href="file-names.html">How Skrin reads file names</a></li>
-        <li><a href="blu-ray.html">How to rip DVDs, Blu-rays and 4K discs</a></li>
         <li><a href="results.html">Tested setups</a></li>
         <li><a href="test.html">One evening with Skrin</a></li>
-        <li><a href="privacy.html">Privacy policy</a></li>
+        <li><a href="file-names.html">How to name your files</a></li>
+        <li><a href="blu-ray.html">How to rip DVDs and Blu-rays</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
       </ul>
     </div>
     <div>
-      <h4>Help &amp; feedback</h4>
+      <h4>On GitHub</h4>
       <ul>
+        <li><a href="https://github.com/basswaves/skrin">Source</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
         <li><a href="https://github.com/basswaves/skrin/discussions">Discussions</a></li>
         <li><a href="https://github.com/basswaves/skrin/issues/new/choose">Report a bug or a device</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security &amp; privacy</a></li>
         <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security</a></li>
       </ul>
     </div>
-    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners; <em>Sintel</em> is © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the pictures belong to their owners; <em>Sintel</em> is © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
   </div>
 </footer>
-
+<!--/foot-->
 <script>
-(function(){
-  var html=document.documentElement, ua=navigator.userAgent||"";
-  /* highlight the download that fits this device. The buttons always lead to the
-     download section, never straight to a file: what to know first stands there */
-  /* phones and tablets: Skrin runs on the PC or TV box you watch on, so never start a download here */
-  var phone=/iPhone|iPad|iPod/i.test(ua)||(/Android/i.test(ua)&&/Mobile/i.test(ua));
-  var os=phone?"":/Android/i.test(ua)?"android":/Windows/i.test(ua)?"windows":/Linux|X11/i.test(ua)?"linux":"";
-  if(phone)html.setAttribute("data-os","phone");
-  if(os){
-    html.setAttribute("data-os",os);
-    var label={windows:"Windows",linux:"Linux",android:"Android TV"}[os];
-    document.querySelectorAll("[data-dl]").forEach(function(a){
-      var t=a.querySelector("[data-dl-text]")||a; t.textContent="Download for "+label;
-    });
-  }
-  var copy=document.getElementById("copylink"), link="https://skrin.org/#download";
-  copy.addEventListener("click",function(){
-    function said(ok){document.getElementById("copied").textContent=ok?"Copied. Paste it in a message to yourself, or in a shared note: "+link:"Could not copy it here. The address is "+link}
-    if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){said(true)},function(){said(false)});
-    else said(false);
-  });
-  /* the page is the seek bar */
-  var fill=document.getElementById("seekfill"), tc=document.getElementById("tc"), total=7139, tick=false;
-  function f(n){var h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=Math.floor(n%60);return h+":"+(m<10?"0":"")+m+":"+(s<10?"0":"")+s}
-  function upd(){
-    tick=false;
-    var max=html.scrollHeight-window.innerHeight, p=max>0?Math.min(1,Math.max(0,window.scrollY/max)):0;
-    fill.style.width=(p*100)+"%";
-    tc.textContent=f(p*total)+" / "+f(total);
-  }
-  window.addEventListener("scroll",function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
-  window.addEventListener("resize",upd); upd();
-  /* a little tilt on the hero screen */
-  var box=document.getElementById("screen"), fr=box&&box.querySelector(".frame");
-  if(fr&&window.matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches){
-    box.addEventListener("pointermove",function(e){
-      var r=box.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
-      fr.style.setProperty("--ry",(x*5)+"deg"); fr.style.setProperty("--rx",(-y*4)+"deg");
-    });
-    box.addEventListener("pointerleave",function(){fr.style.setProperty("--ry","0deg");fr.style.setProperty("--rx","0deg")});
-  }
-  /* reveal on scroll */
-  var els=document.querySelectorAll(".rv");
-  if("IntersectionObserver" in window){
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px",threshold:.08});
-    els.forEach(function(el){io.observe(el)});
-  } else { els.forEach(function(el){el.classList.add("in")}); }
-})();
+const $=i=>document.getElementById(i),H=$('hero'),R=document.querySelector('.room'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fit=()=>{R.setAttribute('viewBox',innerWidth<=1080?'540 76 900 784':'0 0 1440 860');$('cont').setAttribute('viewBox',innerWidth<=800?'20 545 590 245':'20 545 1580 245')};fit();addEventListener('resize',fit);
+const T={wait:['The film is picked. The cat is waiting.','Press the button on the TV.',''],play:['Screen, HDR, sound and subtitles, all set.','You pressed one button. With a TV and receiver that can, after one yes the first time.','Stop for tonight'],stop:['Tomorrow, it starts here.','The screen is back the way it was, and your place is kept.','']};
+let st;function go(s){st=s;H.classList.toggle('play',s==='play');H.classList.toggle('stop',s==='stop');$('n1').textContent=T[s][0];$('n2').textContent=T[s][1];$('nb').textContent=T[s][2];$('nb').hidden=!T[s][2];$('go').setAttribute('tabindex',s==='wait'?0:-1);$('again').setAttribute('tabindex',s==='stop'?0:-1);if(s==='stop')lamp(true)}
+function lamp(on){H.classList.toggle('dark',!on);$('lamp').setAttribute('aria-pressed',on)}
+const press=(e,f)=>{e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}};
+press($('go'),()=>{go('play');$('nb').focus({preventScroll:true})});press($('again'),()=>{go('play');$('nb').focus({preventScroll:true})});press($('lamp'),()=>lamp(H.classList.contains('dark')));$('nb').onclick=()=>{go('stop');$('again').focus({preventScroll:true})};go('wait');
+// the same places as the posters in the picture behind (1920 x 1080)
+const X=[0,322,571,838,1087,1342,1597,1920],Y=[246,720,1080],N=['oppenheimer_2023.mkv','spiderman across the spider-verse 2023.mkv','Top.Gun.Maverick.2022.mkv','BLADE_RUNNER_1982.mkv','mad max fury road (2015).mkv','barbie-2023.mp4','The Batman 2022.mkv','LOTR/The Fellowship of the Ring 2001.mkv','john.wick.chapter.4.2023.mkv','PARASITE_2019.mkv','Jurassic Park (1993).avi','the_godfather_1972.mkv','everything everywhere all at once 2022.mkv','The.Martian.2015.mkv'],P=(v,m)=>(v/m*100).toFixed(3)+'%',IC='<svg viewBox="0 0 80 96"><path d="M8 4h44l20 20v68H8z" fill="#fff" stroke="#b9ab97" stroke-width="3"/><path d="M52 4v20h20" fill="#e6dccb" stroke="#b9ab97" stroke-width="3"/><path d="M31 42v28l24-14z" fill="#8a7a67"/></svg>';
+$('cells').innerHTML=`<div class="cell path" style="--i:0;left:0;top:0;width:100%;height:${P(Y[0]+2,1080)}">Films<i>14 files</i></div>`+N.map((n,k)=>{const c=k%7,r=k/7|0;return `<div class="cell" style="--i:${c+r*2+2};left:${P(X[c],1920)};top:${P(Y[r],1080)};width:${P(X[c+1]-X[c]+2,1920)};height:${P(Y[r+1]-Y[r]+2,1080)}">${IC}<span>${n}</span></div>`}).join('');
+const sw=[...$('sw').children],turn=on=>{$('turn').classList.toggle('skrin',on);sw.forEach((b,i)=>b.setAttribute('aria-pressed',(i===1)===on))};sw.forEach((b,i)=>b.onclick=()=>{io.disconnect();turn(i===1)});
+const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){io.disconnect();setTimeout(()=>turn(true),still?0:1100)}},{threshold:.45});io.observe($('turn'));
 </script>
 </body>
 </html>

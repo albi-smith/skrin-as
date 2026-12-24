@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How Skrin reads file names — Skrin</title>
+<title>How Skrin reads file names, and how to name yours</title>
 <meta name="description" content="How Skrin works out what a file is from its folder and file name, why it sometimes refuses to guess, and how to fix the files in Needs attention.">
 <link rel="canonical" href="https://skrin.org/file-names.html">
 <meta name="robots" content="index, follow">
@@ -16,51 +16,39 @@
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Skrin">
-<meta property="og:title" content="How Skrin reads file names — Skrin">
+<meta property="og:title" content="How Skrin reads file names, and how to name yours">
 <meta property="og:description" content="How Skrin works out what a file is from its folder and file name, why it sometimes refuses to guess, and how to fix the files in Needs attention.">
 <meta property="og:url" content="https://skrin.org/file-names.html">
 <meta property="og:image" content="https://skrin.org/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="How Skrin reads file names — Skrin">
+<meta name="twitter:title" content="How Skrin reads file names, and how to name yours">
 <meta name="twitter:description" content="How Skrin works out what a file is from its folder and file name, why it sometimes refuses to guess, and how to fix the files in Needs attention.">
 <meta name="twitter:image" content="https://skrin.org/img/og.jpg">
 
-<script>document.documentElement.className+=" js"</script>
+<script>document.documentElement.className="js"</script>
+<link rel="preload" as="font" type="font/woff2" href="fonts/darker-grotesque.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/albert-sans.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<style>
-main h1{font-size:clamp(2.2rem,6vw,3.6rem);max-width:22ch}
-main h2{font-size:clamp(1.5rem,3.4vw,2rem);margin-top:48px;max-width:none}
-main .list{max-width:44rem;margin:18px 0 0;padding-left:1.2em;color:#cfcfd8;display:grid;gap:10px}
-main .ex{max-width:44rem;margin:18px 0 0;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
-main code{font-family:var(--mono);font-size:.92em;color:#fff;overflow-wrap:anywhere}
-</style>
+<script src="site.js" defer></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
 
+<!--top-->
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="./" aria-label="Skrin, back to the top">
-      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg>
-      <span>Skrin</span>
-    </a>
-    <nav aria-label="Main">
-      <a href="./#why">Why Skrin</a>
-      <a href="./#setup">Sets itself up</a>
-      <a href="./#for-you">Is it for you?</a>
-      <a href="./#faq">FAQ</a>
-      <a href="privacy.html">Privacy</a>
-    </nav>
-    <a class="btn small primary" href="./#download">Download</a>
+    <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+    <nav aria-label="Main"><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></nav>
+    <details class="menu"><summary>Menu</summary><div><a href="picture-and-sound.html">Picture and sound</a><a href="how-it-works.html">How it works</a><a href="compare.html">Compare</a><a href="roadmap.html">Roadmap</a><a href="help.html">Help</a><a href="download.html">Download</a></div></details>
   </div>
 </header>
+<!--/top-->
 
-<main id="main">
+<main id="main" class="guide">
 <section>
   <div class="wrap">
-    <p class="chap">Guide · Library</p>
     <h1>How Skrin reads file names</h1>
     <p class="intro">Skrin finds out what a file is from its folder and its file name, looks that up on TMDB (and TVmaze for shows), and only accepts a match it is sure of. Anything it is not sure of waits in <b>Needs attention</b> (Settings → Library), where you can fix it by hand or by renaming the file.</p>
 
@@ -110,42 +98,49 @@ main code{font-family:var(--mono);font-size:.92em;color:#fff;overflow-wrap:anywh
 </section>
 </main>
 
+<!--foot-->
 <footer>
   <div class="wrap foot">
     <div>
-      <a class="brand" href="./"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#16171D" stroke="#26262c" stroke-width="10"/><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD" stroke="#16171D" stroke-width="14"/></svg><span>Skrin</span></a>
-      <p>A free local media library and video player. MIT licence. This page loads nothing from other sites and has no analytics.</p>
+      <a class="brand" href="./"><svg viewBox="80 125 350 262" aria-hidden="true"><circle cx="311" cy="256" r="104" fill="#FF5A00"/><rect x="97" y="140" width="210" height="232" rx="24" fill="#F3EBDD"/></svg>Skrin</a>
+      <p>Free and open source (MIT). <a href="how-it-works.html#made">Made by one person, together with Claude</a>.</p>
+      <p style="margin-top:12px">This site loads nothing from other sites and has no analytics.</p>
     </div>
     <div>
-      <h4>Project</h4>
+      <h4>Skrin</h4>
       <ul>
-        <li><a href="https://github.com/basswaves/skrin">Source on GitHub</a></li>
-        <li><a href="https://github.com/basswaves/skrin/releases/latest">Latest release</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/docs/ROADMAP.md">Roadmap</a></li>
+        <li><a href="picture-and-sound.html">Picture and sound</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="compare.html">Compare</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="download.html">Download</a></li>
       </ul>
     </div>
     <div>
       <h4>Guides</h4>
       <ul>
-        <li><a href="file-names.html">How Skrin reads file names</a></li>
-        <li><a href="blu-ray.html">How to rip DVDs, Blu-rays and 4K discs</a></li>
         <li><a href="results.html">Tested setups</a></li>
         <li><a href="test.html">One evening with Skrin</a></li>
-        <li><a href="privacy.html">Privacy policy</a></li>
+        <li><a href="file-names.html">How to name your files</a></li>
+        <li><a href="blu-ray.html">How to rip DVDs and Blu-rays</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
       </ul>
     </div>
     <div>
-      <h4>Help &amp; feedback</h4>
+      <h4>On GitHub</h4>
       <ul>
+        <li><a href="https://github.com/basswaves/skrin">Source</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/CHANGELOG.md">Changelog</a></li>
         <li><a href="https://github.com/basswaves/skrin/discussions">Discussions</a></li>
         <li><a href="https://github.com/basswaves/skrin/issues/new/choose">Report a bug or a device</a></li>
-        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security &amp; privacy</a></li>
         <li><a href="https://github.com/basswaves/skrin/blob/master/CONTRIBUTING.md">Contributing</a></li>
+        <li><a href="https://github.com/basswaves/skrin/blob/master/SECURITY.md">Security</a></li>
       </ul>
     </div>
-    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the screenshots belong to their owners.</p>
+    <p class="legal">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Kodi, Plex, Jellyfin, VLC, MPC-HC, Dolby, Dolby Vision, Dolby Atmos, DTS and other names are trademarks of their respective owners; Skrin is not affiliated with or endorsed by any of them, and names them only to say what it works with or is compared to. Film posters and artwork in the pictures belong to their owners; <em>Sintel</em> is © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
   </div>
 </footer>
+<!--/foot-->
 </body>
 </html>
