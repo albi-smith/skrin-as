@@ -13,7 +13,7 @@
  * that finds setup unfinished, only the third page is left (`SETUP_PAGES_KEY`).
  */
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { useCapabilities } from '../capabilities';
+import { onThisSystem, useCapabilities } from '../capabilities';
 import {
   addLibraryRoot,
   listLibraryRoots,
@@ -489,13 +489,15 @@ function Videos({ onBack, onScan }: { onBack?: () => void; onScan: (running: boo
             </FocusButton>
             {offline && (
               <p className="fs-note">
-                Names are then matched on this computer, against IMDb’s public list of titles (about
-                240 MB to download, 76 MB kept, monthly). Settings → Privacy calls this Keep
-                everything on this computer.
+                {onThisSystem(
+                  'Names are then matched on this computer, against IMDb’s public list of titles (about ' +
+                    '240 MB to download, 76 MB kept, monthly). Settings → Privacy calls this Keep ' +
+                    'everything on this computer.'
+                )}
               </p>
             )}
             <FocusButton focusKey={LEAVES_KEY} className="fs-link" onSelect={() => setLeaves(true)}>
-              What leaves your computer
+              {onThisSystem('What leaves your computer')}
             </FocusButton>
           </FocusGroup>
         </section>
@@ -545,7 +547,7 @@ function Videos({ onBack, onScan }: { onBack?: () => void; onScan: (running: boo
       {leaves && (
         <Dialog
           size="wide"
-          title="What leaves your computer"
+          title={onThisSystem('What leaves your computer')}
           className="fs-leaves"
           current="first-start-leaves-close"
           onClose={closeLeaves}

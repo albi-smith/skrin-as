@@ -14,7 +14,7 @@ import ChoiceRow, { SetRow } from './ChoiceRow';
 import FocusButton from './FocusButton';
 import { userError } from './errors';
 import { count, formatBytes } from './format';
-import { useCapabilities } from '../capabilities';
+import { onThisSystem, useCapabilities } from '../capabilities';
 import { hasMpv } from '../player/engine';
 import {
   deleteSeekPreviews,
@@ -91,7 +91,7 @@ export default function SeekPreviewSection() {
   const words =
     usage?.limit != null
       ? `The seek bar shows a small picture of where it points. Skrin makes them while you watch, one every ten seconds of the film, and keeps them on this device in up to ${formatBytes(usage.limit)}, set from its free space; when that is full, the pictures of the films watched longest ago go first. Deleting them is safe: they are made again.`
-      : 'The seek bar shows a small picture of where it points. Skrin makes them while you watch, one every ten seconds of the film, and keeps them on this computer until the file leaves the library. Deleting them is safe: they are made again.';
+      : onThisSystem('The seek bar shows a small picture of where it points. Skrin makes them while you watch, one every ten seconds of the film, and keeps them on this computer until the file leaves the library. Deleting them is safe: they are made again.');
 
   return (
     <section className="settings-section">

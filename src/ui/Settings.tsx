@@ -71,7 +71,7 @@ import { useOffline } from '../net/offline';
 import { makeReport as packReport, openReportForm, REPORT_WORDS, reportSaved, showReport } from './report';
 import SoundSection from './SoundSection';
 import ScreenSection from './ScreenSection';
-import { capabilitiesNow, useCapabilities, type Capabilities } from '../capabilities';
+import { capabilitiesNow, onThisSystem, useCapabilities, type Capabilities } from '../capabilities';
 import { focusTo } from './focus';
 import { useNavGroup } from './focusGroups';
 import { navFocus, useLanding } from './focusStore';
@@ -1900,8 +1900,10 @@ export default function Settings({
                   {update && !offline && <UpdateNotice update={update} />}
                   {offline ? (
                     <p className="settings-intro">
-                      Look for new versions: Off: Keep everything on this computer is on (Settings,
-                      Privacy). New versions are on skrin.org.
+                      {onThisSystem(
+                        'Look for new versions: Off: Keep everything on this computer is on (Settings, ' +
+                          'Privacy). New versions are on skrin.org.'
+                      )}
                     </p>
                   ) : (
                   <ChoiceRow

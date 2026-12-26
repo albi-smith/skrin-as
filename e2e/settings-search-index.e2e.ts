@@ -83,7 +83,7 @@ function problems(page: Page, section: string): Promise<string[]> {
       const { SETTINGS_INDEX } = await load('/src/ui/settingsIndex.ts');
       const { SECTION_NAMES } = await load('/src/ui/settingsSections.ts');
       const { controlFor } = await load('/src/ui/settingsLanding.ts');
-      const { capabilitiesNow } = await load('/src/capabilities.ts');
+      const { capabilitiesNow, onThisSystem } = await load('/src/capabilities.ts');
       type Entry = {
         section: string;
         label: string;
@@ -94,7 +94,14 @@ function problems(page: Page, section: string): Promise<string[]> {
       const can = capabilitiesNow();
       const root = document.querySelector('.settings-content');
       if (!root) return ['no section drawn'];
-      const mine = (SETTINGS_INDEX as Entry[]).filter((e) => SECTION_NAMES[e.section] === section);
+      // Each name as this system says it ("device" on Android).
+      const mine = (SETTINGS_INDEX as Entry[])
+        .filter((e) => SECTION_NAMES[e.section] === section)
+        .map((e) => ({
+          ...e,
+          label: onThisSystem(e.label, can),
+          find: e.find && onThisSystem(e.find, can),
+        }));
       const shown = mine.filter((e) => !e.when || e.when(can));
       const hidden = mine.filter((e) => e.when && !e.when(can));
       const out: string[] = [];

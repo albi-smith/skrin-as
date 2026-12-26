@@ -217,10 +217,11 @@ fn unfinished_message(data_dir: &Path, detail: &str) -> String {
          put the library's latest changes back in place: something else is using a file in \
          the library's folder, often a backup tool or antivirus. Opened now, the library \
          would be missing those changes.\n\nNothing has been deleted. The changes are kept \
-         in {WAITING_LOG} in {}. Close any program that may be using it, or restart the \
-         computer, then start Skrin again. Do not move or delete files in that folder.\n\n\
+         in {WAITING_LOG} in {}. Close any program that may be using it, or {}, \
+         then start Skrin again. Do not move or delete files in that folder.\n\n\
          {detail}",
-        data_dir.display()
+        data_dir.display(),
+        crate::capabilities::on_this_system("restart the computer")
     )
 }
 

@@ -105,7 +105,7 @@ pub fn allowed(service: Service) -> Result<(), String> {
         Ok(())
     } else {
         crate::log!("network: {service:?} not asked (Keep everything on this computer)");
-        Err(KEPT_HERE.into())
+        Err(crate::capabilities::on_this_system(KEPT_HERE))
     }
 }
 

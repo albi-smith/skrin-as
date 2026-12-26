@@ -16,7 +16,7 @@ import { accountApi } from '../metadata/tracking';
 import { subtitleStatus } from '../player/onlineSubtitles';
 import { INTRODB_APP_ENABLED_KEY, INTRODB_ENABLED_KEY } from '../library/api';
 import { UPDATE_CHECK_KEY } from './updates';
-import { useCapabilities, type Capabilities } from '../capabilities';
+import { onThisSystem, useCapabilities, type Capabilities } from '../capabilities';
 import { DISCORD_KEY } from '../player/useDiscordPresence';
 import { useProfiles } from '../profiles/profiles';
 import { useOfflineState } from '../net/offline';
@@ -30,7 +30,7 @@ type Service = (typeof page.services)[number] & {
 };
 
 /** What a row says in Keep everything on this computer (net.rs `allowed`). */
-const KEPT_OFF = 'Off: Keep everything on this computer is on.';
+const keptOff = () => onThisSystem('Off: Keep everything on this computer is on.');
 
 /** Each switchable service's state now: on, off, or not known yet. */
 type States = Record<string, boolean>;
@@ -100,9 +100,9 @@ export default function WhatLeavesSection({
 
   return (
     <section className="settings-section what-leaves">
-      <h2>{page.title}</h2>
-      <p className="settings-intro">{page.intro}</p>
-      <p className="settings-intro">{page.keep}</p>
+      <h2>{onThisSystem(page.title)}</h2>
+      <p className="settings-intro">{onThisSystem(page.intro)}</p>
+      <p className="settings-intro">{onThisSystem(page.keep)}</p>
       {/* Above the list, not after it: past the last button a remote has
           nothing to land on that would scroll them into view. */}
       <p className="settings-intro">{page.local}</p>
@@ -116,7 +116,7 @@ export default function WhatLeavesSection({
             <div className="what-leaves-head">
               <strong>{s.name}</strong>
               {privacy?.offline && (s.offline ?? 'stops') === 'stops' ? (
-                <span className="what-leaves-state off">{KEPT_OFF}</span>
+                <span className="what-leaves-state off">{keptOff()}</span>
               ) : privacy?.offline && s.offline === 'imdb' ? (
                 <span className={`what-leaves-state ${privacy.imdbTitles || privacy.imdbRatings ? 'on' : 'off'}`}>
                   {privacy.imdbTitles || privacy.imdbRatings
@@ -134,11 +134,11 @@ export default function WhatLeavesSection({
             </div>
             <dl>
               <dt>Sends</dt>
-              <dd>{s.sends}</dd>
+              <dd>{onThisSystem(s.sends)}</dd>
               <dt>When</dt>
-              <dd>{s.when}</dd>
+              <dd>{onThisSystem(s.when)}</dd>
               <dt>Stops it</dt>
-              <dd>{s.stop}</dd>
+              <dd>{onThisSystem(s.stop)}</dd>
             </dl>
             {profiled && (s.id === 'simkl' || s.id === 'trakt') && (
               <p className="muted">

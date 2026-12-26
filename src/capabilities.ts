@@ -79,6 +79,18 @@ export function screenOwner(system?: string | null): string {
   return !system || system === 'Windows' ? 'Windows' : 'the desktop';
 }
 
+/**
+ * A sentence about the machine Skrin runs on, written for a computer: where
+ * Skrin has no window (Android, a TV's own system) the machine is a device.
+ * Call it where the text is shown, never to make a constant: until the answer
+ * arrives it says computer. Only for text that means this machine, not the
+ * other computer or NAS a film may be on. Rust's `on_this_system` is its twin.
+ */
+export function onThisSystem(text: string, can: Capabilities | null = capabilitiesNow()): string {
+  if (!can || can.windowed) return text;
+  return text.replace(/\bthe computer\b/g, 'this device').replace(/\bcomputer\b/g, 'device');
+}
+
 let current: Capabilities | null = null;
 let asked: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -144,5 +156,5 @@ export function capabilitiesNow(): Capabilities | null {
 
 /** The answer, or null until it has arrived. */
 export function useCapabilities(): Capabilities | null {
-  return useSyncExternalStore(subscribe, () => current);
+  return useSyncExternalStore(subscribe, () => current, () => current);
 }

@@ -126,6 +126,24 @@ fn mpv_video() -> MpvVideo {
     }
 }
 
+/// Skrin runs in a window: a desktop, not Android.
+const WINDOWED: bool = cfg!(desktop);
+
+/// A sentence about the machine Skrin runs on, written for a computer: where
+/// there are no windows (Android) the machine is a device. The page's twin is
+/// `onThisSystem` (src/capabilities.ts).
+pub fn on_this_system(text: &str) -> String {
+    words_for(text, WINDOWED)
+}
+
+fn words_for(text: &str, windowed: bool) -> String {
+    if windowed {
+        text.into()
+    } else {
+        text.replace("the computer", "this device").replace("computer", "device")
+    }
+}
+
 /// Worked out once per launch: on Linux it asks the desktop over D-Bus
 /// (`display::switches`), which is quick but not free, and the answer does
 /// not change while Skrin runs.
@@ -143,7 +161,7 @@ fn work_out() -> Capabilities {
         audio_direct: crate::equipment::DIRECT_AUDIO,
         display_switching: crate::display::switches(),
         stereo_output: cfg!(windows),
-        windowed: cfg!(desktop),
+        windowed: WINDOWED,
         folder_picker: cfg!(desktop),
         system_output: cfg!(target_os = "android"),
         runs_programs: cfg!(desktop),
@@ -232,6 +250,13 @@ mod tests {
             c.mpv_video,
             MpvVideo { gpu_api: "d3d11", hwdec: "d3d11va,d3d11va-copy", own_window: false }
         );
+    }
+
+    #[test]
+    fn without_windows_the_computer_is_a_device() {
+        let text = "Keep everything on this computer. Restart the computer.";
+        assert_eq!(words_for(text, true), text);
+        assert_eq!(words_for(text, false), "Keep everything on this device. Restart this device.");
     }
 
     #[cfg(not(windows))]

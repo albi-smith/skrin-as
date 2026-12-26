@@ -15,7 +15,7 @@
  * itself. `when` leaves out what this system does not have (capabilities.ts),
  * so a search never offers a setting the section will not show.
  */
-import type { Capabilities } from '../capabilities';
+import { onThisSystem, type Capabilities } from '../capabilities';
 import { startFullscreenOffered } from '../player/startFullscreen';
 import { fold } from './search';
 import { SECTION_NAMES, type SectionId } from './settingsSections';
@@ -527,10 +527,15 @@ export function searchSettings(query: string, can: Capabilities | null): Setting
   SETTINGS_INDEX.forEach((entry, order) => {
     if (can && entry.when && !entry.when(can)) return;
     const sectionName = SECTION_NAMES[entry.section];
+    // As this system says it; the written name still finds it ("computer").
+    const label = onThisSystem(entry.label, can);
+    const find = entry.find && onThisSystem(entry.find, can);
+    const shown = label === entry.label && find === entry.find ? entry : { ...entry, label, find };
     const value = entry.values?.find(has);
     // What the section says on screen counts as the name too (S3: "find
     // them online", read off the screen, found nothing).
-    const names = entry.find ? [entry.label, entry.find] : [entry.label];
+    const written = [entry.label, ...(entry.find ? [entry.find] : [])];
+    const names = [...new Set([...written, label, ...(find ? [find] : [])])];
     const everything = [...names, entry.about ?? '', sectionName, ...(entry.values ?? [])].join(' ');
     let score: number;
     if (names.some((n) => plain(n).startsWith(plain(query).trim()))) score = 4;
@@ -538,7 +543,7 @@ export function searchSettings(query: string, can: Capabilities | null): Setting
     else if (value) score = 2;
     else if (has(everything)) score = 1;
     else return;
-    scored.push({ match: { entry, sectionName, value: score === 2 ? value : undefined }, score, order });
+    scored.push({ match: { entry: shown, sectionName, value: score === 2 ? value : undefined }, score, order });
   });
   return scored.sort((a, b) => b.score - a.score || a.order - b.order).map((s) => s.match);
 }

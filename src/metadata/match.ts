@@ -8,6 +8,7 @@
  * Every group ends up either linked with a confidence score, or explicitly
  * marked unmatched with a reason — never silently skipped.
  */
+import { onThisSystem } from '../capabilities';
 import type { Placement } from '../library/placing';
 import type { MediaFile } from '../library/api';
 import {
@@ -384,7 +385,7 @@ export async function prepareTitle(
     // IMDb's list has names and numbers only: no episodes (they keep the
     // numbers from their file names), no pictures, no plot.
     const found = await imdbGet(providerId);
-    if (!found) throw new Error(`${providerId} is not in IMDb's list on this computer.`);
+    if (!found) throw new Error(onThisSystem(`${providerId} is not in IMDb's list on this computer.`));
     return saveTitle(imdbMetadata(found));
   }
 

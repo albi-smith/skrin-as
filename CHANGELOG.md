@@ -15,6 +15,7 @@ makes no stability promises.
 
 ### Fixed
 
+- **On Android, Skrin calls the machine it runs on "this device", not "this computer".** It said "the computer may be short of memory" on a TV, and the setting to keep everything local, first start and "What leaves your computer" spoke of a computer too. The setting is now "Keep everything on this device" there; Settings' search finds it by either word. Windows and Linux say what they said.
 - **A film no longer gets another film's subtitles.** With both in one folder, "Show 1" could be given "Show 10.en.srt", and "Film" the subtitles of "Film II". The file's name must now begin with the film's, and not go on to a sequel's number. A file with something in front of the film's name (`en_Film.srt`) is no longer taken.
 - **A subtitle file's name is read better.** "Film.English.srt" counts as English everywhere, "forced" and "SDH" also on Linux with an older mpv, and a word that only looks like a language no longer passes for one.
 - **Android: a subtitle file with no language in its name shows by itself**, as on a computer, when there are no subtitles in your language and the sound is in another.

@@ -1244,11 +1244,20 @@ test('no levelling on a track that goes to the receiver untouched, and the panel
     await call(p, '/src/metadata/api.ts', 'setSetting', 'sound_levelling', 'most');
     await p.evaluate(() => {
       const f = window as unknown as { __fakeMpv: { extra: Record<string, unknown> } };
-      f.__fakeMpv.extra['audio-spdif'] = 'ac3,eac3,truehd';
+      // A receiver that takes it, held against the start's own sound plan.
+      // Unsaid, the check three seconds in finds decoded sound and levels it,
+      // before a slow machine has looked.
+      const takes = (on: object, name: string, value: string) =>
+        Object.defineProperty(on, name, { get: () => value, set: () => undefined, enumerable: true });
+      takes(f.__fakeMpv, 'audioOutFormat', 'spdif-truehd');
+      takes(f.__fakeMpv.extra, 'audio-spdif', 'ac3,eac3,truehd');
     });
   });
   const panel = await openTrackPanel(page);
   await expect(panel.locator('.track-level-off')).toContainText('goes to the receiver untouched');
+  // Past that check, too.
+  await pause(page, 4000, 'the check of the passthrough, three seconds after the start');
+  await expect(panel.locator('.track-level-off')).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Even out the volume: Most' })).toHaveCount(0);
   expect((await sets(page)).filter((s) => s.startsWith('af=@kinema'))).toEqual([]);
 });

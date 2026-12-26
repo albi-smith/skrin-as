@@ -9,6 +9,7 @@
  * the background work held back for a film.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { loadCapabilities, onThisSystem } from '../capabilities';
 import type { PlaybackTarget } from './api';
 import { releaseAudioDevice } from './audioOutput';
 import { restoreScreen } from './displaySwitch';
@@ -28,7 +29,7 @@ export function noticeFor(why: string, filmBack: boolean): string {
   const film = filmBack ? ' Your film went on from where it was.' : '';
   return (
     `The part of Skrin that draws this window ${cause}, so it was started again.${film} ` +
-    'Your library is not affected. If this keeps happening, the computer may be short of memory.'
+    onThisSystem('Your library is not affected. If this keeps happening, the computer may be short of memory.')
   );
 }
 
@@ -43,6 +44,8 @@ export async function recoverFromPageEnd(
   if (!why) return null;
   const film = await filmPlayingNow().catch(() => null);
   console.warn(`page: the last page ended (${why}); ${film ? 'going back to the film' : 'no film to go back to'}`);
+  // This runs at the start: the words wait to know what Skrin is running on.
+  await loadCapabilities();
   said = noticeFor(why, film !== null);
   if (film) {
     const target = await targetFor(film.path);

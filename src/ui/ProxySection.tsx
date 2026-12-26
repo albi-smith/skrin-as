@@ -8,6 +8,7 @@
  * — said, never silently direct (net.rs). What the proxy does not cover is
  * said below the row, in plain words.
  */
+import { onThisSystem } from '../capabilities';
 import { useEffect, useState } from 'react';
 import { getSetting } from '../metadata/api';
 import {
@@ -92,7 +93,7 @@ export default function ProxySection() {
         ]}
         value={on ? 'on' : 'off'}
         onChange={(v) => void apply(v === 'on')}
-        note="The lookups on the list below, the pictures from them, the update check and the update download go through the address you give: a VPN’s or Tor’s own proxy on this computer, for instance. Addresses at home, such as a NAS or your own server, are not sent through it."
+        note={onThisSystem('The lookups on the list below, the pictures from them, the update check and the update download go through the address you give: a VPN’s or Tor’s own proxy on this computer, for instance. Addresses at home, such as a NAS or your own server, are not sent through it.')}
         hint="If the proxy cannot be reached, lookups fail and Skrin says so; they never go direct. Not covered: a YouTube trailer plays from YouTube itself, and installing ffmpeg with winget uses Windows’ own settings."
       />
       <SetRow

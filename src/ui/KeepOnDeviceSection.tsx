@@ -16,6 +16,7 @@ import ConfirmButton from './ConfirmButton';
 import FocusButton from './FocusButton';
 import FocusGroup from './FocusGroup';
 import { userError } from './errors';
+import { onThisSystem } from '../capabilities';
 import { count, formatBytes } from './format';
 import { accountApi } from '../metadata/tracking';
 import { imdbTitlesStatus, refreshImdbTitles, type ImdbTitlesStatus } from '../metadata/imdbOffline';
@@ -29,7 +30,7 @@ import {
   useOfflineState,
 } from '../net/offline';
 
-export const KEEP_ON_DEVICE_TITLE = 'Keep everything on this computer';
+export const keepOnDeviceTitle = () => onThisSystem('Keep everything on this computer');
 export const KEEP_ON_DEVICE_NOTE =
   'Nothing about your library leaves this device. Every service below is off. Two files are still downloaded, each with its own switch: IMDb’s list of titles and IMDb’s ratings.';
 
@@ -43,7 +44,7 @@ function sayBack(text: string | null) {
 
 /** Every title matched on this computer to TMDB by its IMDb number, then its pictures. */
 export async function goBackOnline(): Promise<void> {
-  sayBack('Moving titles matched on this computer to TMDB by their IMDb number…');
+  sayBack(onThisSystem('Moving titles matched on this computer to TMDB by their IMDb number…'));
   try {
     const moved = await upgradeFallbackTitles({ all: true });
     await cacheArtwork().catch(() => undefined);
@@ -179,7 +180,7 @@ export default function KeepOnDeviceSection({ onGo }: { onGo: (section: string) 
     <section className="settings-section keep-on-device">
       <h2>Privacy</h2>
       <ChoiceRow
-        label={KEEP_ON_DEVICE_TITLE}
+        label={keepOnDeviceTitle()}
         choices={[
           { value: 'off', label: 'Off' },
           { value: 'on', label: 'On' },
