@@ -141,6 +141,10 @@ export function useTracks({
   const [subVisible, setSubVisible] = useState(true);
   /** The second subtitles, drawn at the top (mpv only); null: none. */
   const [sid2, setSid2] = useState<number | null>(null);
+  const secondId = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    secondId.current = sid2;
+  }, [sid2]);
   /** Subtitle size and box for the screen the picture is on; on Android the box only. */
   const [subStyle, setSubStyle] = useState<SubStyle>(DEFAULT_STYLE);
   const styleScreen = useRef<string | null>(null);
@@ -168,11 +172,11 @@ export function useTracks({
     if (list.some((t) => t.id === track.id && t.type === 'sub')) setTracks(list);
     setSid(track.id);
     setSubVisible(true);
-    setSid2((second) => {
-      if (second !== track.id) return second;
-      void chooseSecondTrack(null).catch(() => undefined);
-      return null;
-    });
+    // The first cannot be the second as well (`chooseTrack` below).
+    if (secondId.current === track.id) {
+      await chooseSecondTrack(null);
+      setSid2(null);
+    }
     setTrackReason('sub', { track: describeTrack(track), why: OPENED_WHY });
   }, []);
 
