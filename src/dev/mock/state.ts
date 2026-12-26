@@ -1766,10 +1766,15 @@ export const mockRootKind: { kind: 'movies' | 'tv' | 'videos' } = { kind: 'tv' }
  */
 export const STORAGE_REFUSED = flag('kinemaMockStorageRefused') === '1';
 export const storage = { read: 'prompt', allFiles: 'off', asked: 0 };
-export const mockDrives: Record<string, { folders: string[]; videos: number; files?: string[] }> = {
+export const mockDrives: Record<
+  string,
+  { folders: string[]; videos: number; files?: string[]; subtitles?: string[] }
+> = {
   // A desktop's drives, for Library → Folders (places.rs folder_places): the
   // fixture's own folder, a loose folder of videos, and one not in the library.
-  'C:\\': { folders: ['fixture', 'Users'], videos: 0, files: [] },
+  'C:\\': { folders: ['fixture', 'Subtitles', 'Users'], videos: 0, files: [] },
+  // Subtitle files to open by hand; `broken.srt` is one mpv cannot read.
+  'C:\\Subtitles': { folders: [], videos: 0, files: [], subtitles: ['broken.srt', 'other.fr.srt'] },
   'C:\\Users': { folders: [], videos: 0, files: [] },
   'C:\\Users\\me\\Videos': { folders: ['Phone'], videos: 2, files: ['Birthday.mp4', 'Garden.mov'] },
   'C:\\Users\\me\\Videos\\Phone': { folders: [], videos: 0, files: [] },
@@ -1779,6 +1784,7 @@ export const mockDrives: Record<string, { folders: string[]; videos: number; fil
     folders: [],
     videos: 5,
     files: [1, 2, 3, 4, 5].map((e) => `Example.Show.S01E0${e}.mkv`),
+    subtitles: ['Example.Show.S01E01.nl.srt', 'words.fi.srt'],
   },
   'D:\\': { folders: ['Concerts', 'Videos'], videos: 0, files: [] },
   'D:\\Videos': {

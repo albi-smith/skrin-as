@@ -379,7 +379,8 @@ export default function Browse() {
     closeWhenDone.current = request.launched;
     startPlayback(request.target);
   }, [loaded, canPlay, startPlayback]);
-  /** Put into words when a missing file is taken out of the library. */
+  /** Put into words when a missing file is taken out of the library, or
+   * subtitle files are dropped with no film to give them to. */
   const [removedNote, setRemovedNote] = useState<string | null>(null);
   // A line, not a notice to answer: it goes by itself (and on a click).
   useEffect(() => {
@@ -407,7 +408,13 @@ export default function Browse() {
             ? replace(s, { name: 'player', target })
             : open(s, { name: 'player', target }, from)
         );
-      }),
+      }, (files) =>
+        setRemovedNote(
+          files === 1
+            ? 'That is a subtitle file. Drop it on a film that is playing.'
+            : 'Those are subtitle files. Drop them on a film that is playing.'
+        )
+      ),
     []
   );
 

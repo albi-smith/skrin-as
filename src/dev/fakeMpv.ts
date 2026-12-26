@@ -400,6 +400,8 @@ export function command(name: string, args: unknown[]): null {
       // A subtitle file loaded from outside the video, as OpenSubtitles'
       // are: a new track, selected when asked to be.
       const [path, flags, title, lang] = args as [string, string?, string?, string?];
+      // Words that are no subtitles: mpv refuses the command.
+      if (/broken/.test(path)) throw new Error('mpv error: Command failed');
       const id = Math.max(0, ...tracks().filter((t) => t.type === 'sub').map((t) => t.id)) + 1;
       added.push({ type: 'sub', id, lang: lang ?? null, codec: 'subrip', title: title ?? null, external: true, 'external-filename': path });
       if (flags === 'select') selectedTrack.sid = id;

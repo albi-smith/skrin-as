@@ -10,6 +10,7 @@ makes no stability promises.
 ### New
 
 - **Up next can be turned off** (GitHub #84): Settings → Playback → Up next. Off, the end credits play with nothing over them and are never skipped, and when the episode ends the player closes. The next episode button and key still work, and a playlist still goes on to its next item.
+- **Open a subtitle file yourself.** On the computer, Audio & subtitles → Subtitles → Open a subtitle file starts in the film's folder and goes anywhere on your drives, with the remote, the keyboard or the mouse; or drop the file on the film. Skrin remembers it for that film, for everybody in the house, until you pick another track or Off, which holds for you alone. Your file is only read, where it is; if it is gone, the film plays without it.
 - **Subtitles in a `Subs` folder are found.** Skrin now also looks in a folder called Subs, Sub, Subtitles, Subtitle, VobSub or VobSubs beside the film: for files named after the film, a folder with the film's name in it, files for the same episode, and, where the folder holds one film only, files called just "English" or "2_English". Two in the same language say how many lines each has. "Find subtitles" for a season counts them too, so it no longer spends a download on an episode that has its own.
 
 ### Fixed

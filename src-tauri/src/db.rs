@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// The schema this build understands. Bump it with every new `SCHEMA_V*`.
-pub const SCHEMA_VERSION: i64 = 47;
+pub const SCHEMA_VERSION: i64 = 48;
 
 /// What can go wrong opening the library.
 ///
@@ -1398,6 +1398,33 @@ DROP TABLE own_rows;
 DROP TABLE shared_films;
 "#;
 
+/// Subtitle files opened by hand for a film (`subtitle_by_hand.rs`), and who
+/// chose something else after that. Two new tables; nothing that was there is
+/// read or changed.
+///
+/// `media_file_id` is NULL for a film outside the library, known by
+/// `film_path` and `film_size` as in `loose_playback`. The files are where the
+/// person has them: only their paths are kept.
+const SCHEMA_V48: &str = r#"
+CREATE TABLE subtitle_by_hand (
+    id            INTEGER PRIMARY KEY,
+    media_file_id INTEGER REFERENCES media_files(id) ON DELETE CASCADE,
+    film_path     TEXT    NOT NULL,
+    film_size     INTEGER NOT NULL,
+    path          TEXT    NOT NULL,
+    opened_at     INTEGER NOT NULL
+);
+CREATE INDEX idx_subtitle_by_hand_file ON subtitle_by_hand(media_file_id);
+CREATE INDEX idx_subtitle_by_hand_loose ON subtitle_by_hand(film_size) WHERE media_file_id IS NULL;
+CREATE TABLE subtitle_passed_over (
+    profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    hand_id    INTEGER NOT NULL REFERENCES subtitle_by_hand(id) ON DELETE CASCADE,
+    instead    TEXT    NOT NULL,
+    PRIMARY KEY (profile_id, hand_id)
+);
+CREATE INDEX idx_subtitle_passed_over_hand ON subtitle_passed_over(hand_id);
+"#;
+
 /// The step that makes `titles` again, and so runs without foreign keys.
 const TITLES_REBUILT: i64 = 46;
 
@@ -1943,7 +1970,7 @@ pub(crate) const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
     SCHEMA_V26, SCHEMA_V27, SCHEMA_V28, SCHEMA_V29, SCHEMA_V30, SCHEMA_V31,
     SCHEMA_V32, SCHEMA_V33, SCHEMA_V34, SCHEMA_V35, SCHEMA_V36, SCHEMA_V37, SCHEMA_V38,
     SCHEMA_V39, SCHEMA_V40, SCHEMA_V41, SCHEMA_V42, SCHEMA_V43,
-    SCHEMA_V44, SCHEMA_V45, SCHEMA_V46, SCHEMA_V47,
+    SCHEMA_V44, SCHEMA_V45, SCHEMA_V46, SCHEMA_V47, SCHEMA_V48,
 ];
 
 /// Bring the database up to [`SCHEMA_VERSION`].

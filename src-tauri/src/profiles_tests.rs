@@ -251,6 +251,14 @@ fn live_a_little(conn: &Connection) {
     pb::store_title_prefs(conn, 1, &prefs("dan")).unwrap();
     crate::videos::store_prefs(conn, 4, &prefs("dan")).unwrap();
     crate::my_list::set(conn, 1, true, 150).unwrap();
+    // The file opened by hand is the house's; not wanting it is one's own.
+    conn.execute(
+        "INSERT INTO subtitle_by_hand (media_file_id, film_path, film_size, path, opened_at)
+         VALUES (1, 'C:/m/film.mkv', 1, 'C:/s/a.srt', 1)",
+        [],
+    )
+    .unwrap();
+    crate::subtitle_by_hand::pass_over_title(conn, 1).unwrap();
     let list = crate::playlists::create(conn, "Evening").unwrap();
     crate::playlists::add(
         conn,

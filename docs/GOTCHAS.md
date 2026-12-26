@@ -688,7 +688,7 @@ the wall, a laptop off its Wi-Fi: connections open, nothing answering, nothing
 refused) holds every call to it until Windows' SMB client gives up — about
 three minutes. Four plain `fn` commands looked at the film's file
 (`disc_source` on every open, the loose-video saves every 5 s, `save_progress`
-at the end, `playable_path` on a drop) and the window sat "Not responding" for
+at the end, `playable_path`, now `dropped_files`, on a drop) and the window sat "Not responding" for
 up to 3 min 5 s; a second Skrin started meanwhile hung too, invisibly, as the
 single-instance hand-over waits for the same thread. `off_main` alone is not
 enough either: the look never comes back, so each call would leave one more

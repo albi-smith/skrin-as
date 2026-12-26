@@ -46,6 +46,7 @@ import {
   live,
 } from './state';
 import type { Handler } from './state';
+import { IS_SUBTITLE, subtitlesByHand } from './subtitlesByHand';
 
 export const metadataHandlers: Record<string, Handler> = {
   // metadata
@@ -285,8 +286,11 @@ export const metadataHandlers: Record<string, Handler> = {
       episode_name: file.episode ? `Episode ${file.episode}` : null,
     };
   },
-  playable_path: (a) =>
-    (a.paths as string[]).find((p) => /\.(mkv|mp4|m2ts|iso|avi|webm)$/i.test(p)) ?? null,
+  dropped_files: (a) => ({
+    video: (a.paths as string[]).find((p) => /\.(mkv|mp4|m2ts|iso|avi|webm)$/i.test(p)) ?? null,
+    subtitles: (a.paths as string[]).filter((p) => IS_SUBTITLE.test(p)),
+  }),
+  ...subtitlesByHand,
   // A folder of videos outside the library, in file-manager order, for the
   // player's previous/next file (opened.rs folder_neighbours).
   folder_neighbours: (a) => {

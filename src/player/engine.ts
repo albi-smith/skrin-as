@@ -50,6 +50,8 @@ import { playedPlace } from './playedPlace';
 import { quickSkip } from './quickSkip';
 import { samePath } from './session';
 import { subAdd, withMarks, type SubtitleFile } from './subtitlesBeside';
+import { askByHand, fileName, NONE, withoutTwice, type ByHand, type OpenedHere } from './subtitleByHand';
+import { samePlace } from '../library/folders';
 import { noteChosen, noteChosenAll } from './chosenOptions';
 import {
   asMpvText,
@@ -1097,35 +1099,89 @@ export async function subtitlesShown(): Promise<boolean> {
 
 /** The files beside the open film, for the marks mpv does not read (subtitlesBeside.ts). */
 let filesBeside: SubtitleFile[] = [];
+/** What was opened by hand for it (subtitleByHand.ts). */
+let byHand: OpenedHere | null = null;
+
+/** Whether `path` is the open film: a slow drive can answer after another film
+ * was chosen, and mpv adds to whatever is open. */
+async function stillOpen(path: string): Promise<boolean> {
+  const open = await openPath().catch(() => null);
+  return open !== null && samePath(open, path);
+}
 
 /**
  * Hand mpv the subtitle files that belong to the open film (subtitle_files.rs
  * decides; mpv does not look, `sub-auto=no`), not chosen, with the language
  * their names give, so the remembered languages can choose among them as
- * among the rest. Media3 was handed them as the film opened. A folder that
- * cannot be read adds none.
+ * among the rest. And those opened for it by hand, each file once: mpv does
+ * not notice one it is handed twice. Media3 was handed the first as the film
+ * opened. A folder that cannot be read adds none.
  */
 export async function addSubtitlesBeside(path: string): Promise<void> {
   if (isMedia3()) return;
   filesBeside = [];
-  const found = await invoke<SubtitleFile[]>('subtitle_files', { path }).catch((e) => {
-    console.warn('subtitle files beside the film not looked for', e);
-    return [];
-  });
-  // A slow drive can answer after another film was chosen, and mpv adds to
-  // whatever is open.
-  const still = async () => {
-    const open = await openPath().catch(() => null);
-    return open !== null && samePath(open, path);
-  };
-  if (found.length === 0 || !(await still())) return;
-  filesBeside = found;
-  for (const f of found) {
-    if (!(await still())) return;
-    await command('sub-add', subAdd(f)).catch((e) =>
-      console.warn(`could not add ${f.path.split(/[\\/]/).pop()}`, e)
-    );
+  byHand = null;
+  const [found, hand] = await Promise.all([
+    invoke<SubtitleFile[]>('subtitle_files', { path }).catch((e) => {
+      console.warn('subtitle files beside the film not looked for', e);
+      return [];
+    }),
+    askByHand(path, false),
+  ]);
+  if (!(await stillOpen(path))) return;
+  byHand = { ...hand, film: path, beside: found.map((f) => f.path) };
+  await addFiles(path, withoutTwice(found, hand.files));
+}
+
+async function addFiles(path: string, files: SubtitleFile[]): Promise<void> {
+  filesBeside = [...filesBeside, ...files];
+  for (const f of files) {
+    if (!(await stillOpen(path))) return;
+    await command('sub-add', subAdd(f)).catch((e) => console.warn(`could not add ${fileName(f.path)}`, e));
   }
+}
+
+/** What was opened by hand for the film at `path`, while it is the open one. */
+export function openedByHand(path: string): OpenedHere | null {
+  return byHand && samePath(byHand.film, path) ? byHand : null;
+}
+
+/**
+ * Files on a drive that slept as the film started, now that it answered: not
+ * chosen, as the others. False when the film is no longer open.
+ */
+export async function addLateSubtitles(path: string, hand: ByHand): Promise<boolean> {
+  const here = openedByHand(path);
+  if (isMedia3() || !here || !(await stillOpen(path))) return false;
+  byHand = { ...here, ...hand };
+  await addFiles(path, withoutTwice(filesBeside, hand.files).slice(filesBeside.length));
+  return stillOpen(path);
+}
+
+/**
+ * Give the open film at `path` a subtitle file somebody just opened, not
+ * chosen, unless it has it. False when the film is no longer open; fails in
+ * words when mpv cannot read the file.
+ */
+export async function addOpenedSubtitle(path: string, file: SubtitleFile): Promise<boolean> {
+  if (isMedia3() || !(await stillOpen(path))) return false;
+  if (!filesBeside.some((f) => samePlace(f.path, file.path))) {
+    filesBeside = [...filesBeside, file];
+    try {
+      await command('sub-add', subAdd(file));
+    } catch (e) {
+      console.warn(`could not add ${fileName(file.path)}`, e);
+      filesBeside = filesBeside.filter((f) => f !== file);
+      throw new Error(`Skrin could not read ${fileName(file.path)} as subtitles.`);
+    }
+  }
+  const here = openedByHand(path) ?? { ...NONE, film: path, beside: [] };
+  const others = here.files.filter((f) => !samePlace(f.path, file.path));
+  byHand = {
+    ...here,
+    files: [{ ...file, chosen: true }, ...others.map((f) => ({ ...f, chosen: false }))],
+  };
+  return true;
 }
 
 /**

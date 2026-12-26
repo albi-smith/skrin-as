@@ -107,6 +107,7 @@ mod skiptro;
 mod sound_server;
 mod srvsvc;
 mod stream;
+mod subtitle_by_hand;
 mod subtitle_files;
 mod subtitle_names;
 mod tracking;
@@ -521,6 +522,11 @@ pub fn run() {
             vblank::vblank_sample,
             subtitle_files::subtitle_files,
             subtitle_files::subtitle_span,
+            subtitle_by_hand::subtitles_by_hand,
+            subtitle_by_hand::subtitle_file_at,
+            subtitle_by_hand::remember_subtitle,
+            subtitle_by_hand::pick_subtitle,
+            subtitle_by_hand::pass_over_subtitles,
             overlay::overlay_frame,
             webkit_drawing::webkit_drawing,
             webkit_drawing::page_screen_hz,
@@ -630,7 +636,7 @@ pub fn run() {
             playback::get_loose_progress,
             playback::save_loose_progress,
             opened::opened_at_launch,
-            opened::playable_path,
+            opened::dropped_files,
             opened::folder_neighbours,
             opened::library_file,
             default_player::player_offer,

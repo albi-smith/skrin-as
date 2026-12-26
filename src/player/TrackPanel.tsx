@@ -24,6 +24,8 @@ import type { AutoTiming } from './useSubDelay';
 import { nextSize, sizeLabel, type SubStyle } from './subtitleStyle';
 import { atNormal, speedLabel, spdifHeldForSpeed, stepSpeed } from './speed';
 import { useLeaveMovement } from '../ui/movement';
+import { useFolderRequest } from '../library/folders';
+import type { OpenSubtitle } from './useSubtitleByHand';
 
 /**
  * "Find subtitles online" — present only when this copy of Skrin has an
@@ -187,6 +189,7 @@ export default function TrackPanel({
   onClose,
   onDetails,
   online,
+  openSubtitle,
   playlistItem,
   subStyle,
   onSubStyle,
@@ -212,6 +215,8 @@ export default function TrackPanel({
    */
   onDetails: () => void;
   online?: OnlineSubtitles | null;
+  /** A subtitle file opened by hand (useSubtitleByHand.ts). None on Android. */
+  openSubtitle?: OpenSubtitle | null;
   /**
    * What is playing, to add to a playlist (LOCAL-MEDIA.md phase 5): here, as
    * Playback details is, so the bar does not grow. None for a trailer.
@@ -289,14 +294,17 @@ export default function TrackPanel({
   }, []);
   // LB / RB on a game controller: the tab before or after, from anywhere in
   // the panel (gamepad.ts). The stats panel stands aside while this is open.
+  // Not under Skrin's folder browser, whose row the ring comes back to.
+  const covered = useFolderRequest() !== null;
   useEffect(() => {
+    if (covered) return;
     const onPad = (e: Event) => {
       const next = stepTrackTab(tab, (e as CustomEvent<number>).detail);
       if (next !== tab) switchTab(next);
     };
     window.addEventListener(TAB_EVENT, onPad);
     return () => window.removeEventListener(TAB_EVENT, onPad);
-  }, [tab, switchTab]);
+  }, [tab, switchTab, covered]);
   const audioLines = describeTracks(audioTracks);
   const subLines = describeTracks(subTracks);
   const seconds = onSecond ? secondChoices(subTracks, subVisible ? sid : null) : [];
@@ -385,6 +393,18 @@ export default function TrackPanel({
             {subVisible && sid === track.id && <Icon name="check" />}
           </FocusButton>
         ))}
+        {openSubtitle && (
+          <>
+            <FocusButton className="track-option track-open-file" onSelect={openSubtitle.onOpen}>
+              Open a subtitle file ›
+            </FocusButton>
+            {openSubtitle.message && (
+              <p className="track-note" role="status">
+                {openSubtitle.message}
+              </p>
+            )}
+          </>
+        )}
         {online && (
           <>
             <FocusButton

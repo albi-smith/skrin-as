@@ -7,6 +7,10 @@
 //! My list, the chosen versions and posters, the playlists, and the settings
 //! that describe the person rather than this computer.
 //!
+//! Subtitle files, downloaded or opened by hand, stay behind with what is
+//! known of them: the files are on the old computer. One beside a film is
+//! found on the new one by itself (`subtitle_files.rs`).
+//!
 //! **What it never holds**: a sign-in (SIMKL, Trakt, OpenSubtitles, a share's
 //! login), a key or a password, this machine's devices and paths, and the
 //! queue of watches waiting to be sent. On the new computer one signs in

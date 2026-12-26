@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinPath, rootHolding, separatorOf, typedAddress } from './folders';
+import { folderOf, joinPath, rootHolding, samePlace, separatorOf, spotAt, typedAddress } from './folders';
 
 describe('paths in Library → Folders', () => {
   it('keeps the separator the place is written with', () => {
@@ -97,5 +97,30 @@ describe('paths in Library → Folders', () => {
     expect(rootHolding(roots, '\\\\nas\\films\\New')?.kind).toBe('videos');
     // On Linux `/nas/films` is a folder of this computer, not that share.
     expect(rootHolding(roots, '/nas/films')).toBeNull();
+  });
+
+  it('knows one file however its path is written', () => {
+    expect(samePlace('D:\\/Films\\a.srt', 'd:/films/A.srt')).toBe(true);
+    expect(samePlace('//mnt/films/a.srt', '/mnt/films/a.srt')).toBe(true);
+    expect(samePlace('/mnt/a.srt', '/mnt/A.srt')).toBe(false);
+  });
+
+  it('starts choosing a file in the film’s own folder', () => {
+    const place = (path: string) => ({ path, name: path, removable: false });
+    const places = ['C:\\Users\\me\\Videos', 'C:\\', 'D:\\'].map(place);
+    const at = (some: typeof places, film: string) => {
+      const { place, trail } = spotAt(some, folderOf(film));
+      return [place.path, ...trail];
+    };
+    expect(at(places, 'D:\\Films\\A film\\a.mkv')).toEqual(['D:\\', 'Films', 'A film']);
+    expect(at(places, 'D:\\/Films\\a.mkv')).toEqual(['D:\\', 'Films']);
+    expect(at(places, 'D:\\a.mkv')).toEqual(['D:\\']);
+    // The nearest place, not the first.
+    expect(at(places, 'c:\\users\\me\\videos\\Phone\\a.mp4')).toEqual(['C:\\Users\\me\\Videos', 'Phone']);
+    // A share no drive letter stands for: Up stops at the share.
+    expect(at(places, '\\\\nas\\films\\New\\a.mkv')).toEqual(['\\\\nas\\films', 'New']);
+    expect(at([], 'E:\\Films\\a.mkv')).toEqual(['E:\\Films']);
+    expect(at(['/', '/home/me'].map(place), '//home/me/Films/a.mkv')).toEqual(['/home/me', 'Films']);
+    expect(at(['/'].map(place), '/a.mkv')).toEqual(['/']);
   });
 });

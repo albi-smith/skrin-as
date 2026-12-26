@@ -710,6 +710,15 @@ made by a person, from a release named like this file, from a trusted
 uploader, the most downloaded. What is fetched lives in app data; the media
 folders are still only read.
 
+**A subtitle file opened by hand is the film's, for the house; passing it over is
+one person's.** "Open a subtitle file" (or a drop on the film) is remembered in
+`subtitle_by_hand` (schema 48) by the film's row, or by path and size outside the
+library, and the last one opened shows. Another track, or Off, is the later
+choice and wins for whoever made it (`subtitle_passed_over`) until a file is
+opened for that film again. The file is read where it lies, never copied. Gone, or
+on a drive that has not answered in half a second, it is left out without a word;
+the drive is asked again while the film plays.
+
 **There is one notion of "watched."** Marking an episode by hand writes the same
 `completed` flag that playback sets at 94%, not a column beside it. Two of them
 would disagree the first time either was written without the other, and the

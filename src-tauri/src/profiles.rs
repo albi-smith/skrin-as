@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 /// The tables that hold one person's state: each has a `profile_id`.
 /// `playlist_items` belongs to its playlist, and through it to a profile.
-pub const TABLES: [&str; 12] = [
+pub const TABLES: [&str; 13] = [
     "playback_state",
     "watch_history",
     "loose_playback",
@@ -31,6 +31,7 @@ pub const TABLES: [&str; 12] = [
     "watch_outbox",
     "profile_settings",
     "watch_time",
+    "subtitle_passed_over",
 ];
 
 /// The last profile used, in the household settings.

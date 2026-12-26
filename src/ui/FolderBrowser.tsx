@@ -24,6 +24,11 @@
  * the ring back to the list beside it. On a desktop its drives are the
  * backend's (places.rs, as Library → Folders has them), with a typed network
  * address and the system's own folder window as two more rows.
+ *
+ * `request.subtitlesFrom`: a subtitle file is chosen instead ("Open a subtitle
+ * file" in the player). It starts in the film's folder, lists the subtitle
+ * files after the folders, and OK on one is the answer. Back goes back the way
+ * one came, and closes from the folder it started in.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import FocusGroup, { FocusProvider } from './FocusGroup';
@@ -42,6 +47,7 @@ import {
   joinPath,
   listFolders,
   requestStorageAccess,
+  spotAt,
   storageAccess,
   storagePlaces,
   typedAddress,
@@ -53,6 +59,7 @@ import {
 
 const USE_KEY = 'folder-use';
 const RETRY_KEY = 'folder-retry';
+const UP_KEY = 'folder-up';
 const TYPE_KEY = 'folder-type';
 const ADDRESS_KEY = 'folder-address';
 export const PANE_KEY = 'folder-pane';
@@ -110,24 +117,33 @@ export default function FolderBrowser({
   const landOn = useRef<string | null>(null);
 
   const finish = useCallback((path: string | null) => request.answer(path), [request]);
+  const from = request.subtitlesFrom;
+  const choosingFile = from !== undefined;
+  /** Where one came from, choosing a file: Back goes back through it. */
+  const came = useRef<(Spot | null)[]>([]);
+  /** The first place is the film's folder, once the drives are known. */
+  const [started, setStarted] = useState(!choosingFile);
 
   const loadPlaces = useCallback(async () => {
     setError(null);
+    let found: Place[] = [];
     try {
-      setPlaces(
-        desktop
-          ? (await folderPlaces()).map((p) => ({
-              path: p.path,
-              name: p.name,
-              removable: p.kind === 'removable',
-            }))
-          : await storagePlaces()
-      );
+      found = desktop
+        ? (await folderPlaces()).map((p) => ({
+            path: p.path,
+            name: p.name,
+            removable: p.kind === 'removable',
+          }))
+        : await storagePlaces();
     } catch (e) {
       setError(userError(e));
-      setPlaces([]);
     }
-  }, [desktop]);
+    setPlaces(found);
+    if (from !== undefined) {
+      setSpot(spotAt(found, from));
+      setStarted(true);
+    }
+  }, [desktop, from]);
 
   // Permission first, in Android's own dialog; then the drives.
   const ask = useCallback(async () => {
@@ -190,17 +206,21 @@ export default function FolderBrowser({
   }, [waiting, loadPlaces]);
 
   /** Somewhere else: what was shown goes at once, the new contents follow. */
-  const go = useCallback((next: Spot | null) => {
-    setListing(null);
-    setError(null);
-    setSpot(next);
-  }, []);
+  const go = useCallback(
+    (next: Spot | null) => {
+      if (choosingFile) came.current.push(spot);
+      setListing(null);
+      setError(null);
+      setSpot(next);
+    },
+    [choosingFile, spot]
+  );
 
   // A folder's contents, whenever the browser moves into one.
   useEffect(() => {
     if (!spot) return;
     let live = true;
-    listFolders(join(spot))
+    listFolders(join(spot), choosingFile)
       .then((l) => live && setListing(l))
       .catch((e: unknown) => {
         if (!live) return;
@@ -210,27 +230,36 @@ export default function FolderBrowser({
     return () => {
       live = false;
     };
-  }, [spot]);
+  }, [spot, choosingFile]);
 
   // The ring onto the new level once it is drawn: the folder come back out
   // of, else the first entry, else Use this folder or the retry button.
   const items = useMemo(
-    () => (spot ? listing?.folders : places?.map((p) => p.name)),
-    [spot, listing, places]
+    () =>
+      spot
+        ? listing && (choosingFile ? [...listing.folders, ...listing.files] : listing.folders)
+        : started
+          ? places?.map((p) => p.name)
+          : undefined,
+    [spot, listing, places, choosingFile, started]
   );
   useEffect(() => {
     if (!items) return;
+    // Choosing a file, the first one there is; its folders are above it.
+    const first = choosingFile && spot && listing?.files.length ? listing.folders.length : 0;
     const target =
       landOn.current && items.includes(landOn.current)
         ? itemKey(items.indexOf(landOn.current))
         : items.length > 0
-          ? itemKey(0)
+          ? itemKey(first)
           : spot
-            ? USE_KEY
+            ? choosingFile
+              ? UP_KEY
+              : USE_KEY
             : RETRY_KEY;
     landOn.current = null;
     void navFocus(target);
-  }, [items, spot]);
+  }, [items, spot, choosingFile, listing]);
   // Refused: the ring on Ask again, the one thing to do.
   const refused = access?.read === 'prompt';
   useEffect(() => {
@@ -271,6 +300,24 @@ export default function FolderBrowser({
     go(spot.trail.length > 0 ? { ...spot, trail: spot.trail.slice(0, -1) } : null);
   }, [spot, net, finish, go, typed]);
 
+  /** Choosing a file: back where one was, and out from where it started. */
+  const back = useCallback(() => {
+    if (!choosingFile || typed !== null) {
+      up();
+      return;
+    }
+    const was = came.current.pop();
+    if (was === undefined) {
+      finish(null);
+      return;
+    }
+    // On the folder, or the drive, just left.
+    landOn.current = spot ? (spot.trail[spot.trail.length - 1] ?? spot.place.name) : null;
+    setListing(null);
+    setError(null);
+    setSpot(was);
+  }, [choosingFile, typed, up, finish, spot]);
+
   // Back goes up a level. Capture phase, like the Leave dialog: the page
   // behind must never see the press. In a text box Backspace deletes.
   useEffect(() => {
@@ -286,12 +333,12 @@ export default function FolderBrowser({
         }
         e.preventDefault();
         e.stopPropagation();
-        up();
+        back();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [up]);
+  }, [back]);
 
   const grantAllFiles = async () => {
     setError(null);
@@ -340,17 +387,16 @@ export default function FolderBrowser({
         : 'Network drives'
       : null;
 
+  const heading = choosingFile ? 'Open a subtitle file' : `Choose your ${request.what} folder`;
   const body = (
         <>
-          {inline ? (
-            <h2>{inline.heading}</h2>
-          ) : (
-            <h2>Choose your {request.what} folder</h2>
-          )}
+          <h2>{inline ? inline.heading : heading}</h2>
           <p className="folder-where">
             {where ??
               (desktop
-                ? 'This PC’s drives'
+                ? started
+                  ? 'This PC’s drives'
+                  : 'Opening the film’s folder…'
                 : networkShares
                   ? 'A USB drive, this device’s own storage, or a network drive'
                   : 'A USB drive, or this device’s own storage')}
@@ -359,17 +405,19 @@ export default function FolderBrowser({
           {inline && !spot && !net && inline.above}
 
           {/* A row arriving on Use this folder: one press up from the list. */}
-          <FocusGroup kind="row" className="folder-actions" current={spot ? USE_KEY : undefined}>
+          <FocusGroup kind="row" className="folder-actions" current={spot ? (choosingFile ? UP_KEY : USE_KEY) : undefined}>
             {spot && (
               <>
-                <FocusButton
-                  focusKey={USE_KEY}
-                  className="btn-primary"
-                  onSelect={() => finish(join(spot))}
-                >
-                  {inline ? `Use “${shown}”` : 'Use this folder'}
-                </FocusButton>
-                <FocusButton className="btn-secondary" onSelect={up}>
+                {!choosingFile && (
+                  <FocusButton
+                    focusKey={USE_KEY}
+                    className="btn-primary"
+                    onSelect={() => finish(join(spot))}
+                  >
+                    {inline ? `Use “${shown}”` : 'Use this folder'}
+                  </FocusButton>
+                )}
+                <FocusButton focusKey={UP_KEY} className="btn-secondary" onSelect={up}>
                   {inline && <Icon name="up" />}
                   Up a folder
                 </FocusButton>
@@ -386,7 +434,7 @@ export default function FolderBrowser({
                 Cancel
               </FocusButton>
             )}
-            {listing && listing.videos > 0 && (
+            {listing && !choosingFile && listing.videos > 0 && (
               <span className="muted">{videos(listing.videos)} here</span>
             )}
           </FocusGroup>
@@ -420,7 +468,7 @@ export default function FolderBrowser({
             />
           )}
 
-          {!spot && !net && places && (
+          {!spot && !net && places && started && (
             <>
               <ul className="folder-list">
                 {places.map((place, i) => (
@@ -466,12 +514,14 @@ export default function FolderBrowser({
                         <span className="muted">Type its address</span>
                       </FocusButton>
                     </li>
-                    <li>
-                      <FocusButton className="folder-item" onSelect={() => void systemWindow()}>
-                        {inline && <Icon name="outside" />}
-                        <span className="folder-name">Choose in the {caps?.system} folder window…</span>
-                      </FocusButton>
-                    </li>
+                    {!choosingFile && (
+                      <li>
+                        <FocusButton className="folder-item" onSelect={() => void systemWindow()}>
+                          {inline && <Icon name="outside" />}
+                          <span className="folder-name">Choose in the {caps?.system} folder window…</span>
+                        </FocusButton>
+                      </li>
+                    )}
                   </>
                 )}
               </ul>
@@ -541,16 +591,34 @@ export default function FolderBrowser({
                   >
                     {inline && <Icon name="folder" />}
                     <span className="folder-name">{name}</span>
+                    {choosingFile && <span className="muted">Folder</span>}
                   </FocusButton>
                 </li>
               ))}
-              {listing.folders.length === 0 && !error && <li className="muted">No folders inside.</li>}
+              {choosingFile &&
+                listing.files.map((name, i) => (
+                  <li key={`file ${name}`}>
+                    <FocusButton
+                      focusKey={itemKey(listing.folders.length + i)}
+                      className="folder-item"
+                      onSelect={() => finish(joinPath(join(spot), [name]))}
+                    >
+                      <span className="folder-name">{name}</span>
+                    </FocusButton>
+                  </li>
+                ))}
+              {!error &&
+                (choosingFile ? listing.files.length === 0 : listing.folders.length === 0) && (
+                  <li className="muted">{choosingFile ? 'No subtitle files here.' : 'No folders inside.'}</li>
+                )}
             </ul>
           )}
 
           {!inline && (
             <p className="muted folder-hint">
-              {spot
+              {choosingFile
+                ? 'Press Back to go back, and from the first folder to close without choosing.'
+                : spot
                 ? 'Press Back to go up a folder.'
                 : net
                   ? 'Press Back to go back.'
@@ -580,7 +648,7 @@ export default function FolderBrowser({
             ref={ref}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
-            aria-label={`Choose your ${request.what} folder`}
+            aria-label={heading}
           >
             {body}
           </div>

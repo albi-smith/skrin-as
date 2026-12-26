@@ -26,7 +26,8 @@ pub struct Listing {
     pub folders: Vec<String>,
     /// How many videos sit directly in it: a hint that this is the one.
     pub videos: usize,
-    /// Their names, for Library → Folders, which plays them.
+    /// Their names, for Library → Folders, which plays them; or the names of
+    /// the subtitle files, where those were asked for.
     pub files: Vec<String>,
 }
 
@@ -38,26 +39,27 @@ fn is_system_folder(name: &str) -> bool {
             .any(|s| name.eq_ignore_ascii_case(s))
 }
 
-pub fn list(path: &Path) -> std::io::Result<Listing> {
+pub fn list(path: &Path, subtitles: bool) -> std::io::Result<Listing> {
     let mut entries = Vec::new();
     for entry in std::fs::read_dir(path)?.flatten() {
         // Followed, as the scanner follows them: a linked folder is a folder.
         let Ok(meta) = std::fs::metadata(entry.path()) else { continue };
         entries.push((entry.file_name().to_string_lossy().into_owned(), meta.is_dir()));
     }
-    Ok(listing(entries))
+    Ok(listing(entries, subtitles))
 }
 
 /// A folder on a network share Skrin opens itself (netshare.rs).
-fn list_share(path: &str) -> std::io::Result<Listing> {
+fn list_share(path: &str, subtitles: bool) -> std::io::Result<Listing> {
     let entries = crate::netshare::list(path)?;
-    Ok(listing(entries.into_iter().map(|e| (e.name, e.is_dir))))
+    Ok(listing(entries.into_iter().map(|e| (e.name, e.is_dir)), subtitles))
 }
 
 /// Names and whether each is a folder, as the browser shows them.
-fn listing(entries: impl IntoIterator<Item = (String, bool)>) -> Listing {
+fn listing(entries: impl IntoIterator<Item = (String, bool)>, subtitles: bool) -> Listing {
     let mut folders = Vec::new();
     let mut files = Vec::new();
+    let mut subtitle_files = Vec::new();
     for (name, is_dir) in entries {
         if is_dir {
             if !is_system_folder(&name) {
@@ -65,16 +67,26 @@ fn listing(entries: impl IntoIterator<Item = (String, bool)>) -> Listing {
             }
         } else if crate::scanner::is_video(Path::new(&name)) {
             files.push(name);
+        } else if subtitles && crate::subtitle_files::is_subtitle(Path::new(&name)) {
+            subtitle_files.push(name);
         }
+    }
+    let videos = files.len();
+    if subtitles {
+        files = crate::subtitle_files::without_paired(subtitle_files);
     }
     folders.sort_by_key(|n| n.to_lowercase());
     files.sort_by_key(|n| n.to_lowercase());
-    Listing { folders, videos: files.len(), files }
+    Listing { folders, videos, files }
 }
 
 /// Read one folder, wherever it is. Plain blocking work; see [`list_folders`].
-fn list_any(path: &str) -> Result<Listing, String> {
-    let listed = if crate::netshare::is_share_path(path) { list_share(path) } else { list(Path::new(path)) };
+fn list_any(path: &str, subtitles: bool) -> Result<Listing, String> {
+    let listed = if crate::netshare::is_share_path(path) {
+        list_share(path, subtitles)
+    } else {
+        list(Path::new(path), subtitles)
+    };
     listed.map_err(|e| match e.kind() {
         // Said so the browser can ask for access rather than show a fault.
         std::io::ErrorKind::PermissionDenied => format!("not allowed to read {path}"),
@@ -87,9 +99,12 @@ fn list_any(path: &str) -> Result<Listing, String> {
 /// waited for up to twenty seconds. As a plain command this ran on the main
 /// thread (see `jobs.rs`) and froze the whole window for that long, in the
 /// very dialog a person opens to fix a share they cannot reach.
+///
+/// `subtitles`: name the subtitle files instead of the videos, for "Open a
+/// subtitle file" in the player.
 #[tauri::command]
-pub async fn list_folders(path: String) -> Result<Listing, String> {
-    crate::jobs::off_main(move || list_any(&path)).await
+pub async fn list_folders(path: String, subtitles: Option<bool>) -> Result<Listing, String> {
+    crate::jobs::off_main(move || list_any(&path, subtitles.unwrap_or(false))).await
 }
 
 /// A place Library → Folders starts from on a desktop.
@@ -328,15 +343,19 @@ mod tests {
         for f in ["movies", "Anime", ".Trash-1000", "LOST.DIR", "System Volume Information"] {
             std::fs::create_dir_all(dir.join(f)).unwrap();
         }
-        for f in ["A film (2001).mkv", "Another.mp4", "notes.txt", "A film (2001)-trailer.mkv"] {
+        let subtitles = ["b.srt", "A.ass", "._b.srt", "disc.idx", "disc.sub", "alone.sub"];
+        for f in ["A film (2001).mkv", "Another.mp4", "notes.txt", "A film (2001)-trailer.mkv"].iter().chain(&subtitles) {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        let listing = list(&dir).unwrap();
+        let listing = list(&dir, false).unwrap();
+        let for_subtitles = list(&dir, true).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(listing.folders, ["Anime", "movies"]);
         // The trailer is not a title, as the scanner has it.
         assert_eq!(listing.videos, 2);
         assert_eq!(listing.files, ["A film (2001).mkv", "Another.mp4"]);
+        assert_eq!(for_subtitles.folders, listing.folders);
+        assert_eq!(for_subtitles.files, ["A.ass", "alone.sub", "b.srt", "disc.idx"]);
     }
 
     #[test]
@@ -392,6 +411,6 @@ mod tests {
 
     #[test]
     fn a_missing_folder_is_an_error_not_an_empty_listing() {
-        assert!(list_any("/no/such/folder/for/kinema").is_err());
+        assert!(list_any("/no/such/folder/for/kinema", false).is_err());
     }
 }

@@ -6104,3 +6104,29 @@ two steps: first watched marks and places both ways, for films Skrin reaches
 through its own folders; then the server's library with no folder added. The
 original file is played, never a transcode. Skrin still needs no server and no
 account; the other big areas wait as before.
+
+### A subtitle file opened by hand (2026-12-26)
+
+For a file no rule can place. Decided by the owner: it is remembered for that
+film, a file that is gone is left out, and mouse, keyboard and remote all reach
+it. So it opens in Skrin's own folder browser and not in the system's file window.
+
+- **The film's, not the title's.** The remembered languages are a title's, and a
+  file for one episode says nothing about the next. So choosing such a file does
+  not touch them, and passing it over leaves them to choose as if it were not
+  there. A file with several subtitles in it is the exception: which of them is a
+  language, and that is kept as any other.
+- **For the house, but "no" is personal.** The file is stored once. Another track
+  or Off is stored per person beside it; opening a file again is a new row, which
+  clears every "no". "Last choice wins" then needs no clocks compared.
+- **An older file never steps in.** Which one shows is decided before the disk is
+  asked. If the last one is gone, the film plays as if none had been opened.
+- **The path is stored, the file is not copied.** It would go out of date when the
+  person corrects it. A library folder that moved takes the paths in it along, and
+  a film moved with its subtitles finds them at the same place beside it. "Move
+  file" to another computer does not carry them: they are paths on the old one.
+- **Half a second at the start**, beside the look for the film's own files. A drive
+  that sleeps is asked again while the film plays, and its file shown then, unless
+  subtitles were chosen in the meantime.
+- **No row on Android** (Media3 would open the film again for it), none in a
+  child's profile, as files from outside are not a child's, and none for a trailer.

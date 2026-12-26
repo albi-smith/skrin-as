@@ -62,6 +62,7 @@ export function usePlayerKeys({
   changeDelay,
   changeTiming,
   mini,
+  choosing,
   restore,
   sayKey,
   stepSpeed,
@@ -121,6 +122,8 @@ export function usePlayerKeys({
   changeTiming: (delta: number, reset?: boolean, report?: Report) => void;
   /** The window is the mini-player (useMiniPlayer.ts): its own few keys. */
   mini: boolean;
+  /** Skrin's folder browser is over the player: every key is its own. */
+  choosing: boolean;
   /** Out of the mini-player, the window as it was. */
   restore: () => void;
   /** The key line (keyLine.ts): what a press changed, and the key. */
@@ -132,6 +135,7 @@ export function usePlayerKeys({
   frameStep: (dir: FrameDir, key?: string) => void;
 }) {
   useEffect(() => {
+    if (choosing) return;
     const onKeyDown = (e: KeyboardEvent) => {
       // What a press that changes something says, once it has: "Volume 80 · +".
       const report: Report = (what) => sayKey(what, keyLabel(e));
@@ -427,6 +431,7 @@ export function usePlayerKeys({
     changeDelay,
     changeTiming,
     mini,
+    choosing,
     restore,
     sayKey,
     stepSpeed,

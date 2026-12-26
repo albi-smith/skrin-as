@@ -31,7 +31,8 @@ export interface Listing {
   folders: string[];
   /** Videos directly inside it. */
   videos: number;
-  /** Their names (Library → Folders plays them). */
+  /** Their names (Library → Folders plays them), or, where those were asked
+   * for, the names of the subtitle files. */
   files: string[];
 }
 
@@ -85,17 +86,27 @@ export function typedAddress(text: string): string {
 }
 
 /**
+ * A path as it is compared: Windows reads either slash, one or more, and does
+ * not mind the case. First start stored `D:\/Films`, and on Linux
+ * `//mnt/films`, in 0.26.0 and 0.27.0.
+ */
+function folded(p: string, sep: '\\' | '/'): string {
+  const same = sep === '\\' ? typedAddress(p).toLowerCase() : p.replace(/^\/{2,}/, '/');
+  return same.length > 1 && same.endsWith(sep) && !/^[a-z]:\\$/i.test(same) ? same.slice(0, -1) : same;
+}
+
+/** The same file or folder, however the two are written. */
+export function samePlace(a: string, b: string): boolean {
+  return a === b || folded(a, separatorOf(a)) === folded(b, separatorOf(b));
+}
+
+/**
  * The library folder `path` is in, or is: a Windows path compared as
  * Windows compares names, without regard to case, however either is written.
  */
 export function rootHolding<R extends { path: string }>(roots: R[], path: string): R | null {
   const sep = separatorOf(path);
-  // Windows reads either slash, one or more, and does not mind the case. First
-  // start stored `D:\/Films`, and on Linux `//mnt/films`, in 0.26.0 and 0.27.0.
-  const fold = (p: string) => {
-    const same = sep === '\\' ? typedAddress(p).toLowerCase() : p.replace(/^\/{2,}/, '/');
-    return same.length > 1 && same.endsWith(sep) && !/^[a-z]:\\$/i.test(same) ? same.slice(0, -1) : same;
-  };
+  const fold = (p: string) => folded(p, sep);
   const target = fold(path);
   return (
     roots.find((r) => {
@@ -122,13 +133,38 @@ export const storageAccess = (): Promise<Access> => invoke<Access>('plugin:stora
 export const requestStorageAccess = (): Promise<Access> =>
   invoke<Access>('plugin:storage|request_access');
 export const allowAllFiles = (): Promise<Access> => invoke<Access>('plugin:storage|allow_all_files');
-export const listFolders = (path: string): Promise<Listing> =>
-  invoke<Listing>('list_folders', { path });
+export const listFolders = (path: string, subtitles = false): Promise<Listing> =>
+  invoke<Listing>('list_folders', { path, subtitles });
+
+/**
+ * Where a browser that starts in the folder `path` is: the place it is in,
+ * the nearest, and the folders below that. In none of them (a share by its
+ * address), its own share or the folder itself is the place.
+ */
+export function spotAt(places: Place[], path: string): { place: Place; trail: string[] } {
+  const sep = separatorOf(path);
+  const plain = sep === '\\' ? typedAddress(path) : path.replace(/^\/{2,}/, '/');
+  const nearest = [...places].sort((a, b) => b.path.length - a.path.length);
+  const share = /^\\\\[^\\]+\\[^\\]+/.exec(plain)?.[0] ?? null;
+  const base = share ?? plain;
+  const place = rootHolding(nearest, plain) ?? { path: base, name: base, removable: false };
+  const trail = plain.slice(folded(place.path, sep).length).split(sep).filter((n) => n !== '');
+  return { place, trail };
+}
+
+/** The folder a file is in. */
+export function folderOf(path: string): string {
+  const cut = path.replace(/[\\/]+[^\\/]*$/, '');
+  if (cut === '') return '/';
+  return /^[A-Za-z]:$/.test(cut) ? `${cut}\\` : cut;
+}
 
 /** A question the folder browser is answering: what for, and who waits. */
 export interface FolderRequest {
   /** What the folder is for, in the heading: "movies", "TV". */
   what: string;
+  /** A subtitle file is asked for, not a folder: where to start looking. */
+  subtitlesFrom?: string;
   answer: (path: string | null) => void;
 }
 
@@ -153,12 +189,16 @@ export async function chooseFolder(what: string): Promise<string | null> {
     });
     return typeof selected === 'string' ? selected : null;
   }
+  return ask({ what });
+}
+
+function ask(asked: Omit<FolderRequest, 'answer'>): Promise<string | null> {
   // A second request while one is open replaces it, answering the first
   // with nothing: one browser on screen, one caller waiting.
   request?.answer(null);
   return new Promise((resolve) => {
     request = {
-      what,
+      ...asked,
       answer: (path) => {
         request = null;
         emit();
@@ -167,6 +207,19 @@ export async function chooseFolder(what: string): Promise<string | null> {
     };
     emit();
   });
+}
+
+/**
+ * A subtitle file for the film in the folder `from`, or null. Skrin's own
+ * browser on every system: the system's file window is out of a remote's
+ * reach.
+ */
+export const chooseSubtitleFile = (from: string): Promise<string | null> =>
+  ask({ what: 'subtitles', subtitlesFrom: from });
+
+/** The film it was for is over, or the player is: nothing to choose for. */
+export function dropSubtitleRequest(): void {
+  if (request?.subtitlesFrom !== undefined) request.answer(null);
 }
 
 /** The open question, for the one place that shows the browser (App.tsx). */

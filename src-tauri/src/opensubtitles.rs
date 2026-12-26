@@ -939,17 +939,27 @@ fn file_subtitles(conn: &Connection, file_id: i64) -> Option<(String, FileSubtit
 /// once (a season usually shares one), never the network.
 #[tauri::command]
 pub async fn subtitles_here(app: tauri::AppHandle, file_ids: Vec<i64>) -> Result<Vec<FileSubtitles>, String> {
-    let (found, tops): (Vec<(String, FileSubtitles)>, _) = {
+    let (found, tops): (Vec<(String, Vec<String>, FileSubtitles)>, _) = {
         let db = app.state::<Db>();
         let conn = db.0.lock().map_err(to_string_err)?;
-        (file_ids.iter().filter_map(|&id| file_subtitles(&conn, id)).collect(), crate::subtitle_files::top_folders(&conn))
+        (
+            file_ids
+                .iter()
+                .filter_map(|&id| {
+                    let (path, here) = file_subtitles(&conn, id)?;
+                    Some((path, crate::subtitle_by_hand::paths_for(&conn, id), here))
+                })
+                .collect(),
+            crate::subtitle_files::top_folders(&conn),
+        )
     };
     crate::jobs::off_main(move || {
         let mut read = crate::subtitle_files::patient_reader(true);
         Ok(found
             .into_iter()
-            .map(|(path, mut here)| {
+            .map(|(path, by_hand, mut here)| {
                 here.beside = languages_beside(&path, &tops, &mut read);
+                here.beside.extend(languages_by_hand(&path, by_hand, &mut read));
                 here
             })
             .collect())
@@ -967,6 +977,21 @@ fn languages_beside(
 ) -> Vec<String> {
     let found = crate::subtitle_files::find(std::path::Path::new(path), tops, read);
     crate::subtitle_files::with_inside(found).iter().flat_map(|f| f.languages()).collect()
+}
+
+/// The languages of the files opened by hand for that film, of those there.
+fn languages_by_hand(
+    film: &str,
+    files: Vec<String>,
+    read: &mut dyn FnMut(&std::path::Path) -> Vec<(PathBuf, bool)>,
+) -> Vec<String> {
+    let there = files
+        .into_iter()
+        .map(PathBuf::from)
+        .filter(|f| f.parent().is_some_and(|dir| read(dir).iter().any(|(p, is_dir)| !is_dir && p == f)))
+        .map(|f| crate::subtitle_files::as_opened(&f.to_string_lossy(), film))
+        .collect();
+    crate::subtitle_files::with_inside(there).iter().flat_map(|f| f.languages()).collect()
 }
 
 /// How one episode of a season's fetch went.

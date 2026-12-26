@@ -37,6 +37,7 @@ import TrackChoiceDialog from './TrackChoiceDialog';
 import { pickedPrefs, pickShort, pickWords, trackPick, type TrackPick } from './trackPick';
 import { fileFacts } from './badges';
 import { getTitlePrefs, setTitlePrefs, type TitlePrefs } from '../player/api';
+import { passOverSubtitles } from '../player/subtitleByHand';
 import { readLanguageDefaults } from '../player/trackChoice';
 import FilesAndTitle from '../library/FilesAndTitle';
 import { useChosenVersion, useTitleVersions } from './useVersions';
@@ -386,6 +387,8 @@ export default function TitleDetailView({
     (choice: { audio: string } | { sub: string }) => {
       if (!tracks) return;
       void setTitlePrefs(title.id, pickedPrefs(tracks.pick, tracks.prefs, choice))
+        // The later choice: over a subtitle file opened by hand as well.
+        .then(() => ('sub' in choice ? passOverSubtitles(title.id) : undefined))
         .then(() => setTracksRead((n) => n + 1))
         .catch((e) => console.warn('track choice not kept', e));
     },

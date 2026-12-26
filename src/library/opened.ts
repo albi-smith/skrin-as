@@ -11,6 +11,7 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { episodeLabel, type PlaybackTarget } from '../player/api';
 import { recoverFromPageEnd } from '../player/pageRecovery';
+import { giveSubtitles, playsNow } from '../player/subtitleByHand';
 
 /** What opened.rs says: a file, and whether Skrin was started for it. */
 export interface Opened {
@@ -102,11 +103,24 @@ export function noteFirstFrame(path: string): void {
   launchStarted = 0;
 }
 
+/** What was dropped on the window (opened.rs `dropped_files`). */
+interface Dropped {
+  /** The first playable video. */
+  video: string | null;
+  /** Subtitle files. */
+  subtitles: string[];
+}
+
 /**
  * Hear of videos opened while Skrin runs: passed on by a second Skrin, or
- * dropped on the window. Returns the way to stop listening.
+ * dropped on the window. A subtitle file dropped with a video is for that
+ * video, alone for the film that plays (subtitleByHand.ts); with none playing,
+ * `noFilm` hears how many there were. Returns the way to stop listening.
  */
-export function listenForVideos(play: (request: OpenRequest) => void): () => void {
+export function listenForVideos(
+  play: (request: OpenRequest) => void,
+  noFilm: (files: number) => void
+): () => void {
   let stopped = false;
   const offs: (() => void)[] = [];
   const keep = (off: () => void) => (stopped ? off() : offs.push(off));
@@ -123,8 +137,14 @@ export function listenForVideos(play: (request: OpenRequest) => void): () => voi
   getCurrentWebview()
     .onDragDropEvent((e) => {
       if (e.payload.type !== 'drop') return;
-      void invoke<string | null>('playable_path', { paths: e.payload.paths })
-        .then((path) => path && open(path))
+      void invoke<Dropped>('dropped_files', { paths: e.payload.paths })
+        .then(({ video, subtitles }) => {
+          if (stopped) return;
+          const given = subtitles.length > 0 ? giveSubtitles(subtitles, video) : null;
+          if (given === 'none') noFilm(subtitles.length);
+          // Subtitles for the film that plays, with the film: it plays on.
+          if (video !== null && !(given !== null && playsNow(video))) open(video);
+        })
         .catch((err) => console.warn('opened: dropped files not read', err));
     })
     .then(keep)

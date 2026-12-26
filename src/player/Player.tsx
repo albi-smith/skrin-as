@@ -77,6 +77,7 @@ import { useTracks } from './useTracks';
 import { useAudioDelay } from './useAudioDelay';
 import { useSoundDevice } from './useSoundDevice';
 import { useSubDelay } from './useSubDelay';
+import { useSubtitleByHand } from './useSubtitleByHand';
 import { useSoundLevel } from './useSoundLevel';
 import { useUpNext } from './useUpNext';
 import { useBuffering } from './buffering';
@@ -143,6 +144,8 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     changeSubStyle,
     sid2,
     chooseSecond,
+    openFiles,
+    ready,
   } = useTracks({ target, fail });
 
   // Every control in the player hangs off this column, top to bottom: Back,
@@ -218,6 +221,14 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
   const onMiniEnter = useCallback(() => closeAllPanels.current(), []);
   const { mini, restore } = useMiniPlayer({ onEnter: onMiniEnter });
   const onRestore = useCallback(() => void restore(), [restore]);
+  // A subtitle file from the folder browser, or dropped on the film.
+  const { row: openSubtitle, choosing } = useSubtitleByHand({
+    target,
+    ready,
+    openFiles,
+    say: setNotice,
+    mini,
+  });
 
   // ---- the episodes either side, skipping, and Up next ---------------------
   const reopen = useCallback(() => dispatch({ type: 'reopen' }), [dispatch]);
@@ -616,6 +627,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     changeDelay,
     changeTiming,
     mini,
+    choosing,
     restore: onRestore,
     sayKey,
     stepSpeed,
@@ -651,7 +663,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
   const audioTracks = tracks.filter((t) => t.type === 'audio');
 
   return (
-    <FocusScreen keys={osdFocus || mini}>
+    <FocusScreen keys={osdFocus || mini || choosing}>
     <Landing stopped={stoppedShown} />
     <NavParent value={PLAYER_SHELL_KEY}>
     <div
@@ -825,6 +837,7 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
           subVisible={subVisible}
           onChoose={(kind, track) => void chooseTrack(kind, track)}
           online={onlinePanel}
+          openSubtitle={openSubtitle}
           onClose={closeTracks}
           onDetails={openStatsFromTracks}
           subStyle={subStyle}

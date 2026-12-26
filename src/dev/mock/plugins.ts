@@ -300,8 +300,10 @@ export const pluginsHandlers: Record<string, Handler> = {
     // Read however it is written, as the system does.
     const listing = mockDrives[path] ?? mockDrives[typedAddress(path)];
     if (!listing) throw new Error(`could not read ${String(a.path)}`);
+    if (a.subtitles) return { ...listing, files: listing.subtitles ?? [] };
     return {
-      ...listing,
+      folders: listing.folders,
+      videos: listing.videos,
       files:
         listing.files ?? Array.from({ length: listing.videos }, (_, i) => `Video ${i + 1}.mkv`),
     };

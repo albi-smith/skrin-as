@@ -167,7 +167,7 @@ pub(crate) fn patient_reader(many: bool) -> impl FnMut(&Path) -> Entries {
 /// `files::within`, but where an earlier look at the same place is still
 /// going, wait for that one to end within the same time: a film stopped and
 /// played again at once must not lose its subtitles.
-fn patient<T: Send + 'static>(
+pub(crate) fn patient<T: Send + 'static>(
     path: &Path,
     wait: Duration,
     look: impl Fn() -> T + Send + Clone + 'static,
@@ -392,7 +392,7 @@ fn kind_of(path: &Path) -> Option<String> {
     Some(path.extension()?.to_str()?.to_lowercase())
 }
 
-fn is_subtitle(path: &Path) -> bool {
+pub(crate) fn is_subtitle(path: &Path) -> bool {
     // `._Film.srt` is what macOS leaves beside `Film.srt` on a share: no subtitle.
     if name_of(path).is_none_or(|n| n.starts_with("._")) {
         return false;
@@ -400,13 +400,55 @@ fn is_subtitle(path: &Path) -> bool {
     kind_of(path).is_some_and(|k| KINDS.contains(&k.as_str()))
 }
 
+/// The file at `path`, opened by hand for `film`: whatever it is called, with
+/// what its name says beyond the film's. In a name that has nothing to do
+/// with the film's, a word they share is the title and no language.
+pub(crate) fn as_opened(path: &str, film: &str) -> SubtitleFile {
+    let film = Path::new(film);
+    let name = if crate::scanner::has_video_extension(film) { stem_of(film) } else { name_of(film) };
+    let film = Film { name: name.unwrap_or_default(), others: Vec::new(), whole: true, episode: None, own_folder: false };
+    let stem = stem_of(Path::new(path)).unwrap_or_default();
+    let said = if after_film(film.name, stem).is_some() || episode_in(stem).is_some() {
+        film.read(stem)
+    } else {
+        let of = |s: &str| -> Vec<String> {
+            s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
+        };
+        let (title, words) = (of(film.name), of(stem));
+        let own: Vec<&str> = words
+            .iter()
+            .enumerate()
+            .filter(|(i, w)| i + 1 == words.len() || !title.contains(w))
+            .map(|(_, w)| w.as_str())
+            .collect();
+        if own.len() == words.len() { film.read(stem) } else { film.read(&own.join(".")) }
+    };
+    SubtitleFile {
+        path: path.to_string(),
+        language: said.language,
+        forced: said.forced,
+        hearing_impaired: said.hearing_impaired,
+        lines: None,
+        fetched: false,
+        inside: Vec::new(),
+        rule: Rule::Named,
+    }
+}
+
+/// Without each `.sub` whose `.idx` is there too: they are one subtitle.
+pub(crate) fn without_paired(mut paths: Vec<String>) -> Vec<String> {
+    let without_kind = |p: &String| Path::new(p).with_extension("").to_string_lossy().to_lowercase();
+    let kind_is = |p: &String, kind: &str| kind_of(Path::new(p)).is_some_and(|k| k == kind);
+    let indexed: Vec<String> = paths.iter().filter(|p| kind_is(p, "idx")).map(without_kind).collect();
+    paths.retain(|p| !kind_is(p, "sub") || !indexed.contains(&without_kind(p)));
+    paths
+}
+
 /// In order, no file twice (mpv does not notice), and a `.sub` with its
 /// `.idx` as the one subtitle they are.
 fn finished(mut found: Vec<SubtitleFile>) -> Vec<SubtitleFile> {
-    let without_kind = |f: &SubtitleFile| Path::new(&f.path).with_extension("").to_string_lossy().to_lowercase();
-    let kind_is = |f: &SubtitleFile, kind: &str| kind_of(Path::new(&f.path)).is_some_and(|k| k == kind);
-    let indexed: Vec<String> = found.iter().filter(|f| kind_is(f, "idx")).map(without_kind).collect();
-    found.retain(|f| !kind_is(f, "sub") || !indexed.contains(&without_kind(f)));
+    let paths = without_paired(found.iter().map(|f| f.path.clone()).collect());
+    found.retain(|f| paths.contains(&f.path));
     found.sort_by(|a, b| (a.rule, &a.path).cmp(&(b.rule, &b.path)));
     let mut seen = std::collections::HashSet::new();
     found.retain(|f| seen.insert(f.path.clone()));

@@ -222,6 +222,7 @@ pub(crate) fn absorb_destination(
 /// - `remote_skip_answers` (one row per file and service): the newer answer
 ///   per service.
 /// - `subtitle_files`: both kept; an identical row is not doubled.
+/// - `subtitle_by_hand`: both kept; a file opened for both once, the later.
 /// - `worth_a_look`, `worth_a_look_todo`, `playlist_items`: both kept, the
 ///   kept row's own entry on a clash.
 #[cfg(test)]
@@ -232,6 +233,7 @@ pub(crate) const PER_FILE_TABLES: &[&str] = &[
     "playlist_items",
     "remote_skip_answers",
     "skip_markers",
+    "subtitle_by_hand",
     "subtitle_files",
     "worth_a_look",
     "worth_a_look_todo",
@@ -296,6 +298,7 @@ fn absorb_file(tx: &Transaction<'_>, keep: i64, other: i64) -> rusqlite::Result<
                                AND k.path IS subtitle_files.path)",
     )?
     .execute(params![keep, other])?;
+    crate::subtitle_by_hand::films_joined(tx, keep, other)?;
     tx.prepare_cached("UPDATE playlist_items SET file_id = ?1 WHERE file_id = ?2")?
         .execute(params![keep, other])?;
     tx.prepare_cached("DELETE FROM media_files WHERE id = ?1")?
@@ -550,6 +553,7 @@ pub fn move_root(conn: &mut Connection, root_id: i64, new_root: &str) -> Result<
                 .map_err(to_string_err)?;
             tx.execute("DELETE FROM library_roots WHERE id = ?1", [other]).map_err(to_string_err)?;
         }
+        crate::subtitle_by_hand::root_moved(&tx, &old_root, &target).map_err(to_string_err)?;
         tx.execute("UPDATE library_roots SET path = ?2 WHERE id = ?1", params![root_id, target])
             .map_err(to_string_err)?;
     }
@@ -1082,6 +1086,8 @@ mod tests {
         lib.conn.execute_batch(&format!(
             "INSERT INTO subtitle_files (media_file_id, language, forced, os_file_id, path, fetched_at)
                  VALUES ({id}, 'dan', 0, 99, '{subtitle}', {at});
+             INSERT INTO subtitle_by_hand (media_file_id, film_path, film_size, path, opened_at)
+                 VALUES ({id}, 'x', 31, 'hand {subtitle}', {at});
              INSERT INTO skip_markers (file_id, intro_start, intro_end, intro_source, local_key, checked_at)
                  VALUES ({id}, 61.0, 95.0, 'introdb', 'k{id}', {at});
              INSERT INTO remote_skip_answers (file_id, source, intro_start, intro_end, fetched_at)
@@ -1101,6 +1107,7 @@ mod tests {
         };
         [
             "SELECT 'subtitle '||path FROM subtitle_files WHERE media_file_id = ?1 ORDER BY path",
+            "SELECT path FROM subtitle_by_hand WHERE media_file_id = ?1 ORDER BY path",
             "SELECT 'marker '||local_key FROM skip_markers WHERE file_id = ?1",
             "SELECT 'answer '||fetched_at FROM remote_skip_answers WHERE file_id = ?1",
             "SELECT 'analysed '||analysed_at FROM analysed_segments WHERE file_id = ?1",
@@ -1136,6 +1143,8 @@ mod tests {
         assert_eq!(per_file_rows(&lib, old), vec![
             "subtitle new.srt".to_string(),
             "subtitle old.srt".into(),
+            "hand new.srt".into(),
+            "hand old.srt".into(),
             format!("marker k{new}"),
             "answer 9".into(),
             "analysed 9".into(),

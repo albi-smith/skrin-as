@@ -104,18 +104,29 @@ pub fn opened_at_launch(state: tauri::State<AtLaunch>) -> Option<Opened> {
     Some(Opened { path: path.to_string_lossy().into_owned(), launched: true, started_ms: started_ms() })
 }
 
-/// The first playable video among files dropped on the window. Off the
-/// window's thread: files dropped from a share that has gone silent would
-/// hold it until the system gives up (A5-01).
+/// What was dropped on the window, by what Skrin does with it.
+#[derive(Serialize, Debug, PartialEq, Default)]
+pub struct Dropped {
+    /// The first playable video.
+    pub video: Option<String>,
+    /// Subtitle files, by their names: for `video`, else for the film playing.
+    pub subtitles: Vec<String>,
+}
+
+/// Off the window's thread: files dropped from a share that has gone silent
+/// would hold it until the system gives up (A5-01).
 #[tauri::command]
-pub async fn playable_path(paths: Vec<String>) -> Result<Option<String>, String> {
-    crate::jobs::off_main(move || {
-        Ok(paths
-            .iter()
-            .find_map(|p| playable_within(Path::new(p)))
-            .map(|p| p.to_string_lossy().into_owned()))
-    })
-    .await
+pub async fn dropped_files(paths: Vec<String>) -> Result<Dropped, String> {
+    crate::jobs::off_main(move || Ok(sorted_drop(&paths))).await
+}
+
+fn sorted_drop(paths: &[String]) -> Dropped {
+    let (subtitles, rest): (Vec<&String>, Vec<&String>) =
+        paths.iter().partition(|p| crate::subtitle_files::is_subtitle(Path::new(p)));
+    let video = rest.iter().find_map(|p| playable_within(Path::new(p))).map(|p| p.to_string_lossy().into_owned());
+    // A `.sub` dropped with its `.idx` is one subtitle.
+    let subtitles = crate::subtitle_files::without_paired(subtitles.into_iter().cloned().collect());
+    Dropped { video, subtitles }
 }
 
 /// The videos either side of one in its own folder, for the player's
@@ -322,6 +333,17 @@ mod tests {
         // The program's own name is never the file, even when it is a video's.
         assert_eq!(from_args([OsString::from(dir.join("A film.mkv"))], &dir), None);
         assert_eq!(from_args(["skrin.exe"].map(OsString::from), &dir), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_drop_is_sorted_into_a_video_and_its_subtitles() {
+        let dir = scratch("drop");
+        std::fs::write(dir.join("A film.mkv"), b"x").unwrap();
+        let at = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        let got = sorted_drop(&[at("b.en.srt"), at("notes.txt"), at("A film.mkv"), at("c.idx"), at("c.sub")]);
+        assert_eq!(got, Dropped { video: Some(at("A film.mkv")), subtitles: vec![at("b.en.srt"), at("c.idx")] });
+        assert_eq!(sorted_drop(&[at("notes.txt")]), Dropped::default());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
