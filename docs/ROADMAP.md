@@ -28,6 +28,12 @@ subtitles of another film in the same folder with a similar name. And for the
 file no rule can place: open a subtitle file yourself, or drop it on the player,
 on Windows and Linux.
 
+**Subtitles when you need them.** Today it takes several presses to turn subtitles
+on or off. It should be one key, on the keyboard and the remote, and the ones you
+had last come back. And if you skip back a little because you did not catch what
+someone said, you will be able to have the subtitles show by themselves until the
+film is back where you were.
+
 **Ready for newcomers.** Today Windows asks whether to run Skrin, because the
 download is not code-signed. **The Microsoft Store** should have a copy that
 installs without that question and is kept up to date by the Store; a trial of it
