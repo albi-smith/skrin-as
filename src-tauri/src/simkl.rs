@@ -681,8 +681,6 @@ mod tests {
         .unwrap();
     }
 
-    /// A refused refresh token means connecting again; until then nothing
-    /// new is queued, but what was queued stays.
     /// Left out, SIMKL would take it for watched now.
     #[test]
     fn a_watch_with_no_date_is_said_to_have_none() {
@@ -707,6 +705,8 @@ mod tests {
         assert!(!url("/sync/history", "abc").contains("rewatch"));
     }
 
+    /// A refused refresh token means connecting again; until then nothing
+    /// new is queued, but what was queued stays.
     #[test]
     fn needing_to_reconnect_stops_new_items_and_keeps_old_ones() {
         let conn = db();
