@@ -86,11 +86,13 @@ test(`a held key shows the picture where the seek will land, and it goes when th
     };
     new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true });
   });
-  // Five taps back, well clear of where the film has played on to (a slow runner plays on).
+  // Taps this quick go back one step together: measured from where the film
+  // stands now, as a slow computer has played on from where the seek landed.
+  const before = await position(page);
   await press(page, 'ArrowLeft', 5);
   await expect
     .poll(() => page.evaluate(() => Math.min(...(window as unknown as { __shownAt: number[] }).__shownAt)))
-    .toBeLessThan(at);
+    .toBeLessThan(before);
   expect(await ringOn(page)).toBe('Position');
 });
 }

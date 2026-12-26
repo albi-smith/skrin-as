@@ -1167,10 +1167,14 @@ export async function addOpenedSubtitle(path: string, file: SubtitleFile): Promi
   if (isMedia3() || !(await stillOpen(path))) return false;
   if (!filesBeside.some((f) => samePlace(f.path, file.path))) {
     filesBeside = [...filesBeside, file];
-    try {
-      await command('sub-add', subAdd(file));
-    } catch (e) {
-      console.warn(`could not add ${fileName(file.path)}`, e);
+    const added = await command('sub-add', subAdd(file)).then(
+      () => true,
+      (e) => {
+        console.warn(`could not add ${fileName(file.path)}`, e);
+        return false;
+      }
+    );
+    if (!added) {
       filesBeside = filesBeside.filter((f) => f !== file);
       throw new Error(`Skrin could not read ${fileName(file.path)} as subtitles.`);
     }
