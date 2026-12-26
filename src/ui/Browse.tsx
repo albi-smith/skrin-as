@@ -21,7 +21,8 @@ import FocusButton from './FocusButton';
 import Settings, { type SettingsTarget } from './Settings';
 import { SETUP_PAGES_KEY, type FirstStartStep } from './FirstStart';
 import { currentFocusKey, returnFocusTo } from './focus';
-import { backKeeping, current, forward, navigate, open, replace, type Entry } from './history';
+import { backKeeping, current, forward, navigate, openOne, replace, type Entry } from './history';
+import { waitingStart } from './waitingStart';
 import { TAB_EVENT } from './gamepad';
 import { useFocusGroup, useNavGroup } from './focusGroups';
 import { FocusScreen } from './focusEngine';
@@ -106,6 +107,7 @@ import {
   loadProfiles,
   nameOf,
   profilesNow,
+  onSwitchRequest,
   requestSwitch,
   settingsLocked,
   useProfiles,
@@ -155,6 +157,7 @@ type View =
 
 /** The OK of the error line: what a remote presses to put it away. */
 const ERROR_OK_KEY = 'browse-error-ok';
+const isPlayer = (view: View) => view.name === 'player';
 /** When Home asks for lists that have not come, in ms after it was opened (well past "Waiting for"). */
 const ASK_AGAIN_MS = [15_000, 60_000, 180_000];
 const NAV_FOCUS_KEY = 'top-nav';
@@ -196,8 +199,21 @@ export default function Browse() {
   /** Open a view on top of this one; Back returns here, to `from`. */
   const openView = useCallback((next: View, from: string | null = currentFocusKey()) => {
     const scrollTop = document.querySelector('.browse')?.scrollTop;
-    setStack((s) => open(s, next, from, scrollTop));
+    setStack((s) => openOne(s, next, from, isPlayer, scrollTop));
   }, []);
+
+  /**
+   * The film Play was pressed on, until it opens (waitingStart.ts): another
+   * Play replaces it, and leaving the page it was pressed on drops it, as do
+   * Back there and "Who's watching?". A video Skrin was started for no longer
+   * ends Skrin, once dropped.
+   */
+  const [waiting] = useState(() => waitingStart(() => profilesNow().current));
+  const dropWaiting = useCallback(() => {
+    if (waiting.drop()) closeWhenDone.current = false;
+  }, [waiting]);
+  useLayoutEffect(() => dropWaiting, [view, dropWaiting]);
+  useEffect(() => onSwitchRequest(dropWaiting), [dropWaiting]);
 
   /**
    * Stable, so the memoised rails and cards (Rail.tsx, Card.tsx) are not drawn
@@ -271,10 +287,13 @@ export default function Browse() {
     if (at !== ERROR_OK_KEY) errorFrom.current = at;
     navFocus(ERROR_OK_KEY);
   }, [error]);
+  /** Play on a library file that is not there: Skrin looks for it (`startNow`). */
+  const [missing, setMissing] = useState<MissingTarget | null>(null);
   const [errorView, setErrorView] = useState(view);
   if (errorView !== view) {
     setErrorView(view);
     setError(null);
+    setMissing(null);
   }
   const dismissScanTrouble = useCallback(() => {
     // OK by remote takes its own notice away, with the ring to Play rather
@@ -313,14 +332,12 @@ export default function Browse() {
   /**
    * Every Play from the browsing views comes through here. It used to hold
    * the first film back for a one-time question about the sound; that is a
-   * notice on Home now, and nothing stands between Play and the film.
-   */
-  /**
+   * notice on Home now, and nothing stands between Play and the film…
+   *
    * …except a library file that is not there: Skrin looks for it first
    * (MissingFile.tsx) — moved, offline, or gone. One look at the file on each
    * Play; an address, a share or a video from outside goes straight on.
    */
-  const [missing, setMissing] = useState<MissingTarget | null>(null);
   /** Where the ring was when Play was pressed on a missing file: Back returns there. */
   const missingFrom = useRef<string | null>(null);
   /** A child's watch time is used: "Time's up" instead, with what was asked for. */
@@ -337,15 +354,20 @@ export default function Browse() {
     [roots, titles]
   );
   const startNow = useCallback(
-    (target: PlaybackTarget) => {
-      if (!canPlay(target)) return;
+    (target: PlaybackTarget, start = waiting.begin(target.path)) => {
+      if (!start.wanted()) return;
+      if (!canPlay(target)) {
+        start.take();
+        return;
+      }
       const from = currentFocusKey();
       const fileId = target.fileId;
       if (fileId === null || target.resumeByPath) {
-        openView({ name: 'player', target }, from);
+        if (start.take()) openView({ name: 'player', target }, from);
         return;
       }
       void fileState(target.path).then((state) => {
+        if (!start.take()) return;
         if (state !== 'missing') {
           openView({ name: 'player', target }, from);
           return;
@@ -358,18 +380,22 @@ export default function Browse() {
         setMissing({ ...target, fileId });
       });
     },
-    [openView, canPlay]
+    [openView, canPlay, waiting]
   );
+  /** `start` where Play was pressed earlier, before the file was known. */
   const startPlayback = useCallback(
-    (target: PlaybackTarget) => {
+    (target: PlaybackTarget, start = waiting.begin(target.path)) => {
       // A child's profile: nothing new starts once today's time is used.
       if (currentProfile(profilesNow())?.is_child) {
-        void timeIsUp().then((up) => (up ? setTimesUp(target) : startNow(target)));
+        void timeIsUp().then((up) => {
+          if (!up) startNow(target, start);
+          else if (start.take()) setTimesUp(target);
+        });
         return;
       }
-      startNow(target);
+      startNow(target, start);
     },
-    [startNow]
+    [startNow, waiting]
   );
   useEffect(() => {
     const request = pendingLaunch.current;
@@ -403,11 +429,7 @@ export default function Browse() {
           return;
         }
         const from = currentFocusKey();
-        setStack((s) =>
-          current(s).name === 'player'
-            ? replace(s, { name: 'player', target })
-            : open(s, { name: 'player', target }, from)
-        );
+        setStack((s) => openOne(s, { name: 'player', target }, from, isPlayer));
       }, (files) =>
         setRemovedNote(
           files === 1
@@ -448,7 +470,10 @@ export default function Browse() {
       if (!canPlay(target)) return;
       // A child's time used: what plays finishes, and nothing new starts.
       if (currentProfile(profilesNow())?.is_child) {
+        const start = waiting.begin(target.path);
         void timeIsUp().then((up) => {
+          // Left the player meanwhile: nothing goes on.
+          if (!start.take()) return;
           if (!up) return moveOn(target);
           setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
           setTimesUp(target);
@@ -457,7 +482,7 @@ export default function Browse() {
       }
       moveOn(target);
     },
-    [moveOn, canPlay]
+    [moveOn, canPlay, waiting]
   );
 
   /** Leaving the player: Back, or Skrin closes if it was started for the file. */
@@ -925,6 +950,10 @@ export default function Browse() {
    */
   const playTitle = useCallback(
     async (title: Title) => {
+      const start = waiting.begin(`title:${title.id}`);
+      const nothing = (words: string) => {
+        if (start.take()) setError(words);
+      };
       try {
         // Resume takes priority: pressing Play on a half-watched show should
         // continue it, not restart from episode one.
@@ -936,7 +965,7 @@ export default function Browse() {
             fileId: inProgress.file_id,
             episodeName: inProgress.episode_name,
             titleId: title.id,
-          });
+          }, start);
           return;
         }
 
@@ -949,10 +978,10 @@ export default function Browse() {
               fileId: next.file_id,
               episodeName: next.name,
               titleId: title.id,
-            });
+            }, start);
             return;
           }
-          setError(`No playable episode for “${title.title}”.`);
+          nothing(`No playable episode for “${title.title}”.`);
           return;
         }
 
@@ -963,16 +992,16 @@ export default function Browse() {
             label: title.title,
             fileId: detail.movie_file_id,
             titleId: title.id,
-          });
+          }, start);
           return;
         }
 
-        setError(`No playable file for “${title.title}”.`);
+        nothing(`No playable file for “${title.title}”.`);
       } catch (e) {
-        setError(userError(e));
+        nothing(userError(e));
       }
     },
-    [resumable, startPlayback]
+    [resumable, startPlayback, waiting]
   );
 
   /**
@@ -1101,6 +1130,8 @@ export default function Browse() {
           target.blur();
         }
         e.preventDefault();
+        // On Home nothing is left behind, but Back still means "not that film".
+        dropWaiting();
         // Home with nowhere further back: in TV mode, the way out of the app.
         // At a desk the window's own close button is there, and Back here
         // does nothing, as before.
@@ -1114,7 +1145,7 @@ export default function Browse() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [view.name, goBack, goForward, stack.length]);
+  }, [view.name, goBack, goForward, stack.length, dropWaiting]);
 
   // Settings behind the household PIN once a child's profile exists; open
   // until Settings is left (PROFILES.md §3).
@@ -1310,17 +1341,13 @@ export default function Browse() {
             roots={roots}
             onMove={(at) => setStack((s) => replace(s, { name: 'folders', at }))}
             onPlay={(path) => {
+              // Only if still here when the library has answered.
+              const start = waiting.begin(path);
               const from = currentFocusKey();
-              // Only if still on Folders when the library has answered.
-              if (child) {
-                void targetFor(path).then(startPlayback);
-                return;
-              }
-              void targetFor(path).then((target) =>
-                setStack((s) =>
-                  current(s).name === 'folders' ? open(s, { name: 'player', target }, from) : s
-                )
-              );
+              void targetFor(path).then((target) => {
+                if (child) startPlayback(target, start);
+                else if (start.take()) openView({ name: 'player', target }, from);
+              });
             }}
             onBack={goBack}
             onLibraryChanged={() => void load()}

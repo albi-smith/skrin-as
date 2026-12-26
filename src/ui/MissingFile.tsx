@@ -10,7 +10,7 @@
  * gives it back when it goes. Using a file found or picked keeps what was
  * watched and chosen, and plays it. Nothing is written to the media folders.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import Dialog, { DialogRow, DialogRows } from './Dialog';
 import FocusButton from './FocusButton';
@@ -40,6 +40,15 @@ export default function MissingFile({ target, onPlay, onRemoved, onClose }: Prop
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const name = target.episodeName ? `${target.label}: ${target.episodeName}` : target.label;
+
+  // Closed while a file found was put in the library: it stays there, and nothing plays.
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -73,7 +82,9 @@ export default function MissingFile({ target, onPlay, onRemoved, onClose }: Prop
       setBusy(true);
       setError(null);
       relinkFile(target.fileId, path)
-        .then(() => onPlay({ ...target, path }))
+        .then(() => {
+          if (shown.current) onPlay({ ...target, path });
+        })
         .catch((e: unknown) => {
           setBusy(false);
           setError(userError(e));

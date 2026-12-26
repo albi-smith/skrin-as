@@ -6192,3 +6192,16 @@ an account out of that one and still let it read its films. Decided:
 - **The server's status goes to the screen's words** (`errors.ts`), so a wrong
   password, a closed, locked or expired account each say what they are. The log
   gets the step and the status, never the error's text: that could hold a name.
+
+### Play waits for one film, on the page it was pressed on (2026-12-26)
+
+Play asks before it opens: which file, whether it is there, and for a child how
+much time is left. A sleeping drive takes seconds, and the answer used to start
+the film whenever it came. Decided (`src/ui/waitingStart.ts`):
+
+- **One start waits at a time.** Another Play takes its place. The same film
+  pressed again is the same start, and the first answer opens it: an answer that
+  got lost must not leave Play dead.
+- **Leaving drops it:** another page, Back (on Home too, where nothing is left),
+  "Who's watching?", another profile. The question about a missing file goes too.
+- **A player never lies on a player** (`openOne`, history.ts), as the net under it.

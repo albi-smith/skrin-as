@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { back, backKeeping, current, forward, navigate, open, replace, type Entry } from './history';
+import { back, backKeeping, current, forward, navigate, open, openOne, replace, type Entry } from './history';
 
 const home: Entry<string>[] = [{ view: 'home', returnFocus: null }];
 
@@ -22,6 +22,17 @@ describe('view history', () => {
     stack = back(stack);
     expect(current(stack)).toBe('detail');
     expect(stack[stack.length - 1].returnFocus).toBe('detail-play');
+  });
+
+  it('never puts a player on a player: another film takes its place', () => {
+    const player = (v: string) => v.startsWith('player');
+    let stack = openOne(home, 'player a', 'hero-play', player, 40);
+    stack = openOne(stack, 'player b', null, player);
+    expect(stack.map((e) => e.view)).toEqual(['home', 'player b']);
+    stack = back(stack);
+    // Where the first was started from is still where Back lands.
+    expect(stack).toEqual([{ view: 'home', returnFocus: 'hero-play', scrollTop: 40 }]);
+    expect(openOne(openOne(home, 'detail', 'a', player), 'detail', 'b', player)).toHaveLength(3);
   });
 
   it('starts again from Home for a top-bar destination', () => {

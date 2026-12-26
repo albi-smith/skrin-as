@@ -34,6 +34,21 @@ export function open<V>(
 }
 
 /**
+ * `open`, for a view that never lies on top of its own kind (`one`): the
+ * player. Over a film that is playing, another takes its place, or Back from
+ * the one would start the other again.
+ */
+export function openOne<V>(
+  stack: Entry<V>[],
+  view: V,
+  focused: string | null,
+  one: (view: V) => boolean,
+  scrollTop?: number
+): Entry<V>[] {
+  return one(view) && one(current(stack)) ? replace(stack, view) : open(stack, view, focused, scrollTop);
+}
+
+/**
  * A top-bar destination. These are places, not steps: choosing one starts
  * again from Home, so Back from any of them goes Home and never back through
  * whatever was open before.

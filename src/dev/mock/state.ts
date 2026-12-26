@@ -1453,6 +1453,24 @@ export function flag(name: string): string | null {
     return null;
   }
 }
+/**
+ * Answers a flow holds back and gives when it wants, instead of a time that a
+ * busy machine breaks. `kinemaMockHold` names the kinds (`file,watch`);
+ * `window.__held` says how many wait and answers them.
+ */
+const waitingFor: { kind: string; answer: () => void }[] = [];
+export function held(kind: string): Promise<void> | void {
+  if (!flag('kinemaMockHold')?.split(',').includes(kind)) return;
+  (window as unknown as { __held: unknown }).__held = {
+    count: (k: string) => waitingFor.filter((w) => w.kind === k).length,
+    answer: (k: string) => {
+      const now = waitingFor.filter((w) => w.kind === k);
+      waitingFor.splice(0, waitingFor.length, ...waitingFor.filter((w) => w.kind !== k));
+      now.forEach((w) => w.answer());
+    },
+  };
+  return new Promise((answer) => waitingFor.push({ kind, answer }));
+}
 export const SLOW_MS = Number(flag('kinemaMockSlowMs') ?? 0) || 0;
 export const EMPTY = flag('kinemaMockEmpty') === '1';
 export const EXTRA_TITLES = Math.min(5000, Number(flag('kinemaMockTitles') ?? 0) || 0);

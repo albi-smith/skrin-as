@@ -33,6 +33,7 @@ import {
   mockPreviewJobStatus,
   mockSeekPreview,
   flag,
+  held,
   EMPTY,
   ON_ANDROID,
   emptyLibrary,
@@ -280,7 +281,12 @@ export const libraryHandlers: Record<string, Handler> = {
     profile.daily_minutes = Number(a.dailyMinutes) > 0 ? Number(a.dailyMinutes) : null;
     return null;
   },
-  watch_time_left: () => mockWatchLeft(live.mockProfile),
+  // `kinemaMockHold` naming `watch` holds the answer back.
+  watch_time_left: async () => {
+    const left = mockWatchLeft(live.mockProfile);
+    await held('watch');
+    return left;
+  },
   watch_time_add: (a) => {
     if (mockWatchLeft(live.mockProfile).limit_mins !== null && Number(a.secs) > 0) {
       mockWatchUsed.set(
@@ -356,7 +362,10 @@ export const libraryHandlers: Record<string, Handler> = {
   // several or offline. A file found or picked is there from then on; what
   // was relinked or removed is in `window.__missingFile` for a test to read.
   // Without it the answer is unknown, as before there was one.
-  file_state: (a) => {
+  // `kinemaMockHold` naming `file` holds the answer back (state.ts, `held`),
+  // as a drive that has to wake up does.
+  file_state: async (a) => {
+    await held('file');
     // `kinemaMockFileState` answers for every file, as a look at it would.
     const said = localStorage.getItem('kinemaMockFileState');
     if (said) return said;
