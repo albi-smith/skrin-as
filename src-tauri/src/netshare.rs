@@ -161,11 +161,13 @@ pub fn forget_login(server: &str) {
 /// Signs in to a server, to see whether it takes the sign-in set for it:
 /// to its `IPC$`, the share every SMB server has for exactly this. A server
 /// may keep an account out of that one share and still let it read its
-/// films (INBOX 89): the sign-in was good, and that is the question here.
+/// films, and a small server may have no such share at all (INBOX 89): the
+/// sign-in was good, and that is the question here.
 pub fn try_sign_in(server: &str) -> io::Result<()> {
     match connect(&parse(&format!("{SCHEME}{server}/IPC$"))?) {
-        Err(e) if e.kind() == io::ErrorKind::PermissionDenied && refused_at(&e) == Some(Stage::Share) => {
-            crate::log!("network: {server} took the sign-in and refused IPC$: {}", status_of(&e));
+        // Whatever status it gave. No answer is no `Refused`, and stays a failure.
+        Err(e) if refused_at(&e) == Some(Stage::Share) => {
+            crate::log!("network: {server} took the sign-in, and not IPC$: {}", status_of(&e));
             Ok(())
         }
         other => other.map(|_| ()),
@@ -688,8 +690,22 @@ mod tests {
             let e = sign_in_io(e);
             assert_eq!((refused_at(&e), e.to_string().as_str()), (Some(Stage::SignIn), GUEST_REFUSED));
         }
-        // No answer is no refusal.
-        assert_eq!(refused_at(&sign_in_io(smb::Error::ConnectionStopped)), None);
+        // A server with no IPC$, one that does not know the request, one out of
+        // resources: any status about the share comes after the account.
+        for status in [0xC000_00CC, 0xC000_00BB, 0xC000_0002, 0xC000_009A] {
+            assert_eq!(refused_at(&refused(status, Stage::Share)), Some(Stage::Share));
+            assert_eq!(refused_at(&refused(status, Stage::SignIn)), Some(Stage::SignIn));
+        }
+        // No answer is no refusal, at the share as at the account.
+        let lost = || smb::Error::ConnectionStopped;
+        let gone = || smb::Error::IoError(io::ErrorKind::ConnectionReset.into());
+        let late = || smb::Error::OperationTimeout(smb::error::TimedOutTask::ReceiveNextMessage, Duration::from_secs(1));
+        for e in [lost(), gone(), late()] {
+            assert_eq!(refused_at(&sign_in_io(e)), None);
+        }
+        for e in [lost(), gone(), late()] {
+            assert_eq!(refused_at(&sign_in_io(smb::Error::TreeConnect(Box::new(e)))), None);
+        }
     }
 
     #[test]
@@ -697,6 +713,7 @@ mod tests {
         let words = |e| no_list_words("nas", &e);
         assert!(words(refused(0xC000_006D, Stage::SignIn)).starts_with("nas needs a sign-in first: "));
         assert!(words(refused(0xC000_0022, Stage::Share)).starts_with("nas will not list its shares for this user: "));
+        assert!(words(refused(0xC000_00CC, Stage::Share)).starts_with("nas will not list its shares for this user: "));
         // Let in to IPC$, refused the pipe or the list itself.
         let pipe = to_io(smb::Error::UnexpectedMessageStatus(0xC000_0022));
         assert!(words(pipe).starts_with("nas will not list its shares for this user: "));
