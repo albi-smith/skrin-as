@@ -265,11 +265,11 @@ export const metadataHandlers: Record<string, Handler> = {
   read_theme: () => new ArrayBuffer(0),
 
   // A video opened from outside (opened.rs). `kinemaMockOpen` is the path
-  // Skrin was "started for", answered once per page load as the real one is.
-  opened_at_launch: () => {
+  // Skrin was "started for", told to one page only, and to that one again, as the real one is.
+  opened_at_launch: (a) => {
     const path = flag('kinemaMockOpen');
-    if (!path || live.openedTaken) return null;
-    live.openedTaken = true;
+    if (!path || (live.openedBy ?? a.page) !== a.page) return null;
+    live.openedBy = a.page;
     return { path, launched: true };
   },
   library_file: (a) => {

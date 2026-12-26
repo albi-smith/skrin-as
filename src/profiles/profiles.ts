@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { askUntilAnswered } from '../askAgain';
 
 export interface Profile {
   id: number;
@@ -76,22 +77,45 @@ let state: State = { list: [], current: 1, loaded: false, roots: [] };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-/** Read the list and the current profile again. Never fails: today's Skrin on any error. */
+/** After a refusal, asked again this much later; twice as long each time, up to a minute. */
+const AFTER_REFUSAL_MS = 2_000;
+const AFTER_REFUSAL_AT_MOST_MS = 60_000;
+
+async function readProfiles(): Promise<State> {
+  const [list, current] = await Promise.all([
+    askUntilAnswered('profiles: the list', () => invoke<Profile[]>('list_profiles')),
+    askUntilAnswered('profiles: the current one', () => invoke<number>('current_profile')),
+  ]);
+  const child = list.find((p) => p.id === current)?.is_child ?? false;
+  const roots = child ? await askUntilAnswered("profiles: a child's folders", () => profileRoots(current)) : [];
+  return { list, current, loaded: true, roots };
+}
+
+let reads = 0;
+let newest = 0;
+
+/**
+ * Read the list and the current profile again. Goes on only with an answer:
+ * a lost one is asked for again, and so is a refused one. Without it nothing says
+ * whether this is a child's profile, and a guess would open the whole library.
+ */
 export async function loadProfiles(): Promise<State> {
-  try {
-    const [list, current] = await Promise.all([
-      invoke<Profile[]>('list_profiles'),
-      invoke<number>('current_profile'),
-    ]);
-    const child = list.find((p) => p.id === current)?.is_child ?? false;
-    const roots = child ? await profileRoots(current) : [];
-    state = { list, current, loaded: true, roots };
-  } catch (e) {
-    console.warn('profiles: could not be read', e);
-    state = { ...state, loaded: true };
+  const mine = ++reads;
+  for (let wait = AFTER_REFUSAL_MS; ; wait = Math.min(wait * 2, AFTER_REFUSAL_AT_MOST_MS)) {
+    try {
+      const read = await readProfiles();
+      // One held up by a lost answer must not undo what a later one has read.
+      if (mine > newest) {
+        newest = mine;
+        state = read;
+        emit();
+      }
+      return state;
+    } catch (e) {
+      console.warn(`profiles: could not be read, asked again in ${wait / 1000} s`, e);
+      await new Promise((go) => setTimeout(go, wait));
+    }
   }
-  emit();
-  return state;
 }
 
 export function profilesNow(): State {

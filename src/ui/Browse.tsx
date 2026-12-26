@@ -116,6 +116,7 @@ import { childCanPlay, pathInRoots, rootAllowed, rulesOf, titleAllowed } from '.
 import { leftText, timeIsUp, useWatchLeft } from '../profiles/watchTime';
 import { systemCountry } from './ageRating';
 import TimesUp from './TimesUp';
+import { askUntilAnswered } from '../askAgain';
 import { startAsks, startDrawn, startStep } from '../starting';
 import './ui.css';
 
@@ -517,7 +518,9 @@ export default function Browse() {
     try {
       // Pages left half-way when the app was closed open again, read with the
       // first list so Home never shows the library for a moment before them.
-      const setup = setupLooked.current ? null : getSetting(SETUP_PAGES_KEY).catch(() => null);
+      const setup = setupLooked.current
+        ? null
+        : askUntilAnswered('the setup pages', () => getSetting(SETUP_PAGES_KEY)).catch(() => null);
       setupLooked.current = true;
       const [list, resume, setupState, folders] = await Promise.all([
         startAsks('the list of films and shows', listTitles()),

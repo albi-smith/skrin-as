@@ -275,10 +275,12 @@ export const pluginsHandlers: Record<string, Handler> = {
   home_top: () => localStorage.getItem('kinemaMockHomeTop'),
   start_step: () => null,
   // A test sets `kinemaMockPageEnded` to play a page whose process ended.
-  page_recovery: () => {
+  // Told once, and to the same page again (page_life.rs).
+  page_recovery: (a) => {
     const why = localStorage.getItem('kinemaMockPageEnded');
     localStorage.removeItem('kinemaMockPageEnded');
-    return why;
+    if (why) live.pageEnded = { page: a.page, why };
+    return live.pageEnded?.page === a.page ? live.pageEnded?.why : null;
   },
   forget_share_login: (a) => {
     const i = shareLogins.findIndex((l) => l.server === String(a.server));

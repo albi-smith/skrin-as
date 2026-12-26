@@ -41,6 +41,7 @@ import {
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { logPaths } from '../metadata/api';
+import { askUntilAnswered } from '../askAgain';
 import { capabilitiesNow, loadCapabilities } from '../capabilities';
 import { keyCommand, keyFromValue, KEY_PROPERTY, MPV_KEYS } from './mpvKeys';
 import type { KeptPlace } from './filmStart';
@@ -764,13 +765,14 @@ export async function filmPlayingNow(): Promise<{
 } | null> {
   await loadCapabilities();
   if (isMedia3()) return null;
-  const started = await invoke<boolean>('mpv_started').catch(() => false);
+  // The start waits for these: a lost answer is asked for again.
+  const started = await askUntilAnswered('mpv: started', () => invoke<boolean>('mpv_started')).catch(
+    () => false
+  );
   if (!started) return null;
-  const [path, position, paused] = await Promise.all([
-    mpvGet('path'),
-    mpvGet('time-pos'),
-    mpvGet('pause'),
-  ]);
+  const [path, position, paused] = await askUntilAnswered('mpv: the film that plays', () =>
+    Promise.all([mpvGet('path'), mpvGet('time-pos'), mpvGet('pause')])
+  );
   if (!path || position === null || /^[a-z]+:\/\//.test(path)) return null;
   return { path, position, paused: paused === true };
 }

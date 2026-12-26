@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { askUntilAnswered } from '../askAgain';
 
 /** The regions the system's languages name, first choice first. */
 export function systemRegions(languages: readonly string[]): string[] {
@@ -59,7 +60,8 @@ let known: string | null = null;
 
 /** Asked once per run: the system's country. */
 export function systemCountry(): Promise<string | null> {
-  asked ??= invoke<string | null>('system_region')
+  // A child's Home waits for it (Browse.tsx), so a lost answer is asked for again.
+  asked ??= askUntilAnswered('the country', () => invoke<string | null>('system_region'))
     .catch(() => null)
     .then((region) => (known = chooseCountry(region, systemLanguages())));
   return asked;

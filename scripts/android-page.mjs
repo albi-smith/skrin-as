@@ -7,6 +7,8 @@
 //   android-page.mjs PORT walk                   every screen by keys, and after each
 //       press: the focus ring is on an element, on screen, not covered. One line per fault and
 //       a summary. The player part runs only when a film is named: walk PATH
+//   android-page.mjs PORT lose CMD once|always   starts the page again with that message lost,
+//       the first or every one, as Android can lose it (GOTCHAS, "One lost answer…")
 const [port, verb, ...args] = process.argv.slice(2);
 
 const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
@@ -147,6 +149,22 @@ try {
     }
   } else if (verb === 'walk') {
     code = (await walk(args[0])) > 0 ? 1 : 0;
+  } else if (verb === 'lose') {
+    const [cmd, how] = args;
+    // Before Tauri's own script, whose way out for every message this stands in.
+    const source = `(() => { window.kitLost = 0; const define = Object.defineProperty;
+      Object.defineProperty = function (on, name, what) {
+        if (name === 'postMessage' && typeof what?.value === 'function') {
+          const real = what.value;
+          what = { ...what, value: (m) => (m.cmd === ${JSON.stringify(cmd)} && (${how === 'always'} || !window.kitLost) ? void window.kitLost++ : real(m)) };
+        }
+        return define.call(this, on, name, what);
+      }; })()`;
+    await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source });
+    await send('Page.reload');
+    await sleep(1500);
+    console.log(await evaluate('window.kitLost'));
   } else throw new Error(`no such verb: ${verb}`);
 } catch (e) {
   console.error(`android-page: ${e.message}`);

@@ -4254,7 +4254,7 @@ answers nor fails. A fetch that never ends leaves no line at all. Only a real
 library is long enough. **Do:** what a page cannot do without is asked for again
 after a while (`ASK_AGAIN_MS`), and never rely on `catch` alone.
 
-### One lost answer can stop every film until the app is started again
+### One lost answer can stop every film, or the start itself
 
 A short answer can be lost too: Tauri drops, without a word, a message that comes
 before it has put the page on its list, and an answer to a page it no longer finds.
@@ -4262,10 +4262,18 @@ What is asked once and kept (`x ??= invoke(…)`) then waits for good, and so do
 everything behind it. With only the first `capabilities` lost on the emulator, Home
 looked right and every film was a black player: nothing said, nothing in Media3's log.
 A question asked anew for each film (`get_progress`, `subtitle_files`) lost once costs
-that film only. **Do:** a kept promise asks again until it is answered
-(`loadCapabilities`). Only for what merely reads: a listener asked for twice is heard
-twice. **To see it:** `check resume` names the step a stuck start waits for
-(`startStep.ts`).
+that film only. Everything the first view waits for is the same: the video to open,
+whether the last page ended, the self-test's plan, the profiles, a child's folders and
+country. One of them lost was "Skrin is starting…" until the app was closed.
+**Do:** a kept promise, and whatever a start waits for, goes through `askUntilAnswered`
+(`src/askAgain.ts`). Only for what may be asked twice: a listener asked for twice is
+heard twice, and a command that hands something over once and forgets it loses it with
+the answer. Such a command remembers which page it told (`Told` in `page_life.rs`): the
+same page hears it again, a reloaded one does not. A refusal is an answer, except about
+profiles: what cannot be read must not become "no child here". What is only put away
+waits a few seconds at most (`atMost`). **To see it:** `kinemaMockLose` in the mock
+(`e2e/lost-answers.e2e.ts`), `android-bench.sh check loststart` on Android; `check
+resume` names the step a stuck film waits for (`startStep.ts`).
 
 ### An Android log that stops after `look:` says nothing about a black start
 

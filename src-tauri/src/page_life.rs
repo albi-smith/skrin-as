@@ -55,16 +55,63 @@ fn marker(app: &tauri::AppHandle) -> Option<PathBuf> {
     Some(dir.join(MARKER))
 }
 
-/// Why the last page ended, once, for the new page to say. `None` on an
-/// ordinary start.
+/// Something for one page only, that the same page may hear again: an answer can
+/// be lost on its way to it (docs/GOTCHAS.md, "One lost answer…"), and no other
+/// page may have it. `page` is the page's own name for itself (`askAgain.ts`).
+pub(crate) struct Told<T>(std::sync::Mutex<Option<(String, T)>>);
+
+impl<T: Clone> Told<T> {
+    pub const fn new() -> Self {
+        Told(std::sync::Mutex::new(None))
+    }
+
+    /// What `take` has for whoever asks first, else what this page was told before.
+    pub fn to(&self, page: &str, take: impl FnOnce() -> Option<T>) -> Option<T> {
+        let mut told = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(new) = take() {
+            *told = Some((page.to_string(), new));
+        }
+        told.as_ref().filter(|(to, _)| to == page).map(|(_, what)| what.clone())
+    }
+}
+
+/// Why the last page ended, for the new page to say, and for no later one.
+/// `None` on an ordinary start.
 #[tauri::command]
-pub fn page_recovery(app: tauri::AppHandle) -> Option<String> {
-    let path = marker(&app)?;
-    let why = std::fs::read_to_string(&path).ok()?;
-    let _ = std::fs::remove_file(&path);
-    let why = why.trim().to_string();
-    crate::log!("page: started again after the last one ended ({why})");
-    Some(why)
+pub fn page_recovery(app: tauri::AppHandle, page: String) -> Option<String> {
+    static TOLD: Told<String> = Told::new();
+    TOLD.to(&page, || {
+        let path = marker(&app)?;
+        let why = std::fs::read_to_string(&path).ok()?;
+        let _ = std::fs::remove_file(&path);
+        let why = why.trim().to_string();
+        crate::log!("page: started again after the last one ended ({why})");
+        Some(why)
+    })
+}
+
+#[cfg(test)]
+mod told_tests {
+    use super::Told;
+
+    #[test]
+    fn the_page_that_was_told_hears_it_again_and_no_other_does() {
+        let told = Told::new();
+        let mut waiting = Some("film");
+        assert_eq!(told.to("one", || waiting.take()), Some("film"));
+        assert_eq!(told.to("one", || waiting.take()), Some("film"));
+        assert_eq!(told.to("two", || waiting.take()), None);
+        assert_eq!(told.to("one", || waiting.take()), Some("film"));
+    }
+
+    #[test]
+    fn a_new_one_takes_the_place_of_the_old() {
+        let told = Told::new();
+        assert_eq!(told.to("one", || None::<&str>), None);
+        assert_eq!(told.to("one", || Some("memory")), Some("memory"));
+        assert_eq!(told.to("two", || Some("ended")), Some("ended"));
+        assert_eq!(told.to("one", || None), None);
+    }
 }
 
 #[cfg(desktop)]

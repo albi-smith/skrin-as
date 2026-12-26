@@ -10,10 +10,14 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { loadCapabilities, onThisSystem } from '../capabilities';
+import { askUntilAnswered, atMost, THIS_PAGE } from '../askAgain';
 import type { PlaybackTarget } from './api';
 import { releaseAudioDevice } from './audioOutput';
 import { restoreScreen } from './displaySwitch';
 import { filmPlayingNow, fitWindowForPlayer, stopPlayback } from './engine';
+
+/** The most any one thing put away may hold up the start: nothing of it is needed to go on. */
+const PUT_AWAY_MS = 5_000;
 
 /** What to say, set once at the start; null on an ordinary start. */
 let said: string | null = null;
@@ -35,12 +39,14 @@ export function noticeFor(why: string, filmBack: boolean): string {
 
 /**
  * If the last page ended by itself: decide what this one opens on, and what it
- * says. Never fails: an answer that cannot be had is an ordinary start.
+ * says. Never fails: a refusal is an ordinary start.
  */
 export async function recoverFromPageEnd(
   targetFor: (path: string) => Promise<PlaybackTarget>
 ): Promise<PlaybackTarget | null> {
-  const why = await invoke<string | null>('page_recovery').catch(() => null);
+  const why = await askUntilAnswered('page: whether the last one ended', () =>
+    invoke<string | null>('page_recovery', { page: THIS_PAGE })
+  ).catch(() => null);
   if (!why) return null;
   const film = await filmPlayingNow().catch(() => null);
   console.warn(`page: the last page ended (${why}); ${film ? 'going back to the film' : 'no film to go back to'}`);
@@ -51,11 +57,14 @@ export async function recoverFromPageEnd(
     const target = await targetFor(film.path);
     return { ...target, resumeAt: film.position, startPaused: film.paused };
   }
-  await stopPlayback().catch(() => undefined);
-  await releaseAudioDevice();
-  await restoreScreen();
-  await fitWindowForPlayer('close').catch(() => undefined);
+  // In this order, each sent before the next and before anything can be played.
+  const putAway = (what: string, done: Promise<unknown>) =>
+    atMost(PUT_AWAY_MS, `page: ${what}`, done).catch(() => undefined);
+  await putAway('the film stopped', stopPlayback());
+  await putAway('the sound device given back', releaseAudioDevice());
+  await putAway('the screen put back', restoreScreen());
+  await putAway('the window put back', fitWindowForPlayer('close'));
   // Directly: this page has not told it anything, so it thinks it is already off.
-  await invoke('set_playing', { on: false }).catch(() => undefined);
+  await putAway('no film playing', invoke('set_playing', { on: false }));
   return null;
 }

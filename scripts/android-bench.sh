@@ -32,6 +32,7 @@
 #                                             play subtitles sublift keepon resume seeks walk scan webview
 #                                             start [N] (N cold starts, timed; 5)
 #                                             blankstart (unpainted page, restart by remote; emulator only)
+#                                             loststart (each message the start waits for lost once)
 #                                             reconfig (screen density and text size change mid-film)
 #                                             broken (a film cut short, and one damaged in the middle)
 #                                             netdrop (a network drive gone 15 s mid-film; needs `share`)
@@ -1193,6 +1194,20 @@ check_blankstart() {
   fail "blankstart: no new draw with the reason kept after OK (process $before to $after)"
 }
 
+# A start whose message never arrives (askAgain.ts): Home must come up by itself.
+check_loststart() {
+  local cmd lost started
+  for cmd in capabilities opened_at_launch page_recovery selftest_plan list_profiles current_profile; do
+    start_real
+    lost="$(page lose "$cmd" once)"; started=$SECONDS
+    if wait_page "document.querySelector('.top-nav') && !document.getElementById('starting')" 40; then
+      lost="$(page eval 'window.kitLost')"
+      if [ "$lost" = 1 ]; then pass "loststart: $cmd lost, Home up in $(( SECONDS - started )) s"
+      else fail "loststart: $cmd was never lost ($lost), so this proves nothing"; fi
+    else fail "loststart: $cmd lost, and no Home: $(page eval "document.getElementById('starting')?.innerText ?? 'no start screen'" 2>&1 | tr '\n' ' ')"; fi
+  done
+}
+
 # Android changes something about the screen mid-film (a phone unfolded, another resolution):
 # the same page and the same film must still be there. Where the manifest's configChanges does
 # not name the change, Android makes a new window: back on Home, the sound going on behind it.
@@ -1377,7 +1392,7 @@ check_webview() {
 
 kit_check() {
   local name="${1:-}" started; started="$(date +%s)"
-  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|start|slowstart|blankstart|deaddrive|reconfig|netdrop|broken|all|nightly"
+  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|start|slowstart|blankstart|loststart|deaddrive|reconfig|netdrop|broken|all|nightly"
   need_tv_free "a check runs: films, keys, and the screen going dark"
   is_real_device || keep_memory_down "$(tv_of_serial "$(serial)")"
   is_debug || die "the check needs a debug build (ready; status says what is installed)"
@@ -1392,7 +1407,7 @@ kit_check() {
     # Films and the remote, on a slower computer than ours: nothing timed, nothing that
     # needs a network share.
     nightly) check_play; check_subtitles; check_resume; check_seeks; check_walk; check_reconfig; check_broken ;;
-    slowstart|blankstart|deaddrive) "check_$name" ;;
+    slowstart|blankstart|loststart|deaddrive) "check_$name" ;;
     broken) check_broken ;;
     start) check_start "${2:-5}" ;;
     scan) check_scan "${2:-8000}" ;;

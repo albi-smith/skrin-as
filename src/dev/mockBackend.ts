@@ -62,6 +62,26 @@ const handlers: Record<string, Handler> = {
 /** The handlers themselves, for unit tests of the mock's own rules. */
 export const mockHandlersForTests: Readonly<Record<string, Handler>> = handlers;
 
+/**
+ * `kinemaMockLose`, "question:list_profiles answer:page_recovery": the first of
+ * each is lost, as Android can lose one (GOTCHAS, "One lost answer…"). A lost
+ * question never reaches the handler; a lost answer has been given.
+ */
+const toLose = ((typeof localStorage !== 'undefined' && localStorage.getItem('kinemaMockLose')) || '')
+  .split(' ')
+  .filter(Boolean);
+
+function losing(cmd: string): 'question' | 'answer' | null {
+  const at = toLose.findIndex((l) => l.slice(l.indexOf(':') + 1) === cmd);
+  if (at < 0) return null;
+  const [lost] = toLose.splice(at, 1);
+  (window as unknown as { __mockLost?: string[] }).__mockLost = [
+    ...((window as unknown as { __mockLost?: string[] }).__mockLost ?? []),
+    lost,
+  ];
+  return lost.startsWith('question:') ? 'question' : 'answer';
+}
+
 export function installMockBackend(): void {
   mockWindows('main');
   mockIPC((cmd, payload) => {
@@ -71,7 +91,10 @@ export function installMockBackend(): void {
       // would otherwise look like the UI simply not doing anything.
       throw new Error(`mock backend: no handler for ${cmd}`);
     }
-    return handler((payload ?? {}) as Args);
+    const lost = losing(cmd);
+    if (lost === 'question') return new Promise<never>(() => undefined);
+    const answer = handler((payload ?? {}) as Args);
+    return lost === 'answer' ? new Promise<never>(() => undefined) : answer;
   });
   // A picture beside a file (posters.rs) has a path, as on a real disk.
   mockConvertFileSrc('windows');

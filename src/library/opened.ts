@@ -9,6 +9,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { askUntilAnswered, THIS_PAGE } from '../askAgain';
 import { episodeLabel, type PlaybackTarget } from '../player/api';
 import { recoverFromPageEnd } from '../player/pageRecovery';
 import { giveSubtitles, playsNow } from '../player/subtitleByHand';
@@ -44,7 +45,9 @@ export function nameOf(path: string): string {
 
 /** What the player is given for `path`: the library's file, or the file alone. */
 export async function targetFor(path: string): Promise<PlaybackTarget> {
-  const found = await invoke<LibraryFile | null>('library_file', { path }).catch(() => null);
+  const found = await askUntilAnswered('opened: the library file', () =>
+    invoke<LibraryFile | null>('library_file', { path })
+  ).catch(() => null);
   if (!found) return { path, label: nameOf(path), fileId: null, titleId: null, resumeByPath: true };
   return {
     path: found.path,
@@ -69,11 +72,14 @@ let launchStarted = 0;
 /**
  * Ask once, before the first view is drawn, whether Skrin was started for a
  * video — so it goes straight to the player and Home is never shown first.
- * Never fails: an answer that cannot be had is "no".
+ * Never fails: a refusal is "no". An answer that does not come is asked for
+ * again, and Rust tells this page the same as before.
  */
 export async function loadLaunchRequest(): Promise<void> {
   try {
-    const opened = await invoke<Opened | null>('opened_at_launch');
+    const opened = await askUntilAnswered('opened: the video at launch', () =>
+      invoke<Opened | null>('opened_at_launch', { page: THIS_PAGE })
+    );
     if (opened) {
       atLaunch = { target: await targetFor(opened.path), launched: true };
       launchStarted = opened.started_ms;

@@ -19,6 +19,7 @@ import { refreshStereo, setStereoTestScreen, stereoShown } from './player/stereo
 import { listAllVideos, videoFrame } from './library/videos';
 import { addToPlaylist, createPlaylist, playlistEntries } from './library/playlists';
 import { invoke } from '@tauri-apps/api/core';
+import { askUntilAnswered } from './askAgain';
 import { switchProfileTo } from './profiles/profiles';
 import { focusTo } from './ui/focus';
 import {
@@ -556,7 +557,9 @@ let planPromise: Promise<SelfTestPlan | null> | null = null;
 
 /** The plan, or null outside self-test mode. Asked once and remembered. */
 export function selfTestPlan(): Promise<SelfTestPlan | null> {
-  planPromise ??= invoke<SelfTestPlan | null>('selftest_plan').catch((e) => {
+  planPromise ??= askUntilAnswered('selftest: the plan', () =>
+    invoke<SelfTestPlan | null>('selftest_plan')
+  ).catch((e) => {
     console.warn('selftest: could not read the plan', e);
     return null;
   });

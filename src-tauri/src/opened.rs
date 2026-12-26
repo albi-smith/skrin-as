@@ -96,11 +96,12 @@ pub fn playable(path: &Path) -> Option<PathBuf> {
     crate::disc::disc_folder(disc).map(|_| disc.to_path_buf())
 }
 
-/// Take the file Skrin was started for. Once: a page reloaded later must not
-/// play it again.
+/// The file Skrin was started for. To one page only: a page reloaded later must
+/// not play it again. That one may ask again, should the answer be lost on its way.
 #[tauri::command]
-pub fn opened_at_launch(state: tauri::State<AtLaunch>) -> Option<Opened> {
-    let path = state.0.lock().ok()?.take()?;
+pub fn opened_at_launch(state: tauri::State<AtLaunch>, page: String) -> Option<Opened> {
+    static TOLD: crate::page_life::Told<PathBuf> = crate::page_life::Told::new();
+    let path = TOLD.to(&page, || state.0.lock().ok()?.take())?;
     Some(Opened { path: path.to_string_lossy().into_owned(), launched: true, started_ms: started_ms() })
 }
 

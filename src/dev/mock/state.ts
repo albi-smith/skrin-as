@@ -18,7 +18,10 @@ export const live = {
   mockPinUntil: 0,
   myListClock: 0,
   clock: 1000,
-  openedTaken: false,
+  /** The page told of the video "started for" (opened_at_launch). */
+  openedBy: undefined as unknown,
+  /** What page_recovery told, and which page. */
+  pageEnded: undefined as { page: unknown; why: string } | undefined,
   // An installed copy (or package) offers itself; `kinemaMockZip` is the ZIP.
   playerOffered: flag('kinemaMockZip') !== '1' && flag('kinemaMockSystem') !== 'linux',
   defaultsMade: 0,
