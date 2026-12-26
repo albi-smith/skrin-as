@@ -17,6 +17,7 @@ const NO_FRAME_MS = 5_000;
 
 /** What has been asked and not answered yet, in words a person can read. */
 const unanswered = new Set<string>();
+let heard = 0;
 let over = false;
 let timers: number[] = [];
 
@@ -50,7 +51,13 @@ export function startStep(what: string): void {
 export function startAsks<T>(what: string, answer: Promise<T>): Promise<T> {
   if (over) return answer;
   unanswered.add(what);
-  const done = () => unanswered.delete(what);
+  const done = () => {
+    unanswered.delete(what);
+    // How many answers have come: Android tells a slow start from one that stands
+    // still by it, without the page having to say so (OpeningPage.kt).
+    const screen = document.getElementById('starting');
+    if (screen) screen.dataset.heard = String(++heard);
+  };
   answer.then(done, done);
   return answer;
 }

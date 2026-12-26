@@ -4275,6 +4275,14 @@ waits a few seconds at most (`atMost`). **To see it:** `kinemaMockLose` in the m
 (`e2e/lost-answers.e2e.ts`), `android-bench.sh check loststart` on Android; `check
 resume` names the step a stuck film waits for (`startStep.ts`).
 
+### "Skrin is starting…" is a picture too
+
+`OpeningPage.kt` offers Restart Skrin when a start hangs. It used to take anything that
+was not one colour for the first view, so a start that hung with its words up was never
+offered it. **Do:** ask the page whether its start screen is gone (`#starting`), and tell
+slow from hung by whether answers still come (`data-heard`), not by the clock alone.
+`check hungstart` does it.
+
 ### An Android log that stops after `look:` says nothing about a black start
 
 Up to 0.27.0 that was the last line of a healthy start: seven lines, then silence

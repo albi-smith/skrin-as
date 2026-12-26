@@ -33,6 +33,7 @@
 #                                             start [N] (N cold starts, timed; 5)
 #                                             blankstart (unpainted page, restart by remote; emulator only)
 #                                             loststart (each message the start waits for lost once)
+#                                             hungstart (one lost for good: words, then Restart Skrin; emulator only)
 #                                             reconfig (screen density and text size change mid-film)
 #                                             broken (a film cut short, and one damaged in the middle)
 #                                             netdrop (a network drive gone 15 s mid-film; needs `share`)
@@ -1208,6 +1209,39 @@ check_loststart() {
   done
 }
 
+# A start that hangs with its words up: they are a picture, and Restart Skrin must come all
+# the same, once nothing has been heard for a while (OpeningPage.kt), and not before.
+check_hungstart() {
+  local before after="" reason="restart offered: still starting" started offered steps first
+  is_real_device && die "hungstart is for an emulator only"
+  start_real; started=$SECONDS
+  before="$(pid_of_app "$PKG")"
+  page lose list_profiles always >/dev/null
+  for _ in $(seq 1 200); do
+    steps="$(dev_q shell run-as "$PKG" cat start-steps.txt)"
+    [[ "$steps" == *"restart offered"* ]] && break
+    sleep 1
+  done
+  offered=$(( SECONDS - started ))
+  [[ "$steps" == *"$reason"* ]] ||
+    { fail "hungstart: no restart offered in $offered s; on the page: $(page eval "document.getElementById('starting')?.innerText ?? 'no start screen'" 2>&1 | tr '\n' ' ')"; return; }
+  first="${steps%% *}"
+  picture hungstart >/dev/null 2>&1 || true
+  [ "$offered" -ge 90 ] || { fail "hungstart: offered after $offered s, too soon"; return; }
+  sleep 2
+  adb_dev shell input keyevent 23
+  for _ in $(seq 1 60); do
+    after="$(pid_of_app "$PKG")"
+    steps="$(dev_q shell run-as "$PKG" cat start-steps.txt)"
+    if [ -n "$after" ] && [ "$after" != "$before" ] && [[ "${steps%% *}" != "$first" && "$steps" == *" drawn"* ]]; then
+      pass "hungstart: words up and nothing heard; restart offered after $offered s, one OK brought Home; photo $(win_path "$shots/hungstart.png")"
+      return
+    fi
+    sleep 1
+  done
+  fail "hungstart: no Home after OK (process $before to $after)"
+}
+
 # Android changes something about the screen mid-film (a phone unfolded, another resolution):
 # the same page and the same film must still be there. Where the manifest's configChanges does
 # not name the change, Android makes a new window: back on Home, the sound going on behind it.
@@ -1392,7 +1426,7 @@ check_webview() {
 
 kit_check() {
   local name="${1:-}" started; started="$(date +%s)"
-  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|start|slowstart|blankstart|loststart|deaddrive|reconfig|netdrop|broken|all|nightly"
+  [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|start|slowstart|blankstart|loststart|hungstart|deaddrive|reconfig|netdrop|broken|all|nightly"
   need_tv_free "a check runs: films, keys, and the screen going dark"
   is_real_device || keep_memory_down "$(tv_of_serial "$(serial)")"
   is_debug || die "the check needs a debug build (ready; status says what is installed)"
@@ -1407,7 +1441,7 @@ kit_check() {
     # Films and the remote, on a slower computer than ours: nothing timed, nothing that
     # needs a network share.
     nightly) check_play; check_subtitles; check_resume; check_seeks; check_walk; check_reconfig; check_broken ;;
-    slowstart|blankstart|loststart|deaddrive) "check_$name" ;;
+    slowstart|blankstart|loststart|hungstart|deaddrive) "check_$name" ;;
     broken) check_broken ;;
     start) check_start "${2:-5}" ;;
     scan) check_scan "${2:-8000}" ;;
