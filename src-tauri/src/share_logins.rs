@@ -143,6 +143,48 @@ pub struct Saved {
     kept: bool,
 }
 
+/// The sign-in a server had, put back unless the new one is kept: a mistyped
+/// password, or a fault while connecting, leaves the one that worked as it was.
+struct Before<'a> {
+    server: &'a str,
+    login: Option<(String, String)>,
+    kept: bool,
+}
+
+impl Drop for Before<'_> {
+    fn drop(&mut self) {
+        if self.kept {
+            return;
+        }
+        match self.login.take() {
+            Some((user, password)) => netshare::set_login(self.server, &user, &password),
+            None => netshare::forget_login(self.server),
+        }
+    }
+}
+
+/// Signs in to `server` and leaves the sign-in in use if the server takes it.
+/// The error names what was refused by its status, which errors.ts words.
+fn sign_in(server: &str, user: &str, password: &str) -> Result<(), String> {
+    let mut before = Before { server, login: netshare::login(server), kept: false };
+    netshare::set_login(server, user, password);
+    netshare::try_sign_in(server).map_err(|e| {
+        let refused = netshare::refused_at(&e);
+        let stage = match refused {
+            Some(netshare::Stage::SignIn) => "the account was refused",
+            Some(netshare::Stage::Share) => "the account was let in, IPC$ failed",
+            None => "no answer to the sign-in",
+        };
+        crate::log!("network: signing in to {server}: {stage}, {}", netshare::status_of(&e));
+        match refused {
+            Some(netshare::Stage::SignIn) => format!("{server} refused the sign-in: {e}"),
+            _ => format!("Could not reach {server}: {e}"),
+        }
+    })?;
+    before.kept = true;
+    Ok(())
+}
+
 /// Signs in to a server (`nas`, or `nas:4450` off SMB's own port) and, if it
 /// accepts the name and password, keeps them.
 #[tauri::command]
@@ -159,19 +201,10 @@ pub async fn save_share_login(
     if user.is_empty() {
         return Err("Skrin cannot connect as a guest yet. Enter a user name and password.".into());
     }
-    let before = netshare::login(&server);
-    let tried = {
+    {
         let named = server.clone();
         let (server, user, password) = (server.clone(), user.clone(), password.clone());
-        crate::jobs::off_main(move || {
-            netshare::set_login(&server, &user, &password);
-            netshare::try_sign_in(&server).map_err(|e| match e.kind() {
-                std::io::ErrorKind::PermissionDenied => {
-                    format!("{server} did not accept that user name and password.")
-                }
-                _ => format!("Could not reach {server}: {e}"),
-            })
-        })
+        crate::jobs::off_main(move || sign_in(&server, &user, &password))
         .await
         // A fault in Skrin while connecting (it is in the log): said as
         // that, so nobody retypes a password that was never the problem.
@@ -183,16 +216,8 @@ pub async fn save_share_login(
             } else {
                 e
             }
-        })
-    };
-    if tried.is_err() {
-        // A mistyped password leaves the sign-in that worked as it was.
-        match before {
-            Some((user, password)) => netshare::set_login(&server, &user, &password),
-            None => netshare::forget_login(&server),
-        }
+        })?;
     }
-    tried?;
     let sealed = match key_store("seal", &password) {
         Ok(s) => s,
         Err(e) => {
@@ -215,4 +240,48 @@ pub fn forget_share_login(db: tauri::State<Db>, server: String) -> Result<(), St
         .map_err(to_string_err)?;
     netshare::forget_login(&server);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Nothing answers: the sign-in from before stays, and none stays none.
+    #[test]
+    fn a_failed_sign_in_leaves_the_one_before() {
+        netshare::logins_loaded();
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().to_string();
+        assert!(sign_in(&closed, "new", "wrong").unwrap_err().starts_with(&format!("Could not reach {closed}: ")));
+        assert_eq!(netshare::login(&closed), None);
+        netshare::set_login(&closed, "before", "right");
+        assert!(sign_in(&closed, "new", "wrong").is_err());
+        assert_eq!(netshare::login(&closed), Some(("before".into(), "right".into())));
+        netshare::forget_login(&closed);
+    }
+
+    /// Real refusals (INBOX 89), from a server that denies an account `IPC$`
+    /// alone and shares `one` and `two` with it: `KINEMA_TEST_NO_IPC`
+    /// (`host:port`), with the account in `KINEMA_TEST_SHARE_USER` /
+    /// `KINEMA_TEST_SHARE_PASSWORD` and a switched-off one with the same
+    /// password in `KINEMA_TEST_DISABLED_USER`. Passes without them.
+    #[test]
+    fn a_real_server_s_refusals_are_told_apart() {
+        let Ok(server) = std::env::var("KINEMA_TEST_NO_IPC") else { return };
+        let var = |name: &str| std::env::var(name).unwrap();
+        let (user, password) = (var("KINEMA_TEST_SHARE_USER"), var("KINEMA_TEST_SHARE_PASSWORD"));
+        netshare::logins_loaded();
+        sign_in(&server, &user, &password).expect("a working account, whatever it may list");
+        let list = tauri::async_runtime::block_on(netshare::list_shares(server.clone())).unwrap_err();
+        assert!(list.starts_with(&format!("{server} will not list its shares for this user: ")), "{list}");
+        let wrong = sign_in(&server, &user, "wrong").unwrap_err();
+        assert!(wrong.starts_with(&format!("{server} refused the sign-in: ")) && wrong.contains("(0xc000006d)"), "{wrong}");
+        let off = sign_in(&server, &var("KINEMA_TEST_DISABLED_USER"), &password).unwrap_err();
+        assert!(off.contains("0xc0000072"), "{off}");
+        // The one that worked is still in use, and both folders open by name.
+        assert_eq!(netshare::login(&server), Some((user, password)));
+        for share in ["one", "two"] {
+            assert!(!netshare::list(&format!("smb://{server}/{share}")).unwrap().is_empty());
+        }
+        eprintln!("list: {list}\nwrong: {wrong}\noff: {off}");
+    }
 }

@@ -159,9 +159,17 @@ pub fn forget_login(server: &str) {
 }
 
 /// Signs in to a server, to see whether it takes the sign-in set for it:
-/// to its `IPC$`, the share every SMB server has for exactly this.
+/// to its `IPC$`, the share every SMB server has for exactly this. A server
+/// may keep an account out of that one share and still let it read its
+/// films (INBOX 89): the sign-in was good, and that is the question here.
 pub fn try_sign_in(server: &str) -> io::Result<()> {
-    connect(&parse(&format!("{SCHEME}{server}/IPC$"))?).map(|_| ())
+    match connect(&parse(&format!("{SCHEME}{server}/IPC$"))?) {
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied && refused_at(&e) == Some(Stage::Share) => {
+            crate::log!("network: {server} took the sign-in and refused IPC$: {}", status_of(&e));
+            Ok(())
+        }
+        other => other.map(|_| ()),
+    }
 }
 
 /// Use the same negotiation for the address check, sign-in and reconnects.
@@ -246,12 +254,27 @@ pub fn shares(server: &str) -> io::Result<Vec<String>> {
 #[tauri::command]
 pub async fn list_shares(server: String) -> Result<Vec<String>, String> {
     crate::jobs::off_main(move || {
-        shares(&server).map_err(|e| match e.kind() {
-            io::ErrorKind::PermissionDenied => format!("{server} needs a sign-in first: {e}"),
-            _ => format!("Skrin could not ask {server} for its shares: {e}"),
+        shares(&server).map_err(|e| {
+            let words = no_list_words(&server, &e);
+            crate::log!("network: {server} gave no list of its shares: {}", status_of(&e));
+            words
         })
     })
     .await
+}
+
+/// Why there is no list of shares. A server that let the account in and
+/// refuses only the list is not asked to be signed in to again: that led
+/// back to the form with the same right password, for good. The browser
+/// takes the folder's name instead.
+fn no_list_words(server: &str, e: &io::Error) -> String {
+    match (refused_at(e), e.kind()) {
+        (Some(Stage::SignIn), io::ErrorKind::PermissionDenied) => format!("{server} needs a sign-in first: {e}"),
+        (Some(Stage::Share), _) | (None, io::ErrorKind::PermissionDenied) => {
+            format!("{server} will not list its shares for this user: {e}")
+        }
+        _ => format!("Skrin could not ask {server} for its shares: {e}"),
+    }
 }
 
 /// The kept sign-ins are in memory (share_logins.rs). Until then a sign-in
@@ -498,11 +521,77 @@ const GUEST_REFUSED: &str = "sign-in not accepted: the server offered only a gue
 /// session!") because Skrin never turns signing off. The server did answer, and
 /// what it said is "not you": the same as a wrong password, so it is told
 /// apart as a refusal, not as an unreachable server.
+///
+/// Which of the two the server refused, the account or the share, goes with
+/// the error (`refused_at`). A guest never gets as far as a share: the
+/// library ends such a sign-in before it asks for one. So a refused share
+/// means the name and password were right.
 fn sign_in_io(e: smb::Error) -> io::Error {
+    let (stage, e) = match e {
+        smb::Error::TreeConnect(e) => (Stage::Share, *e),
+        e => (Stage::SignIn, e),
+    };
     if is_guest_refusal(&e) {
-        return io::Error::new(io::ErrorKind::PermissionDenied, GUEST_REFUSED);
+        let refused = Refused { stage: Stage::SignIn, status: None, text: GUEST_REFUSED.to_string() };
+        return io::Error::new(io::ErrorKind::PermissionDenied, refused);
     }
-    to_io(e)
+    let status = smb_status(&e);
+    let e = to_io(e);
+    match status {
+        Some(_) => io::Error::new(e.kind(), Refused { stage, status, text: e.to_string() }),
+        None => e,
+    }
+}
+
+/// What a server refused while Skrin was connecting to a share.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    /// The user name and password, or the account.
+    SignIn,
+    /// The share, after the account was let in.
+    Share,
+}
+
+/// A refusal while connecting, inside the `io::Error` that reports it.
+#[derive(Debug)]
+struct Refused {
+    stage: Stage,
+    status: Option<u32>,
+    text: String,
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl std::error::Error for Refused {}
+
+fn refusal(e: &io::Error) -> Option<&Refused> {
+    e.get_ref()?.downcast_ref()
+}
+
+/// Where the server refused, if it was a refusal while connecting.
+pub fn refused_at(e: &io::Error) -> Option<Stage> {
+    refusal(e).map(|r| r.stage)
+}
+
+/// The server's status for the log, or the kind of failure where it gave
+/// none. Never the error's own text: that is not known to leave out the user.
+pub fn status_of(e: &io::Error) -> String {
+    match refusal(e) {
+        Some(Refused { status: Some(s), .. }) => format!("status 0x{s:08x}"),
+        Some(_) => "only a guest session offered".to_string(),
+        None => format!("no status ({:?})", e.kind()),
+    }
+}
+
+fn smb_status(e: &smb::Error) -> Option<u32> {
+    match e {
+        smb::Error::ReceivedErrorMessage(s, _) | smb::Error::UnexpectedMessageStatus(s) => Some(*s),
+        _ => None,
+    }
 }
 
 fn is_guest_refusal(e: &smb::Error) -> bool {
@@ -524,10 +613,7 @@ fn to_io(e: smb::Error) -> io::Error {
         0xC000_006E, // ACCOUNT_RESTRICTION
         0xC000_0072, // ACCOUNT_DISABLED
     ];
-    let status = match &e {
-        smb::Error::ReceivedErrorMessage(s, _) | smb::Error::UnexpectedMessageStatus(s) => Some(*s),
-        _ => None,
-    };
+    let status = smb_status(&e);
     if let smb::Error::IoError(io) = e {
         return io;
     }
@@ -577,6 +663,44 @@ mod tests {
         // Other invalid messages stay what they were.
         let other = sign_in_io(smb::Error::InvalidMessage("Message not for this session!".to_string()));
         assert_ne!(other.kind(), io::ErrorKind::PermissionDenied);
+    }
+
+    fn refused(status: u32, stage: Stage) -> io::Error {
+        let e = smb::Error::UnexpectedMessageStatus(status);
+        sign_in_io(match stage {
+            Stage::SignIn => e,
+            Stage::Share => smb::Error::TreeConnect(Box::new(e)),
+        })
+    }
+
+    /// INBOX 89: the same status from the account and from the share.
+    #[test]
+    fn a_refused_share_is_not_a_refused_account() {
+        for stage in [Stage::SignIn, Stage::Share] {
+            let e = refused(0xC000_0022, stage);
+            assert_eq!((e.kind(), refused_at(&e)), (io::ErrorKind::PermissionDenied, Some(stage)));
+            assert_eq!(status_of(&e), "status 0xc0000022");
+            assert!(e.to_string().contains("(0xc0000022)"), "the status stays in the words: {e}");
+        }
+        // A guest is refused as an account wherever it shows.
+        let unsigned = || smb::Error::InvalidMessage("signing is required for the session!".to_string());
+        for e in [unsigned(), smb::Error::TreeConnect(Box::new(unsigned()))] {
+            let e = sign_in_io(e);
+            assert_eq!((refused_at(&e), e.to_string().as_str()), (Some(Stage::SignIn), GUEST_REFUSED));
+        }
+        // No answer is no refusal.
+        assert_eq!(refused_at(&sign_in_io(smb::Error::ConnectionStopped)), None);
+    }
+
+    #[test]
+    fn only_a_refused_account_is_asked_to_sign_in_again() {
+        let words = |e| no_list_words("nas", &e);
+        assert!(words(refused(0xC000_006D, Stage::SignIn)).starts_with("nas needs a sign-in first: "));
+        assert!(words(refused(0xC000_0022, Stage::Share)).starts_with("nas will not list its shares for this user: "));
+        // Let in to IPC$, refused the pipe or the list itself.
+        let pipe = to_io(smb::Error::UnexpectedMessageStatus(0xC000_0022));
+        assert!(words(pipe).starts_with("nas will not list its shares for this user: "));
+        assert!(words(to_io(smb::Error::ConnectionStopped)).starts_with("Skrin could not ask nas for its shares: "));
     }
 
     /// Against a real server that requires signing and maps unknown users to

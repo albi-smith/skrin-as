@@ -4345,6 +4345,16 @@ network reads against a share that is slow for each read (a small `LD_PRELOAD`
 that waits in `pread` does it for Samba, without root and on a port of its own),
 not only over a slow link. The accounts are in `src-tauri/vendor/README.md`.
 
+### The same SMB status can mean the account or the share
+
+`ACCESS_DENIED` answers a sign-in and also a share that an account may not
+open. Skrin tried the sign-in on `IPC$`, so an account kept out of that one
+share was told its password was wrong. **Do:** ask `netshare::refused_at` where
+it was refused; never read a wrong password from `PermissionDenied` alone. And
+the library prints a status it has a name for as `Logon Failure (0xc000006d)`,
+any other as the bare number: `errors.ts` looked for the brackets, so its words
+for a switched-off account never showed. Its test had made the brackets up.
+
 ### Android network drives can fail at three different stages
 
 - **Address check (#46).** smb-rs 0.12.1 expects a wildcard reply to its

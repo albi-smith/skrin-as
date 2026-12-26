@@ -49,6 +49,31 @@ function noAnswer(raw: string): string {
     : 'Couldn’t reach the service. Check the connection and try again.';
 }
 
+/** The server Rust's sentence starts with or names. */
+function answering(raw: string): string | undefined {
+  return (
+    /(?:could not ask|could not reach) (\S+?)(?::? |:$)/i.exec(raw)?.[1] ??
+    /^(\S+) (?:needs a sign-in|refused the sign-in|will not list)/.exec(raw)?.[1]
+  );
+}
+
+/**
+ * The account was let in and only the list of shares was refused, with a
+ * status or without (netshare.rs, srvsvc.rs). The shares step shows this
+ * above its field for a folder's name.
+ */
+function noList(raw: string): string {
+  const server = answering(raw) ?? 'The network drive';
+  return `${server} let Skrin in, but does not show this user which folders it shares. Type the folder’s name instead, or allow the user to see them on ${server}.`;
+}
+
+/**
+ * The status in the library's line: "status: Logon Failure (0xc000006d)", or
+ * the number alone where the library has no name for it, as for an account
+ * that is switched off, restricted or has an expired password.
+ */
+const SMB_STATUS = /(?:message status|with status): (?:[^(]*\()?0x([0-9a-f]{8})\b/i;
+
 /**
  * A network drive's refusal, which arrives as the SMB library's status line —
  * "Server returned an error message with status: Bad Network Name
@@ -57,10 +82,9 @@ function noAnswer(raw: string): string {
  * every NAS. The server and the shared folder come from the address in front.
  */
 export function smbWords(raw: string): string {
-  const code = /status: [^(]*\(0x([0-9a-f]{8})\)/i.exec(raw)?.[1].toLowerCase() ?? '';
+  const code = SMB_STATUS.exec(raw)?.[1].toLowerCase() ?? '';
   const where = /smb:\/\/([^/\\\s:]+)(?:\/([^/\\:]+))?/i.exec(raw);
-  const server =
-    where?.[1] ?? /(?:could not ask|could not reach) (\S+?)[: ]/i.exec(raw)?.[1] ?? /^(\S+) needs a sign-in/.exec(raw)?.[1] ?? 'The network drive';
+  const server = where?.[1] ?? answering(raw) ?? 'The network drive';
   const share = where?.[2];
   switch (code) {
     case 'c00000cc': // BAD_NETWORK_NAME
@@ -70,6 +94,8 @@ export function smbWords(raw: string): string {
     case 'c000006d': // LOGON_FAILURE
       return `${server} did not accept that user name and password.`;
     case 'c0000022': // ACCESS_DENIED
+      if (/^\S+ refused the sign-in/.test(raw))
+        return `${server} does not let that user sign in. Use another user, or allow this one on ${server}.`;
       return `${server} let Skrin in, but that user may not read this folder. On ${server}, give the user permission to read the shared folder.`;
     case 'c000006e': // ACCOUNT_RESTRICTION: most often a user with no password
       return `${server} does not let that user sign in over the network — most often because the user has no password. Give it one on ${server}, or use another user.`;
@@ -99,10 +125,7 @@ export function smbWords(raw: string): string {
 
 function guestRefused(raw: string): string {
   const server =
-    /(?:could not ask|could not reach) (\S+?)[: ]/i.exec(raw)?.[1] ??
-    /^(\S+) needs a sign-in/.exec(raw)?.[1] ??
-    /smb:\/\/([^/\\\s:]+)/i.exec(raw)?.[1] ??
-    'The network drive';
+    answering(raw) ?? /smb:\/\/([^/\\\s:]+)/i.exec(raw)?.[1] ?? 'The network drive';
   return `${server} did not accept that user name and password.`;
 }
 
@@ -123,7 +146,9 @@ const RULES: [RegExp, string | ((raw: string) => string)][] = [
     /sign-in not accepted: the server offered only a guest session|^(?!.*could not (?:read|open|play|scan|list)).*signing is required for the session/is,
     guestRefused,
   ],
-  [/(?:message status|with status): [^(]*\(0x[0-9a-f]{8}\)/i, smbWords],
+  // Before the statuses: the refused list has one too, and it is not about a folder.
+  [/^\S+ will not list its shares/, noList],
+  [SMB_STATUS, smbWords],
   [
     /input\/output error|stale file handle/i,
     'The disk or network drive did not answer. Check that it is connected, then try again.',

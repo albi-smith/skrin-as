@@ -231,7 +231,9 @@ export const pluginsHandlers: Record<string, Handler> = {
     if (!a.user)
       throw new Error('Skrin cannot connect as a guest yet. Enter a user name and password.');
     if (a.password !== 'secret')
-      throw new Error(`${server} did not accept that user name and password.`);
+      throw new Error(
+        `${server} refused the sign-in: Server returned an error message with status: Logon Failure (0xc000006d).`
+      );
     const i = shareLogins.findIndex((l) => l.server === server);
     if (i >= 0) shareLogins.splice(i, 1);
     shareLogins.push({ server, user: String(a.user) });

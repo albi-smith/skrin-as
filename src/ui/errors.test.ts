@@ -146,6 +146,30 @@ describe('a network drive’s refusal', () => {
     expect(describeError(raw)).not.toMatch(/did not accept that user name/);
   });
 
+  it('tells a wrong password, a closed account and a refused list apart (INBOX 89)', () => {
+    // As the library writes them: a name and the code, or the code alone.
+    const named = { c000006d: 'Logon Failure', c0000234: 'User Account Locked Out', c0000022: 'Access Denied' };
+    const signIn = (code: string) => {
+      const name = named[code as keyof typeof named];
+      const status = name ? `${name} (0x${code})` : `0x${code}`;
+      return describeError(`nas:4450 refused the sign-in: Unexpected message status: ${status}.`);
+    };
+    expect(signIn('c000006d')).toBe('nas:4450 did not accept that user name and password.');
+    expect(signIn('c0000072')).toBe('That user is switched off on nas:4450. Use another user, or switch it on there.');
+    expect(signIn('c0000234')).toMatch(/^That user is locked on nas:4450/);
+    expect(signIn('c0000224')).toMatch(/has to be changed first/);
+    expect(signIn('c000006e')).toMatch(/^nas:4450 does not let that user sign in over the network/);
+    expect(signIn('c0000022')).toMatch(/^nas:4450 does not let that user sign in\./);
+    expect(
+      describeError('nas:4450 refused the sign-in: sign-in not accepted: the server offered only a guest session')
+    ).toBe('nas:4450 did not accept that user name and password.');
+    for (const why of [smb('c0000022'), smb('c00000cc', 'Bad Network Name'), 'the server will not list its shares']) {
+      const shown = describeError(`nas will not list its shares for this user: ${why}`);
+      expect(shown).toMatch(/^nas let Skrin in, but does not show this user which folders it shares\./);
+      expect(shown).not.toMatch(/password|status/i);
+    }
+  });
+
   it('keeps the code of one it has no words for, for a report', () => {
     expect(describeError(`could not read smb://nas/films: ${smb('c0000999')}`)).toBe(
       'nas refused with an error Skrin has no words for yet (code 0xc0000999). Try again, or send a report.'

@@ -293,7 +293,10 @@ impl Client {
             session
         };
 
-        let tree = session.tree_connect(&target).await?;
+        let tree = session
+            .tree_connect(&target)
+            .await
+            .map_err(|e| Error::TreeConnect(Box::new(e)))?;
 
         let credentials = if tree.is_dfs_root()? {
             Some(identity.to_owned())

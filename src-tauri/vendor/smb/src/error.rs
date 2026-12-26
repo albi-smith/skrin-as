@@ -52,6 +52,10 @@ pub enum Error {
     // TODO: This vs UnexpectedMessageStatus?!
     #[error("Server returned an error message with status: {}.", Status::try_display_as_status(*.0))]
     ReceivedErrorMessage(u32, ErrorResponse),
+    /// The server took the sign-in, then refused the share. Without this the
+    /// two look alike: ACCESS_DENIED can answer either.
+    #[error("{0}")]
+    TreeConnect(Box<Error>),
     #[error("Unexpected command: {0}")]
     UnexpectedMessageCommand(Command),
     #[error("Missing permissions to perform {0}")]

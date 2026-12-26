@@ -6175,3 +6175,17 @@ time, or ask for terabytes, which ends the program and cannot be caught. Decided
   is kept as one that could not be read, or every scan would stop at it again.
 - **The live figures open the film anew after a panic.** The lock was left
   poisoned, and they stayed empty until Skrin was restarted.
+
+### A right password is kept, whatever else the server refuses (2026-12-26)
+
+Skrin tries a sign-in on `IPC$`, the share every SMB server has. A server can keep
+an account out of that one and still let it read its films. Decided:
+
+- **The sign-in counts as good once the server has taken the account.** The
+  library ends a guest's sign-in before it asks for any share, so a refused share
+  proves the name and the password. It is not a way in for guests.
+- **The refused list is said at the next step**, where the field for a folder's
+  name already was. Before, that step sent the person back to the sign-in form.
+- **The server's status goes to the screen's words** (`errors.ts`), so a wrong
+  password, a closed, locked or expired account each say what they are. The log
+  gets the step and the status, never the error's text: that could hold a name.

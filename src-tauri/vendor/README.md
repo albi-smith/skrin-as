@@ -74,6 +74,13 @@ Tests: `connection/interim_tests.rs`, with the command above; the real thing is
 `stream::tests::a_slow_nas_plays_one_film_after_another`. Drop this once a
 released smb-rs counts interim grants and passes them.
 
+### A refused share is told apart from a refused account (INBOX 89)
+
+`Client::share_connect` signs in and then connects to the share, and
+ACCESS_DENIED can answer either. An error of the second step now comes inside
+`Error::TreeConnect` (`error.rs`, `client/smb_client.rs`), with the same text.
+Drop it when upstream says which step failed.
+
 ### A resource says what its connection negotiated (R26-05)
 
 `ResourceHandle::conn_info()` (`src/resource.rs`) returns the negotiation of
