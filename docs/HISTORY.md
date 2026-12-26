@@ -6085,3 +6085,22 @@ Decided:
 
 Over a library of 576 files nothing that was found before was lost: 123 pairs
 of film and file became 233, all the new ones in `Subs` folders.
+
+### A Jellyfin or Emby server comes earlier (2026-12-26)
+
+Playing from a server was planned for later, together with music and themes, and
+not before the middle of 2027. It had been put there as one of several big areas,
+not judged by itself. Looked at again:
+
+- People want it. Two open-source players for Plex, Jellyfin and Emby, Plezy and
+  Moonfin, found many users within about a year, on the systems Skrin runs on.
+- Skrin has part of it: it reads watched marks and resume points from such a
+  server already, once, as an import.
+- What Skrin can add is how the film is played: the screen matched to the film,
+  sound untouched to the receiver, and a details panel that says what was sent.
+
+So it comes right after the Store copy and new files appearing by themselves, in
+two steps: first watched marks and places both ways, for films Skrin reaches
+through its own folders; then the server's library with no folder added. The
+original file is played, never a transcode. Skrin still needs no server and no
+account; the other big areas wait as before.

@@ -48,6 +48,13 @@ still comes first.
 **Translations.** The interface's text gathered in one place, then translated by
 people who speak the language.
 
+**Your own server.** For those who already have a Jellyfin or Emby server: Skrin
+as its player. First, sign in, and what you have watched and where you stopped go
+both ways between Skrin and the server, so every device agrees. Then the server's
+whole library in Skrin with no folder to add, playing the original file, never a
+converted one. Plex after a check of its terms. Skrin itself still needs no server
+and no account.
+
 **No spoilers.** A choice, for each profile, to hide the pictures and
 descriptions of episodes you have not seen yet, and their names too if you
 like. The next episode to watch keeps its name.
@@ -94,9 +101,7 @@ finish, and shares with Trakt where you stopped, but reads no watched marks back
 how often, and which side wins, is designed first); music — a good player first
 (a library, bit-perfect and gapless playback, a window showing the signal
 path), the specialist parts later; syncing watch state between devices
-through a folder of your own; a Jellyfin server as a source beside your
-folders, played directly, never transcoded (Plex after a check of its terms);
-and themes and layouts for the interface — never for the film's picture.
+through a folder of your own; and themes and layouts for the interface — never for the film's picture.
 
 **Being looked into, nothing promised:** handing a film over to Skrin on
 another TV in the house; watching together with a friend, each from their own
