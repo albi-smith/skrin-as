@@ -42,6 +42,12 @@ use std::time::Duration;
 
 /// Where a receiver answers "who is receiving?".
 pub const DISCOVERY_PORT: u16 = 47631;
+/// Where the ports are opened: to the home network. A test stays on this
+/// computer: opened wider, Windows' firewall asks about every new test program.
+#[cfg(not(test))]
+const LISTEN_ON: Ipv4Addr = Ipv4Addr::UNSPECIFIED;
+#[cfg(test)]
+const LISTEN_ON: Ipv4Addr = Ipv4Addr::LOCALHOST;
 const FIND_ASK: &[u8] = b"SKRIN-COPY-FIND 1";
 /// What this Skrin sends and takes; a newer sender is refused with a word.
 const PROTOCOL: i64 = 1;
@@ -404,7 +410,7 @@ pub fn find(wait: Duration) -> Vec<Found> {
 
 /// [`find`]'s question, sent to `to`.
 fn ask(to: &[SocketAddr], wait: Duration) -> Vec<Found> {
-    let Ok(s) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) else { return Vec::new() };
+    let Ok(s) = UdpSocket::bind((LISTEN_ON, 0)) else { return Vec::new() };
     let _ = s.set_broadcast(true);
     for at in to {
         let _ = s.send_to(FIND_ASK, at);
@@ -571,7 +577,7 @@ impl Receiver {
     }
 
     pub fn start_with(name: &str, code: &str, discovery: u16) -> std::io::Result<Receiver> {
-        let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+        let listener = TcpListener::bind((LISTEN_ON, 0))?;
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
         let shared = Arc::new(Mutex::new(Shared {
@@ -582,7 +588,7 @@ impl Receiver {
             copy: None,
         }));
         let stop = Arc::new(AtomicBool::new(false));
-        let udp = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, discovery)).ok();
+        let udp = UdpSocket::bind((LISTEN_ON, discovery)).ok();
         let findable = udp.is_some();
         if let Some(udp) = udp {
             let (stop, name) = (stop.clone(), name.to_string());
