@@ -288,10 +288,14 @@ pub(crate) fn ids(imdb_id: &Option<String>, tmdb_id: &Option<String>) -> Value {
     Value::Object(ids)
 }
 
+/// Trakt's `watched_at` for "watched without a specific date" (its API's own
+/// definition, github.com/trakt/trakt-api, read 2026-12-26).
+const UNKNOWN_DATE: &str = "unknown";
+
 /// The body for `POST /sync/history`, in the shape both services share
 /// (`tracking::history_body`).
 fn history_body(rows: &[Waiting]) -> Value {
-    tracking::history_body(rows, ids)
+    tracking::history_body(rows, ids, UNKNOWN_DATE)
 }
 
 /// A title's ids as comparable keys — `imdb:tt…` and `tmdb:…` — so a match on
@@ -798,7 +802,7 @@ mod tests {
             tmdb_id: tmdb.map(String::from),
             season: s,
             episode: e,
-            watched_at: 1,
+            watched_at: Some(1),
         }
     }
 
@@ -845,7 +849,7 @@ mod tests {
             tmdb_id: Some(tmdb.into()),
             season: s,
             episode: e,
-            watched_at: 1_790_000_000,
+            watched_at: Some(1_790_000_000),
         };
         let body = history_body(&[
             row(1, false, None, "105", Some(1), Some(1)),
@@ -858,6 +862,29 @@ mod tests {
         assert_eq!(body["shows"][0]["ids"]["tmdb"], 105);
         assert!(body["shows"][0].get("use_tvdb_anime_seasons").is_none());
         assert_eq!(body["shows"][0]["seasons"][0]["episodes"].as_array().unwrap().len(), 2);
+    }
+
+    /// Left out, Trakt would take it for watched now.
+    #[test]
+    fn a_watch_with_no_date_is_said_to_have_none() {
+        let row = |id, film, season, episode, watched_at| Waiting {
+            id,
+            is_film: film,
+            imdb_id: None,
+            tmdb_id: Some("11".into()),
+            season,
+            episode,
+            watched_at,
+        };
+        let body = history_body(&[
+            row(1, true, None, None, None),
+            row(2, false, Some(1), Some(1), None),
+            row(3, false, Some(1), Some(2), Some(1_790_000_000)),
+        ]);
+        assert_eq!(body["movies"][0]["watched_at"], "unknown");
+        let episodes = &body["shows"][0]["seasons"][0]["episodes"];
+        assert_eq!(episodes[0]["watched_at"], "unknown");
+        assert_eq!(episodes[1]["watched_at"], "2026-09-21T14:13:20Z");
     }
 
     #[test]

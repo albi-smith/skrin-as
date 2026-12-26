@@ -340,7 +340,8 @@ fn a_library_of_version_47_gains_two_tables_or_nothing() {
         tx.execute_batch(half).unwrap();
     }
     assert_eq!(schema(), before);
-    crate::db::migrate(&conn).unwrap();
+    // This step alone: later ones may add columns to the tables above.
+    conn.execute_batch(crate::db::MIGRATIONS[47]).unwrap();
     let after = schema();
     assert!(before.iter().all(|s| after.contains(s)), "nothing that was there changed");
     let new: Vec<&String> = after.iter().filter(|s| !before.contains(s)).collect();

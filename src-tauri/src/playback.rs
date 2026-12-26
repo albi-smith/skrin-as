@@ -248,7 +248,8 @@ pub(crate) fn save(
         }
     }
     store_progress(conn, file_id, position_secs, duration_secs, completed, now).map_err(to_string_err)?;
-    crate::history::remember(conn, file_id).map_err(to_string_err)
+    let dated = if completed { crate::history::finished(conn, file_id, now).map_err(to_string_err)? } else { 0 };
+    Ok(dated + crate::history::remember(conn, file_id).map_err(to_string_err)?)
 }
 
 /// Write a resume point. Watched stays watched: a re-watch moves the position

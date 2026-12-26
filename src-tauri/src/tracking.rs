@@ -177,14 +177,20 @@ pub fn forget_sign_in(conn: &Connection, service: &str) -> Result<(), String> {
 
 /// The body for `POST /sync/history`, which both services take in the same
 /// shape: films as they are, episodes gathered under their show and season,
-/// each with when it was watched. `ids` writes a title's ids the way the
-/// service wants them.
-pub fn history_body(rows: &[Waiting], ids: fn(&Option<String>, &Option<String>) -> Value) -> Value {
+/// each with when it was watched, or `unknown`, the service's own word for
+/// "nobody knows when": left out, both would take it for watched now. `ids`
+/// writes a title's ids the way the service wants them.
+pub fn history_body(
+    rows: &[Waiting],
+    ids: fn(&Option<String>, &Option<String>) -> Value,
+    unknown: &str,
+) -> Value {
     /// A show's IMDb and TMDB ids, which together say which show an episode is of.
     type ShowIds = (Option<String>, Option<String>);
     /// A season's number and its episodes, as they will be sent.
     type Season = (i64, Vec<Value>);
 
+    let when = |at: Option<i64>| at.map_or_else(|| unknown.to_string(), iso8601);
     let mut movies = Vec::new();
     // Shows in the order first seen, each with its seasons in the order seen.
     let mut shows: Vec<(ShowIds, Vec<Season>)> = Vec::new();
@@ -192,7 +198,7 @@ pub fn history_body(rows: &[Waiting], ids: fn(&Option<String>, &Option<String>) 
         if row.is_film {
             movies.push(json!({
                 "ids": ids(&row.imdb_id, &row.tmdb_id),
-                "watched_at": iso8601(row.watched_at),
+                "watched_at": when(row.watched_at),
             }));
             continue;
         }
@@ -205,7 +211,7 @@ pub fn history_body(rows: &[Waiting], ids: fn(&Option<String>, &Option<String>) 
                 shows.len() - 1
             }
         };
-        let entry = json!({ "number": episode, "watched_at": iso8601(row.watched_at) });
+        let entry = json!({ "number": episode, "watched_at": when(row.watched_at) });
         match shows[at].1.iter_mut().find(|(n, _)| *n == season) {
             Some((_, episodes)) => episodes.push(entry),
             None => shows[at].1.push((season, vec![entry])),
@@ -299,7 +305,7 @@ pub fn queue_finished(
     let mut queued = 0;
     for service in SERVICES {
         if connected(conn, service)
-            && queue(conn, service, kind, imdb_id, tmdb_id, season, episode, watched_at)?
+            && queue(conn, service, kind, imdb_id, tmdb_id, season, episode, Some(watched_at))?
         {
             queued += 1;
         }
@@ -308,7 +314,9 @@ pub fn queue_finished(
 }
 
 /// Queue for one service without asking whether it is connected — for the
-/// history sent at connect, queued the moment the tokens are stored.
+/// history sent at connect, queued the moment the tokens are stored. No
+/// `watched_at`: nobody knows when. A date learned while such a row still
+/// waits takes its place.
 #[allow(clippy::too_many_arguments)]
 pub fn queue(
     conn: &Connection,
@@ -318,11 +326,16 @@ pub fn queue(
     tmdb_id: Option<&str>,
     season: Option<i64>,
     episode: Option<i64>,
-    watched_at: i64,
+    watched_at: Option<i64>,
 ) -> rusqlite::Result<bool> {
     let imdb_id = imdb_id.map(str::trim).filter(|s| !s.is_empty());
     let tmdb_id = tmdb_id.map(str::trim).filter(|s| !s.is_empty());
     if imdb_id.is_none() && tmdb_id.is_none() {
+        return Ok(false);
+    }
+    // SIMKL is not told of a watch with no date (docs/HISTORY.md, "An import
+    // never invents a date").
+    if service == SIMKL && watched_at.is_none() {
         return Ok(false);
     }
     let is_film = kind == "movie";
@@ -332,9 +345,11 @@ pub fn queue(
     let kind = if is_film { "movie" } else { "episode" };
     let key = item_key(kind, imdb_id, tmdb_id, season, episode);
     let added = conn.execute(
-        "INSERT OR IGNORE INTO watch_outbox
-            (service, key, kind, imdb_id, tmdb_id, season, episode, watched_at, queued_at, profile_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO watch_outbox
+            (service, key, kind, imdb_id, tmdb_id, season, episode, watched_at, queued_at, profile_id, undated)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+         ON CONFLICT(profile_id, service, key) DO UPDATE SET watched_at = excluded.watched_at, undated = 0
+          WHERE undated = 1 AND excluded.undated = 0",
         params![
             service,
             key,
@@ -343,9 +358,10 @@ pub fn queue(
             tmdb_id,
             if is_film { None } else { season },
             if is_film { None } else { episode },
-            watched_at,
+            watched_at.unwrap_or(0),
             now_secs(),
-            crate::profiles::current()
+            crate::profiles::current(),
+            watched_at.is_none() as i64
         ],
     )?;
     Ok(added > 0)
@@ -376,13 +392,14 @@ pub struct Finished {
     pub tmdb_id: Option<String>,
     pub season: Option<i64>,
     pub episode: Option<i64>,
-    pub watched_at: i64,
+    /// `None`: watched, and nobody knows when.
+    pub watched_at: Option<i64>,
 }
 
 /// Everything watched in Skrin, for the history sent at connect.
 pub fn finished_history(conn: &Connection) -> rusqlite::Result<Vec<Finished>> {
     let mut stmt = conn.prepare(
-        "SELECT kind, imdb_id, tmdb_id, season, episode, updated_at
+        "SELECT kind, imdb_id, tmdb_id, season, episode, CASE WHEN undated THEN NULL ELSE updated_at END
            FROM watch_history
           WHERE completed = 1 AND profile_id = ?1",
     )?;
@@ -428,12 +445,13 @@ pub struct Waiting {
     pub tmdb_id: Option<String>,
     pub season: Option<i64>,
     pub episode: Option<i64>,
-    pub watched_at: i64,
+    /// `None`: watched, and nobody knows when.
+    pub watched_at: Option<i64>,
 }
 
 pub fn waiting(conn: &Connection, service: &str, limit: usize) -> rusqlite::Result<Vec<Waiting>> {
     let mut stmt = conn.prepare(
-        "SELECT id, kind, imdb_id, tmdb_id, season, episode, watched_at
+        "SELECT id, kind, imdb_id, tmdb_id, season, episode, CASE WHEN undated THEN NULL ELSE watched_at END
            FROM watch_outbox WHERE service = ?1 AND profile_id = ?3 ORDER BY id LIMIT ?2",
     )?;
     let rows = stmt.query_map(params![service, limit as i64, crate::profiles::current()], |r| {
@@ -664,7 +682,7 @@ mod tests {
         assert_eq!(waiting_count(&conn, SIMKL), 2);
         assert_eq!(waiting_count(&conn, TRAKT), 1);
         let trakt = waiting(&conn, TRAKT, 10).unwrap();
-        assert_eq!(trakt[0].watched_at, 6);
+        assert_eq!(trakt[0].watched_at, Some(6));
         forget_all(&conn, TRAKT).unwrap();
         assert_eq!(waiting_count(&conn, TRAKT), 0);
         assert_eq!(waiting_count(&conn, SIMKL), 2, "the other service keeps its own");
@@ -674,8 +692,8 @@ mod tests {
     #[test]
     fn a_title_with_no_ids_or_an_episode_with_no_numbers_is_not_queued() {
         let conn = db();
-        assert!(!queue(&conn, SIMKL, "movie", None, Some("  "), None, None, 1).unwrap());
-        assert!(!queue(&conn, SIMKL, "series", Some("tt0000002"), None, Some(1), None, 1).unwrap());
+        assert!(!queue(&conn, SIMKL, "movie", None, Some("  "), None, None, Some(1)).unwrap());
+        assert!(!queue(&conn, SIMKL, "series", Some("tt0000002"), None, Some(1), None, Some(1)).unwrap());
     }
 
     /// Everything already watched is found for a first send; anything
@@ -753,7 +771,7 @@ mod tests {
         save_tokens(&conn, TRAKT, &tokens).unwrap();
         queue_finished(&conn, "movie", Some("tt0000001"), None, None, None, 1).unwrap();
         let batch = waiting(&conn, TRAKT, 10).unwrap();
-        let body = history_body(&batch, |_, _| json!({}));
+        let body = history_body(&batch, |_, _| json!({}), "unknown");
 
         assert!(settle(&conn, TRAKT, Sent::Later("offline".into()), &batch, &body).is_err());
         assert_eq!(waiting_count(&conn, TRAKT), 1, "kept for later");

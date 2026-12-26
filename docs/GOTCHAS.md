@@ -2876,6 +2876,20 @@ copy, tokens included — cut each other off with 401s that look like random
 expiry. **Do:** on a 401, look for a token someone else already refreshed
 before refreshing; a self-test never talks to SIMKL.
 
+### No date means now
+
+A watch sent without `watched_at` is dated by the request itself, by SIMKL and
+Trakt both, with no error. SIMKL's "date unknown" is `1970-01-01T00:00:01Z`, and it
+reads anything before 2000 as that; Trakt's is the word `unknown`. **Do:** keep
+"nobody knows when" apart from every date (`watch_history.undated`), and never
+fill in the clock where a source is silent.
+
+### Emby leaves the date out unless it is asked by name
+
+Emby's `UserData` has `Played` but no `LastPlayedDate` until the request says
+`Fields=UserDataLastPlayedDate`; nothing says it is missing. Jellyfin sends it
+always. **Do:** ask Emby for it, and only Emby (`read_jellyfin`).
+
 ### An unrecognised scope becomes read-only without a word
 
 A typo in `scope` gets a working token that fails at the first write. **Do:**

@@ -93,7 +93,8 @@ not.
 
 **SIMKL** is off until you connect it, in Settings → Keep track of what I watch. Skrin then adds
 each film and episode you finish to your SIMKL account — and, once, everything
-you had already watched in Skrin. It only ever adds: nothing comes back, and
+you had already watched in Skrin, except what you brought in from another program
+with no date. It only ever adds: nothing comes back, and
 marking something unwatched in Skrin leaves SIMKL alone. You approve Skrin on
 SIMKL's own page, so Skrin never sees your password.
 
@@ -110,7 +111,9 @@ account can be connected to only one app besides Trakt's own. When you leave a
 film or episode part-way, Skrin also tells Trakt where you stopped, and reads
 back where you stopped elsewhere, so it continues on your other devices; the
 newer position wins. "Continue where you stopped on another device", on Trakt's
-card there, turns both off. SIMKL is only ever sent what you finish.
+card there, turns both off. SIMKL is only ever sent what you finish. A film
+brought in from another program with no date is sent to Trakt as watched on an
+unknown day.
 
 **Your sign-ins and keys** (SIMKL, Trakt, OpenSubtitles, and any TMDB or OMDb key you typed in) are kept sealed on Windows and Android, so the library file alone does not give them away, and the safety copies leave them out (only the file of a damaged library is kept as it was). On Linux the Skrin folder is readable only by you. Restoring a safety copy means connecting SIMKL and Trakt and typing the keys again.
 

@@ -1738,6 +1738,7 @@ export const IMPORT_REPORT = {
   not_in_library: ['Some Film Not Here (1999)'],
   unclear: [],
   queued: 0,
+  undated: 1,
 };
 /**
  * `kinemaMockSlowFfmpeg=1`: the ffmpeg check takes three seconds, as on a

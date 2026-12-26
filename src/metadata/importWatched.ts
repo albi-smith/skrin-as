@@ -15,6 +15,8 @@ export interface ImportReport {
   not_in_library: string[];
   unclear: string[];
   queued: number;
+  /** Of `watched`, those whose source did not say when. */
+  undated: number;
 }
 
 /** Kodi's video database on this computer, when Kodi is installed. */
@@ -41,6 +43,11 @@ export function reportWords(r: ImportReport): string {
   const missing = r.not_in_library.length + r.unclear.length;
   let words = `Read ${r.read}: ${parts.join(', ')}.`;
   if (missing > 0) words += ` ${missing} could not be matched exactly and were left alone (listed below).`;
-  if (r.watched > 0 && r.queued > 0) words += ' What became watched is added to SIMKL once.';
+  if (r.undated > 0) {
+    words += ` For ${r.undated} of those marked watched no date was given, so none is kept here.`;
+  }
+  if (r.watched > 0 && r.queued > 0) {
+    words += ` What became watched${r.undated > 0 ? ' and has a date' : ''} is added to SIMKL once.`;
+  }
   return words;
 }

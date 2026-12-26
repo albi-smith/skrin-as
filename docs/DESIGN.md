@@ -645,7 +645,8 @@ seconds later everything queued goes in one request. SIMKL allows one write a
 second and suspends apps that keep exceeding it, so nothing is sent per item,
 nothing is polled, and a backlog goes a hundred at a time. The queue is what
 makes being offline harmless: rows leave only when SIMKL has accepted them.
-It only adds. Un-watching in Skrin removes nothing from SIMKL, which may have
+It only adds. A watch brought in with no date (`watch_history.undated`, schema 49) is
+not sent at all. Un-watching in Skrin removes nothing from SIMKL, which may have
 that watch from another app; and nothing is read back, so SIMKL can never
 change what Skrin says was watched. Signing in is SIMKL's device flow — a code
 and a QR code on screen, approval on a phone — so it works from a sofa and no
@@ -657,6 +658,12 @@ never happened. At connect, Skrin reads the account's watched films and
 episodes and queues only the rest; if the account cannot be read, the history
 waits rather than going blind. Its refresh tokens are single-use, so a new pair
 is stored the moment it arrives.
+
+**A date is known or it is not.** `watch_history.updated_at` is when something
+was last played, which orders Continue watching and decides which of two places is
+newer. Where `undated` is set the title is watched and nobody knows when; the time
+is then the place's, or 0 when nothing was played here. Playing it to the end
+gives it its date. Trakt is told `unknown`.
 
 **Trakt also gives back where you stopped.** With Trakt connected, one request
 for the account's playback list is made when a title's page opens or Continue

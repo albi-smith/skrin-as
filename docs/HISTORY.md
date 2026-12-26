@@ -6130,3 +6130,26 @@ it. So it opens in Skrin's own folder browser and not in the system's file windo
   subtitles were chosen in the meantime.
 - **No row on Android** (Media3 would open the film again for it), none in a
   child's profile, as files from outside are not a child's, and none for a trailer.
+
+### An import never invents a date (2026-12-26)
+
+A watch brought in with no date was given the moment of the import. That one
+number does three jobs: it orders Continue watching, it decides which of two
+places is newer, and it is the date SIMKL and Trakt are told. So one import could
+put an old place over a newer one and send a whole library as watched today.
+Decided:
+
+- **"No date" is stored** (`watch_history.undated`, schema 49), and is not a very
+  old date. A stand-in would have been sent as one, and shown as one some day.
+- **An undated place goes only where there is none.** With no date there is
+  nothing to compare, and the place made in Skrin is the one the person remembers.
+- **An undated watch only ticks.** It moves no place and no date, and never makes
+  a known date unknown. A real play to the end gives it its date and is sent then.
+  Ticking it by hand does not: it is ticked already, and that is no viewing.
+- **Trakt is told "unknown"**, its own word for it. **SIMKL is told nothing**,
+  though it too has a way: 1 January 1970, which its site shows as "Very long time
+  ago". Left out, both take the time of the request.
+- **Old imports are left alone.** Their dates look like any other, so repairing
+  them would mean guessing which of somebody's real evenings were not.
+- **1970 is no date.** Players write zero for "never", so a time from then counts
+  as none.

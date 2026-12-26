@@ -211,16 +211,18 @@ fn apply(conn: &Connection, items: &[Value]) -> rusqlite::Result<usize> {
             if fraction.is_none() && position < MIN_RESUME_SECS {
                 continue;
             }
+            // Nobody knows which came first, so the tick stays.
+            let ticked = crate::history::undated_tick(conn, copy.file_id)?;
             conn.execute(
                 "INSERT INTO playback_state
                     (file_id, position_secs, duration_secs, completed, updated_at, fraction, profile_id)
-                 VALUES (?1, ?2, NULL, 0, ?3, ?4, ?5)
+                 VALUES (?1, ?2, NULL, ?6, ?3, ?4, ?5)
                  ON CONFLICT(profile_id, file_id) DO UPDATE SET
                     position_secs = excluded.position_secs,
-                    completed     = 0,
+                    completed     = excluded.completed,
                     updated_at    = excluded.updated_at,
                     fraction      = excluded.fraction",
-                params![copy.file_id, position, p.paused_at, fraction, crate::profiles::current()],
+                params![copy.file_id, position, p.paused_at, fraction, crate::profiles::current(), ticked as i64],
             )?;
             changed += 1;
         }
@@ -496,6 +498,26 @@ mod tests {
         // Read back with fewer decimals than were sent: 8 % of 7200 is 576 s.
         assert_eq!(apply(&conn, &[film_paused(8.0, "2026-10-17T12:00:00Z")]).unwrap(), 0);
         assert_eq!(state(&conn, 2), Some((600.0, None, 1000)));
+    }
+
+    /// Watched on a day nobody knows, brought in by an import: a pause on
+    /// Trakt gives a place and takes no tick.
+    #[test]
+    fn a_pause_does_not_untick_a_watch_with_no_date() {
+        let conn = library();
+        conn.execute_batch(
+            "UPDATE playback_state SET completed = 1, updated_at = 0;
+             INSERT INTO watch_history (kind, provider, provider_id, imdb_id, tmdb_id, position_secs,
+                                        completed, updated_at, undated)
+             SELECT 'movie', provider, provider_id, imdb_id, tmdb_id, 0, 1, 0, 1 FROM titles
+              WHERE id = (SELECT title_id FROM media_files WHERE id = 1);",
+        )
+        .unwrap();
+        assert!(apply(&conn, &[film_paused(50.0, "2026-10-17T12:00:00Z")]).unwrap() > 0);
+        let ticked: i64 =
+            conn.query_row("SELECT MIN(completed) FROM playback_state WHERE file_id IN (1, 2)", [], |r| r.get(0)).unwrap();
+        assert_eq!(ticked, 1);
+        assert!(state(&conn, 1).unwrap().0 > 3_000.0);
     }
 
     #[test]

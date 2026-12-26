@@ -252,9 +252,9 @@ fn rows(conn: &Connection, sql: &str, cols: &[&str]) -> rusqlite::Result<Vec<Val
     out
 }
 
-const HISTORY_COLS: [&str; 12] = [
+const HISTORY_COLS: [&str; 13] = [
     "kind", "provider", "provider_id", "imdb_id", "tmdb_id", "season", "episode", "label",
-    "position_secs", "duration_secs", "completed", "updated_at",
+    "position_secs", "duration_secs", "completed", "updated_at", "undated",
 ];
 
 /// What is one person's: the current profile's history, its per-person
@@ -477,6 +477,8 @@ fn apply(
             duration_secs: num("duration_secs"),
             completed: h["completed"].as_i64().unwrap_or(0) != 0,
             updated_at: h["updated_at"].as_i64().unwrap_or(0),
+            // Not in a file from before library version 49.
+            undated: h["undated"].as_i64().unwrap_or(0) != 0,
         };
         if carried.kind.is_empty() || carried.provider.is_empty() {
             continue;
@@ -1141,6 +1143,43 @@ mod tests {
         row["position_secs"] = Value::Null;
         row["updated_at"] = Value::from(500);
         assert_eq!(import(&mut local, &file).unwrap().history, 0);
+    }
+
+    /// A watch nobody knows the date of is as undated on the new computer, and
+    /// never replaces a date that is known there.
+    #[test]
+    fn a_watch_with_no_date_moves_without_one() {
+        let undated = |c: &Connection| count(c, "SELECT undated * 10 + completed FROM watch_history");
+        let source = library("old");
+        watch(&source, 2, 0.0, true, 0);
+        source.execute("UPDATE watch_history SET undated = 1", []).unwrap();
+        let mut file = export(&source).unwrap();
+        let mut local = library("new");
+        assert_eq!(import(&mut local, &file).unwrap().history, 1);
+        assert_eq!(undated(&local), 11);
+        assert_eq!(count(&local, "SELECT completed FROM playback_state WHERE file_id = 2"), 1);
+
+        // Half watched here: ticked, the place kept.
+        let mut local = library("new");
+        watch(&local, 2, 900.0, false, 300);
+        import(&mut local, &file).unwrap();
+        assert_eq!(undated(&local), 11);
+        assert_eq!(count(&local, "SELECT CAST(position_secs AS INTEGER) FROM playback_state"), 900);
+
+        // Watched here on a known day, begun again there since: a place, no less a date.
+        let mut local = library("new");
+        watch(&local, 2, 0.0, true, 300);
+        let row = &mut file.profiles[0].history[0];
+        row["updated_at"] = Value::from(500);
+        row["position_secs"] = Value::from(420.0);
+        import(&mut local, &file).unwrap();
+        assert_eq!(undated(&local), 1);
+
+        // A file from an older Skrin says nothing of it.
+        file.profiles[0].history[0].as_object_mut().unwrap().remove("undated");
+        let mut local = library("new");
+        import(&mut local, &file).unwrap();
+        assert_eq!(undated(&local), 1);
     }
 
     #[test]

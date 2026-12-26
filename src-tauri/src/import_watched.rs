@@ -13,13 +13,15 @@
 //! is sent the way the at-connect history is**: queued once for SIMKL (which
 //! ignores a watch it already has), and for Trakt the account is compared
 //! first (`trakt_history_due`), since Trakt counts every play it is sent.
+//! A watch whose source does not say when is kept as undated, never as now:
+//! SIMKL is not told of it, Trakt that the day is unknown.
 //! Importing the same file again finds everything already watched and sends
 //! nothing.
 
 use crate::history::{self, Carried, Merged};
 use crate::library::Db;
 use crate::tracking::{self, SIMKL, TRAKT};
-use crate::util::{now_secs, to_string_err};
+use crate::util::to_string_err;
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::Serialize;
 use serde_json::Value;
@@ -59,6 +61,8 @@ pub struct Report {
     pub unclear: Vec<String>,
     /// Queued for SIMKL; Trakt is compared with the account first.
     pub queued: usize,
+    /// Of `watched`, those whose source did not say when.
+    pub undated: usize,
 }
 
 /// The longest list shown; the counts stay whole.
@@ -86,6 +90,13 @@ fn label(kind: &str, name: &str, year: Option<i64>, season: Option<i64>, episode
             _ => name.to_string(),
         },
     }
+}
+
+/// A time as a source gives it, unless it is one that stands for "no date":
+/// 1970, or the year 1 (.NET's, so Jellyfin's and Emby's).
+fn said(at: Option<i64>) -> Option<i64> {
+    const YEAR: i64 = 366 * 86_400;
+    at.filter(|at| *at > YEAR)
 }
 
 // ---- matching and taking in ----------------------------------------------------
@@ -131,7 +142,6 @@ fn title_for(conn: &Connection, f: &Found) -> rusqlite::Result<Result<Option<Tit
 /// way the history at connect is.
 pub fn apply(conn: &Connection, found: &[Found]) -> rusqlite::Result<Report> {
     let mut report = Report::default();
-    let now = now_secs();
     let simkl = tracking::connected(conn, SIMKL);
     let trakt = tracking::connected(conn, TRAKT);
     let list = |v: &mut Vec<String>, l: &str| {
@@ -163,8 +173,7 @@ pub fn apply(conn: &Connection, found: &[Found]) -> rusqlite::Result<Report> {
             }
             Ok(Some(t)) => t,
         };
-        let dated = f.at.filter(|a| *a > 0);
-        let at = dated.unwrap_or(now);
+        let at = f.at.filter(|a| *a > 0);
         let carried = Carried {
             kind: f.kind.clone(),
             provider: title.provider,
@@ -177,13 +186,15 @@ pub fn apply(conn: &Connection, found: &[Found]) -> rusqlite::Result<Report> {
             position_secs: f.position_secs,
             duration_secs: f.duration_secs,
             completed: f.completed,
-            updated_at: at,
+            updated_at: at.unwrap_or(0),
+            undated: at.is_none(),
         };
-        match history::merge(conn, &carried, dated.is_some())? {
+        match history::merge(conn, &carried)? {
             Merged::Kept => report.kept += 1,
             Merged::Resume => report.resume += 1,
             Merged::Watched => {
                 report.watched += 1;
+                report.undated += usize::from(at.is_none());
                 let (imdb, tmdb) = (carried.imdb_id.as_deref(), carried.tmdb_id.as_deref());
                 if simkl && tracking::queue(conn, SIMKL, &f.kind, imdb, tmdb, f.season, f.episode, at)? {
                     report.queued += 1;
@@ -203,7 +214,7 @@ pub fn apply(conn: &Connection, found: &[Found]) -> rusqlite::Result<Report> {
 
 /// Kodi's `lastPlayed`, `2024-01-02 20:15:00`.
 fn kodi_time(text: Option<String>) -> Option<i64> {
-    tracking::parse_iso8601(&text?.replacen(' ', "T", 1))
+    said(tracking::parse_iso8601(&text?.replacen(' ', "T", 1)))
 }
 
 /// Everything watched or begun in Kodi's video database (`MyVideos*.db`),
@@ -357,7 +368,7 @@ fn ids_of(v: &Value) -> (Option<String>, Option<String>) {
 pub fn parse_trakt(json: &Value) -> Vec<Found> {
     let mut out = Vec::new();
     let Some(items) = json.as_array() else { return out };
-    let time = |v: &Value| v.as_str().and_then(tracking::parse_iso8601);
+    let time = |v: &Value| said(v.as_str().and_then(tracking::parse_iso8601));
     for item in items {
         let when = item.get("watched_at").or(item.get("last_watched_at"));
         if let (Some(movie), Some(when)) = (item.get("movie"), when) {
@@ -424,7 +435,7 @@ pub fn parse_jellyfin(items: &[Value], series: &HashMap<String, (Option<String>,
         let data = &it["UserData"];
         let completed = data["Played"].as_bool().unwrap_or(false);
         let position = data["PlaybackPositionTicks"].as_f64().unwrap_or(0.0) / TICKS;
-        let at = data["LastPlayedDate"].as_str().and_then(tracking::parse_iso8601);
+        let at = said(data["LastPlayedDate"].as_str().and_then(tracking::parse_iso8601));
         let duration = it["RunTimeTicks"].as_f64().map(|t| t / TICKS).filter(|d| *d > 0.0);
         let name = it["Name"].as_str().unwrap_or("");
         match it["Type"].as_str() {
@@ -515,7 +526,7 @@ pub fn parse_plex(items: &Value, shows: &HashMap<String, (Option<String>, Option
         let completed = it["viewCount"].as_i64().unwrap_or(0) > 0;
         let position = it["viewOffset"].as_f64().unwrap_or(0.0) / 1000.0;
         let duration = it["duration"].as_f64().map(|d| d / 1000.0).filter(|d| *d > 0.0);
-        let at = it["lastViewedAt"].as_i64();
+        let at = said(it["lastViewedAt"].as_i64());
         let name = it["title"].as_str().unwrap_or("");
         match it["type"].as_str() {
             Some("movie") => {
@@ -601,7 +612,10 @@ async fn get_json(url: &str, headers: &[(&str, String)]) -> Result<Value, String
     serde_json::from_str(&text).map_err(|e| format!("The server's answer could not be read ({e})."))
 }
 
-async fn read_jellyfin(base: &str, key: &str, user: &str) -> Result<Vec<Found>, String> {
+/// `emby`: it leaves the date a film was played out of the user's data unless
+/// that field is asked for by its name. Jellyfin sends it unasked.
+async fn read_jellyfin(base: &str, key: &str, user: &str, emby: bool) -> Result<Vec<Found>, String> {
+    let fields = if emby { "ProviderIds,UserDataLastPlayedDate" } else { "ProviderIds" };
     let headers = token_headers(key);
     let users = get_json(&format!("{base}/Users"), &headers).await?;
     let users = users.as_array().cloned().unwrap_or_default();
@@ -625,7 +639,7 @@ async fn read_jellyfin(base: &str, key: &str, user: &str) -> Result<Vec<Found>, 
             let page = get_json(
                 &format!(
                     "{base}/Users/{uid}/Items?Recursive=true&IncludeItemTypes=Movie,Episode\
-                     &Filters={filter}&Fields=ProviderIds&EnableUserData=true&StartIndex={start}&Limit=500"
+                     &Filters={filter}&Fields={fields}&EnableUserData=true&StartIndex={start}&Limit=500"
                 ),
                 &headers,
             )
@@ -766,7 +780,7 @@ pub async fn import_watched_server(
     take_in(&app, async {
         match kind.as_str() {
             "plex" => read_plex(&base, key.trim()).await,
-            _ => read_jellyfin(&base, key.trim(), &user).await,
+            kind => read_jellyfin(&base, key.trim(), &user, kind == "emby").await,
         }
     })
     .await
@@ -968,6 +982,127 @@ mod tests {
         }
     }
 
+    /// Everything of a film's state here that a date could hide in.
+    fn film_state(conn: &Connection) -> (f64, i64, i64) {
+        conn.query_row(
+            "SELECT position_secs, completed, updated_at FROM playback_state WHERE file_id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap()
+    }
+
+    fn undated(completed: bool, position: f64) -> Found {
+        Found { at: None, ..film(None, Some("100"), completed, position) }
+    }
+
+    fn finish(conn: &Connection, at: i64) -> usize {
+        crate::playback::save(conn, 1, 5_990.0, Some(6_000.0), None, at).unwrap()
+    }
+
+    #[test]
+    fn an_undated_place_goes_only_where_there_is_none() {
+        let conn = library();
+        assert_eq!(apply(&conn, &[undated(false, 500.0)]).unwrap().resume, 1);
+        assert_eq!(film_state(&conn), (500.0, 0, 0), "taken, and not as left today");
+        // A second one is no later than the first.
+        assert_eq!(apply(&conn, &[undated(false, 900.0)]).unwrap().kept, 1);
+        // One with a date replaces it.
+        assert_eq!(apply(&conn, &[film(None, Some("100"), false, 700.0)]).unwrap().resume, 1);
+        assert_eq!(film_state(&conn), (700.0, 0, 1_000));
+        // And is not replaced by one without.
+        assert_eq!(apply(&conn, &[undated(false, 900.0)]).unwrap().kept, 1);
+        assert_eq!(film_state(&conn), (700.0, 0, 1_000));
+    }
+
+    /// Trakt's resume points are on the file alone, not in the history.
+    #[test]
+    fn a_place_only_the_file_knows_is_a_place_too() {
+        for completed in [false, true] {
+            let conn = library();
+            conn.execute(
+                "INSERT INTO playback_state (file_id, position_secs, completed, updated_at, fraction)
+                 VALUES (1, 0, 0, 7000, 0.4)",
+                [],
+            )
+            .unwrap();
+            apply(&conn, &[undated(completed, 0.0), undated(false, 900.0)]).unwrap();
+            assert_eq!(film_state(&conn), (0.0, completed as i64, 7_000));
+            let fraction: Option<f64> =
+                conn.query_row("SELECT fraction FROM playback_state WHERE file_id = 1", [], |r| r.get(0)).unwrap();
+            assert_eq!(fraction, Some(0.4));
+        }
+    }
+
+    #[test]
+    fn an_undated_watch_is_ticked_and_changes_no_date_here() {
+        let conn = library();
+        assert_eq!(apply(&conn, &[undated(true, 0.0)]).unwrap().watched, 1);
+        assert_eq!(film_state(&conn), (0.0, 1, 0));
+
+        let conn = library();
+        apply(&conn, &[film(None, Some("100"), false, 500.0)]).unwrap();
+        assert_eq!(apply(&conn, &[undated(true, 0.0)]).unwrap().watched, 1);
+        assert_eq!(film_state(&conn), (500.0, 1, 1_000), "the place is as old as it was");
+        assert_eq!(apply(&conn, &[undated(true, 0.0)]).unwrap().kept, 1);
+    }
+
+    /// (service, date, undated) for everything waiting.
+    fn waiting_dates(conn: &Connection) -> Vec<(String, i64, i64)> {
+        let mut s = conn.prepare("SELECT service, watched_at, undated FROM watch_outbox ORDER BY id").unwrap();
+        s.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap().map(Result::unwrap).collect()
+    }
+
+    /// Imported before anything was connected: connecting later must not make
+    /// up a date either, also after a new watch was begun and left.
+    #[test]
+    fn an_undated_watch_stays_undated_until_it_is_really_watched() {
+        let conn = library();
+        apply(&conn, &[undated(true, 0.0)]).unwrap();
+        crate::playback::save(&conn, 1, 600.0, Some(6_000.0), None, 50_000).unwrap();
+        // Ticking what is ticked is no watch.
+        crate::playback::mark_watched(&conn, 1, true, 55_000).unwrap();
+        let history = crate::tracking::finished_history(&conn).unwrap();
+        crate::tracking::queue_all(&conn, TRAKT, &history).unwrap();
+        assert_eq!(waiting_dates(&conn), [(TRAKT.to_string(), 0, 1)]);
+
+        // Watched here: from now on it has a date, and both are told it.
+        connect(&conn, SIMKL);
+        connect(&conn, TRAKT);
+        finish(&conn, 60_000);
+        let mut told = waiting_dates(&conn);
+        told.sort();
+        assert_eq!(told, [(SIMKL.to_string(), 60_000, 0), (TRAKT.to_string(), 60_000, 0)]);
+        conn.execute("DELETE FROM watch_outbox", []).unwrap();
+        let history = crate::tracking::finished_history(&conn).unwrap();
+        crate::tracking::queue_all(&conn, TRAKT, &history).unwrap();
+        assert_eq!(waiting_dates(&conn), [(TRAKT.to_string(), 60_000, 0)]);
+        // Once: another end of the same film is a rewatch, as ever.
+        conn.execute("DELETE FROM watch_outbox", []).unwrap();
+        assert_eq!(finish(&conn, 70_000), 0);
+    }
+
+    /// A place taken without a date, then the film finished here.
+    #[test]
+    fn finishing_from_an_undated_place_is_an_ordinary_watch() {
+        let conn = library();
+        connect(&conn, SIMKL);
+        apply(&conn, &[undated(false, 500.0)]).unwrap();
+        finish(&conn, 60_000);
+        assert_eq!(waiting_dates(&conn), [(SIMKL.to_string(), 60_000, 0)]);
+    }
+
+    /// Un-ticked and ticked again by hand: a tick by hand has its own date.
+    #[test]
+    fn taking_the_tick_away_takes_the_missing_date_with_it() {
+        let conn = library();
+        apply(&conn, &[undated(true, 0.0)]).unwrap();
+        crate::playback::mark_watched(&conn, 1, false, 1).unwrap();
+        connect(&conn, SIMKL);
+        crate::playback::mark_watched(&conn, 1, true, 60_000).unwrap();
+        assert_eq!(waiting_dates(&conn), [(SIMKL.to_string(), 60_000, 0)]);
+    }
+
     #[test]
     fn imported_watches_go_once_and_never_twice() {
         let conn = library();
@@ -1126,7 +1261,61 @@ mod tests {
     }
 
     fn read(addr: &str) -> Result<Vec<Found>, String> {
-        tauri::async_runtime::block_on(read_jellyfin(addr, "the-key", ""))
+        tauri::async_runtime::block_on(read_jellyfin(addr, "the-key", "", false))
+    }
+
+    /// Emby leaves the date out unless it is asked for by name. This stand-in
+    /// does the same, so a watch comes in dated only when Skrin asks.
+    #[test]
+    fn emby_is_asked_for_the_date_by_its_name() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { return };
+                let mut buf = [0u8; 4096];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let line = String::from_utf8_lossy(&buf[..n]).lines().next().unwrap_or("").to_string();
+                let date = if line.contains("UserDataLastPlayedDate") {
+                    r#","LastPlayedDate":"2024-01-02T20:15:00.0000000Z""#
+                } else {
+                    ""
+                };
+                let body = if line.contains("/Users ") {
+                    r#"[{"Name":"someone","Id":"u1"}]"#.to_string()
+                } else if line.contains("IsPlayed") {
+                    format!(
+                        r#"{{"Items":[{{"Type":"Movie","Name":"Example Film","ProviderIds":{{"Tmdb":"100"}},
+                            "UserData":{{"Played":true{date}}}}}],"TotalRecordCount":1}}"#
+                    )
+                } else {
+                    r#"{"Items":[],"TotalRecordCount":0}"#.to_string()
+                };
+                let _ = stream.write_all(
+                    format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
+                        .as_bytes(),
+                );
+            }
+        });
+        let read = |emby| tauri::async_runtime::block_on(read_jellyfin(&addr, "k", "", emby)).unwrap()[0].at;
+        assert_eq!(read(true), tracking::parse_iso8601("2024-01-02T20:15:00Z"));
+        assert_eq!(read(false), None);
+    }
+
+    #[test]
+    fn a_time_that_stands_for_no_date_is_none() {
+        let at = |date: &str| {
+            let item = json!({"Type": "Movie", "ProviderIds": {"Tmdb": "100"},
+                              "UserData": {"Played": true, "LastPlayedDate": date}});
+            parse_jellyfin(&[item], &HashMap::new())[0].at
+        };
+        assert_eq!(at("0001-01-01T00:00:00.0000000Z"), None);
+        assert_eq!(at("1970-01-01T00:00:00Z"), None);
+        assert_eq!(at("1970-01-01T00:00:01Z"), None);
+        assert!(at("2004-01-02T20:15:00Z").is_some());
+        let unknown = json!([{"plays": 1, "last_watched_at": null, "movie": {"ids": {"tmdb": 100}}}]);
+        assert_eq!((parse_trakt(&unknown).len(), parse_trakt(&unknown)[0].at), (1, None));
     }
 
     #[test]
@@ -1142,7 +1331,7 @@ mod tests {
 
     #[test]
     fn a_wrong_key_and_a_forbidden_one_are_told_apart() {
-        let wrong = tauri::async_runtime::block_on(read_jellyfin(&fake_jellyfin(Wants::Authorization), "other", ""));
+        let wrong = tauri::async_runtime::block_on(read_jellyfin(&fake_jellyfin(Wants::Authorization), "other", "", false));
         let wrong = wrong.unwrap_err();
         assert!(wrong.contains("401") && wrong.contains("API Keys"), "{wrong}");
         let forbidden = read(&fake_jellyfin(Wants::Forbidden)).unwrap_err();

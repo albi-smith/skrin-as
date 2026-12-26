@@ -128,6 +128,12 @@ fn ids(imdb_id: &Option<String>, tmdb_id: &Option<String>) -> Value {
     Value::Object(ids)
 }
 
+/// SIMKL's `watched_at` for "watched, date unknown", which its site shows as
+/// "Very long time ago" (api.simkl.org, conventions/dates, read 2026-12-26). Such watches are kept
+/// from SIMKL (`tracking::queue`); this only makes sure that one which got
+/// here all the same would not pass for watched now.
+const UNKNOWN_DATE: &str = "1970-01-01T00:00:01Z";
+
 /// The body for `POST /sync/history` (`tracking::history_body`), with
 /// `use_tvdb_anime_seasons` on every show.
 ///
@@ -136,7 +142,7 @@ fn ids(imdb_id: &Option<String>, tmdb_id: &Option<String>) -> Value {
 /// says the season numbers are per season, as TMDB counts them — SIMKL
 /// otherwise counts anime as one long season, and it changes nothing else.
 fn history_body(rows: &[Waiting]) -> Value {
-    let mut body = tracking::history_body(rows, ids);
+    let mut body = tracking::history_body(rows, ids, UNKNOWN_DATE);
     for show in body["shows"].as_array_mut().into_iter().flatten() {
         show["use_tvdb_anime_seasons"] = json!(true);
     }
@@ -698,7 +704,7 @@ mod tests {
             tmdb_id: Some(tmdb.into()),
             season: s,
             episode: e,
-            watched_at: 1_790_000_000,
+            watched_at: Some(1_790_000_000),
         };
         let body = history_body(&[
             row(1, false, "105", Some(1), Some(1)),

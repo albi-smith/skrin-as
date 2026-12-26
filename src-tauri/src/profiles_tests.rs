@@ -14,12 +14,13 @@ use rusqlite::Connection;
 /// (`following::carry_dir`, every profile by intent; `moving.rs` CHOSEN, which
 /// adds `profile_id` for per-profile tables; `profiles::delete`). The
 /// isolation tests below go through Move's and the deleting paths.
-const EXCEPTIONS: [(&str, &str); 7] = [
+const EXCEPTIONS: [(&str, &str); 8] = [
     ("db.rs", "a clock fix"),
     ("db.rs", "a clock fix"),
     ("db.rs", "no copy keeps a sign-in"),
     ("history.rs", "the file changed, for everyone's tick"),
     ("history.rs", "lists them"),
+    ("metadata.rs", "a title matched again is matched for all"),
     ("metadata.rs", "a title matched again is matched for all"),
     ("metadata.rs", "a title matched again is matched for all"),
 ];
@@ -774,7 +775,7 @@ fn the_senders_send_every_signed_in_profile_with_its_own_token() {
         tmdb_id: Some(provider_id.into()),
         season: None,
         episode: None,
-        watched_at: 1,
+        watched_at: Some(1),
     };
     crate::tracking::queue_all(&conn, "trakt", &[finished("1")]).unwrap();
     with(2, || crate::tracking::queue_all(&conn, "trakt", &[finished("2"), finished("3")])).unwrap();

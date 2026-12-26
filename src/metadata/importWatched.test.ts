@@ -9,6 +9,7 @@ const report = (over: Partial<ImportReport>): ImportReport => ({
   not_in_library: [],
   unclear: [],
   queued: 0,
+  undated: 0,
   ...over,
 });
 
@@ -29,5 +30,12 @@ describe('reportWords', () => {
   it('mentions SIMKL only when something was queued for it', () => {
     expect(reportWords(report({ read: 1, watched: 1 }))).not.toContain('SIMKL');
     expect(reportWords(report({ read: 1, watched: 1, queued: 1 }))).toContain('SIMKL once');
+  });
+
+  it('says how many had no date, and that SIMKL gets only the others', () => {
+    expect(reportWords(report({ read: 2, watched: 2 }))).not.toContain('date');
+    const words = reportWords(report({ read: 3, watched: 3, undated: 2, queued: 1 }));
+    expect(words).toContain('For 2 of those marked watched no date was given');
+    expect(words).toContain('What became watched and has a date is added to SIMKL once');
   });
 });

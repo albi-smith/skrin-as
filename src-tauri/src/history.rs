@@ -32,6 +32,13 @@
 //! length would fetch the wrong markers. A copy that has never been played
 //! gets its position and its tick, and learns its length when it plays.
 //!
+//! **Undated.** A watch brought in from another player may have no date there.
+//! It is ticked, and `watch_history.undated` says that the date is not known;
+//! `updated_at` is then only the place's, or 0 when nothing was ever played
+//! here, which sorts it last. Nothing may show or send that time as the day it
+//! was watched. The mark goes when the film is really watched here ([`finished`])
+//! or un-ticked.
+//!
 //! Files that are not matched have no identity beyond their path, and keep
 //! only their own `playback_state`, as before.
 
@@ -57,6 +64,8 @@ struct State {
     position_secs: f64,
     completed: bool,
     updated_at: i64,
+    /// Watched, and nobody knows when. Only the history knows.
+    undated: bool,
 }
 
 /// The items a file shows, or none when it is not matched well enough to say.
@@ -124,7 +133,7 @@ fn items_of(conn: &Connection, file_id: i64) -> rusqlite::Result<Vec<Item>> {
 /// carry — but any match will do, so a show matched through TVmaze and later
 /// through TMDB is still one show.
 const FIND: &str = "
-    SELECT id, position_secs, completed, updated_at FROM watch_history
+    SELECT id, position_secs, completed, updated_at, undated FROM watch_history
      WHERE profile_id = :profile AND kind = :kind AND season IS :season AND episode IS :episode
        AND ((:imdb IS NOT NULL AND imdb_id = :imdb)
          OR (:tmdb IS NOT NULL AND tmdb_id = :tmdb)
@@ -148,6 +157,7 @@ fn find(conn: &Connection, item: &Item) -> rusqlite::Result<Option<(i64, State)>
                     position_secs: r.get(1)?,
                     completed: r.get::<_, i64>(2)? != 0,
                     updated_at: r.get(3)?,
+                    undated: r.get::<_, i64>(4)? != 0,
                 },
             ))
         },
@@ -165,6 +175,7 @@ fn own_state(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<State>>
                 position_secs: r.get(0)?,
                 completed: r.get::<_, i64>(1)? != 0,
                 updated_at: r.get(2)?,
+                undated: false,
             })
         },
     )
@@ -264,6 +275,8 @@ pub fn remember(conn: &Connection, file_id: i64) -> rusqlite::Result<usize> {
                 conn.execute(
                     "UPDATE watch_history
                         SET position_secs = ?2, completed = ?3, updated_at = ?4,
+                            -- Begun again, or ticked twice: still nobody knows when.
+                            undated = undated AND completed AND ?3,
                             duration_secs = (SELECT duration_secs FROM playback_state
                                               WHERE file_id = ?5 AND profile_id = ?9),
                             imdb_id = COALESCE(imdb_id, ?6), tmdb_id = COALESCE(tmdb_id, ?7),
@@ -314,6 +327,40 @@ pub fn remember(conn: &Connection, file_id: i64) -> rusqlite::Result<usize> {
         }
     }
     Ok(finished)
+}
+
+/// A file was just played to its end, before [`remember`]. What was watched on
+/// an unknown day has now been watched on a known one, and the services are
+/// told that day: until now they had none. Returns how many were queued.
+pub fn finished(conn: &Connection, file_id: i64, at: i64) -> rusqlite::Result<usize> {
+    let mut queued = 0;
+    for item in items_of(conn, file_id)? {
+        let Some((id, _)) = find(conn, &item)?.filter(|(_, s)| s.completed && s.undated) else { continue };
+        conn.execute(
+            "UPDATE watch_history SET undated = 0, updated_at = ?2 WHERE id = ?1 AND profile_id = ?3",
+            params![id, at, crate::profiles::current()],
+        )?;
+        queued += crate::tracking::queue_finished(
+            conn,
+            &item.kind,
+            item.imdb_id.as_deref(),
+            item.tmdb_id.as_deref(),
+            item.season,
+            item.episode,
+            at,
+        )?;
+    }
+    Ok(queued)
+}
+
+/// Whether this file's tick is one nobody knows the date of.
+pub fn undated_tick(conn: &Connection, file_id: i64) -> rusqlite::Result<bool> {
+    for item in items_of(conn, file_id)? {
+        if find(conn, &item)?.is_some_and(|(_, s)| s.completed && s.undated) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Files were just matched: give each the history of what it shows, when
@@ -374,6 +421,8 @@ pub struct Carried {
     pub duration_secs: Option<f64>,
     pub completed: bool,
     pub updated_at: i64,
+    /// Its source did not say when. `updated_at` is then not a watch's date.
+    pub undated: bool,
 }
 
 /// What [`merge`] did with one carried item.
@@ -394,23 +443,73 @@ pub enum Merged {
 /// Never un-watches: something watched here stays watched. A carried watch
 /// always sets the tick, but clears a resume point here only when it is the
 /// later of the two: an episode finished elsewhere and half watched again
-/// here keeps its place. `dated` is false when the source did not say when;
-/// then it is not taken for the later one. A carried resume point wins only
-/// over an older one. A row that changes is dated after what it replaces, so every copy
+/// here keeps its place. A carried resume point wins only
+/// over an older one. What has no date goes by [`merge_undated`]. A row that changes is dated after what it replaces, so every copy
 /// takes it (`restore` takes only newer history).
-pub fn merge(conn: &Connection, c: &Carried, dated: bool) -> rusqlite::Result<Merged> {
-    merge_history(conn, c, false, dated)
+pub fn merge(conn: &Connection, c: &Carried) -> rusqlite::Result<Merged> {
+    if c.undated {
+        return merge_undated(conn, c);
+    }
+    merge_history(conn, c, false)
 }
 
 /// Only Skrin carries a rewatch position (including zero on finishing)
 /// alongside a watched flag. Provider imports must not reset it.
 pub fn merge_skrin(conn: &Connection, c: &Carried) -> rusqlite::Result<Merged> {
-    merge_history(conn, c, true, true)
+    merge_history(conn, c, true)
 }
 
-fn merge_history(conn: &Connection, c: &Carried, skrin: bool, dated: bool) -> rusqlite::Result<Merged> {
+/// What another player remembers without saying when. It is never the later of
+/// two, so it changes no place and no time here: a place is taken only where
+/// there is none, and a watch only sets the tick, marked undated.
+fn merge_undated(conn: &Connection, c: &Carried) -> rusqlite::Result<Merged> {
+    let item = item_of(c);
+    let copies = copies_of(conn, 0, std::slice::from_ref(&item))?;
+    let existing = find(conn, &item)?;
+    if existing.is_some_and(|(_, s)| s.completed) {
+        return Ok(Merged::Kept);
+    }
+    // A place can be on the file alone: Trakt's are, until it is played here.
+    let mut here = existing.map(|(_, s)| s);
+    for &copy in &copies {
+        if let Some(s) = own_state(conn, copy)?.filter(|s| here.is_none_or(|h| s.updated_at > h.updated_at)) {
+            here = Some(s);
+        }
+    }
+    if !c.completed && (here.is_some() || c.position_secs <= 0.0) {
+        return Ok(Merged::Kept);
+    }
+    match existing {
+        Some((id, _)) => {
+            conn.execute(
+                "UPDATE watch_history
+                    SET completed = 1, undated = 1,
+                        imdb_id = COALESCE(imdb_id, ?2), tmdb_id = COALESCE(tmdb_id, ?3)
+                  WHERE id = ?1 AND profile_id = ?4",
+                params![id, item.imdb_id, item.tmdb_id, crate::profiles::current()],
+            )?;
+        }
+        None => {
+            let (position, at) = here.map_or((c.position_secs, 0), |s| (s.position_secs, s.updated_at));
+            insert(conn, &item, c, position, at)?;
+        }
+    }
+    if c.completed {
+        for &copy in &copies {
+            conn.execute(
+                "UPDATE playback_state SET completed = 1 WHERE file_id = ?1 AND profile_id = ?2",
+                [copy, crate::profiles::current()],
+            )?;
+        }
+    }
+    restore_here(conn, &copies)?;
+    Ok(if c.completed { Merged::Watched } else { Merged::Resume })
+}
+
+/// What a carried row is of.
+fn item_of(c: &Carried) -> Item {
     let blank = |s: &Option<String>| s.clone().filter(|v| !v.trim().is_empty());
-    let item = Item {
+    Item {
         kind: c.kind.clone(),
         provider: c.provider.clone(),
         provider_id: c.provider_id.clone(),
@@ -419,7 +518,27 @@ fn merge_history(conn: &Connection, c: &Carried, skrin: bool, dated: bool) -> ru
         season: c.season,
         episode: c.episode,
         label: c.label.clone(),
-    };
+    }
+}
+
+/// A new history row for a carried item.
+fn insert(conn: &Connection, item: &Item, c: &Carried, position: f64, at: i64) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO watch_history
+            (kind, provider, provider_id, imdb_id, tmdb_id, season, episode, label,
+             position_secs, duration_secs, completed, updated_at, undated, profile_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+        params![
+            item.kind, item.provider, item.provider_id, item.imdb_id, item.tmdb_id,
+            item.season, item.episode, item.label, position, c.duration_secs,
+            c.completed as i64, at, (c.undated && c.completed) as i64, crate::profiles::current()
+        ],
+    )?;
+    Ok(())
+}
+
+fn merge_history(conn: &Connection, c: &Carried, skrin: bool) -> rusqlite::Result<Merged> {
+    let item = item_of(c);
     let existing = find(conn, &item)?;
     let outcome = match existing {
         Some((_, s)) if skrin && s.completed && c.completed && c.updated_at > s.updated_at => Merged::Resume,
@@ -435,37 +554,27 @@ fn merge_history(conn: &Connection, c: &Carried, skrin: bool, dated: bool) -> ru
     let (position, duration) = match existing {
         // A carried watch still sets the tick, but an older copy should
         // not replace the more recent local resume point.
-        Some((_, s)) if c.updated_at <= s.updated_at || (c.completed && !dated) => (s.position_secs, None),
+        Some((_, s)) if c.updated_at <= s.updated_at => (s.position_secs, None),
         _ => (c.position_secs, c.duration_secs),
     };
     let at = match existing {
         Some((_, s)) => c.updated_at.max(s.updated_at + 1),
         None => c.updated_at,
     };
+    // A rewatch begun on another Skrin does not make a date known here unknown.
+    let undated = c.completed && c.undated && existing.is_none_or(|(_, s)| !s.completed || s.undated);
     match existing {
         Some((id, _)) => {
             conn.execute(
                 "UPDATE watch_history
-                    SET position_secs = ?2, completed = ?3, updated_at = ?4,
+                    SET position_secs = ?2, completed = ?3, updated_at = ?4, undated = ?9,
                         duration_secs = COALESCE(?5, duration_secs),
                         imdb_id = COALESCE(imdb_id, ?6), tmdb_id = COALESCE(tmdb_id, ?7)
                   WHERE id = ?1 AND profile_id = ?8",
-                params![id, position, c.completed as i64, at, duration, item.imdb_id, item.tmdb_id, crate::profiles::current()],
+                params![id, position, c.completed as i64, at, duration, item.imdb_id, item.tmdb_id, crate::profiles::current(), undated as i64],
             )?;
         }
-        None => {
-            conn.execute(
-                "INSERT INTO watch_history
-                    (kind, provider, provider_id, imdb_id, tmdb_id, season, episode, label,
-                     position_secs, duration_secs, completed, updated_at, profile_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
-                params![
-                    item.kind, item.provider, item.provider_id, item.imdb_id, item.tmdb_id,
-                    item.season, item.episode, item.label, position, c.duration_secs,
-                    c.completed as i64, at, crate::profiles::current()
-                ],
-            )?;
-        }
+        None => insert(conn, &item, c, position, at)?,
     }
     // Every copy in the library; file ids start at 1, so 0 excludes none.
     let copies = copies_of(conn, 0, std::slice::from_ref(&item))?;

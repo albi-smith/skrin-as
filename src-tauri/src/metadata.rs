@@ -1133,7 +1133,18 @@ fn adopt(conn: &rusqlite::Connection, id: i64, provider: &str, provider_id: &str
     )?;
     // watch_history has no unique key, so OR IGNORE kept nothing apart: an
     // episode both providers had a row for is now two rows under one id.
-    // The most recently touched stays.
+    // The most recently touched stays, and takes along a tick with no date,
+    // which is never the most recent.
+    tx.execute(
+        "UPDATE watch_history AS kept /* every profile: a title matched again is matched for all */
+            SET completed = 1, undated = 1
+          WHERE provider = ?1 AND provider_id = ?2 AND completed = 0
+            AND EXISTS (SELECT 1 FROM watch_history o
+                         WHERE o.provider = ?1 AND o.provider_id = ?2 AND o.undated = 1 AND o.completed = 1
+                           AND o.profile_id = kept.profile_id AND o.kind = kept.kind
+                           AND o.season IS kept.season AND o.episode IS kept.episode)",
+        params![provider, provider_id],
+    )?;
     tx.execute(
         "DELETE FROM watch_history
           WHERE provider = ?1 AND provider_id = ?2
@@ -1709,6 +1720,32 @@ mod tests {
             .collect::<Result<_, _>>()
             .unwrap();
         assert_eq!(rows, vec![(101, 0, 600.0), (102, 0, 300.0)]);
+    }
+
+    /// A tick with no date is never the newest row, and must not go with it.
+    #[test]
+    fn rekeying_keeps_a_tick_that_has_no_date() {
+        let conn = library("adopt-undated");
+        conn.execute_batch(
+            "INSERT INTO titles (id, kind, provider, provider_id, title, fetched_at)
+                 VALUES (8, 'series', 'tvmaze', '88', 'Twice Show', 0);
+             INSERT INTO watch_history (kind, provider, provider_id, season, episode,
+                     position_secs, duration_secs, completed, updated_at, undated)
+                 VALUES ('series', 'tvmaze', '88', 1, 1, 0, 1200, 1, 0, 1),
+                        ('series', 'tvmaze', '88', 1, 2, 0, 1200, 1, 0, 1),
+                        ('series', 'tmdb', '2000', 1, 1, 600, 1200, 0, 20, 0),
+                        ('series', 'tmdb', '2000', 1, 2, 0, 1200, 1, 20, 0);",
+        )
+        .unwrap();
+        assert!(adopt(&conn, 8, "tmdb", "2000").unwrap());
+        let rows: Vec<(i64, i64, i64, i64, f64)> = conn
+            .prepare("SELECT episode, completed, undated, updated_at, position_secs FROM watch_history ORDER BY 1")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(rows, vec![(1, 1, 1, 20, 600.0), (2, 1, 0, 20, 0.0)]);
     }
 
     /// Going back online, on a copy of a real library with real TMDB: every
