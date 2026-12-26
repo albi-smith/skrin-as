@@ -32,7 +32,10 @@ const pass = (some: Kept[], instead: string) => some.forEach((k) => k.passed.set
 const of = (film: unknown) => kept.filter((k) => samePlace(k.film, String(film)));
 
 export const subtitlesByHand: Record<string, Handler> = {
-  subtitles_by_hand: (a) => {
+  subtitles_by_hand: async (a) => {
+    // `__slowSubtitleFiles` (ms): a computer with much to do.
+    const slow = (window as unknown as { __slowSubtitleFiles?: number }).__slowSubtitleFiles ?? 0;
+    if (slow > 0) await new Promise((done) => setTimeout(done, slow));
     const mine = of(a.path);
     const shown = mine.find((k) => !k.passed.has(live.mockProfile));
     return {

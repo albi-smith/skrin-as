@@ -63,7 +63,7 @@ function standIn(o: Options = {}) {
       opened.push(info);
     },
     addSubtitlesBeside: (p) => step('addSubtitlesBeside', undefined, `addSubtitlesBeside ${p}`)(),
-    applyTitleLanguages: step('applyTitleLanguages', undefined),
+    applyTitleLanguages: (p) => step('applyTitleLanguages', undefined, `applyTitleLanguages ${p}`)(),
     applyVideoSync: step('applyVideoSync', undefined),
     applyRememberedStepDown: step('applyRememberedStepDown', undefined),
     readChapters: step('readChapters', [{ time: 0, title: 'One' }]),
@@ -290,7 +290,7 @@ describe('starting a film on Android', () => {
       'nowPlaying',
       'opened',
       'addSubtitlesBeside C:\\films\\a.mkv',
-      'applyTitleLanguages',
+      'applyTitleLanguages C:\\films\\a.mkv',
       'readChapters',
       'setChapters',
     ]);
@@ -306,7 +306,7 @@ describe('the file is open', () => {
       'nowPlaying',
       'opened',
       'addSubtitlesBeside C:\\films\\a.mkv',
-      'applyTitleLanguages',
+      'applyTitleLanguages C:\\films\\a.mkv',
       'applyVideoSync',
       'applyRememberedStepDown',
       'readChapters',

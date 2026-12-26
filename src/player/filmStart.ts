@@ -80,8 +80,9 @@ export interface FilmStartPlayer {
     resumeAt: number | null;
   }): void;
   addSubtitlesBeside(path: string): Promise<void>;
-  /** The title's remembered languages (useTracks). */
-  applyTitleLanguages(): Promise<void>;
+  /** The title's remembered languages (useTracks), for the file that opened;
+   * nothing when another film was chosen meanwhile. */
+  applyTitleLanguages(film: string): Promise<void>;
   /** Frame timing, as set now. mpv only. Never stops playback. */
   applyVideoSync(): Promise<void>;
   /** The steps this graphics card needed before (stepDown.ts). mpv only; never throws. */
@@ -262,7 +263,7 @@ export async function fileOpened(
 
   // Before the remembered languages choose: they choose among these too.
   if (open) await player.addSubtitlesBeside(open);
-  await player.applyTitleLanguages();
+  await player.applyTitleLanguages(wanted);
 
   // Applied per file rather than once at init, so changing it in Settings
   // takes effect on the next thing played. mpv's own setting: another engine

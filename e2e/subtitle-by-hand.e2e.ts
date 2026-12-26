@@ -15,6 +15,7 @@ type Win = {
   __kinemaMock: { openVideo: (path: string) => void; dropFiles: (paths: string[]) => void };
   __fakeMpv: { path: string | null; position: number };
   __subtitleFilesGone?: string[];
+  __slowSubtitleFiles?: number;
 };
 
 const open = (page: Page, path: string) =>
@@ -214,6 +215,22 @@ test('dropped: on the film that plays, on Home, and together with a video', asyn
   await drop(page, [FILM, 'C:\\Subtitles\\other.fr.srt']);
   await expect.poll(async () => (await mpv(page)).path).toBe(FILM);
   await expect(page.locator('.player-notice')).toContainText('Showing other.fr.srt.');
+});
+
+test('dropped with a video while another film is still starting: that video has it once', async ({ page }) => {
+  await start(page);
+  // The film before is slow to say what it has: its answer comes after the drop.
+  await page.evaluate(() => {
+    (window as unknown as Win).__slowSubtitleFiles = 1500;
+  });
+  await open(page, LOOSE);
+  await expect.poll(async () => (await mpv(page)).path).toBe(LOOSE);
+  await drop(page, [FILM, 'C:\\Subtitles\\other.fr.srt']);
+  await expect(page.locator('.player-notice')).toContainText('Showing other.fr.srt.');
+  expect((await mpv(page)).path).toBe(FILM);
+  await panel(page);
+  await expect(shown(page)).toContainText('French');
+  await expect(page.locator('.track-panel .track-option', { hasText: 'French' })).toHaveCount(1);
 });
 
 test('by mouse, and the film’s end takes the browser away', async ({ page }) => {

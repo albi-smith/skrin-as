@@ -69,6 +69,7 @@ import { audioFallbackNotice } from './systemOutput';
 import {
   discFailedMessage,
   loadFailedMessage,
+  samePath,
   type Event,
   type Session,
 } from './session';
@@ -241,6 +242,11 @@ export function usePlaybackEngine({
     latestHandlers.current = { applyPrefs, handlePlaybackEnded };
   });
 
+  const targetRef = useRef(target);
+  useLayoutEffect(() => {
+    targetRef.current = target;
+  });
+
   /**
    * The real steps of starting a film (filmStart.ts). The same object for the
    * player's life — refs, dispatch and callbacks built from nothing that
@@ -277,7 +283,11 @@ export function usePlaybackEngine({
         });
       },
       addSubtitlesBeside,
-      applyTitleLanguages: () => latestHandlers.current.applyPrefs(),
+      // The film before can come this far after the next was chosen: choosing
+      // then would call the next one ready before it is open.
+      applyTitleLanguages: async (film) => {
+        if (samePath(film, targetRef.current.path)) await latestHandlers.current.applyPrefs();
+      },
       applyVideoSync: () => mpvSet('video-sync', videoSync.current),
       applyRememberedStepDown,
       readChapters,
@@ -286,12 +296,8 @@ export function usePlaybackEngine({
     [matchScreen, dispatch, setChapters]
   );
 
-  const targetRef = useRef(target);
   /** Where Try again opened this file, while that is what is being opened. */
   const retriedAt = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    targetRef.current = target;
-  });
 
   /**
    * The engine says the file is over. Where it stands is asked for, not taken
