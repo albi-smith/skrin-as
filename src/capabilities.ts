@@ -83,19 +83,52 @@ let current: Capabilities | null = null;
 let asked: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
-/** Ask Rust, once; later calls wait for the same answer. */
+/** Unanswered for this long, it is asked for again; each wait is twice the last, up to a minute. */
+const ASK_AGAIN_MS = 2_000;
+const ASK_AGAIN_AT_MOST_MS = 60_000;
+
+/**
+ * Ask Rust, once; later calls wait for the same answer.
+ *
+ * One that never comes is asked for again: an `invoke` on Android can be lost
+ * and then neither answers nor fails (docs/GOTCHAS.md). No film can start
+ * before this answer (engine.ts `startEngine`), so one lost message left every
+ * film on a black player until Skrin was started again. It only reads, so
+ * asking twice changes nothing.
+ */
 export function loadCapabilities(): Promise<void> {
-  asked ??= invoke<Capabilities>('capabilities')
-    .then((answer) => {
-      current = answer;
-      console.log('capabilities', answer);
-      listeners.forEach((listener) => listener());
-    })
-    .catch((e) => {
-      // Nothing claimed rather than everything: a control that does nothing
-      // is the failure this exists to prevent.
-      console.error('capabilities: no answer, so nothing optional is offered', e);
-    });
+  asked ??= new Promise((done) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const settle = (then: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      then();
+      done();
+    };
+    const ask = (wait: number) => {
+      invoke<Capabilities>('capabilities').then(
+        (answer) =>
+          settle(() => {
+            current = answer;
+            console.log('capabilities', answer);
+            listeners.forEach((listener) => listener());
+          }),
+        // Nothing claimed rather than everything: a control that does nothing
+        // is the failure this exists to prevent.
+        (e) =>
+          settle(() =>
+            console.error('capabilities: no answer, so nothing optional is offered', e)
+          )
+      );
+      timer = setTimeout(() => {
+        console.warn(`capabilities: nothing heard for ${wait / 1000} s, asked again`);
+        ask(Math.min(wait * 2, ASK_AGAIN_AT_MOST_MS));
+      }, wait);
+    };
+    ask(ASK_AGAIN_MS);
+  });
   return asked;
 }
 

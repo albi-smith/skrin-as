@@ -52,6 +52,7 @@ import {
 } from './player/engine';
 import { lastStatsFacts } from './player/stats';
 import { shareableFacts } from './player/statsFacts';
+import { startStepNow } from './player/startStep';
 import { missingFrom, partParents, partsNotSeen } from './player/mpvProps';
 import type { PlaybackTarget } from './player/api';
 import { capabilitiesNow } from './capabilities';
@@ -655,6 +656,8 @@ async function startInteractive(plan: SelfTestPlan): Promise<void> {
       return out;
     },
     nowPlaying,
+    // What a start that shows nothing waits for (scripts/android-bench.sh `open_film`).
+    startStep: () => ({ step: startStepNow(), capabilities: capabilitiesNow() !== null }),
   };
   console.info('selftest: interactive run ready');
 }

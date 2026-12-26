@@ -4254,6 +4254,19 @@ answers nor fails. A fetch that never ends leaves no line at all. Only a real
 library is long enough. **Do:** what a page cannot do without is asked for again
 after a while (`ASK_AGAIN_MS`), and never rely on `catch` alone.
 
+### One lost answer can stop every film until the app is started again
+
+A short answer can be lost too: Tauri drops, without a word, a message that comes
+before it has put the page on its list, and an answer to a page it no longer finds.
+What is asked once and kept (`x ??= invoke(…)`) then waits for good, and so does
+everything behind it. With only the first `capabilities` lost on the emulator, Home
+looked right and every film was a black player: nothing said, nothing in Media3's log.
+A question asked anew for each film (`get_progress`, `subtitle_files`) lost once costs
+that film only. **Do:** a kept promise asks again until it is answered
+(`loadCapabilities`). Only for what merely reads: a listener asked for twice is heard
+twice. **To see it:** `check resume` names the step a stuck start waits for
+(`startStep.ts`).
+
 ### An Android log that stops after `look:` says nothing about a black start
 
 Up to 0.27.0 that was the last line of a healthy start: seven lines, then silence

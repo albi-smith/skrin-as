@@ -16,6 +16,7 @@ import type { PlaybackTarget, Progress } from './api';
 import type { Chapter } from './engine';
 import { resumePoint, resumeShare } from './resume';
 import { samePath } from './session';
+import { notingSteps } from './startStep';
 
 /** Everything the start of a film may ask of the player and the system. */
 export interface FilmStartPlayer {
@@ -126,10 +127,11 @@ export function noPendingResume(): PendingResume {
  */
 export async function startFilm(
   target: FilmToStart,
-  player: FilmStartPlayer,
+  steps: FilmStartPlayer,
   pending: PendingResume,
   stillWanted: () => boolean
 ): Promise<void> {
+  const player = notingSteps(steps);
   await player.startEngine();
   if (!stillWanted()) return;
 

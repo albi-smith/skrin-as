@@ -761,9 +761,18 @@ copy_ready() {
 }
 
 open_film() { # ROW(id|path)
+  local said
   adb_dev logcat -c
-  page eval "window.__kinemaSelfTest.play({path:$(js_string "${1#*|}"),label:'kit',fileId:${1%%|*},titleId:null})" >/dev/null
-  wait_first_frame 60
+  said="$(page eval "window.__kinemaSelfTest.play({path:$(js_string "${1#*|}"),label:'kit',fileId:${1%%|*},titleId:null})" 2>&1)" \
+    || { echo "  not opened: $said"; return 1; }
+  wait_first_frame "${FIRST_FRAME_WAIT:-60}" || { stuck_start; return 1; }
+}
+
+# No first frame: how far it came, so the next one explains itself. `step` is the call the
+# start waits for (startStep.ts); `openFile` with no `open` event waits for the subtitle files.
+stuck_start() {
+  echo "  no first frame. On the page: $(page eval "JSON.stringify({player:!!document.querySelector('.player'),start:window.__kinemaSelfTest.startStep?.(),screen:window.__kinemaSelfTest.screen()})" 2>&1 | head -c 500)"
+  echo "  Media3 said: $(dev_q logcat -d -s KinemaPerf:I | grep -o 'event=[a-z-]*' | sort -u | tr '\n' ' ' | grep . || echo nothing)"
 }
 
 # Back to Browse, and no further: one Back too many asks whether to close Kinema.
@@ -886,8 +895,10 @@ check_keepon() {
   screen_restore
 }
 
-# What the notice in the corner says now: "Resumed from ...", or nothing.
-resume_said() { page eval "document.querySelector('.resume-toast span')?.textContent ?? 'nothing'" 2>/dev/null | tr -d '"'; }
+# What the notice in the corner has said since resume_listen: "Resumed from ...", or nothing.
+# Kept by the page: it is up for a few seconds, and a busy computer looks later than that.
+resume_listen() { page eval "(()=>{window.kitSaid=null;window.kitLook??=setInterval(()=>{window.kitSaid??=document.querySelector('.resume-toast span')?.textContent??null},200)})()" >/dev/null 2>&1 || true; }
+resume_said() { page eval "window.kitSaid ?? 'nothing'" 2>/dev/null | tr -d '"'; }
 
 # The stored position, by file id: the `play` call ignores resumeAt, and below about a
 # third of a very short clip it opens at 0, which reads as a fast resume.
@@ -897,7 +908,8 @@ check_resume() {
   row="$(kit_file "Kit Clip")"; [ -n "$row" ] || { fail "resume: no clip in the library"; return; }
   for at in 59.9 59.9 60.0 60.0; do
     page eval "window.__TAURI_INTERNALS__.invoke('save_progress',{fileId:${row%%|*},positionSecs:$at,durationSecs:120,creditsStart:null,leaving:false}).then(()=>'ok')" >/dev/null
-    open_film "$row" || { fail "resume at $at: no first frame; on screen: $(hooks 'screen()' 2>&1 | head -c 300)"; leave_film; continue; }
+    resume_listen
+    open_film "$row" || { fail "resume at $at: no first frame"; leave_film; continue; }
     line="$(first_frame_line)"
     sleep 2
     pos="$(position)"
