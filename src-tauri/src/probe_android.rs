@@ -833,7 +833,7 @@ pub(crate) async fn probe_library(app: tauri::AppHandle) -> Result<crate::probe:
             if !share && !path.is_file() {
                 continue;
             }
-            let result = read(&path.to_string_lossy(), u64::try_from(file.size).ok());
+            let result = crate::probe::one_file(|| read(&path.to_string_lossy(), u64::try_from(file.size).ok()));
             match &result {
                 Ok(_) => report.read += 1,
                 Err(e) => {

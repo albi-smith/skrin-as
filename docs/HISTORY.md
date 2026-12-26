@@ -6153,3 +6153,20 @@ Decided:
   them would mean guessing which of somebody's real evenings were not.
 - **1970 is no date.** Players write zero for "never", so a time from then counts
   as none.
+
+### A damaged Dolby Vision frame costs that frame (2026-12-26)
+
+`dolby_vision` 3.4.0 read a frame's unit before it tested the checksum at its end.
+One flipped bit could make it panic, which ended the scan at that file, every
+time, or ask for terabytes, which ends the program and cannot be caught. Decided:
+
+- **3.5.0, and no check of our own before it.** It tests the checksum first and
+  bounds what it asks memory for. With 740,000 damaged units, 640,000 of
+  them with the checksum made right again, nothing panicked or asked for much.
+  20,000 good ones (profiles 5, 7 and 8) read as before, field for field.
+- **A panic is caught anyway, in two places.** Round each unit (`read_rpu`), so
+  the film is judged by its other frames, and round each file of the scan
+  (`one_file`), since ffprobe's answer and HDR10+ are read there too. Such a file
+  is kept as one that could not be read, or every scan would stop at it again.
+- **The live figures open the film anew after a panic.** The lock was left
+  poisoned, and they stayed empty until Skrin was restarted.

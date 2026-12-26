@@ -1226,6 +1226,14 @@ impl ProbeReport {
     }
 }
 
+/// Read one file of a scan. One that makes the reading fall over is a file that
+/// could not be read, and is kept as that: the scan goes on, and the next one
+/// does not stop at the same file.
+pub(crate) fn one_file(read: impl FnOnce() -> Result<MediaDetails, String>) -> Result<MediaDetails, String> {
+    crate::jobs::one_of_many(read)
+        .unwrap_or_else(|| Err("Skrin could not make sense of this file. What happened is in its log.".into()))
+}
+
 /// Tauri command: read every file that needs it. The scan's last step before
 /// intro detection.
 ///
@@ -1297,7 +1305,7 @@ pub async fn probe_library(app: tauri::AppHandle) -> Result<ProbeReport, String>
                 continue;
             }
 
-            let result = probe(&ffmpeg, &path);
+            let result = one_file(|| probe(&ffmpeg, &path));
             match &result {
                 Ok(_) => report.read += 1,
                 Err(e) => {
@@ -1323,6 +1331,16 @@ pub async fn probe_library(app: tauri::AppHandle) -> Result<ProbeReport, String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A file that makes the reading fall over is one that could not be read:
+    /// the scan gets an answer to keep, and goes on to the next.
+    #[test]
+    fn a_file_that_panics_is_a_file_that_could_not_be_read() {
+        let read: Vec<bool> = [1, 2, 3]
+            .map(|n| one_file(|| if n == 2 { panic!("a damaged file") } else { Ok(MediaDetails::default()) }).is_ok())
+            .to_vec();
+        assert_eq!(read, [true, false, true]);
+    }
 
     fn parse(streams: &str, frames: Option<&str>) -> MediaDetails {
         details_from(

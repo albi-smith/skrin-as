@@ -28,6 +28,16 @@ pub async fn off_main<T: Send + 'static>(
     })?
 }
 
+/// One item of a longer piece of work. `None` when it panicked: that is in
+/// app.log (`applog.rs`), and the work goes on with the next item.
+///
+/// Not a way past a request for more memory than there is: that ends the
+/// program, and nothing catches it.
+pub fn one_of_many<T>(work: impl FnOnce() -> T) -> Option<T> {
+    // The item is given up whole, so nothing half done is looked at after.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).ok()
+}
+
 // ---- a film is playing -------------------------------------------------------
 
 use std::time::Duration;

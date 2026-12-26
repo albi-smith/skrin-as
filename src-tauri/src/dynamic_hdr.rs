@@ -133,6 +133,14 @@ fn pq12_nits(code: u16) -> f64 {
     pq_to_nits(f64::from(code) / 4095.0)
 }
 
+/// A frame's Dolby Vision unit, or `None` when it cannot be read. The crate
+/// tests the unit's checksum before it reads anything (from 3.5.0), so a
+/// damaged one is refused there; one that got past it and made the crate give
+/// up costs that frame, never the film or the scan.
+pub(crate) fn read_rpu(nal: &[u8]) -> Option<DoviRpu> {
+    crate::jobs::one_of_many(|| DoviRpu::parse_unspec62_nalu(nal).ok()).flatten()
+}
+
 impl Reading {
     /// Read one point's frame: every NAL in an Annex B stream, RPUs (62)
     /// and SEIs (39).
@@ -151,9 +159,7 @@ impl Reading {
     }
 
     fn add_rpu(&mut self, nal: &[u8]) {
-        let Ok(rpu) = DoviRpu::parse_unspec62_nalu(nal) else {
-            return;
-        };
+        let Some(rpu) = read_rpu(nal) else { return };
         self.rpus += 1;
         self.dv_profile = self.dv_profile.or(Some(rpu.dovi_profile));
         // Any frame with a full layer makes the film's layer full.
@@ -424,7 +430,7 @@ fn run_ffmpeg(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use dolby_vision::rpu::extension_metadata::blocks::{
         ExtMetadataBlockLevel1, ExtMetadataBlockLevel2, ExtMetadataBlockLevel6,
@@ -544,6 +550,50 @@ mod tests {
         let b = h.brightness.unwrap();
         assert_eq!((b.peak_nits, b.average_nits, b.frames), (1200.5, 85.3, 1));
         assert_eq!(r.dolby_vision().unwrap().rpus, Some(0));
+    }
+
+    /// `nal` with each of its bits after the start code and header flipped, one
+    /// at a time. None of them passes the unit's own checksum.
+    pub(crate) fn damaged(nal: &[u8]) -> impl Iterator<Item = Vec<u8>> + '_ {
+        (6 * 8..nal.len() * 8).map(|bit| {
+            let mut bad = nal.to_vec();
+            bad[bit / 8] ^= 0x80 >> (bit % 8);
+            bad
+        })
+    }
+
+    pub(crate) fn good_rpu() -> Vec<u8> {
+        rpu(GenerateProfile::Profile81, CmVersion::V40, (0, 3079, 2081), true)
+    }
+
+    /// `dolby_vision` 3.4.0 read a unit before it tested its checksum: a
+    /// damaged one panicked, or asked for terabytes and ended Skrin. Asked of
+    /// the crate itself, since [`read_rpu`] would hide the panic.
+    #[test]
+    fn the_crate_refuses_a_damaged_unit_without_panicking() {
+        let good = good_rpu();
+        assert!(DoviRpu::parse_unspec62_nalu(&good[4..]).is_ok());
+        let panicked = damaged(&good)
+            .filter(|bad| std::panic::catch_unwind(|| DoviRpu::parse_unspec62_nalu(&bad[4..]).is_ok()).is_err())
+            .count();
+        assert_eq!(panicked, 0);
+    }
+
+    #[test]
+    fn a_film_with_damaged_frames_is_read_from_the_others() {
+        let good = good_rpu();
+        let mut r = Reading::default();
+        r.add_annexb(&good);
+        for bad in damaged(&good) {
+            r.add_annexb(&bad);
+        }
+        r.add_annexb(&good);
+        let mut whole = Reading::default();
+        whole.add_annexb(&good);
+        whole.add_annexb(&good);
+        let (dv, whole) = (r.dolby_vision().unwrap(), whole.dolby_vision().unwrap());
+        assert_eq!(dv.rpus, Some(2));
+        assert_eq!(DvMetadata { points: 2, ..dv }, whole);
     }
 
     /// What reading one real file costs, the probe's other two runs beside

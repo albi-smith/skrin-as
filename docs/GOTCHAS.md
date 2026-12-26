@@ -1296,6 +1296,16 @@ slice, and remux; ffprobe then reads it as a Dolby Vision stream.
 
 ---
 
+### A parser can end Skrin in two ways, and only one can be caught (2026-12-26)
+
+`dolby_vision` before 3.5.0 read a damaged RPU before testing its checksum. Some
+panicked; some asked for terabytes, and a failed allocation aborts the process:
+no panic, no log line, nothing for `catch_unwind`. A panic while a `Mutex` is held
+also poisons it, and every later `lock()?` fails for as long as Skrin runs. **Do:**
+keep the crate at 3.5.0 or later; read an RPU through `dynamic_hdr::read_rpu`;
+wrap one item of many in `jobs::one_of_many`; and for anything that reads a length
+from a file, check it against the file before allocating.
+
 ### A Blu-ray-style Dolby Vision file has no profile on its video track (2026-12-05)
 
 On a UHD Blu-ray M2TS, the profile 7 enhancement layer is its own stream

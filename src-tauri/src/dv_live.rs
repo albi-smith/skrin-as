@@ -316,8 +316,8 @@ fn read_window(src: &mut Source, from: f64, to: f64) -> io::Result<DvWindow> {
                 tail
             };
             let rpu = if prefixed { rpu_in(tail) } else { rpu_in_annexb(tail) };
-            match rpu.map(DoviRpu::parse_unspec62_nalu) {
-                Some(Ok(rpu)) => {
+            match rpu.and_then(crate::dynamic_hdr::read_rpu) {
+                Some(rpu) => {
                     out.profile = out.profile.or(Some(rpu.dovi_profile));
                     if out.cm.is_none() {
                         if let Some(dm) = rpu.vdr_dm_data.as_ref() {
@@ -329,7 +329,7 @@ fn read_window(src: &mut Source, from: f64, to: f64) -> io::Result<DvWindow> {
                     let hdr10p = slot.hdr10p;
                     *slot = Frame { hdr10p, ..f };
                 }
-                _ => out.missed += 1,
+                None => out.missed += 1,
             }
         }
         if !head.is_empty() {
@@ -349,6 +349,17 @@ fn read_window(src: &mut Source, from: f64, to: f64) -> io::Result<DvWindow> {
 /// The film last read, kept open between stretches (one film plays at a time).
 static OPEN: std::sync::Mutex<Option<(String, Source)>> = std::sync::Mutex::new(None);
 
+/// The film last read. A read that fell over left the lock poisoned: the film
+/// is opened again, or the view would stay empty until Skrin restarts.
+fn open_film() -> std::sync::MutexGuard<'static, Option<(String, Source)>> {
+    OPEN.lock().unwrap_or_else(|poisoned| {
+        OPEN.clear_poison();
+        let mut film = poisoned.into_inner();
+        *film = None;
+        film
+    })
+}
+
 /// Tauri command: `seconds` of a Dolby Vision film's per-frame metadata from
 /// `from`; `None` for a film this cannot read (not MKV or MP4, no HEVC
 /// track, a stream, an unreadable file — logged).
@@ -358,7 +369,7 @@ pub async fn dv_frames(path: String, from: f64, seconds: f64) -> Result<Option<D
         if path.contains("://") && !crate::netshare::is_share_path(&path) {
             return Ok(None);
         }
-        let mut open = OPEN.lock().map_err(|e| e.to_string())?;
+        let mut open = open_film();
         if open.as_ref().map(|(p, _)| p != &path).unwrap_or(true) {
             *open = None;
             match Source::open(Path::new(&path)) {
@@ -385,9 +396,7 @@ pub async fn dv_frames(path: String, from: f64, seconds: f64) -> Result<Option<D
 /// Tauri command: the tab is closed; let go of the film.
 #[tauri::command]
 pub fn dv_frames_close() {
-    if let Ok(mut open) = OPEN.lock() {
-        *open = None;
-    }
+    *open_film() = None;
 }
 
 #[cfg(test)]
@@ -477,6 +486,62 @@ mod tests {
         for (i, chunk) in pes.chunks(184).enumerate() {
             out.extend(ts_packet(pid, i == 0, cc, chunk));
         }
+    }
+
+    /// A transport stream as a UHD Blu-ray has it: a base layer, and an
+    /// enhancement layer whose pictures are `rpus`, 0.1 s apart.
+    fn two_layer_stream(rpus: &[Vec<u8>]) -> Vec<u8> {
+        let (mut c0, mut c1, mut c2, mut c3) = (0u8, 0u8, 0u8, 0u8);
+        let mut out = Vec::new();
+        let mut pat = vec![0, 0x00, 0xB0, 13, 0, 1, 0xC1, 0, 0, 0, 1, 0xE1, 0x00];
+        pat.extend_from_slice(&[0; 4]);
+        out.extend(ts_packet(0, true, &mut c0, &pat));
+        let mut pmt = vec![0, 0x02, 0xB0, 0, 0, 1, 0xC1, 0, 0, 0xF0, 0x11, 0xF0, 0];
+        pmt.extend_from_slice(&[0x24, 0xF0, 0x11, 0xF0, 0, 0x24, 0xF0, 0x15, 0xF0, 0]);
+        pmt[3] = (pmt.len() - 4 + 4) as u8;
+        pmt.extend_from_slice(&[0; 4]);
+        out.extend(ts_packet(0x100, true, &mut c1, &pmt));
+        for (k, rpu) in rpus.iter().enumerate() {
+            let pts = 900_000 + k as u64 * 9000;
+            pes_packets(0x1011, pts, &[0, 0, 0, 1, 0x02, 0x01, 0xAB, 0xAB], &mut c2, &mut out);
+            pes_packets(0x1015, pts, rpu, &mut c3, &mut out);
+        }
+        out
+    }
+
+    /// Every way one bit can be wrong, between good frames; and the view goes
+    /// on after something fell over with the film open.
+    #[test]
+    fn the_live_view_goes_on_after_a_damaged_frame() {
+        use crate::dynamic_hdr::tests::{damaged, good_rpu};
+        let good = good_rpu();
+        let mut rpus = vec![good.clone()];
+        for bad in damaged(&good) {
+            rpus.extend([bad, good.clone()]);
+        }
+        let file = std::env::temp_dir().join(format!("skrin-dv-damaged-{}.ts", std::process::id()));
+        std::fs::write(&file, two_layer_stream(&rpus)).unwrap();
+        let path = file.to_string_lossy().into_owned();
+        let read = |from: f64| tauri::async_runtime::block_on(dv_frames(path.clone(), from, 10.0));
+
+        let _ = std::thread::spawn(|| {
+            let _open = OPEN.lock();
+            panic!("a reader fell over");
+        })
+        .join();
+        let (mut frames, mut missed) = (0, 0);
+        let mut from = 0.0;
+        while from < rpus.len() as f64 / 10.0 {
+            let w = read(from).expect("read").expect("a film this can read");
+            frames += w.frames.iter().filter(|f| f.l1.is_some()).count();
+            missed += w.missed as usize;
+            from += 10.0;
+        }
+        dv_frames_close();
+        let _ = std::fs::remove_file(&file);
+        // The good ones, but for the few the edges of a stretch may leave out.
+        assert!(frames >= rpus.len() / 2 - 5 && frames <= rpus.len() / 2 + 1, "{frames} of {}", rpus.len());
+        assert!(missed >= rpus.len() / 2 - 5, "{missed} missed");
     }
 
     /// A disc folder (played as `bd://`) is read clip by clip in the
