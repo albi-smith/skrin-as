@@ -57,6 +57,7 @@ import {
   reveal,
   toTop,
 } from './focusScroll';
+import { onceDrawn } from './noTicks';
 
 /** The tree's top: a column holding the top bar and the screen. */
 export const ROOT = 'nav-root';
@@ -256,11 +257,9 @@ function scrollFor(key: string, how: How, sinceLast: number): void {
     // The ring's own render can move what is above it (a hint that closes as
     // the ring leaves a field): the rule above measured the page before it.
     // Once it is drawn, a ring left under the bar is brought into sight.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (focused === key && leaf.isConnected) reveal(anchor, leaf);
-      })
-    );
+    onceDrawn(() => {
+      if (focused === key && leaf.isConnected) reveal(anchor, leaf);
+    });
   } else reveal(anchor, leaf);
 }
 

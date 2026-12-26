@@ -5,7 +5,8 @@
  * card's lift along a row stays as it was (120 ms).
  *
  * Movement is **off** for the system's "reduce motion", for the Light look, and
- * with the one switch in Settings. All three come down to one root attribute,
+ * with the one switch in Settings; and behind mpv's own window, where nothing
+ * would move (noTicks.ts). All of it comes down to one root attribute,
  * `data-motion='on'|'off'`, which `movement.css` and the card rules in `ui.css`
  * read and nothing else.
  *
@@ -18,6 +19,7 @@
 import { useLayoutEffect, type RefObject } from 'react';
 import { getSetting, setSetting } from '../metadata/api';
 import { isLightLook, onLookChange } from './lightLook';
+import { noTicks, onNoTicksChange } from './noTicks';
 
 export const MOVEMENT_KEY = 'movement';
 export type MovementSetting = 'on' | 'off';
@@ -38,9 +40,9 @@ function systemReduces(): boolean {
   }
 }
 
-/** Whether things move now: the switch on, the Light look off, the system not asking for less. */
+/** Whether things move now: the switch on, the Light look off, the system not asking for less, frames to be had. */
 export function moves(): boolean {
-  return setting === 'on' && !isLightLook() && !systemReduces();
+  return setting === 'on' && !isLightLook() && !systemReduces() && !noTicks();
 }
 
 function apply(): void {
@@ -64,6 +66,7 @@ export function watchMovement(): void {
   if (watching) return;
   watching = true;
   onLookChange(apply);
+  onNoTicksChange(apply);
   try {
     window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', apply);
   } catch {

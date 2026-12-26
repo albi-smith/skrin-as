@@ -31,6 +31,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { mpvCommand, readProperty } from './engine';
+import { setNoTicks } from '../ui/noTicks';
 
 /** Rows `y` to `y + height` of the photo, at `offset` in its file. */
 export interface Band {
@@ -435,9 +436,11 @@ export function startOverlay(): () => void {
 
   const timer = window.setInterval(() => void tick(), INTERVAL_MS);
   void tick();
+  setNoTicks(true);
 
   return () => {
     stopped = true;
+    setNoTicks(false);
     window.clearInterval(timer);
     stopWatching();
     const secs = Math.round((performance.now() - opened) / 1000);

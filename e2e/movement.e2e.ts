@@ -130,6 +130,28 @@ for (const way of WAYS.filter((w) => w === 'remote' || w === 'keyboard')) {
   });
 }
 
+test("behind mpv's own window, which may give the page no frames, a panel is there at once", async ({ page }) => {
+  await home(page, 'keyboard', { ...ON, kinemaMockSystem: 'linux' });
+  expect(await motion(page)).toBe('on');
+  await step(page, 'keyboard', 'ok');
+  await expect(page.locator('.player')).toBeAttached();
+  await expect.poll(() => motion(page)).toBe('off');
+  await press(page, 'i');
+  const panel = await page.evaluate(() => {
+    const s = getComputedStyle(document.querySelector('.stats-panel') ?? document.body);
+    return { animation: s.animationName, opacity: s.opacity };
+  });
+  expect(panel).toEqual({ animation: 'none', opacity: '1' });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.stats-panel')).toHaveCount(0);
+  expect(await copies(page, '.stats-panel')).toEqual([]);
+
+  // Out of the film, things move again.
+  for (let i = 0; i < 3 && (await page.locator('.player').count()) > 0; i++) await press(page, 'Escape');
+  await expect(page.locator('.player')).toHaveCount(0);
+  await expect.poll(() => motion(page)).toBe('on');
+});
+
 test('the Light look and the system\'s reduce motion turn movement off', async ({ page }) => {
   await home(page, 'remote', { ...ON, kinemaMockLook: 'light' });
   await expect.poll(() => motion(page)).toBe('off');

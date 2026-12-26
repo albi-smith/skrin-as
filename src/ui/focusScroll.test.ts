@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { glide, gliding } from './focusScroll';
+import { setNoTicks } from './noTicks';
 
 let clock = 0;
 let queued: ((now: number) => void)[] = [];
@@ -83,5 +84,16 @@ describe('glide', () => {
       }
       expect(highest, `every ${every} ms`).toBeLessThanOrEqual(900);
     }
+  });
+});
+
+describe("behind mpv's own window (noTicks.ts)", () => {
+  it('lands at once, since no frame may ever come', () => {
+    setNoTicks(true);
+    const el = page();
+    glide(el, 'y', 900, 220);
+    setNoTicks(false);
+    expect(el.scrollTop).toBe(900);
+    expect(gliding()).toBe(false);
   });
 });

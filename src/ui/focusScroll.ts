@@ -23,6 +23,7 @@
  * (lightLook.ts) make it instant.
  */
 import { isLightLook } from './lightLook';
+import { noTicks } from './noTicks';
 
 /** How long a move takes to settle, for every scroll the ring causes
  *  (320 ms felt "a little too glidy" to the owner, 2026-10-31). */
@@ -36,9 +37,9 @@ const LINE_GAP_REM = 0.75;
 /** The least room left under the ring at the bottom of the window, in rem. */
 const BOTTOM_GAP_REM = 1.5;
 
-/** The system's "reduce motion" or the light look: every scroll lands at once. */
+/** The system's "reduce motion", the light look, or no frames to move in (noTicks.ts): every scroll lands at once. */
 export function reducedMotion(): boolean {
-  if (isLightLook()) return true;
+  if (isLightLook() || noTicks()) return true;
   try {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   } catch {
