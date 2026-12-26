@@ -333,11 +333,6 @@ pub fn queue(
     if imdb_id.is_none() && tmdb_id.is_none() {
         return Ok(false);
     }
-    // SIMKL is not told of a watch with no date (docs/HISTORY.md, "An import
-    // never invents a date").
-    if service == SIMKL && watched_at.is_none() {
-        return Ok(false);
-    }
     let is_film = kind == "movie";
     if !is_film && (season.is_none() || episode.is_none()) {
         return Ok(false);
@@ -594,6 +589,10 @@ pub fn iso8601(secs: i64) -> String {
         rem % 60
     )
 }
+
+/// 1 January 2000. What a service or player gives as earlier than this stands
+/// for "date unknown": SIMKL's rule, and it covers the zeros of the others.
+pub const FIRST_REAL_DATE: i64 = 946_684_800;
 
 /// Unix seconds from a time the services write — `2015-01-25T22:01:32.000Z`,
 /// fractions and an offset allowed — or `None` for anything else. The reverse

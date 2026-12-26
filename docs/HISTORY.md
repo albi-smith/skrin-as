@@ -6146,13 +6146,18 @@ Decided:
 - **An undated watch only ticks.** It moves no place and no date, and never makes
   a known date unknown. A real play to the end gives it its date and is sent then.
   Ticking it by hand does not: it is ticked already, and that is no viewing.
-- **Trakt is told "unknown"**, its own word for it. **SIMKL is told nothing**,
-  though it too has a way: 1 January 1970, which its site shows as "Very long time
-  ago". Left out, both take the time of the request.
+- **Both services are told that nobody knows when**, each in its own way: Trakt
+  `unknown`, SIMKL 1 January 1970, which its site shows as "Very long time ago"
+  (decided by the owner). Left out, both take the time of the request.
+- **Still only additions.** A title SIMKL already has as watched keeps its date:
+  posted again it changes nothing, unless rewatches are asked for, which Skrin
+  never does. The price: a film sent as undated and really watched later is sent
+  with its day, but SIMKL keeps "Very long time ago". Only its edit-dates call
+  could change that, and Skrin does not alter what is in somebody's account.
 - **Old imports are left alone.** Their dates look like any other, so repairing
   them would mean guessing which of somebody's real evenings were not.
-- **1970 is no date.** Players write zero for "never", so a time from then counts
-  as none.
+- **Before 2000 is no date**, wherever Skrin reads one. It is SIMKL's own rule, and
+  players write zero for "never".
 
 ### A damaged Dolby Vision frame costs that frame (2026-12-26)
 

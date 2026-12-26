@@ -116,7 +116,8 @@ struct Paused {
 
 fn read_paused(item: &Value) -> Option<Paused> {
     let progress = item["progress"].as_f64().filter(|p| p.is_finite() && *p > 0.0 && *p < 100.0)?;
-    let paused_at = parse_iso8601(item["paused_at"].as_str()?)?;
+    // Without a real time there is no telling whether it is the newer place.
+    let paused_at = parse_iso8601(item["paused_at"].as_str()?).filter(|at| *at >= crate::tracking::FIRST_REAL_DATE)?;
     let film = match item["type"].as_str()? {
         "movie" => true,
         "episode" => false,
@@ -518,6 +519,12 @@ mod tests {
             conn.query_row("SELECT MIN(completed) FROM playback_state WHERE file_id IN (1, 2)", [], |r| r.get(0)).unwrap();
         assert_eq!(ticked, 1);
         assert!(state(&conn, 1).unwrap().0 > 3_000.0);
+    }
+
+    #[test]
+    fn a_pause_dated_before_2000_has_no_date_and_is_passed_over() {
+        assert!(read_paused(&film_paused(50.0, "1970-01-01T00:00:01Z")).is_none());
+        assert!(read_paused(&film_paused(50.0, "2026-10-17T12:00:00Z")).is_some());
     }
 
     #[test]

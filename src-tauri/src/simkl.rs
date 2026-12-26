@@ -129,9 +129,11 @@ fn ids(imdb_id: &Option<String>, tmdb_id: &Option<String>) -> Value {
 }
 
 /// SIMKL's `watched_at` for "watched, date unknown", which its site shows as
-/// "Very long time ago" (api.simkl.org, conventions/dates, read 2026-12-26). Such watches are kept
-/// from SIMKL (`tracking::queue`); this only makes sure that one which got
-/// here all the same would not pass for watched now.
+/// "Very long time ago" (api.simkl.org, conventions/dates, read 2026-12-26).
+/// On a title the account already has as watched it changes nothing, like any
+/// other watch: only `allow_rewatch=yes`, which Skrin never sends, adds a
+/// second one, and only `/sync/history/edit-dates`, which it never uses, alters
+/// a date.
 const UNKNOWN_DATE: &str = "1970-01-01T00:00:01Z";
 
 /// The body for `POST /sync/history` (`tracking::history_body`), with
@@ -681,6 +683,30 @@ mod tests {
 
     /// A refused refresh token means connecting again; until then nothing
     /// new is queued, but what was queued stays.
+    /// Left out, SIMKL would take it for watched now.
+    #[test]
+    fn a_watch_with_no_date_is_said_to_have_none() {
+        let row = |id, film, season, episode, watched_at| Waiting {
+            id,
+            is_film: film,
+            imdb_id: None,
+            tmdb_id: Some("11".into()),
+            season,
+            episode,
+            watched_at,
+        };
+        let body = history_body(&[
+            row(1, true, None, None, None),
+            row(2, false, Some(1), Some(1), None),
+            row(3, false, Some(1), Some(2), Some(1_790_000_000)),
+        ]);
+        assert_eq!(body["movies"][0]["watched_at"], "1970-01-01T00:00:01Z");
+        let episodes = &body["shows"][0]["seasons"][0]["episodes"];
+        assert_eq!(episodes[0]["watched_at"], "1970-01-01T00:00:01Z");
+        assert_eq!(episodes[1]["watched_at"], "2026-09-21T14:13:20Z");
+        assert!(!url("/sync/history", "abc").contains("rewatch"));
+    }
+
     #[test]
     fn needing_to_reconnect_stops_new_items_and_keeps_old_ones() {
         let conn = db();

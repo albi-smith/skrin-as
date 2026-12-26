@@ -32,10 +32,10 @@ describe('reportWords', () => {
     expect(reportWords(report({ read: 1, watched: 1, queued: 1 }))).toContain('SIMKL once');
   });
 
-  it('says how many had no date, and that SIMKL gets only the others', () => {
+  it('says how many had no date', () => {
     expect(reportWords(report({ read: 2, watched: 2 }))).not.toContain('date');
-    const words = reportWords(report({ read: 3, watched: 3, undated: 2, queued: 1 }));
+    const words = reportWords(report({ read: 3, watched: 3, undated: 2, queued: 3 }));
     expect(words).toContain('For 2 of those marked watched no date was given');
-    expect(words).toContain('What became watched and has a date is added to SIMKL once');
+    expect(words).toContain('What became watched is added to SIMKL once');
   });
 });

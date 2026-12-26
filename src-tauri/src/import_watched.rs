@@ -14,7 +14,7 @@
 //! ignores a watch it already has), and for Trakt the account is compared
 //! first (`trakt_history_due`), since Trakt counts every play it is sent.
 //! A watch whose source does not say when is kept as undated, never as now:
-//! SIMKL is not told of it, Trakt that the day is unknown.
+//! SIMKL and Trakt are told that the day is unknown.
 //! Importing the same file again finds everything already watched and sends
 //! nothing.
 
@@ -93,10 +93,9 @@ fn label(kind: &str, name: &str, year: Option<i64>, season: Option<i64>, episode
 }
 
 /// A time as a source gives it, unless it is one that stands for "no date":
-/// 1970, or the year 1 (.NET's, so Jellyfin's and Emby's).
+/// 1970 (SIMKL's, and a zero), or the year 1 (.NET's, so Jellyfin's and Emby's).
 fn said(at: Option<i64>) -> Option<i64> {
-    const YEAR: i64 = 366 * 86_400;
-    at.filter(|at| *at > YEAR)
+    at.filter(|at| *at >= tracking::FIRST_REAL_DATE)
 }
 
 // ---- matching and taking in ----------------------------------------------------
@@ -1080,6 +1079,29 @@ mod tests {
         // Once: another end of the same film is a rewatch, as ever.
         conn.execute("DELETE FROM watch_outbox", []).unwrap();
         assert_eq!(finish(&conn, 70_000), 0);
+    }
+
+    /// Both services are told that nobody knows when, at once or when connected
+    /// later; and the day of a real watch afterwards, sent or still waiting.
+    #[test]
+    fn simkl_is_told_that_nobody_knows_when() {
+        let conn = library();
+        apply(&conn, &[undated(true, 0.0)]).unwrap();
+        let history = crate::tracking::finished_history(&conn).unwrap();
+        crate::tracking::queue_all(&conn, SIMKL, &history).unwrap();
+        assert_eq!(waiting_dates(&conn), [(SIMKL.to_string(), 0, 1)], "connected later");
+
+        for sent in [false, true] {
+            let conn = library();
+            connect(&conn, SIMKL);
+            assert_eq!(apply(&conn, &[undated(true, 0.0)]).unwrap().queued, 1);
+            assert_eq!(waiting_dates(&conn), [(SIMKL.to_string(), 0, 1)]);
+            if sent {
+                conn.execute("DELETE FROM watch_outbox", []).unwrap();
+            }
+            finish(&conn, 60_000);
+            assert_eq!(waiting_dates(&conn), [(SIMKL.to_string(), 60_000, 0)]);
+        }
     }
 
     /// A place taken without a date, then the film finished here.

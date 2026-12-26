@@ -47,7 +47,7 @@ export function reportWords(r: ImportReport): string {
     words += ` For ${r.undated} of those marked watched no date was given, so none is kept here.`;
   }
   if (r.watched > 0 && r.queued > 0) {
-    words += ` What became watched${r.undated > 0 ? ' and has a date' : ''} is added to SIMKL once.`;
+    words += ' What became watched is added to SIMKL once.';
   }
   return words;
 }

@@ -94,7 +94,7 @@ export default function ImportWatchedSection() {
         <SetRow
           title="From Kodi or a Trakt export"
           note="Films and shows are matched by their IMDb or TMDB number only; anything else is listed and left alone. Something already watched here stays watched."
-          hint="What becomes watched goes to SIMKL or Trakt once, if you are connected, as your history did when you connected: Trakt is asked what it has first, so nothing is sent twice. If nobody knows when you watched something, Trakt is told just that, and SIMKL is not told of it."
+          hint="What becomes watched goes to SIMKL or Trakt once, if you are connected, as your history did when you connected: Trakt is asked what it has first, so nothing is sent twice. If nobody knows when you watched something, they are told just that."
         >
           {kodi && (
             <FocusButton
@@ -159,7 +159,7 @@ export default function ImportWatchedSection() {
       <SetRow
         title="Bring it in"
         note="Films and shows are matched by their IMDb or TMDB number only; anything else is listed and left alone. Something already watched here stays watched."
-        hint="What becomes watched goes to SIMKL or Trakt once, if you are connected, as your history did when you connected: Trakt is asked what it has first, so nothing is sent twice. If nobody knows when you watched something, Trakt is told just that, and SIMKL is not told of it."
+        hint="What becomes watched goes to SIMKL or Trakt once, if you are connected, as your history did when you connected: Trakt is asked what it has first, so nothing is sent twice. If nobody knows when you watched something, they are told just that."
       >
         <FocusButton
           className="btn-primary"
