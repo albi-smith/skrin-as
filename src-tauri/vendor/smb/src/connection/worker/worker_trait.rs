@@ -83,7 +83,16 @@ pub trait Worker: Sized + std::fmt::Debug {
 
     /// Receive a message from the server.
     /// This is a user function that will wait for the message to be received.
-    async fn receive(&self, options: &ReceiveOptions<'_>) -> crate::Result<IncomingMessage> {
+    ///
+    /// `on_pending` is called with every interim answer (STATUS_PENDING), as
+    /// it comes and before the final one is waited for. Those answers are not
+    /// returned, and they carry the credits the server grants for a request
+    /// it needs time for: the final answer's grant is then usually 0.
+    async fn receive(
+        &self,
+        options: &ReceiveOptions<'_>,
+        on_pending: &(dyn Fn(&IncomingMessage) + Send + Sync),
+    ) -> crate::Result<IncomingMessage> {
         if options.msg_id == u64::MAX {
             return Err(Error::InvalidArgument(
                 "Message ID -1 is not valid for receive()".to_string(),
@@ -98,6 +107,10 @@ pub trait Worker: Sized + std::fmt::Debug {
         }
 
         // Handle async.
+        if curr.message.header.status == Status::Pending as u32 {
+            on_pending(&curr);
+        }
+
         if !options.allow_async {
             return Err(Error::InvalidArgument(
                 "Async command is not allowed in this context.".to_string(),
@@ -115,14 +128,10 @@ pub trait Worker: Sized + std::fmt::Debug {
             curr.message.header.status
         );
 
-        let async_id = match curr.message.header.async_id {
-            Some(async_id) => async_id,
-            None => panic!("Async ID is None, but async command is set. This should not happen."),
-        };
-
-        if async_id == 0 {
-            return Ok(curr);
-        }
+        // Any ID will do, 0 too: only that the final answer has the same one.
+        let async_id = curr.message.header.async_id.ok_or_else(|| {
+            Error::InvalidMessage("An async answer without an async ID".to_string())
+        })?;
 
         if let Some(async_msg_ids) = &options.async_msg_ids {
             async_msg_ids.set(options.msg_id, async_id);
@@ -151,6 +160,8 @@ pub trait Worker: Sized + std::fmt::Debug {
             if msg.message.header.status != Status::Pending as u32 {
                 return Ok(msg);
             }
+
+            on_pending(&msg);
 
             log::debug!(
                 "Received another async pending message with ID {} and status {}.",

@@ -7,7 +7,10 @@ use smb_msg::ResponseContent;
 use smb_transport::{IoVec, SmbTransport, SmbTransportWrite, TransportError};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, VecDeque},
+    sync::Arc,
+};
 
 use crate::{
     Error,
@@ -62,8 +65,10 @@ where
 {
     /// Stores the awaiting tasks that are waiting for a specific message ID.
     pub awaiting: HashMap<u64, T::AwaitingNotifier>,
-    /// Stores the pending messages, waiting to be receive()-d.
-    pub pending: HashMap<u64, crate::Result<IncomingMessage>>,
+    /// Stores the pending messages, waiting to be receive()-d, in the order
+    /// they came: one request can have several answers (interim ones, then the
+    /// final one), and none may take another's place.
+    pub pending: HashMap<u64, VecDeque<crate::Result<IncomingMessage>>>,
 }
 
 impl<T> WorkerAwaitState<T>
@@ -161,7 +166,7 @@ where
             }
             None => {
                 log::trace!("Storing message until awaited: {msg_id}.",);
-                state.pending.insert(msg_id, msg);
+                state.pending.entry(msg_id).or_default().push_back(msg);
             }
         }
         Ok(())
@@ -277,15 +282,18 @@ where
     async fn receive_next(&self, options: &ReceiveOptions<'_>) -> crate::Result<IncomingMessage> {
         let wait_for_receive = {
             let mut state = self.state.lock().await?;
-            if state.pending.contains_key(&options.msg_id) {
+            if let Some(stored) = state.pending.get_mut(&options.msg_id) {
                 log::trace!(
                     "Message with ID {} is already received, remove from pending.",
                     options.msg_id
                 );
-                let data = state.pending.remove(&options.msg_id).ok_or_else(|| {
+                let data = stored.pop_front().ok_or_else(|| {
                     Error::InvalidState("Message ID not found in pending messages.".to_string())
-                })?;
-                return data;
+                });
+                if stored.is_empty() {
+                    state.pending.remove(&options.msg_id);
+                }
+                return data?;
             }
             // A complete reply may already be queued when the peer closes.
             if self.stopped() {

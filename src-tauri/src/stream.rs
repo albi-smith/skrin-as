@@ -438,6 +438,86 @@ mod tests {
         assert!(body == whole[from..], "the film after the skips: {} of {} bytes", body.len(), whole.len() - from);
     }
 
+    /// Reads `bytes` of a film from `from` and hangs up, as a player whose
+    /// film is stopped does. How long it took.
+    fn watch(url: &str, from: u64, bytes: usize) -> Duration {
+        let began = std::time::Instant::now();
+        let (host, path) = url.strip_prefix("http://").unwrap().split_once('/').unwrap();
+        let mut conn = TcpStream::connect(host).unwrap();
+        write!(conn, "GET /{path} HTTP/1.1\r\nHost: {host}\r\nRange: bytes={from}-\r\n\r\n").unwrap();
+        let mut some = vec![0; bytes];
+        if let Err(e) = conn.read_exact(&mut some) {
+            panic!("the film stopped after {:.1} s: {e}", began.elapsed().as_secs_f64());
+        }
+        began.elapsed()
+    }
+
+    /// A NAS whose disk needs a moment for each read answers "pending" first
+    /// and gives the credits for the next request there (INBOX 88). Each film
+    /// used to cost the kept connection some, until one waited 20 seconds and
+    /// failed. Needs a share that reads slowly (Samba with delayed reads):
+    /// `KINEMA_TEST_SLOW_FILMS`, two or more `smb://` files of 40 MB on one
+    /// server, `;` between them, signed in to as in `netshare::test_share`.
+    #[test]
+    fn a_slow_nas_plays_one_film_after_another() {
+        let Ok(films) = std::env::var("KINEMA_TEST_SLOW_FILMS") else { return };
+        let films: Vec<&str> = films.split(';').collect();
+        let user = std::env::var("KINEMA_TEST_SHARE_USER").unwrap();
+        let password = std::env::var("KINEMA_TEST_SHARE_PASSWORD").unwrap();
+        netshare::logins_loaded();
+        let host = films[0].strip_prefix("smb://").unwrap().split('/').next().unwrap();
+        netshare::set_login(host, &user, &password);
+        // In between, a wire that can be cut.
+        let wire = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let through = wire.local_addr().unwrap().to_string();
+        netshare::set_login(&through, &user, &password);
+        let ends: Arc<Mutex<Vec<TcpStream>>> = Arc::default();
+        let (kept, target) = (ends.clone(), host.to_string());
+        std::thread::spawn(move || {
+            for near in wire.incoming().flatten() {
+                let far = TcpStream::connect(&target).unwrap();
+                kept.lock().unwrap().extend([near.try_clone().unwrap(), far.try_clone().unwrap()]);
+                let (mut a, mut b) = (near.try_clone().unwrap(), far.try_clone().unwrap());
+                std::thread::spawn(move || io::copy(&mut a, &mut b));
+                let (mut a, mut b) = (far, near);
+                std::thread::spawn(move || io::copy(&mut a, &mut b));
+            }
+        });
+        let url = |film: &str| tauri::async_runtime::block_on(stream_address(film.to_string())).unwrap();
+        let film = |n: usize| films[n % films.len()];
+        let mut slowest = Duration::ZERO;
+        let mut say = |what: String, took: Duration| {
+            eprintln!("{what}: {:.2} s", took.as_secs_f64());
+            slowest = slowest.max(took);
+        };
+
+        for n in 0..6 {
+            say(format!("film {n}, 12 MB and stop"), watch(&url(film(n)), 0, 12 << 20));
+        }
+        let both: Vec<_> = (0..2)
+            .map(|n| {
+                let url = url(film(n));
+                std::thread::spawn(move || watch(&url, 0, 24 << 20))
+            })
+            .collect();
+        for (n, t) in both.into_iter().enumerate() {
+            say(format!("two at once, film {n}, 24 MB"), t.join().expect("both films play"));
+        }
+        for n in 0..3 {
+            let film = film(n).replacen(host, &through, 1);
+            let playing = {
+                let url = url(&film);
+                std::thread::spawn(move || watch(&url, 0, 30 << 20))
+            };
+            std::thread::sleep(Duration::from_millis(400));
+            for end in ends.lock().unwrap().drain(..) {
+                let _ = end.shutdown(std::net::Shutdown::Both);
+            }
+            say(format!("cut {n}, the film goes on"), playing.join().expect("the film goes on"));
+        }
+        assert!(slowest < Duration::from_secs(10), "one of them waited {slowest:?}");
+    }
+
     /// Against a real share, when one is named (`netshare::test_share`).
     #[test]
     fn a_film_on_a_share_is_served_in_parts() {

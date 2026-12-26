@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 #[cfg(feature = "multi_threaded")]
 use std::sync::atomic::AtomicBool;
-use std::sync::atomic::{AtomicU16, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 pub use transformer::TransformError;
 use worker::{Worker, WorkerImpl};
 
@@ -564,9 +564,62 @@ pub(crate) struct ConnectionMessageHandler {
     curr_credits: Semaphore,
     /// The current message ID to be used in the next message.
     curr_msg_id: AtomicU64,
+    /// The books behind `curr_credits`. Used ONLY when large MTU is enabled.
+    credit_ledger: std::sync::Mutex<CreditLedger>,
+}
+
+/// What the server has granted and what the unanswered requests cost.
+///
+/// A request may get several answers: any number of interim ones
+/// (STATUS_PENDING) and then the final one. Each can grant credits, so each
+/// grant is added; the request's cost is taken off once, with the final one,
+/// and is the cost Skrin sent, not the one an answer claims.
+struct CreditLedger {
     /// The number of credits granted to the client by the server, including the being-used ones.
-    /// This field is used ONLY when large MTU is enabled.
-    credit_pool: AtomicU16,
+    pool: u32,
+    /// The unanswered requests, by message ID.
+    unanswered: HashMap<u64, Unanswered>,
+}
+
+struct Unanswered {
+    charge: u16,
+    encrypted: bool,
+}
+
+impl CreditLedger {
+    /// As many credits as a server gives one connection (the default limit of
+    /// both Windows and Samba). Skrin asks for far fewer; what goes over is
+    /// not used, so no server can count this past what a number holds.
+    const MAX_POOL: u32 = 8192;
+
+    fn grant(&mut self, granted: u16) -> usize {
+        let taken = u32::from(granted).min(Self::MAX_POOL.saturating_sub(self.pool));
+        self.pool += taken;
+        taken as usize
+    }
+
+    /// An interim answer: its grant, and the request goes on waiting.
+    ///
+    /// Such an answer is not signed, not even where signing is mandatory
+    /// (Samba 4.19 leaves the flag out), and `verify_plain_incoming` lets
+    /// STATUS_PENDING through unchecked. Encryption is the check there is, so
+    /// an encrypted request takes a grant from an encrypted answer alone.
+    /// Elsewhere someone on the wire could forge a grant. It gives them no
+    /// data and no more than MAX_POOL; the worst it does is make the server
+    /// hang up, which they could do anyway.
+    fn interim(&mut self, msg_id: u64, granted: u16, encrypted: bool) -> usize {
+        match self.unanswered.get(&msg_id) {
+            Some(request) if encrypted || !request.encrypted => self.grant(granted),
+            _ => 0,
+        }
+    }
+
+    /// The final answer: its grant, and the request's cost is taken off.
+    fn finished(&mut self, msg_id: u64, granted: u16) -> usize {
+        let charge = self.unanswered.remove(&msg_id).map_or(0, |r| r.charge);
+        self.pool = self.pool.saturating_sub(u32::from(charge));
+        self.grant(granted)
+    }
 }
 
 impl ConnectionMessageHandler {
@@ -581,7 +634,10 @@ impl ConnectionMessageHandler {
             #[cfg(feature = "multi_threaded")]
             curr_credits: Semaphore::new(1).with_timeout(config.timeout()),
             curr_msg_id: AtomicU64::new(0),
-            credit_pool: AtomicU16::new(1),
+            credit_ledger: std::sync::Mutex::new(CreditLedger {
+                pool: 1,
+                unanswered: HashMap::new(),
+            }),
             #[cfg(not(feature = "single_threaded"))]
             stop_notifications: Default::default(),
             sessions: Mutex::new(HashMap::with_capacity(1)),
@@ -590,6 +646,10 @@ impl ConnectionMessageHandler {
 
     pub fn worker(&self) -> Option<&Arc<WorkerImpl>> {
         self.worker.get()
+    }
+
+    fn ledger(&self) -> std::sync::MutexGuard<'_, CreditLedger> {
+        self.credit_ledger.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     const SET_CREDIT_CHARGE_CMDS: &'static [Command] = &[
@@ -622,17 +682,21 @@ impl ConnectionMessageHandler {
                 // They may be returned via the response message, at `process_sequence_incoming` below.
                 self.curr_credits.acquire_many(cost as u32).await?.forget();
 
-                let mut request = cost;
+                let message_id = self.curr_msg_id.fetch_add(cost as u64, Ordering::SeqCst);
+                let mut ledger = self.ledger();
                 // Request additional credits if required: if balance < extra, add to request the diff:
-                let current_pool_size = self.credit_pool.load(Ordering::SeqCst);
-                if current_pool_size < self.credits_backlog {
-                    request += self.credits_backlog - current_pool_size;
-                }
+                let missing = u32::from(self.credits_backlog).saturating_sub(ledger.pool);
+                ledger.unanswered.insert(
+                    message_id,
+                    Unanswered {
+                        charge: cost,
+                        encrypted: msg.encrypt,
+                    },
+                );
 
                 msg.message.header.credit_charge = cost;
-                msg.message.header.credit_request = request;
-                msg.message.header.message_id =
-                    self.curr_msg_id.fetch_add(cost as u64, Ordering::SeqCst);
+                msg.message.header.credit_request = cost.saturating_add(missing as u16);
+                msg.message.header.message_id = message_id;
 
                 return Ok(());
             } else {
@@ -660,25 +724,37 @@ impl ConnectionMessageHandler {
         Ok(())
     }
 
+    fn has_large_mtu(&self) -> bool {
+        self.conn_info
+            .get()
+            .is_some_and(|neg| neg.negotiation.caps.large_mtu())
+    }
+
+    /// The credits of an interim answer to the request `options` waits for,
+    /// free for the next request at once. Without large MTU there is one
+    /// credit, which the final answer returns: nothing to do here.
+    fn process_interim(&self, options: &ReceiveOptions<'_>, msg: &IncomingMessage) {
+        let header = &msg.message.header;
+        // What `recvo` asks of a final answer.
+        let expected = options.cmd.is_none_or(|cmd| cmd == header.command)
+            && header.flags.server_to_redir();
+        if !self.has_large_mtu() || !expected {
+            return;
+        }
+        let granted =
+            self.ledger()
+                .interim(options.msg_id, header.credit_request, msg.form.encrypted);
+        self.curr_credits.add_permits(granted);
+    }
+
     #[maybe_async]
     async fn process_sequence_incoming(&self, msg: &IncomingMessage) -> crate::Result<()> {
-        if let Some(neg) = self.conn_info.get()
-            && neg.negotiation.caps.large_mtu()
-        {
-            let granted_credits = msg.message.header.credit_request;
-            let charged_credits = msg.message.header.credit_charge;
-            // Update the pool size - return how many EXTRA credits were granted.
-            // also, handle the case where the server granted less credits than charged.
-            if charged_credits > granted_credits {
-                self.credit_pool
-                    .fetch_sub(charged_credits - granted_credits, Ordering::SeqCst);
-            } else {
-                self.credit_pool
-                    .fetch_add(granted_credits - charged_credits, Ordering::SeqCst);
-            }
-
-            // Return the credits to the pool.
-            self.curr_credits.add_permits(granted_credits as usize);
+        if self.has_large_mtu() {
+            let header = &msg.message.header;
+            let granted = self
+                .ledger()
+                .finished(header.message_id, header.credit_request);
+            self.curr_credits.add_permits(granted);
             return Ok(());
         }
 
@@ -803,7 +879,7 @@ impl MessageHandler for ConnectionMessageHandler {
             .worker
             .get()
             .unwrap()
-            .receive(&options)
+            .receive(&options, &|msg| self.process_interim(&options, msg))
             .await
             .and_then(|msg| {
                 if let Some(cmd) = options.cmd
@@ -906,6 +982,9 @@ impl Drop for ConnectionMessageHandler {
 }
 
 #[cfg(all(test, feature = "multi_threaded"))]
+mod interim_tests;
+
+#[cfg(all(test, feature = "multi_threaded"))]
 mod credit_tests {
     use super::{Connection, ConnectionConfig, Error, Guid, Semaphore};
     use super::{ReceiveOptions, worker::Worker};
@@ -990,7 +1069,7 @@ mod credit_tests {
             .lock()
             .unwrap()
             .pending
-            .insert(42, Err(Error::InvalidMessage("queued".into())));
+            .insert(42, [Err(Error::InvalidMessage("queued".into()))].into());
         drop(socket);
         for _ in 0..3 {
             assert!(results.recv_timeout(Duration::from_secs(2)).unwrap());

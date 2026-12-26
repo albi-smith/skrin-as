@@ -42,6 +42,38 @@ released pair passes the credit and shutdown tests and concurrent reads
 recover after a lost reply on signed SMB 2.0.2. Retain the separate TCP
 latency and slow-link fixes above until upstream covers those too.
 
+### The credits in an interim answer (INBOX 88)
+
+A server that needs time for a request answers STATUS_PENDING first, and
+grants the credits for the next requests in that answer; the final one then
+grants 0 (seen on the wire from Samba 4.19.5, whose interim answer also gives
+its charge as 0 and is not signed). smb-rs threw the interim answers away and
+counted the final one alone, so each slow 1 MiB read cost the connection 16 of
+its 128 credits for good. The ninth waited for the whole timeout and failed.
+
+- `Worker::receive` (`connection/worker/worker_trait.rs`) hands every interim
+  answer to the caller as it comes. An async ID of 0 is an ID like another, and
+  a missing one is an error; it was a panic.
+- `ParallelWorker` (`parallel/base.rs`) keeps the answers nobody has asked for
+  yet in a queue per request. The final one overwrote the interim one before it.
+- `CreditLedger` (`connection.rs`) replaces `credit_pool`. Every grant is added
+  when it comes, so it also helps the requests waiting beside it. The charge is
+  the one Skrin sent and is taken off once, with the final answer. A connection
+  never holds more than 8192 credits, whatever the server says.
+- An encrypted request takes no grant from an unencrypted interim answer.
+  What is checked on any message is as before.
+- Without large MTU (SMB 2.0.2) there is one credit, and the final answer
+  returns it, as before. A missing or mismatched final answer still retires
+  the connection.
+
+With the threads Skrin uses, nobody leaves a request half way: a reader whose
+film was stopped finishes the piece in hand. In an async build a dropped
+`recvo` still loses that request's final answer and its grant.
+
+Tests: `connection/interim_tests.rs`, with the command above; the real thing is
+`stream::tests::a_slow_nas_plays_one_film_after_another`. Drop this once a
+released smb-rs counts interim grants and passes them.
+
 ### A resource says what its connection negotiated (R26-05)
 
 `ResourceHandle::conn_info()` (`src/resource.rs`) returns the negotiation of

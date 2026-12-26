@@ -4334,6 +4334,17 @@ Samba — inside most home NAS boxes — answers
 when two sign-ins ran at once on one connection, so netshare signs in to
 one server one share at a time.
 
+### A slow NAS grants its credits in the answer nobody looks at
+
+**Symptom:** a film from a NAS plays, the next one waits 20 seconds and fails
+("Failed to acquire semaphore" in the log); after a restart one film plays
+again. Never on a fast disk, so never on a test share. **Cause:** a server that
+needs time answers STATUS_PENDING first and grants the next credits there, and
+0 in the real answer. The SMB library counted the real answer only. **Do:** test
+network reads against a share that is slow for each read (a small `LD_PRELOAD`
+that waits in `pread` does it for Samba, without root and on a port of its own),
+not only over a slow link. The accounts are in `src-tauri/vendor/README.md`.
+
 ### Android network drives can fail at three different stages
 
 - **Address check (#46).** smb-rs 0.12.1 expects a wildcard reply to its
