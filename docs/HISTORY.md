@@ -6192,6 +6192,9 @@ an account out of that one and still let it read its films. Decided:
 - **The server's status goes to the screen's words** (`errors.ts`), so a wrong
   password, a closed, locked or expired account each say what they are. The log
   gets the step and the status, never the error's text: that could hold a name.
+- **A server that does not sign its replies is named as that** (2026-12-27). Skrin
+  still does not connect to it, since nobody can tell who is answering, but it no
+  longer calls the password wrong. Only a server that says "guest" does that.
 
 ### Play waits for one film, on the page it was pressed on (2026-12-26)
 

@@ -123,10 +123,18 @@ export function smbWords(raw: string): string {
   }
 }
 
+/** The server of a sign-in that failed without a status. */
+function signingIn(raw: string): string {
+  return answering(raw) ?? /smb:\/\/([^/\\\s:]+)/i.exec(raw)?.[1] ?? 'The network drive';
+}
+
 function guestRefused(raw: string): string {
-  const server =
-    answering(raw) ?? /smb:\/\/([^/\\\s:]+)/i.exec(raw)?.[1] ?? 'The network drive';
-  return `${server} did not accept that user name and password.`;
+  return `${signingIn(raw)} did not accept that user name and password.`;
+}
+
+/** Skrin ended it, not the server: nothing is known about the password. */
+function notSigned(raw: string): string {
+  return `${signingIn(raw)} answered, but it does not sign its replies, so Skrin cannot be sure who is answering and did not connect. This does not mean that your user name or password is wrong. If it has a setting for SMB signing, turn that on, or share the folder from another device or app.`;
 }
 
 const RULES: [RegExp, string | ((raw: string) => string)][] = [
@@ -136,6 +144,8 @@ const RULES: [RegExp, string | ((raw: string) => string)][] = [
     /SMB session setup succeeded before SSPI authentication completed/i,
     'The network drive answered, but Skrin couldn’t verify the sign-in. Check for a software update on the device sharing the folder, or try sharing it from another computer.',
   ],
+  // It signs for nobody, and never said "guest" (netshare.rs, INBOX 89).
+  [/sign-in stopped by Skrin: the server does not sign/i, notSigned],
   // A server that does not know the user name answers with a guest session,
   // which Skrin refuses (it never turns signing off): to the person, the same
   // as a wrong password. netshare.rs marks it; the library's own sentence is

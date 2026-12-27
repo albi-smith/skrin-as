@@ -140,6 +140,20 @@ describe('a network drive’s refusal', () => {
     expect(describeError(raw)).not.toMatch(/signed|signing|Unexpected/i);
   });
 
+  it('never blames the password when the server signs nothing (INBOX 89)', () => {
+    const why = 'sign-in stopped by Skrin: the server does not sign its replies';
+    for (const [raw, server] of [
+      [`Could not reach 192.168.1.20:4450: ${why}`, '192.168.1.20:4450'],
+      [`Skrin could not ask nas for its shares: ${why}`, 'nas'],
+      [`could not read smb://nas/films: ${why}`, 'nas'],
+    ]) {
+      const shown = describeError(raw);
+      expect(shown.startsWith(`${server} answered, but it does not sign its replies`)).toBe(true);
+      expect(shown).toContain('does not mean that your user name or password is wrong');
+      expect(shown).not.toMatch(/did not accept|could not reach/i);
+    }
+  });
+
   it('does not call one unsigned reply during a read a wrong password (R27-03)', () => {
     const raw =
       'could not read smb://nas/films/x.mkv: Unexpected Message, Message not signed or encrypted, but signing is required for the session!';

@@ -181,6 +181,7 @@ fn sign_in(server: &str, user: &str, password: &str) -> Result<(), String> {
         let stage = match refused {
             Some(netshare::Stage::SignIn) => "the account was refused",
             Some(netshare::Stage::Share) => "the account was let in, IPC$ failed",
+            Some(netshare::Stage::Unsigned) => "stopped by Skrin",
             None => "no answer to the sign-in",
         };
         crate::log!("network: signing in to {server}: {stage}, {}", netshare::status_of(&e));

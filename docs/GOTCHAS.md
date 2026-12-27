@@ -4388,6 +4388,9 @@ it was refused; never read a wrong password from `PermissionDenied` alone. And
 the library prints a status it has a name for as `Logon Failure (0xc000006d)`,
 any other as the bare number: `errors.ts` looked for the brackets, so its words
 for a switched-off account never showed. Its test had made the brackets up.
+A reply without a signature is no wrong password either: a server that signs
+for nobody sends one to a right password too. Only the guest flag in its reply
+means "not you" (`smb::Error::NotSigned`).
 
 ### Android network drives can fail at three different stages
 

@@ -129,10 +129,11 @@ impl ChannelMessageHandler {
         }
         // and signed, unless allowed not to.
         if !incoming.form.signed_or_encrypted() && !unsigned_allowed {
-            return Err(Error::InvalidMessage(
-                "Message not signed or encrypted, but signing is required for the session!"
-                    .to_string(),
-            ));
+            let guest = matches!(
+                &incoming.message.content,
+                ResponseContent::SessionSetup(setup) if setup.session_flags.is_guest_or_null_session()
+            );
+            return Err(Error::NotSigned { guest });
         }
 
         Ok(())

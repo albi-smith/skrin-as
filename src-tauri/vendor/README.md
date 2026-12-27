@@ -81,6 +81,14 @@ ACCESS_DENIED can answer either. An error of the second step now comes inside
 `Error::TreeConnect` (`error.rs`, `client/smb_client.rs`), with the same text.
 Drop it when upstream says which step failed.
 
+### An unsigned reply says whether the server called it a guest's (INBOX 89)
+
+A reply without a signature was one `InvalidMessage` text for a guest session
+and for a server that signs for nobody. It is `Error::NotSigned { guest }` now
+(`error.rs`, `session/channel.rs`), with the same text; `guest` is the flag in
+the server's own SESSION_SETUP reply. It is refused as before.
+Drop it when upstream tells the two apart.
+
 ### A resource says what its connection negotiated (R26-05)
 
 `ResourceHandle::conn_info()` (`src/resource.rs`) returns the negotiation of

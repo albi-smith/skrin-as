@@ -15,6 +15,13 @@ pub enum TimedOutTask {
 pub enum Error {
     #[error("Unexpected Message, {0}")]
     InvalidMessage(String),
+    /// A reply came without a signature on a session that needs one. `guest`:
+    /// it was the end of a sign-in, and the server said it made a guest or
+    /// anonymous session of it.
+    #[error(
+        "Unexpected Message, Message not signed or encrypted, but signing is required for the session!"
+    )]
+    NotSigned { guest: bool },
     #[error("IO Error: {0}")]
     IoError(#[from] std::io::Error),
     #[error("Binrw Error: {0}")]

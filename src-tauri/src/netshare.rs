@@ -517,12 +517,19 @@ fn parse(path: &str) -> io::Result<Address> {
 /// guest session (see `sign_in_io`); errors.ts words it.
 const GUEST_REFUSED: &str = "sign-in not accepted: the server offered only a guest session";
 
+/// Marker in the text of a sign-in Skrin itself ended, because the server does
+/// not sign its replies and did not call the session a guest's; errors.ts words it.
+const NOT_SIGNED: &str = "sign-in stopped by Skrin: the server does not sign its replies";
+
 /// A failed sign-in. A server that does not know the user name may fall back
 /// to a guest session, whose replies are unsigned; the library refuses those
-/// ("Message not signed or encrypted, but signing is required for the
-/// session!") because Skrin never turns signing off. The server did answer, and
-/// what it said is "not you": the same as a wrong password, so it is told
+/// (`NotSigned`) because Skrin never turns signing off. The server did answer,
+/// and what it said is "not you": the same as a wrong password, so it is told
 /// apart as a refusal, not as an unreachable server.
+///
+/// A server that signs for nobody gives the same unsigned reply to a right
+/// password. Only the server's own word, the guest flag, tells the two apart;
+/// without it nothing is said about the password (INBOX 89).
 ///
 /// Which of the two the server refused, the account or the share, goes with
 /// the error (`refused_at`). A guest never gets as far as a share: the
@@ -533,9 +540,13 @@ fn sign_in_io(e: smb::Error) -> io::Error {
         smb::Error::TreeConnect(e) => (Stage::Share, *e),
         e => (Stage::SignIn, e),
     };
-    if is_guest_refusal(&e) {
-        let refused = Refused { stage: Stage::SignIn, status: None, text: GUEST_REFUSED.to_string() };
-        return io::Error::new(io::ErrorKind::PermissionDenied, refused);
+    if let smb::Error::NotSigned { guest } = e {
+        let (kind, stage, text) = if guest {
+            (io::ErrorKind::PermissionDenied, Stage::SignIn, GUEST_REFUSED)
+        } else {
+            (io::ErrorKind::InvalidData, Stage::Unsigned, NOT_SIGNED)
+        };
+        return io::Error::new(kind, Refused { stage, status: None, text: text.to_string() });
     }
     let status = smb_status(&e);
     let e = to_io(e);
@@ -545,13 +556,15 @@ fn sign_in_io(e: smb::Error) -> io::Error {
     }
 }
 
-/// What a server refused while Skrin was connecting to a share.
+/// What was refused while Skrin was connecting to a share.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stage {
     /// The user name and password, or the account.
     SignIn,
     /// The share, after the account was let in.
     Share,
+    /// The server, by Skrin: its replies are not signed.
+    Unsigned,
 }
 
 /// A refusal while connecting, inside the `io::Error` that reports it.
@@ -584,6 +597,7 @@ pub fn refused_at(e: &io::Error) -> Option<Stage> {
 pub fn status_of(e: &io::Error) -> String {
     match refusal(e) {
         Some(Refused { status: Some(s), .. }) => format!("status 0x{s:08x}"),
+        Some(Refused { stage: Stage::Unsigned, .. }) => "its replies are not signed".to_string(),
         Some(_) => "only a guest session offered".to_string(),
         None => format!("no status ({:?})", e.kind()),
     }
@@ -594,10 +608,6 @@ fn smb_status(e: &smb::Error) -> Option<u32> {
         smb::Error::ReceivedErrorMessage(s, _) | smb::Error::UnexpectedMessageStatus(s) => Some(*s),
         _ => None,
     }
-}
-
-fn is_guest_refusal(e: &smb::Error) -> bool {
-    matches!(e, smb::Error::InvalidMessage(m) if m.contains("signing is required for the session"))
 }
 
 /// The library's errors as the kinds the rest of Skrin already tells apart:
@@ -655,11 +665,7 @@ mod tests {
 
     #[test]
     fn an_unsigned_guest_reply_is_a_refused_sign_in() {
-        // The library's own text, as a tester saw it (GitHub #46).
-        let unsigned = smb::Error::InvalidMessage(
-            "Message not signed or encrypted, but signing is required for the session!".to_string(),
-        );
-        let e = sign_in_io(unsigned);
+        let e = sign_in_io(smb::Error::NotSigned { guest: true });
         assert_eq!(e.kind(), io::ErrorKind::PermissionDenied);
         assert_eq!(e.to_string(), GUEST_REFUSED);
         // Other invalid messages stay what they were.
@@ -667,11 +673,75 @@ mod tests {
         assert_ne!(other.kind(), io::ErrorKind::PermissionDenied);
     }
 
+    /// INBOX 89: the server never said "guest", so nothing is known about the
+    /// password, and the sign-in form is not offered again for it.
+    #[test]
+    fn an_unsigned_reply_alone_is_not_a_refused_sign_in() {
+        let unsigned = || smb::Error::NotSigned { guest: false };
+        for e in [unsigned(), smb::Error::TreeConnect(Box::new(unsigned()))] {
+            let e = sign_in_io(e);
+            assert_eq!((e.kind(), refused_at(&e)), (io::ErrorKind::InvalidData, Some(Stage::Unsigned)));
+            assert_eq!(e.to_string(), NOT_SIGNED);
+            assert_eq!(status_of(&e), "its replies are not signed");
+            assert!(no_list_words("nas", &e).starts_with("Skrin could not ask nas for its shares: "));
+        }
+    }
+
+    /// A real server's replies with the signatures taken off on the way, as a
+    /// small server that never signs sends them. Needs `KINEMA_TEST_SHARE`.
+    #[test]
+    fn a_real_right_password_on_an_unsigned_server_is_not_called_wrong() {
+        use std::io::{Read, Write};
+        let Some(root) = test_share() else { return };
+        let addr = addr_of(&root);
+        let (user, password) = login(&addr.host()).unwrap();
+        let target = format!("{}:{}", addr.server, addr.port.unwrap_or(445));
+        let relay = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let host = relay.local_addr().unwrap().to_string();
+        std::thread::spawn(move || {
+            for client in relay.incoming().flatten() {
+                let server = std::net::TcpStream::connect(&target).unwrap();
+                let (mut from, mut to) = (client.try_clone().unwrap(), server.try_clone().unwrap());
+                std::thread::spawn(move || std::io::copy(&mut from, &mut to));
+                let (mut from, mut to) = (server, client);
+                std::thread::spawn(move || {
+                    let mut size = [0u8; 4];
+                    while from.read_exact(&mut size).is_ok() {
+                        let mut reply = vec![0u8; u32::from_be_bytes(size) as usize];
+                        if from.read_exact(&mut reply).is_err() {
+                            break;
+                        }
+                        if reply.len() >= 64 && reply.starts_with(b"\xFESMB") {
+                            reply[16] &= !0x08; // SMB2_FLAGS_SIGNED
+                            reply[48..64].fill(0); // the signature
+                        }
+                        if to.write_all(&size).and_then(|_| to.write_all(&reply)).is_err() {
+                            break;
+                        }
+                    }
+                });
+            }
+        });
+        set_login(&host, &user, &password);
+        let right = try_sign_in(&host).unwrap_err();
+        assert_eq!((refused_at(&right), right.to_string().as_str()), (Some(Stage::Unsigned), NOT_SIGNED));
+        // A wrong one is still the server's own refusal, signed or not.
+        set_login(&host, &user, "wrong");
+        let wrong = try_sign_in(&host).unwrap_err();
+        assert_eq!((refused_at(&wrong), status_of(&wrong).as_str()), (Some(Stage::SignIn), "status 0xc000006d"));
+        // A name the server does not know, where it makes a guest of it.
+        set_login(&host, "nobody-by-that-name", "wrong");
+        let guest = try_sign_in(&host).unwrap_err();
+        assert_eq!(refused_at(&guest), Some(Stage::SignIn), "{guest}");
+        forget_login(&host);
+        eprintln!("right: {right}\nwrong: {wrong}\nunknown name: {guest}");
+    }
+
     fn refused(status: u32, stage: Stage) -> io::Error {
         let e = smb::Error::UnexpectedMessageStatus(status);
         sign_in_io(match stage {
-            Stage::SignIn => e,
             Stage::Share => smb::Error::TreeConnect(Box::new(e)),
+            _ => e,
         })
     }
 
@@ -685,7 +755,7 @@ mod tests {
             assert!(e.to_string().contains("(0xc0000022)"), "the status stays in the words: {e}");
         }
         // A guest is refused as an account wherever it shows.
-        let unsigned = || smb::Error::InvalidMessage("signing is required for the session!".to_string());
+        let unsigned = || smb::Error::NotSigned { guest: true };
         for e in [unsigned(), smb::Error::TreeConnect(Box::new(unsigned()))] {
             let e = sign_in_io(e);
             assert_eq!((refused_at(&e), e.to_string().as_str()), (Some(Stage::SignIn), GUEST_REFUSED));
