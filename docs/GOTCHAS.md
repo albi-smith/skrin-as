@@ -4236,13 +4236,13 @@ open, and the late answer, sent to nobody, then aborts the process. On screen:
 black, then the launcher; in the log: nothing (#86's search). **Do:** keep the
 patched `src-tauri/vendor/wry`, which waits as long as it takes, and never put a
 time limit on an answer from Android's main thread at start. To hold that thread
-and nothing else, use Java's debugger on a debug build (`am set-debug-app -w`,
-`jdb`, `stop thread in <class>.<method>`); stopping the whole process holds the
-clocks' owners too and shows other things. `scripts/android-bench.sh check
-slowstart` does it. **And:** a drive that does not answer is a different matter:
-with Android's media provider frozen (`am freeze`, Android 14 and later), so that
-every read of `/storage` waits for good, Skrin still draws Home (`check
-deaddrive`).
+and nothing else, sleep on it from inside: `HeldStart.kt` (debug builds only) does,
+for `scripts/android-bench.sh check slowstart`. Not with Java's debugger: one that
+quits, or stays, can leave the whole app suspended, which looks just like a hang in
+Skrin. Stopping the whole process holds the clocks' owners too and shows other
+things. **And:** a drive that does not answer is a different matter: with Android's
+media provider frozen (`am freeze`, Android 14 and later), so that every read of
+`/storage` waits for good, Skrin still draws Home (`check deaddrive`).
 
 ### "The latest read wins" can mean that no read ever does
 

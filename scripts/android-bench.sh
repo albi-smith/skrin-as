@@ -1376,39 +1376,32 @@ check_netdrop() {
   rm -f "$cut"
 }
 
-# A device too busy to answer at start (#86): the main thread alone is held for 14 s, by
-# Java's debugger, where the web engine's version is asked for. Upstream's wry gives up at
-# 10 s, and Skrin was a black screen and then the launcher. Needs `jdb`, in any JDK.
+# A device too busy to answer at start (#86): Skrin holds its own main thread for 14 s, right
+# after its window is made and while it asks for the web engine's version (HeldStart.kt, test
+# builds only). Upstream's wry gives up at 10 s, and Skrin was a black screen and then the
+# launcher. No debugger: one can leave the whole app suspended, which looks like a hang.
+# Android 10 and later. HOLD_MS (set inside WSL): another length, to see this check fail.
 check_slowstart() {
-  local at=com.kinema.app.WryActivity.getVersion pid="" d took drawn
-  command -v jdb >/dev/null || { fail "slowstart: no jdb (a JDK's debugger)"; return; }
-  d="$(mktemp -d)"; mkfifo "$d/in"
+  local ms="${HOLD_MS:-14000}" pid="" now took="" steps waited from=$SECONDS
   adb_dev shell am force-stop "$PKG"
   adb_dev shell run-as "$PKG" rm -f start-steps.txt selftest/plan.json >/dev/null 2>&1 || true
-  adb_dev shell am set-debug-app -w "$PKG"
+  adb_dev shell "run-as $PKG sh -c 'echo $ms > hold-start.txt'"
   front_app
   for _ in $(seq 1 30); do pid="$(dev_q shell pidof "$PKG")"; [ -n "$pid" ] && break; sleep 0.5; done
-  sleep 2
-  adb_dev forward tcp:8711 "jdwp:$pid" >/dev/null
-  jdb -attach localhost:8711 < "$d/in" > "$d/out" 2>&1 &
-  exec 9> "$d/in"
-  # At once: an app goes on by itself 1.3 s after a debugger comes.
-  # Exceptions ignored: Android 9 stops at a harmless one, after the question.
-  { echo "ignore uncaught java.lang.Throwable"; echo "stop thread in $at"; echo resume; } >&9
-  for _ in $(seq 1 60); do grep -q 'Breakpoint hit' "$d/out" && break; sleep 0.5; done
-  if grep -q 'Breakpoint hit' "$d/out"; then
-    sleep 14
-    drawn="$(dev_q shell run-as "$PKG" grep -c drawn start-steps.txt)"
-    { echo "clear $at"; sleep 0.3; echo resume; sleep 1; echo quit; } >&9
-    if [ "${drawn:-0}" = 1 ]; then fail "slowstart: Skrin was up before the hold, so this proves nothing"
-    elif took="$(wait_drawn 45)" && [ "$(dev_q shell pidof "$PKG")" = "$pid" ]; then
-      pass "slowstart: main thread held 14 s, then Skrin was up in $took s"
-    else fail "slowstart: main thread held 14 s and Skrin never came up (process $pid, now '$(dev_q shell pidof "$PKG")')"; fi
-  else fail "slowstart: the main thread was never held: $(tail -2 "$d/out" | tr '\n' ' ')"; fi
-  exec 9>&-
-  adb_dev shell am clear-debug-app
-  adb_dev forward --remove tcp:8711 >/dev/null 2>&1 || true
-  rm -rf "$d"
+  # Again and again: with no page to be found, wait_drawn gives up early.
+  while [ -z "$took" ] && [ $(( SECONDS - from )) -lt 60 ]; do
+    if (wait_drawn 20) >/dev/null; then took=$(( SECONDS - from )); fi
+  done
+  now="$(dev_q shell pidof "$PKG")"
+  steps="$(dev_q shell run-as "$PKG" cat start-steps.txt)"
+  # How long the question waited, by Skrin's own log of this start.
+  waited="$(dev_q shell run-as "$PKG" cat logs/app.log | grep 'the web engine answered' | tail -n 1 | sed -n 's/.*start: \([0-9]*\) ms: .*/\1/p')"
+  if [[ "$steps" != *"held for $ms ms"* ]]; then fail "slowstart: the main thread was never held (a debug build with HeldStart.kt?)"
+  elif [ -z "$pid" ] || [ "$now" != "$pid" ]; then fail "slowstart: main thread held $ms ms, and Skrin ended (process $pid, now '$now')"
+  elif [ -z "$took" ]; then fail "slowstart: main thread held $ms ms, and no Home in $(( SECONDS - from )) s; last step: ${steps##*$'\n'}"
+  elif [ "${waited:-0}" -le 10000 ]; then fail "slowstart: the web engine's version was answered after ${waited:-?} ms, so this proves nothing"
+  else pass "slowstart: main thread held $ms ms, the web engine's version answered after $waited ms, Home up in $took s"; fi
+  adb_dev shell run-as "$PKG" rm -f hold-start.txt
 }
 
 # A start while no drive answers (#86): Android's media provider, which serves /storage from
