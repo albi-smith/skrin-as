@@ -17,7 +17,8 @@ rows line up.
 | `tv.jpg` | The TV layout, with the remote's ring on a film |
 | `settings.png` | The Settings section list and search box, cut from a fullscreen shot (older) |
 
-All but `settings` were taken on 2026-12-23 from a small library made only for
+All but `settings` were taken on 2026-12-23 (`playback-details` on 2026-12-27,
+with 0.28.0) from a small library made only for
 pictures: plain file names, a few well-known films and shows, and the open
 film *Sintel* (© Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
 What has been watched in it is made up, and so is the time of day. Everything
