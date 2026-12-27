@@ -337,15 +337,29 @@ impl Film<'_> {
 pub(crate) fn with_inside(mut found: Vec<SubtitleFile>) -> Vec<SubtitleFile> {
     for file in &mut found {
         let path = PathBuf::from(&file.path);
-        let read: fn(&Path) -> Vec<Inside> = match kind_of(&path).as_deref() {
-            Some("idx") => inside_idx,
-            Some("mks") => inside_mks,
-            _ => continue,
-        };
+        let Some(read) = reader_of_inside(&path) else { continue };
         let place = path.clone();
         file.inside = patient(&place, REST_WAIT, move || read(&path)).unwrap_or_default();
     }
     found
+}
+
+/// The same for one file, by somebody who is waiting for that file already: a
+/// second [`patient`] for it would wait for the first, which waits for this.
+pub(crate) fn read_with_inside(mut file: SubtitleFile) -> SubtitleFile {
+    let path = PathBuf::from(&file.path);
+    if let Some(read) = reader_of_inside(&path) {
+        file.inside = read(&path);
+    }
+    file
+}
+
+fn reader_of_inside(path: &Path) -> Option<fn(&Path) -> Vec<Inside>> {
+    match kind_of(path).as_deref() {
+        Some("idx") => Some(inside_idx),
+        Some("mks") => Some(inside_mks),
+        _ => None,
+    }
 }
 
 /// A `.idx` is text with a line for each of its subtitles: `id: en, index: 0`.

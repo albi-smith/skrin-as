@@ -750,6 +750,22 @@ test('Up next off: nothing over the credits, not even skipped by itself, and the
   await expect.poll(() => focused(page)).toBeTruthy();
 });
 
+test('Up next off, and its setting still not read at the end: no countdown', async ({ page }) => {
+  await play(page, 'series', async (p) => {
+    await call(p, '/src/metadata/api.ts', 'setSetting', 'up_next', 'off');
+    await p.evaluate(() => localStorage.setItem('kinemaMockHold', 'up_next'));
+  });
+  await controlsHidden(page);
+  await playheadTo(page, 1499.9);
+  await pause(page, 2500, 'time on purpose: a card that must not come');
+  await expect(page.locator('.up-next')).toHaveCount(0);
+  await page.evaluate(() => {
+    localStorage.removeItem('kinemaMockHold');
+    (window as unknown as { __held: { answer(kind: string): void } }).__held.answer('up_next');
+  });
+  await expect(page.locator('.player')).toHaveCount(0, { timeout: 10_000 });
+});
+
 test('OK plays the next episode directly when the countdown is held at the end', async ({ page }) => {
   await play(page, 'series');
   await controlsHidden(page);

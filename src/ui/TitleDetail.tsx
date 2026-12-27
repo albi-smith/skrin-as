@@ -74,6 +74,7 @@ import {
   type TitleDetail,
 } from './api';
 import { useLeaveMovement } from './movement';
+import type { Start } from './waitingStart';
 
 /** What a Play press on this page asks for. */
 export interface PlayRequest {
@@ -88,7 +89,10 @@ export interface PlayRequest {
 
 interface Props {
   title: Title;
-  onPlayFile: (request: PlayRequest) => void;
+  /** `start` where Play was pressed before the file was known (`onBegin`). */
+  onPlayFile: (request: PlayRequest, start?: Start) => void;
+  /** Play was pressed on this, and which file it is has to be asked first (waitingStart.ts). */
+  onBegin: (what: string) => Start;
   onBack: () => void;
   /**
    * A title kept without a match was sent back to Needs attention; the page
@@ -165,6 +169,7 @@ const NO_STUDIOS: Studio[] = [];
 export default function TitleDetailView({
   title,
   onPlayFile,
+  onBegin,
   onBack,
   onFindMatch,
   onRelinked,
@@ -412,10 +417,11 @@ export default function TitleDetailView({
   /** An episode row's Play. */
   const playEpisode = useCallback(
     async (request: PlayRequest, season: number, episode: number) => {
+      const start = onBegin(request.path);
       const v = await episodeVersion(season, episode);
-      onPlayFile(v ? { ...request, path: v.path, fileId: v.file_id } : request);
+      onPlayFile(v ? { ...request, path: v.path, fileId: v.file_id } : request, start);
     },
-    [episodeVersion, onPlayFile]
+    [episodeVersion, onPlayFile, onBegin]
   );
 
   /**
@@ -656,20 +662,27 @@ export default function TitleDetailView({
   const collectionNext = shownCollection.find((t) => !t.watched) ?? null;
   const playCollection = useCallback(
     async (film: Title) => {
+      const start = onBegin(`title:${film.id}`);
       try {
         const other = await getTitleDetail(film.id);
-        if (!other.movie_path) return;
-        onPlayFile({
-          path: other.movie_path,
-          label: film.title,
-          fileId: other.movie_file_id,
-          titleId: film.id,
-        });
+        if (!other.movie_path) {
+          start.take();
+          return;
+        }
+        onPlayFile(
+          {
+            path: other.movie_path,
+            label: film.title,
+            fileId: other.movie_file_id,
+            titleId: film.id,
+          },
+          start
+        );
       } catch (e) {
-        setError(userError(e));
+        if (start.take()) setError(userError(e));
       }
     },
-    [onPlayFile]
+    [onPlayFile, onBegin]
   );
 
   // Artwork comes from the freshly fetched row once it arrives: the title in

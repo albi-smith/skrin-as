@@ -518,6 +518,7 @@ export async function openFile(
   const wanted = newWish();
   if (isMedia3()) return media3.open(path, start, share, wanted);
   soundTurn += 1;
+  forgetSkip();
   // The one error Skrin answers with is a drive that does not answer
   // (disc.rs): said as it is, rather than opening a file mpv cannot read.
   const source = await invoke<DiscSource>('disc_source', { path, size: kept?.size ?? null }).catch(
@@ -529,6 +530,7 @@ export async function openFile(
   );
   // Another film was chosen, or the player closed, while the drive answered.
   if (!wanted()) return;
+  forgetSkip();
   openDisc = source.disc ? path : null;
   discLogMark = source.log_mark ?? 0;
   clipLanguages = source.languages;
@@ -622,6 +624,7 @@ export async function stopPlayback(): Promise<void> {
   newWish();
   if (isMedia3()) return media3.stop();
   soundTurn += 1;
+  forgetSkip();
   await command('stop');
 }
 
@@ -642,6 +645,16 @@ let seeks = 0;
 let landed: (() => void) | null = null;
 /** The longest a jump is waited for: a share can take seconds. */
 const LANDING_MS = 8000;
+
+/**
+ * Another film, or none: a skip still waiting to land was the last film's. The
+ * new film's own first `playback-restart` would answer it, and the skip's next
+ * jump would then go to the new film.
+ */
+function forgetSkip(): void {
+  seeks += 1;
+  landed = null;
+}
 
 /** Exactly there: resume, the seek bar, chapters and marker jumps. */
 export async function seekTo(seconds: number): Promise<void> {

@@ -27,6 +27,7 @@ import { runScanPipeline } from '../library/pipeline';
 import { videosRoots } from '../library/videos';
 import type { LibraryRoot } from '../library/api';
 import type { PlaybackTarget } from '../player/api';
+import type { Start } from './waitingStart';
 
 /** What the Library shows, as a step of the app's history. */
 export type LibraryView =
@@ -42,6 +43,7 @@ export default function LibraryShell({
   filesChanged,
   onShow,
   onPlay,
+  onBegin,
   onFolders,
   onSettings,
   onLibraryChanged,
@@ -51,7 +53,9 @@ export default function LibraryShell({
   filesChanged: number;
   /** Another part of the Library, in place of this one (Back leaves the Library). */
   onShow: (view: LibraryView) => void;
-  onPlay: (target: PlaybackTarget) => void;
+  onPlay: (target: PlaybackTarget, start?: Start) => void;
+  /** Play was pressed on something whose file has to be asked for (waitingStart.ts). */
+  onBegin: (what: string) => Start;
   onFolders: () => void;
   onSettings: () => void;
   onLibraryChanged: () => void;
@@ -185,6 +189,7 @@ export default function LibraryShell({
               key={shown.id}
               id={shown.id}
               onPlay={onPlay}
+              onBegin={onBegin}
               onDeleted={() => onShow({ name: 'playlists' })}
               onChanged={loadLists}
               actions={actions}

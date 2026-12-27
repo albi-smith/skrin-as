@@ -271,6 +271,10 @@ fn what_is_opened_is_looked_at_first() {
     let pair = look(&home.at("pair.sub")).unwrap();
     assert_eq!(pair.path, index);
     assert_eq!(pair.inside.len(), 2);
+    // The `.idx` itself, as the folder browser and a drop of both hand it over.
+    let started = std::time::Instant::now();
+    assert_eq!(look(&index).unwrap().inside.len(), 2);
+    assert!(started.elapsed() < Duration::from_millis(1500), "it waited for itself: {:?}", started.elapsed());
     let picture = home.write("photo.jpg", b"x");
     assert_eq!(look(&picture).unwrap_err(), "photo.jpg is not a subtitle file Skrin can open.");
     assert_eq!(look(&home.at("never.srt")).unwrap_err(), "never.srt is not there any more.");

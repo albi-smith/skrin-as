@@ -28,6 +28,7 @@ import { userError } from './errors';
 import { RailCards, RailHeading, useRailArea } from './Rail';
 import { useCapabilities } from '../capabilities';
 import type { PlaybackTarget } from '../player/api';
+import type { Start } from './waitingStart';
 import {
   createPlaylist,
   deletePlaylist,
@@ -218,6 +219,7 @@ export function PlaylistsPage({
 export function PlaylistPage({
   id,
   onPlay,
+  onBegin,
   onDeleted,
   onChanged,
   actions,
@@ -225,7 +227,9 @@ export function PlaylistPage({
   enter,
 }: {
   id: number;
-  onPlay: (target: PlaybackTarget) => void;
+  onPlay: (target: PlaybackTarget, start?: Start) => void;
+  /** Play was pressed, and which item it is has to be asked first (waitingStart.ts). */
+  onBegin: (what: string) => Start;
   onDeleted: () => void;
   /** The list's name or length may have changed. */
   onChanged: () => void;
@@ -287,11 +291,12 @@ export function PlaylistPage({
   // way, and otherwise takes the next one in the shuffled round.
   const play = () => {
     if (!start || !list) return;
+    const wanted = onBegin(`playlist:${id}`);
     const carryOn = start.item_id === list.current_item;
     const next = list.shuffle && !carryOn ? playlistStep(id, list.current_item ?? 0, true) : null;
     void Promise.resolve(next)
       .catch(() => null)
-      .then((entry) => onPlay(playlistTarget(entry ?? start, id)));
+      .then((entry) => onPlay(playlistTarget(entry ?? start, id), wanted));
   };
 
   const setMode = (mode: { shuffle: boolean; repeat: boolean }) => {

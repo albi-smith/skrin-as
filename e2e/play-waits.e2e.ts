@@ -9,7 +9,7 @@ import { expect, test, type Page } from './test';
 import { drawn, focusKey, focused, mpv, open, press } from './kb';
 import { homeReady, prepare } from './profiles';
 
-type Kind = 'file' | 'watch';
+type Kind = 'file' | 'watch' | 'playlist' | 'title';
 interface Held {
   count(kind: Kind): number;
   answer(kind: Kind): void;
@@ -228,5 +228,37 @@ test("Who's watching? opened while it waits: no film behind it", async ({ page }
   await page.locator('.nav-profile').click();
   await expect(page.locator('.profile-picker h1')).toBeVisible();
   await answer(page, 'file');
+  await noPlayer(page);
+});
+
+test('a shuffled playlist left while its next item is asked for: nothing starts', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinemaMockPlaylists', '1'));
+  await hold(page, 'playlist');
+  await open(page, 'windows');
+  await topBar(page, /^Library/).click();
+  await page.locator('.library-page button', { hasText: 'Evening' }).first().click();
+  await expect(page.locator('.playlist-row')).toHaveCount(4);
+  await page.locator('.playlist-page button', { hasText: /^Shuffle/ }).click();
+  await page.locator('.playlist-page button', { hasText: /^Play/ }).first().click();
+  await asked(page, 'playlist', 1);
+  await topBar(page, /^Search/).click();
+  await expect(page.locator('.search-input')).toBeVisible();
+  await answer(page, 'playlist');
+  await noPlayer(page);
+});
+
+test('a collection left while its film is asked for: nothing starts', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinemaMockPeople', '1'));
+  await open(page, 'windows');
+  await topBar(page, /^Movies/).click();
+  await page.locator('.search .card', { hasText: 'Example Part Two' }).click();
+  const play = page.locator('.detail-collection-play');
+  await expect(play).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('kinemaMockHold', 'title'));
+  await play.click();
+  await asked(page, 'title', 1);
+  await page.locator('.back-button').first().click();
+  await expect(page.locator('.search .card').first()).toBeVisible();
+  await answer(page, 'title');
   await noPlayer(page);
 });

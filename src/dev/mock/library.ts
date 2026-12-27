@@ -135,7 +135,8 @@ export const libraryHandlers: Record<string, Handler> = {
   },
   // Shuffled, the mock's round is the playlist backwards: known, for the
   // tests, and plainly not the playlist's own order.
-  playlist_step: (a) => {
+  playlist_step: async (a) => {
+    await held('playlist');
     const list = playlistOf(num(a, 'playlistId'));
     if (!list) return null;
     const order = list.shuffle ? [...list.items].reverse() : list.items;

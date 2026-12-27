@@ -4,6 +4,7 @@
  * segment the position is in, what the Skip button does, and automatic mode.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react';
+import { askUntilAnswered } from '../askAgain';
 import { getSetting } from '../metadata/api';
 import { getSkipMarkers, type EpisodeRef, type PlaybackTarget, type SkipMarkers } from './api';
 import { seekTo, type Chapter } from './engine';
@@ -105,7 +106,7 @@ export function useSkipMarkers({
   // Read at playback time rather than held in the shell, so changing the
   // setting takes effect on the next episode without a restart.
   useEffect(() => {
-    void readUpNext().then(setUpNextOn);
+    void askUntilAnswered('up next', readUpNext).then(setUpNextOn);
 
     void getSetting(SKIP_MODE_KEY)
       .then((mode) => setAutoSkip(mode === 'auto'))

@@ -13,6 +13,7 @@ import {
   withoutRemoved,
   titleDetail,
   emitEvent,
+  held,
   LOOSE_FOLDER,
   looseProgress,
   samePlace,
@@ -66,7 +67,11 @@ export const metadataHandlers: Record<string, Handler> = {
             .map(withoutRemoved)
     );
   },
-  get_title_detail: (a) => titleDetail(num(a, 'titleId')),
+  get_title_detail: (a) => {
+    const answer = () => titleDetail(num(a, 'titleId'));
+    const wait = held('title');
+    return wait ? wait.then(answer) : answer();
+  },
   get_person: (a) => personOf(String(a?.personId)),
   poster_options: (a) => posterOptions(num(a, 'titleId')),
   choose_poster: (a) => {

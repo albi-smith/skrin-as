@@ -5,6 +5,7 @@ import {
   discordSaid,
   settings,
   flag,
+  held,
   NO_ACCOUNT_APPS,
   IMPORT_REPORT,
   type Handler,
@@ -20,7 +21,12 @@ import {
 
 export const settingsHandlers: Record<string, Handler> = {
   // settings and logs
-  get_setting: (a) => settings.get(String(a.key)) ?? null,
+  // `kinemaMockHold` naming a key holds its answer back.
+  get_setting: (a) => {
+    const answer = () => settings.get(String(a.key)) ?? null;
+    const wait = held(String(a.key));
+    return wait ? wait.then(answer) : answer();
+  },
   set_setting: (a) => {
     settings.set(String(a.key), String(a.value));
     return null;

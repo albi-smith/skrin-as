@@ -765,7 +765,11 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
         <StoppedCard
           stopped={stopped}
           duration={duration}
-          placeKept={target.fileId !== null || target.resumeByPath === true}
+          // Outside the library a place is kept by the file's size, which a drive
+          // that is gone does not say (playback.rs `save_loose_progress`).
+          placeKept={
+            target.fileId !== null || (target.resumeByPath === true && stopped.why !== 'unreachable')
+          }
           onTryAgain={tryAgain}
           onWatched={target.fileId !== null ? () => void markStopped() : null}
           next={steps.next}

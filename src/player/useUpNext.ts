@@ -11,6 +11,7 @@ import {
   type EpisodeRef,
   type PlaybackTarget,
 } from './api';
+import { askUntilAnswered } from '../askAgain';
 import { entryRef, playlistStep } from '../library/playlists';
 import { inChosenVersion } from './episodeVersion';
 import type { Session } from './session';
@@ -18,6 +19,7 @@ import type { SkipKind } from './skip';
 import {
   listenForPresses,
   readStillWatching,
+  readUpNext,
   rollOn,
   shouldAsk,
   targetStarted,
@@ -172,7 +174,7 @@ export function useUpNext({
     }
 
     // Up next is off: nothing is offered, and the player closes.
-    if (upNextOn === false && !playlist) {
+    if (!playlist && !(upNextOn ?? (await askUntilAnswered('up next', readUpNext)))) {
       await exit(current);
       return;
     }

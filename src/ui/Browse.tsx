@@ -1333,7 +1333,8 @@ export default function Browse() {
               roots={roots}
               filesChanged={filesChanged}
               onShow={(next) => setStack((s) => replace(s, next))}
-              onPlay={(target) => void startPlayback(target)}
+              onPlay={(target, start) => void startPlayback(target, start)}
+              onBegin={waiting.begin}
               onFolders={() => openView({ name: 'folders', at: null })}
               onSettings={() => openView({ name: 'settings', section: 'videos' })}
               onLibraryChanged={() => void load()}
@@ -1471,16 +1472,20 @@ export default function Browse() {
                 .catch((e: unknown) => setError(userError(e)))
                 .finally(() => void load())
             }
-            onPlayFile={(request) =>
-              void startPlayback({
-                ...request,
-                // Explicit null means "not on behalf of this title" — a trailer
-                // must not adopt or overwrite the show's track preferences.
-                titleId:
-                  request.titleId === undefined
-                    ? (view as { title: Title }).title.id
-                    : request.titleId,
-              })
+            onBegin={waiting.begin}
+            onPlayFile={(request, start) =>
+              void startPlayback(
+                {
+                  ...request,
+                  // Explicit null means "not on behalf of this title" — a trailer
+                  // must not adopt or overwrite the show's track preferences.
+                  titleId:
+                    request.titleId === undefined
+                      ? (view as { title: Title }).title.id
+                      : request.titleId,
+                },
+                start
+              )
             }
           />
           </FocusScreen>

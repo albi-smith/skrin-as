@@ -12,7 +12,7 @@
 //! does not answer, is left out without a word: the film plays without it.
 
 use crate::library::Db;
-use crate::subtitle_files::{as_opened, is_subtitle, patient, with_inside, SubtitleFile};
+use crate::subtitle_files::{as_opened, is_subtitle, patient, read_with_inside, SubtitleFile};
 use crate::util::{now_secs, to_string_err};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::Serialize;
@@ -322,7 +322,7 @@ fn look(film: &str, files: &[Kept], wait: Duration) -> Vec<Option<Option<Subtitl
                     let film = film.to_string();
                     patient(Path::new(&file.path), wait, move || {
                         let there = places.iter().find(|p| crate::files::is_file(Path::new(p)))?;
-                        with_inside(vec![as_opened(there, &film)]).pop()
+                        Some(read_with_inside(as_opened(there, &film)))
                     })
                 })
             })
@@ -379,7 +379,7 @@ fn look_at(path: &str, video: &str) -> Result<SubtitleFile, String> {
         let index = at.with_extension("idx");
         let is_sub = at.extension().is_some_and(|e| e.eq_ignore_ascii_case("sub"));
         let at = if is_sub && crate::files::is_file(&index) { index } else { at.clone() };
-        with_inside(vec![as_opened(&at.to_string_lossy(), &film)]).pop()
+        Some(read_with_inside(as_opened(&at.to_string_lossy(), &film)))
     });
     match found {
         Some(Some(file)) => Ok(file),
