@@ -1,6 +1,5 @@
 package com.kinema.app
 
-import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.util.TimestampAdjuster
 import androidx.media3.extractor.Extractor
@@ -328,7 +327,7 @@ internal class M2tsExtractor(
     withCore.clear()
     withCore.addAll(BdCoreScan.pidsWithCore(head, have))
     soundByBytes = BdCoreScan.soundByBytes(head, have)
-    Log.i("Kinema", "media3: a Blu-ray stream file (192-byte packets); TrueHD with a Dolby Digital core in ${withCore.size} stream(s)")
+    Say.i("Kinema", "media3: a Blu-ray stream file (192-byte packets); TrueHD with a Dolby Digital core in ${withCore.size} stream(s)")
     return true
   }
 

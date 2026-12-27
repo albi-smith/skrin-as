@@ -5,28 +5,22 @@ body:
   - type: markdown
     attributes:
       value: |
-        **The two logs are the most useful thing you can attach.** Skrin
-        forwards its own console to a file, because the window's own console is
-        otherwise invisible from outside the app — most bugs here produce no
-        visible error at all, only a log line.
+        **A report from Skrin is the most useful thing you can attach.** Most
+        bugs here produce no visible error at all, only a line in a log.
 
-        On Windows and Linux the easy way is **Settings → Advanced → Developer
-        tools → Send a report**: it packs both logs and the equipment check into
-        one zip in your Downloads folder and opens this form. Drag the zip into
-        **What happened** below. Your home folder's name is replaced by `~`;
-        film and folder names stay. Skrin sends nothing itself.
+        **Settings → Advanced → Developer tools → Send a report** makes it. On a
+        computer it is a zip in your Downloads folder: drag it into **What
+        happened** below. On Android, Skrin hands it to an app you choose, such as
+        mail or a cloud drive, so you can attach it from a phone or a computer.
 
-        Or open them from **Settings → Advanced → Developer tools → Open log folder**, or go
-        to `%APPDATA%\com.kinema.app\logs\` (Windows) or
-        `~/.local/share/com.kinema.app/logs/` (Linux). On Android there is no
-        folder to open: use **Share the log** in the same place, and send it to
-        yourself by mail or a cloud drive:
+        It holds earlier sessions too, so you can send it after a restart. From
+        version 0.28.0 the names of films, folders, servers and accounts, and
+        network addresses, are replaced before you get the file. In 0.27 and
+        earlier, film and folder names are in it, and on Android the button is
+        **Share the log**.
 
-        - `app.log` — the app's own messages, including what it found about
-          your screen, receiver and graphics card at start
-        - `mpv.log` — the player's, and the authority on anything about video
-          (Windows and Linux; on Android the player is Android's own, and
-          `app.log` says what it did)
+        If Skrin took a file for the wrong film, please write the file's name
+        here: it is not in the report.
 
         Android is an early version, tried on very few devices, and reports from
         other boxes and phones are what it needs: a bug here is welcome even if
@@ -61,9 +55,9 @@ body:
     attributes:
       label: Logs
       description: >
-        Paste the relevant part of `app.log`, and `mpv.log` too if this is about
-        playback. If you are not sure what is relevant, attach both files (or
-        the report zip) in What happened instead: this box takes text only.
+        Only if you have no report to attach: paste the relevant part of
+        `app.log`, and of `mpv.log` if this is about playback. Names are not
+        replaced in those files. This box takes text only.
       render: text
 
   - type: input

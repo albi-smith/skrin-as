@@ -273,6 +273,10 @@ export default function Browse() {
   /** Videos Skrin would not guess at, for the notice on Home and the badge. */
   const reviewCount = useReviewCount();
   const scanTrouble = scanFailed ?? describeScanTrouble(scanErrors, reviewCount > 0);
+  // Also those that never were an exception, for a report (userError logs the others' cause).
+  useEffect(() => {
+    if (error) console.warn('shown to the user:', error);
+  }, [error]);
   const dismissError = useCallback(() => {
     const back = errorFrom.current;
     errorFrom.current = null;

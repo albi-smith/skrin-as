@@ -68,7 +68,7 @@ import EquipmentSection from './EquipmentSection';
 import WhatLeavesSection from './WhatLeavesSection';
 import KeepOnDeviceSection from './KeepOnDeviceSection';
 import { useOffline } from '../net/offline';
-import { makeReport as packReport, openReportForm, REPORT_WORDS, reportSaved, showReport } from './report';
+import { openReportForm, reportWords, sendReport, showReport } from './report';
 import SoundSection from './SoundSection';
 import ScreenSection from './ScreenSection';
 import { capabilitiesNow, onThisSystem, useCapabilities, type Capabilities } from '../capabilities';
@@ -120,7 +120,6 @@ import {
   cacheArtwork,
   clearArtworkCache,
   openLogFolder,
-  shareLog,
   getSetting,
   setSetting,
   type ArtworkStats,
@@ -416,15 +415,26 @@ export default function Settings({
   const [report, setReport] = useState<{ text: string; failed: boolean; path?: string } | null>(
     null
   );
+  const packing = useRef(false);
   const makeReport = useCallback(async () => {
+    if (packing.current) return;
+    packing.current = true;
+    setReport({ text: 'Packing the report…', failed: false });
+    const folder = capabilitiesNow()?.opens_folders;
     try {
-      const made = await packReport();
-      setReport({ text: reportSaved(made), failed: false, path: made.path });
+      const { made, text } = await sendReport();
+      setReport({ text, failed: false, path: folder ? made.path : undefined });
     } catch (e) {
       setReport({
-        text: `The report could not be made: ${userError(e)} Open log folder has the logs; the report form can still be sent without them.`,
+        text:
+          `The report could not be made: ${userError(e)} ` +
+          (folder
+            ? 'Open log folder has the logs; the report form can still be sent without them.'
+            : 'The report form can still be sent without it.'),
         failed: true,
       });
+    } finally {
+      packing.current = false;
     }
   }, []);
 
@@ -1985,9 +1995,7 @@ export default function Settings({
                   <SetRow
                     title="Developer tools"
                     note={
-                      can?.opens_folders
-                        ? 'For working on Skrin itself, and made for a mouse. For a bug report, Send a report puts what it needs in one file.'
-                        : 'For working on Skrin itself, and made for a mouse. Skrin’s log is what a bug report needs: Share the log sends it to an app of your choice, such as mail or a cloud drive.'
+                      'For working on Skrin itself, and made for a mouse. For a bug report, Send a report puts what it needs in one file.'
                     }
                   >
                     <FocusButton
@@ -1996,7 +2004,7 @@ export default function Settings({
                     >
                       {panel === 'developer' ? 'Hide developer tools' : 'Show developer tools'}
                     </FocusButton>
-                    {can?.opens_folders && (
+                    {(can?.opens_folders || can?.shares_files) && (
                       <FocusButton className="btn-secondary" onSelect={() => void makeReport()}>
                         Send a report
                       </FocusButton>
@@ -2009,18 +2017,8 @@ export default function Settings({
                         Open log folder
                       </FocusButton>
                     )}
-                    {/* A TV box has no folder to open; the log goes where its
-                        share sheet sends it (capability `shares_files`). */}
-                    {!can?.opens_folders && can?.shares_files && (
-                      <FocusButton
-                        className="btn-secondary"
-                        onSelect={() => void shareLog().catch((e) => setError(userError(e)))}
-                      >
-                        Share the log
-                      </FocusButton>
-                    )}
                   </SetRow>
-                  {can?.opens_folders && report && (
+                  {report && (
                     <FocusGroup kind="row" className="settings-row">
                       <FocusButton
                        
@@ -2042,9 +2040,9 @@ export default function Settings({
                       )}
                     </FocusGroup>
                   )}
-                  {can?.opens_folders && (
+                  {(can?.opens_folders || can?.shares_files) && (
                     <p className={report?.failed ? 'settings-warn' : report ? 'settings-ok' : 'settings-hint'}>
-                      {report?.text ?? REPORT_WORDS}
+                      {report?.text ?? reportWords(!can.opens_folders)}
                     </p>
                   )}
                   <AccountAppFields />

@@ -26,8 +26,8 @@ where it cannot be tested, so reports from other equipment are as useful as
 patches. Through [Issues](https://github.com/basswaves/skrin/issues/new/choose):
 
 - **A bug** — the [bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml)
-  form asks for the two logs (`app.log`, and `mpv.log` for playback; on Android
-  Settings → Advanced → Developer tools → **Share the log**), the system, the
+  form asks for a report (Settings → Advanced → Developer tools → **Send a
+  report**: the logs of this session and those before it, with names replaced), the system, the
   graphics card or device, and where the media is. Most problems here make no
   visible error, only a log line.
 - **"I tried it on this device"** — the [device report](https://github.com/basswaves/skrin/issues/new?template=device_report.yml)
@@ -553,9 +553,13 @@ opens it.
   build has no console for)
 - `mpv.log` — mpv's own verbose log
 
-Each launch starts both fresh; the four sessions before are kept as
+Each launch starts both fresh; up to 20 sessions before it are kept as
 `app.previous.log` and `mpv.previous.log` (the last one), then
-`.previous-2.log` back to `.previous-4.log`.
+`.previous-2.log` and so on. A number is the same start in both, and one that
+had no film has no `mpv` log. Send a report packs them all, with names replaced
+(`report/hide.rs`), and `summary.txt` says first which session ended without
+closing. On Android the player's side writes in `app.log` through `Say.kt`; a
+plain `Log.i` there never reaches a report.
 
 `mpv.log` is the authority on anything about rendering: it records what
 libplacebo *did*, not what it was asked to do. Read it before theorising about

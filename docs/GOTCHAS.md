@@ -3653,6 +3653,14 @@ unit test and a start with the file in place.
 `setup`. Anything decided in `run()` before that (how WebKit draws) has to keep
 its sentence and say it later (`webkit_drawing::say_choice`).
 
+### On Android, `Log.i` never reaches a bug report
+
+It goes to Android's own log, which a user cannot read. The player said why a film
+would not play there for months, and every report came without it. In Skrin's
+Kotlin use `Say.i`, `Say.w` or `Say.e` (`Say.kt`): Android's log and `app.log`
+both. `StartNote.kt` is the exception: its steps come before the log is open, and
+`startup.rs` brings them in.
+
 ### Frame gaps are not the screen's rate
 
 The Look check read the screen's pace from the quickest tenth of the gaps

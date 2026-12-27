@@ -369,6 +369,14 @@ export default function Player({ target, onExit, onPlayTarget }: Props) {
     handlePlaybackEnded,
   });
 
+  // What stood on the screen is in the log, or a report cannot tell what the viewer saw.
+  useEffect(() => {
+    if (error) console.warn('shown to the user:', error);
+  }, [error]);
+  useEffect(() => {
+    if (notice) console.warn('shown to the user:', notice);
+  }, [notice]);
+
   // A notice about the sound says its piece and goes; the film is playing.
   // Except the one saying the film paused because the sound went away: while
   // paused, it is the only thing that tells whoever comes back why. And the

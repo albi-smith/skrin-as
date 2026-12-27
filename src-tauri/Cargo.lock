@@ -4822,6 +4822,7 @@ dependencies = [
  "flate2",
  "gtk",
  "image",
+ "jni",
  "libc",
  "libloading 0.8.9",
  "log",

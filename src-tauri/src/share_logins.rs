@@ -121,17 +121,25 @@ pub struct SavedLogin {
 #[tauri::command]
 pub fn share_logins(db: tauri::State<Db>) -> Result<Vec<SavedLogin>, String> {
     let conn = db.0.lock().map_err(to_string_err)?;
-    let mut stmt = conn
-        .prepare("SELECT key, value FROM settings WHERE key LIKE 'share\\_login:%' ESCAPE '\\' ORDER BY key")
-        .map_err(to_string_err)?;
-    let rows = stmt
-        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        .map_err(to_string_err)?;
+    let kept = read_kept(&conn).map_err(to_string_err)?;
+    Ok(kept.into_iter().map(|(server, user)| SavedLogin { server, user }).collect())
+}
+
+/// Every server with a kept sign-in and the account used there, for a report
+/// to leave them out (report.rs).
+pub(crate) fn servers_and_users(conn: &rusqlite::Connection) -> Vec<(String, String)> {
+    read_kept(conn).unwrap_or_default()
+}
+
+fn read_kept(conn: &rusqlite::Connection) -> rusqlite::Result<Vec<(String, String)>> {
+    let mut stmt =
+        conn.prepare("SELECT key, value FROM settings WHERE key LIKE 'share\\_login:%' ESCAPE '\\' ORDER BY key")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
     Ok(rows
         .flatten()
         .filter_map(|(key, value)| {
             let kept = serde_json::from_str::<Kept>(&value).ok()?;
-            Some(SavedLogin { server: key[PREFIX.len()..].to_string(), user: kept.user })
+            Some((key[PREFIX.len()..].to_string(), kept.user))
         })
         .collect())
 }
@@ -211,7 +219,7 @@ pub async fn save_share_login(
         .map_err(|e| {
             if e.starts_with("Something went wrong inside Skrin") {
                 format!(
-                    "Connecting to {named} failed because of a fault in Skrin, not your user name or password. What happened is in its log (Settings → Advanced → Developer tools → Open log folder)."
+                    "Connecting to {named} failed because of a fault in Skrin, not your user name or password. What happened is in its log; Settings → Advanced → Developer tools → Send a report packs it for a bug report."
                 )
             } else {
                 e

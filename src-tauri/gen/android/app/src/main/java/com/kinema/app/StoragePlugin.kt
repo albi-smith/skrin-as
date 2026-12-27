@@ -49,7 +49,7 @@ import java.io.File
 @InvokeArg
 class ShareArgs {
   lateinit var path: String
-  /** What the receiving app may use as a subject: "Kinema's log". */
+  /** What the receiving app may use as a subject: "Skrin report". */
   var title: String = ""
 }
 
@@ -177,22 +177,22 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   /**
-   * A file handed to another app through Android's share sheet — the log,
-   * for a bug report, where a TV box has no folder to open. A copy in the
-   * cache goes, not the file: the cache is what the FileProvider may hand
-   * out (file_paths.xml), and the log keeps growing while the other app
-   * reads it. With no app to take it, Android's own sheet says so.
+   * A file handed to another app through Android's share sheet — a report,
+   * where a TV box has no folder to open. A copy in a cache folder of its own
+   * goes: the cache is what the FileProvider may hand out (file_paths.xml),
+   * and the next report clears the last one away. With no app to take it,
+   * Android's own sheet says so.
    */
   @Command
   fun share(invoke: Invoke) {
     val args = invoke.parseArgs(ShareArgs::class.java)
     try {
       val source = File(args.path)
-      val dir = File(activity.cacheDir, "share").apply { mkdirs() }
+      val dir = File(activity.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
       val copy = source.copyTo(File(dir, source.name), overwrite = true)
       val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", copy)
       val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
+        type = if (source.extension == "zip") "application/zip" else "text/plain"
         putExtra(Intent.EXTRA_STREAM, uri)
         putExtra(Intent.EXTRA_SUBJECT, args.title)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

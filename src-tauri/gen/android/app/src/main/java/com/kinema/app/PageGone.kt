@@ -3,7 +3,6 @@ package com.kinema.app
 import android.content.Context
 import android.content.Intent
 import android.os.Process
-import android.util.Log
 import android.webkit.WebView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -25,7 +24,7 @@ object PageGone {
     val context = view.context
     val note = File(context.dataDir, "page-ended.txt")
     val first = !note.exists()
-    Log.e("Kinema", "the page's process ended (crashed: $crashed)")
+    Say.e("Kinema", "the page's process ended (crashed: $crashed)")
     runCatching { note.writeText(if (crashed) "renderer crashed" else "renderer killed") }
     if (first && onScreen()) launch(context)
     Process.killProcess(Process.myPid())

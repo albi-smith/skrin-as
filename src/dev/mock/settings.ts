@@ -72,7 +72,7 @@ export const settingsHandlers: Record<string, Handler> = {
   show_report: () => null,
   make_report: () => ({
     path: 'C:\\Users\\you\\Downloads\\skrin-report-2026-10-23-1405.zip',
-    files: ['app.log', 'app.previous.log', 'mpv.log', 'equipment.txt'],
+    files: ['app.log', 'mpv.log', 'app.previous.log', 'app.previous-2.log', 'equipment.txt', 'summary.txt'],
   }),
   open_backup_folder: () => null,
   list_backups: () => [

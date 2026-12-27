@@ -154,6 +154,11 @@ windows = { version = "0.61", features = [
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 libc = "0.2"
 
+# Android's side writing into app.log (applog.rs). The version Tauri already
+# compiles in, so nothing new is built.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
 # Linux only: the page photographed for mpv to draw (overlay/linux.rs). The
 # same versions Tauri's own webview already compiles in, so nothing new is
 # built; named so their types can be used here.

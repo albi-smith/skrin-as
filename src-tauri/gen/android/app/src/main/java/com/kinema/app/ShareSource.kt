@@ -1,7 +1,6 @@
 package com.kinema.app
 
 import android.os.SystemClock
-import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -53,7 +52,7 @@ class ShareSource(
       val now = SystemClock.elapsedRealtime()
       if (since == 0L) {
         since = now
-        Log.w("Kinema", "media3: the share stopped answering; asking again for ${SHARE_WAIT_MS / 1000} s")
+        Say.w("Kinema", "media3: the share stopped answering; asking again for ${SHARE_WAIT_MS / 1000} s")
       }
       if (now - since > SHARE_WAIT_MS) return false
       quiet()

@@ -6208,3 +6208,33 @@ the film whenever it came. Decided (`src/ui/waitingStart.ts`):
 - **The same wish in the player, on Android too** (`newWish`, openedFile.ts): Media3
   is given a film only if it is still wanted once the files beside it are found.
   Only mpv asked before, so Back opened the film behind Home, with sound.
+
+### A report needs no explaining (2026-12-27)
+
+A tester was told each time that file names and addresses were in the log, and
+that it had to be from the session with the fault. Several sent one without it:
+Android shared `app.log` of the current start only, a computer packed two of the
+five sessions kept, and each start pushed one out. Decided:
+
+- **Every session goes in, and 20 are kept**, up to 40 MB for each of the two
+  logs. The two move back together, so a number is the same start in both.
+- **Names are replaced, always, with no choice to make** (before: only the home
+  folder, as "film names are often the bug", 2026-10-23). A switch would have been
+  one more thing to explain. What the bug hangs on is kept instead: separators,
+  drive letter, how the name is built, season and episode, file type. For a wrong
+  match the form asks for the one name.
+- **Only in the report, not in the log.** On the person's own disk the log is for
+  them, and what was hidden in it could never be had back.
+- **Found by place and by the library's list, both.** The list alone misses films
+  that have left the library and files opened from elsewhere; places alone miss a
+  title inside a sentence. Where a name's end is not clear, more is hidden.
+- **Ordinary words are kept only where a whole name is made of them** ("Movies",
+  "Season 2"). A list that always kept "signs" or "run" left films readable.
+- **Skrin says when it closed** (`--- Skrin closed ---`). A session without that
+  line crashed or was stopped, and the summary says so; for versions before 0.28.0
+  it says that it cannot know.
+- **What stood on the screen is logged** as `shown to the user:`, also the
+  player's words, and the summary lists those lines and mpv's own errors, each
+  once: one missing picture can fail fifty times.
+- **Android's side writes in `app.log`** (`Say.kt`). Reading Android's own log
+  instead was no way: other apps push our lines out of it within minutes.

@@ -2,7 +2,6 @@ package com.kinema.app
 
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaCodecList
-import android.util.Log
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 
@@ -31,7 +30,7 @@ internal object DolbyVision {
             .any { it.profile == CodecProfileLevel.DolbyVisionProfileDvheDtb }
         }.getOrDefault(false)
     }
-    Log.i("Kinema", "media3: a decoder for Dolby Vision profile 7: ${if (found) "yes" else "none"}")
+    Say.i("Kinema", "media3: a decoder for Dolby Vision profile 7: ${if (found) "yes" else "none"}")
     found
   }
 

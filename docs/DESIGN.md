@@ -125,7 +125,8 @@ src-tauri/src/
   updates.rs     Asks GitHub whether a newer release exists; never downloads
   power.rs       Leave: close, sleep, shut down
   jobs.rs        Keeps slow commands off the window's thread
-  applog.rs      app.log and where mpv.log goes; util.rs, small shared
+  applog.rs      app.log and where mpv.log goes; report.rs packs every session's
+                 for a bug report, names replaced (report/hide.rs); util.rs, small shared
                  helpers; selftest.rs, the scripted run on a library copy
 
 src/

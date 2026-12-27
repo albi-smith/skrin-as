@@ -35,6 +35,9 @@ const SOURCES = {
       '!/src/**/*.test.{ts,tsx}',
       '!/src/dev/**',
       '/src-tauri/src/**/*.rs',
+      // Contacts nobody: it lists the services so that a bug report keeps their names readable
+      // (and has its own test that every host in whatLeaves.json is in that list).
+      '!/src-tauri/src/report/hide.rs',
       '/src-tauri/gen/android/app/src/main/**/*.kt',
       '/src-tauri/capabilities/*.json',
       '/src-tauri/tauri.conf.json',

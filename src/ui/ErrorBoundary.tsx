@@ -25,7 +25,7 @@ import {
 import { openLogFolder } from '../metadata/api';
 import { powerAction } from './api';
 import { capabilitiesNow } from '../capabilities';
-import { makeReport, openReportForm, reportSaved, showReport, type Report } from './report';
+import { openReportForm, sendReport, showReport, type Report } from './report';
 import { rawError } from './errors';
 import { startDrawn } from '../starting';
 
@@ -65,16 +65,16 @@ export default class ErrorBoundary extends Component<Props, State> {
 
 function CrashScreen({ onRetry }: { onRetry: () => void }) {
   const row = useRef<HTMLDivElement>(null);
+  // Android has no folder to show, nor a place for the form: its share sheet does it all.
+  const folders = capabilitiesNow()?.opens_folders;
   /** Send a report's outcome, said on this screen: it used to fail without a word. */
   const [report, setReport] = useState<{ made?: Report; text: string } | null>(null);
   const pack = () => {
-    makeReport().then(
-      (made) => setReport({ made, text: reportSaved(made) }),
+    setReport({ text: 'Packing the report…' });
+    sendReport().then(setReport,
       (e: unknown) => {
         console.error('Send a report from the crash screen failed:', e);
-        setReport({
-          text: `The report could not be made: ${rawError(e)}. Open log folder has the logs; the report form can still be sent without them.`,
-        });
+        setReport({ text: `The report could not be made: ${rawError(e)}.${folders ? ' Open log folder has the logs; the report form can still be sent without them.' : ''}` });
       }
     );
   };
@@ -112,13 +112,12 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
         <button type="button" className="btn-primary" autoFocus onClick={onRetry}>
           Try again
         </button>
-        {/* Desktop only: Android has no folder to save into (Share the log, in Settings). */}
-        {capabilitiesNow()?.opens_folders && (
+        {(folders || capabilitiesNow()?.shares_files) && (
           <button type="button" className="btn-secondary" onClick={pack}>
             Send a report
           </button>
         )}
-        {report && (
+        {folders && report && (
           <button
             type="button"
             className="btn-secondary"
@@ -127,7 +126,7 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
             Open the report form
           </button>
         )}
-        {report?.made && (
+        {folders && report?.made && (
           <button
             type="button"
             className="btn-secondary"
@@ -136,13 +135,15 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
             Show the file
           </button>
         )}
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => void openLogFolder().catch(() => undefined)}
-        >
-          Open log folder
-        </button>
+        {folders && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => void openLogFolder().catch(() => undefined)}
+          >
+            Open log folder
+          </button>
+        )}
         <button
           type="button"
           className="btn-secondary"

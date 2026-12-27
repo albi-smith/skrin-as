@@ -1,6 +1,5 @@
 package com.kinema.app
 
-import android.util.Log
 import android.util.SparseArray
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -116,7 +115,7 @@ internal class BdLpcmReader(
     idGenerator.generateNewId()
     pid = idGenerator.trackId
     if (known()[pid] != BdLpcm.STREAM_TYPE) {
-      Log.i("Kinema", "media3: LPCM stream $pid left out: no header this reads in the file's start")
+      Say.i("Kinema", "media3: LPCM stream $pid left out: no header this reads in the file's start")
       return
     }
     output = extractorOutput.track(pid, C.TRACK_TYPE_AUDIO)
@@ -157,7 +156,7 @@ internal class BdLpcmReader(
           .setRoleFlags(roleFlags)
           .build()
       )
-      Log.i("Kinema", "media3: LPCM stream $pid: ${it.channels} channels, ${it.sampleRate} Hz, ${it.bits} bits")
+      Say.i("Kinema", "media3: LPCM stream $pid: ${it.channels} channels, ${it.sampleRate} Hz, ${it.bits} bits")
     } ?: return
     val bytes = size - BdLpcm.HEADER
     val need = bytes / l.storedChannels * l.channels
@@ -204,7 +203,7 @@ internal class PrivateSoundReader(
     // A generator of its own for the same packet id: the one given has been moved on.
     val program = idGenerator.formatId.substringBefore('/', "").toIntOrNull() ?: Int.MIN_VALUE
     reader.createTracks(extractorOutput, TsPayloadReader.TrackIdGenerator(program, pid, MAX_PID_PLUS_ONE))
-    Log.i("Kinema", "media3: private data stream $pid read as ${if (type == PrivateSound.AAC) "AAC" else "MPEG sound"}")
+    Say.i("Kinema", "media3: private data stream $pid read as ${if (type == PrivateSound.AAC) "AAC" else "MPEG sound"}")
   }
 
   override fun packetStarted(pesTimeUs: Long, flags: Int) {
@@ -379,7 +378,7 @@ internal class BdEac3Reader(
     data.skipBytes(n)
     if (splitter.lostSyncCount > lostLogged && lostLogged < MAX_LOGGED) {
       lostLogged = splitter.lostSyncCount
-      Log.i("Kinema", "media3: Dolby Digital Plus stream $pid lost its place ($lostLogged times so far, ${splitter.total} bytes in)")
+      Say.i("Kinema", "media3: Dolby Digital Plus stream $pid lost its place ($lostLogged times so far, ${splitter.total} bytes in)")
     }
   }
 
@@ -447,7 +446,7 @@ internal class BdEac3Reader(
       .setLanguage(language)
       .setRoleFlags(roleFlags)
       .build()
-      .also { Log.i("Kinema", "media3: Dolby Digital Plus stream $pid: $mime, ${it.channelCount} channels, ${it.sampleRate} Hz, ${frames.size} frames to a group") }
+      .also { Say.i("Kinema", "media3: Dolby Digital Plus stream $pid: $mime, ${it.channelCount} channels, ${it.sampleRate} Hz, ${frames.size} frames to a group") }
   }
 
   private companion object {
@@ -557,7 +556,7 @@ internal class BdTrueHdReader(
     // A stream that is not laid out as expected shows here and nowhere else: its sound is cut.
     if (splitter.lostSyncCount > lostLogged && lostLogged < MAX_LOGGED) {
       lostLogged = splitter.lostSyncCount
-      Log.i("Kinema", "media3: TrueHD stream $pid lost its place ($lostLogged times so far, ${splitter.total} bytes in)")
+      Say.i("Kinema", "media3: TrueHD stream $pid lost its place ($lostLogged times so far, ${splitter.total} bytes in)")
     }
   }
 
@@ -632,7 +631,7 @@ internal class BdTrueHdReader(
             .build()
         )
         trueHdFormatGiven = true
-        Log.i("Kinema", "media3: TrueHD stream $pid: ${info.channels} channels, ${info.sampleRate} Hz" + if (ac3 != null) ", with a Dolby Digital core" else "")
+        Say.i("Kinema", "media3: TrueHD stream $pid: ${info.channels} channels, ${info.sampleRate} Hz" + if (ac3 != null) ", with a Dolby Digital core" else "")
       }
       rate = if (info.sampleRate > 0) info.sampleRate else 48000
       unitSamples = info.samplesPerUnit

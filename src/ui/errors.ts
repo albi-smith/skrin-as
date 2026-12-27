@@ -213,6 +213,7 @@ export function describeError(e: unknown): string {
  * a person who needs the technical detail will look for it.
  */
 export function userError(e: unknown): string {
+  // These words open the line in every log: report.rs lists such lines first.
   console.warn('shown to the user:', withoutQueries(rawError(e)));
   return describeError(e);
 }

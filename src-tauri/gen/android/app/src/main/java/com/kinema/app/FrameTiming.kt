@@ -1,7 +1,6 @@
 package com.kinema.app
 
 import android.net.Uri
-import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.DataReader
 import androidx.media3.common.Format
@@ -195,7 +194,7 @@ internal class FrameRateMeter(private val answer: (Double?) -> Unit) {
     val n = sorted.indexOfLast { it <= end } + 1
     val span = if (n > 1) sorted[n - 1] - sorted[0] else 0L
     val rate = if (span < LEAST_SPAN_US) null else rateOf(sorted, n, span)
-    Log.i("Kinema", "media3: frame rate from $n frames' times over ${span / 1000} ms: ${rate ?: "not evenly timed or too short"}")
+    Say.i("Kinema", "media3: frame rate from $n frames' times over ${span / 1000} ms: ${rate ?: "not evenly timed or too short"}")
     answer(rate)
   }
 

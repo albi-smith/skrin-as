@@ -50,10 +50,10 @@ test('Developer tools: Send a report says which file to attach, and opens the fo
   await page.locator('.settings-nav button', { hasText: 'Advanced' }).click();
   const tools = page.locator('.settings-section', { hasText: 'Developer tools' });
   await expect(tools).toContainText('Skrin sends nothing');
-  await expect(tools).toContainText('replaced by ~');
+  await expect(tools).toContainText('replaced by stand-ins');
   await tools.locator('button', { hasText: 'Send a report' }).click();
   await expect(tools.locator('.settings-ok')).toContainText(
-    'Saved skrin-report-2026-10-23-1405.zip in C:\\Users\\you\\Downloads (app.log, app.previous.log, mpv.log, equipment.txt)'
+    'Saved skrin-report-2026-10-23-1405.zip in C:\\Users\\you\\Downloads (this session and the 2 before it)'
   );
   const opened = () =>
     page.evaluate(
@@ -109,24 +109,26 @@ test('Android: a web page nothing can open is shown as its address and a QR code
   await expect(page.locator('.settings-section h2').first()).toBeVisible();
 });
 
-test('Android: the log is shared, and no folder is offered to open', async ({ page }) => {
+test('Android: Send a report goes to the share sheet, and no folder is offered to open', async ({ page }) => {
   await androidSettings(page, 'Advanced');
   const advanced = page.locator('.settings-content, .settings-layout').last();
-  await expect(advanced).toContainText('Share the log');
+  await expect(advanced).toContainText('Send a report');
+  await expect(advanced).toContainText('replaced by stand-ins');
   await expect(advanced).not.toContainText('Open log folder');
   await expect(advanced).not.toContainText('Open the folder of copies');
   await expect(advanced).not.toContainText('mpv.log');
   // Beside "Show developer tools", in the same row. Down from the Restore
   // buttons on the right lands on the nearer of the two.
-  const row = ['Show developer tools', 'Share the log'];
+  const row = ['Show developer tools', 'Send a report'];
   for (let i = 0; i < 20 && !row.includes((await focused(page)) ?? ''); i++) {
     await press(page, 'ArrowDown');
   }
-  if ((await focused(page)) === 'Share the log') await press(page, 'ArrowLeft');
+  if ((await focused(page)) === 'Send a report') await press(page, 'ArrowLeft');
   await expect.poll(() => focused(page)).toBe('Show developer tools');
   await press(page, 'ArrowRight');
-  await expect.poll(() => focused(page)).toBe('Share the log');
+  await expect.poll(() => focused(page)).toBe('Send a report');
   await press(page, 'Enter');
+  await expect(advanced).toContainText('Choose the app that should take it');
   await expect(page.locator('.settings-error, .settings-warn')).toHaveCount(0);
 });
 

@@ -127,6 +127,10 @@ use library::{Db, ScanDb};
 use std::sync::Mutex;
 use tauri::Manager;
 
+/// A session's last line when Skrin closed as it should. A log without it is
+/// one that crashed or was stopped (report.rs says which).
+pub(crate) const CLOSED: &str = "--- Skrin closed ---";
+
 /// Where the library, its backups, the artwork cache and the logs live.
 ///
 /// App data, always — except under a self-test, which works on a copy in the
@@ -809,6 +813,7 @@ pub fn run() {
                 if let Err(e) = display::restore(app) {
                     log!("display: could not restore on exit: {e}");
                 }
+                log!("{CLOSED}");
             }
         });
 }

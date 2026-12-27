@@ -2,7 +2,6 @@ package com.kinema.app
 
 import android.os.Debug
 import android.os.SystemClock
-import android.util.Log
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -79,7 +78,7 @@ class PerfMeter : AnalyticsListener {
 
   private fun log(event: String, detail: String = "") {
     val t = SystemClock.elapsedRealtime() - openedAt
-    Log.i("KinemaPerf", "event=$event t=$t${if (detail.isEmpty()) "" else " $detail"}")
+    Say.i("KinemaPerf", "event=$event t=$t${if (detail.isEmpty()) "" else " $detail"}")
   }
 
   /** Called by the plugin's ticker: a summary every ten seconds, none while paused or with nothing open. */

@@ -352,7 +352,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
   /** A lease ran out: whoever asked has stopped saying so, and a TV is not left on for it. */
   private val letScreenGo = Runnable {
     activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    Log.i("Kinema", "screen hold: lease ran out")
+    Say.i("Kinema", "screen hold: lease ran out")
   }
 
   /**
@@ -375,7 +375,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       } else {
         activity.window.clearFlags(flag)
       }
-      if (was != args.on) Log.i("Kinema", "screen hold: ${if (args.on) "on" else "off"}")
+      if (was != args.on) Say.i("Kinema", "screen hold: ${if (args.on) "on" else "off"}")
       invoke.resolve()
     }
   }
@@ -425,7 +425,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       p.stop()
       // Nobody is watching the position now; onResume starts it again.
       main.removeCallbacks(ticker)
-      Log.i("Kinema", "media3: left the screen at ${p.currentPosition} ms; decoder handed back")
+      Say.i("Kinema", "media3: left the screen at ${p.currentPosition} ms; decoder handed back")
     }
   }
 
@@ -440,7 +440,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       lastPosition = -1
       main.removeCallbacks(ticker)
       main.post(ticker)
-      Log.i("Kinema", "media3: back on screen; reopened paused at ${p.currentPosition} ms")
+      Say.i("Kinema", "media3: back on screen; reopened paused at ${p.currentPosition} ms")
     }
   }
 
@@ -563,7 +563,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     lp.width = w
     lp.height = h
     s.layoutParams = lp
-    Log.i("Kinema", "media3: picture ${v.width}x${v.height} (pixels ${v.pixelWidthHeightRatio}) on ${frame.width}x${frame.height} -> ${w}x${h}")
+    Say.i("Kinema", "media3: picture ${v.width}x${v.height} (pixels ${v.pixelWidthHeightRatio}) on ${frame.width}x${frame.height} -> ${w}x${h}")
   }
 
   /**
@@ -595,7 +595,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
     if (frame.keepScreenOn == on) return
     frame.keepScreenOn = on
-    Log.i("Kinema", "screen on for the film: ${if (on) "on" else "off"}")
+    Say.i("Kinema", "screen on for the film: ${if (on) "on" else "off"}")
   }
 
   /** The subtitle layer shows or not; the chosen track stays chosen either way. */
@@ -702,7 +702,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     (activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
     val bytes = minOf(Runtime.getRuntime().maxMemory() / 4, memory.totalMem / 10, 192L shl 20)
       .coerceAtLeast(32L shl 20)
-    Log.i("Kinema", "media3: reads ahead up to ${bytes shr 20} MB")
+    Say.i("Kinema", "media3: reads ahead up to ${bytes shr 20} MB")
     return DefaultLoadControl.Builder()
       .setTargetBufferBytes(bytes.toInt())
       .setBufferDurationsMsForStreaming(30_000, 60_000, 1_000, 3_000)
@@ -754,7 +754,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     var cause: Throwable? = error
     while (cause != null && (cause as? DataSourceException)?.reason != PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE) cause = cause.cause
     if (cause == null) return false
-    Log.w("Kinema", "media3: the film's end is missing, and its index with it; playing what is there")
+    Say.w("Kinema", "media3: the film's end is missing, and its index with it; playing what is there")
     withoutIndex = true
     reopen()
     return true
@@ -777,7 +777,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       damageAt = read
       damageTries = 0
       if (damageAt - at > DAMAGE_STEP_MS) {
-        Log.w("Kinema", "media3: damaged at about $damageAt ms; playing on from $at up to it")
+        Say.w("Kinema", "media3: damaged at about $damageAt ms; playing on from $at up to it")
         p.prepare()
         return true
       }
@@ -789,7 +789,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       p.seekTo(damageAt)
       return false
     }
-    Log.w("Kinema", "media3: damaged at about $damageAt ms; going on at $target")
+    Say.w("Kinema", "media3: damaged at about $damageAt ms; going on at $target")
     p.seekTo(target)
     p.prepare()
     return true
@@ -930,7 +930,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
         // one, before giving up on sending it untouched.
         if (audioStep == 0 && !smallSoundBuffer && error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED) {
           smallSoundBuffer = true
-          Log.w("Kinema", "media3: the sound's buffer was refused; trying a smaller one")
+          Say.w("Kinema", "media3: the sound's buffer was refused; trying a smaller one")
           reopen()
           return
         }
@@ -943,11 +943,11 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
         // Kinema came from letting go of it), so once more before saying so.
         if (decoderTaken(error) && !retried) {
           retried = true
-          Log.w("Kinema", "media3: the video decoder is in use (${error.errorCodeName}); trying again")
+          Say.w("Kinema", "media3: the video decoder is in use (${error.errorCodeName}); trying again")
           main.postDelayed({ if (player === p && path != null) p.prepare() }, RETRY_MS)
           return
         }
-        Log.w("Kinema", "media3: could not play: ${error.errorCodeName}: ${error.message}")
+        Say.w("Kinema", "media3: could not play: ${error.errorCodeName}: ${error.message}")
         emit("ended") {
           put("reason", "error")
           put("detail", inWords(error))
@@ -1006,7 +1006,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
 
   private val timingTimeout = Runnable {
     if (!timingDone) {
-      Log.i("Kinema", "media3: no frame rate from the frames' times within $TIMING_WAIT_MS ms")
+      Say.i("Kinema", "media3: no frame rate from the frames' times within $TIMING_WAIT_MS ms")
       timingDone = true
       publishVideo()
     }
@@ -1146,7 +1146,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       !(config.encoding == C.ENCODING_PCM_8BIT || config.encoding == C.ENCODING_PCM_16BIT ||
         config.encoding == C.ENCODING_PCM_24BIT || config.encoding == C.ENCODING_PCM_32BIT ||
         config.encoding == C.ENCODING_PCM_FLOAT)
-    Log.i("Kinema", "media3: sound opened: ${soundName(f)}, encoding ${config.encoding}, offload ${config.offload} -> ${if (untouched) "untouched" else "decoded here"}")
+    Say.i("Kinema", "media3: sound opened: ${soundName(f)}, encoding ${config.encoding}, offload ${config.offload} -> ${if (untouched) "untouched" else "decoded here"}")
     this.untouched = untouched
     keepSound(soundName(f), if (untouched) "untouched" else "decoded")
   }
@@ -1186,7 +1186,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     audioStep += 1
     untouched = false
     audioDecoder = null
-    Log.w("Kinema", "media3: the sound would not play (${error.errorCodeName}, $format); step $audioStep")
+    Say.w("Kinema", "media3: the sound would not play (${error.errorCodeName}, $format); step $audioStep")
     reopen()
     // Said once Media3 has chosen the sound it can play (announceSound),
     // or now, when there is none to choose.
@@ -1249,14 +1249,14 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
     if (audio.any { it.isSelected }) return
     for (g in audio) {
       val i = (0 until g.length).firstOrNull { g.isTrackSupported(it) } ?: continue
-      Log.w("Kinema", "media3: no sound was chosen; choosing ${soundName(g.getTrackFormat(i))}, which can play")
+      Say.w("Kinema", "media3: no sound was chosen; choosing ${soundName(g.getTrackFormat(i))}, which can play")
       p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
         .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
         .build()
       return
     }
     val f = audio[0].getTrackFormat(0)
-    Log.w("Kinema", "media3: no sound track can play here (${soundName(f)}); the film plays without sound")
+    Say.w("Kinema", "media3: no sound track can play here (${soundName(f)}); the film plays without sound")
     failedSound = soundName(f)
     announce(2, null)
   }
@@ -1423,7 +1423,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
         invoke.reject("nothing is open")
       } else if (p.playbackState == Player.STATE_READY && !p.isCurrentMediaItemSeekable) {
         // No index to find the place by: Media3 would start the film over.
-        Log.i("Kinema", "media3: this film has no index, so there is no skipping in it")
+        Say.i("Kinema", "media3: this film has no index, so there is no skipping in it")
         invoke.resolve()
       } else {
         val target = if (args.relative) p.currentPosition + (args.seconds * 1000).toLong() else (args.seconds * 1000).toLong()
@@ -1671,7 +1671,7 @@ class Media3Plugin(private val activity: Activity) : Plugin(activity) {
       val at = p.currentPosition
       p.setMediaItem(reopened, at)
       p.prepare()
-      Log.i("Kinema", "media3: reopened at $at ms with a subtitle file added")
+      Say.i("Kinema", "media3: reopened at $at ms with a subtitle file added")
       whenAdded(added.id, audio, System.currentTimeMillis() + ADD_WAIT_MS, invoke)
     }
   }

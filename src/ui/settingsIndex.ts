@@ -492,13 +492,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     section: 'advanced',
     label: 'Send a report',
     find: 'Developer tools',
-    about: 'bug report logs zip problem',
-    when: (can) => can.opens_folders,
+    about: 'bug report logs zip problem share the log',
+    when: (can) => can.opens_folders || can.shares_files,
   },
   {
     section: 'advanced',
     label: 'Developer tools',
-    about: 'log folder share the log debug',
+    about: 'log folder debug',
   },
 ];
 

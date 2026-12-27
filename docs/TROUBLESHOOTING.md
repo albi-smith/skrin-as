@@ -2,24 +2,36 @@
 
 Back to the [README](../README.md). Where the logs are, how to report a problem, and how to give feedback.
 
-Skrin writes two logs to `%APPDATA%\com.kinema.app\logs\` on Windows and
-`~/.local/share/com.kinema.app/logs/` on Linux. The quickest way there is
-**Settings → Advanced → Developer tools → Open log folder**. On Android there
-is no folder to open: the same place has **Share the log**, which sends the log
-to an app of your choice, such as mail or a cloud drive.
+**Settings → Advanced → Developer tools → Send a report** makes one file for a
+[bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml).
+On a computer it is a zip in your Downloads folder, and you attach it to the form.
+On Android, Skrin hands the file to an app of your choice, such as mail or a cloud
+drive (up to version 0.27 the button there is called Share the log, and sends only
+the log of the current start). Skrin sends nothing itself.
+
+- **You can send it afterwards.** The report holds this session and up to 20 before
+  it, so it does not matter if Skrin has been restarted since the fault.
+- **Your names stay with you** (from version 0.28.0). Films, folders, servers,
+  accounts and network addresses are replaced by stand-ins such as `name3`, the
+  same one all through the report. What is kept is how a name is built, the file
+  type, the season and episode, and marks like `2160p` and `HDR`. Your screens,
+  sound devices and graphics card are named, as faults hang on them. The files are
+  plain text, if you want to look.
+
+So if Skrin took a film for another one, write the file's name in the report
+yourself: it is not in the logs you send.
+
+The logs themselves are in `%APPDATA%\com.kinema.app\logs\` on Windows and
+`~/.local/share/com.kinema.app/logs/` on Linux (**Open log folder**, in the same
+place). There, names are not replaced:
 
 - **`app.log`** — the app's own messages. The window's own console is
   invisible from outside the app, so this is where its errors go.
 - **`mpv.log`** — the player's. This is the authority on anything about video:
   it records what actually happened in the render pipeline, not what was asked
-  for.
+  for. Android has none: its player writes in `app.log`.
 
-Attach both to a [bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml).
-On Windows and Linux, **Settings → Advanced → Developer tools → Send a report**
-does it for you: both logs and the equipment check in one zip in your
-Downloads folder, with your home folder's name replaced by `~`, and the form
-opened in your browser. Skrin sends nothing itself; you attach the file.
-They are the most useful thing you can send, and most problems here produce no
+A report is the most useful thing you can send, and most problems here produce no
 visible error at all — only a log line. Say which system, which device or
 graphics card, and where the media is (a local disk, a USB drive or a NAS).
 

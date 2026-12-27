@@ -24,6 +24,7 @@ class MainActivity : TauriActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
+    Say.lastWords()
     StartNote.begin(this)
     super.onCreate(savedInstanceState)
     StartNote.step(this, "window made; waiting for the web engine")

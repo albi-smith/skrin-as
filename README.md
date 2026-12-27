@@ -171,7 +171,7 @@ open, and why? "I went back to VLC" is just as useful to me. Answer in
 [contact@skrin.org](mailto:contact@skrin.org).
 
 - **Something wrong?** [When something goes wrong](docs/TROUBLESHOOTING.md)
-  says where the logs are; attach them to a
+  says how to send a report from Skrin; attach it to a
   [bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml).
 - **Tried it on your equipment?** A [device report](https://github.com/basswaves/skrin/issues/new?template=device_report.yml)
   that says "works" is as useful as one that says "broken".

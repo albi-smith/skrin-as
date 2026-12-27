@@ -291,8 +291,8 @@ step the first time (to be explained with the build). See
 
 Everything below is built and works where it has been tried, but has only been
 tried on a small number of setups. Reports are the most useful contribution there
-is. The logs help: Settings → Advanced → Developer tools → **Send a report** on a
-computer, **Share the log** on Android.
+is. A report from Skrin helps: Settings → Advanced → Developer tools → **Send a
+report** (up to version 0.27, **Share the log** on Android).
 
 - **Android on more devices.** An early version since 0.10.0, tried here on one
   TV box and the emulator, with user reports from a few more

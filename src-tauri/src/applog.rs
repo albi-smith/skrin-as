@@ -11,13 +11,13 @@
 //! launching the exe any way but the desktop shortcut wrote them somewhere
 //! else, or nowhere if that directory was not writable.
 //!
-//! Each launch starts fresh and keeps the four sessions before it:
-//! `app.previous.log` is the last one, then `app.previous-2.log` back to
-//! `app.previous-4.log`, and the same for mpv. It used to keep one, which lost
-//! most of a round of tests on a machine that is only visited with a USB stick
-//! — every launch pushed the interesting one out. Bounded all the same: the app
-//! is meant to run untended for years, and a log that only ever grows is a slow
-//! disk leak.
+//! Each launch starts fresh and keeps the sessions before it:
+//! `app.previous.log` is the last one, then `app.previous-2.log` and so on back
+//! to `app.previous-20.log`, and the same for mpv. A number is the same start
+//! in both. It used to keep four, and a tester who opened Skrin a few times
+//! before sending a report sent everything but the fault (GitHub #86). Bounded
+//! all the same, by number and by size: the app is meant to run untended for
+//! years, and a log that only ever grows is a slow disk leak.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -39,33 +39,50 @@ fn state() -> &'static Mutex<Option<PathBuf>> {
 }
 
 /// Sessions kept besides the current one.
-const KEEP_PREVIOUS: usize = 4;
+pub const KEEP_PREVIOUS: usize = 20;
 
-/// `name.log` → `name.previous.log` for the last session, `name.previous-N.log`
-/// for older ones.
-fn previous_of(path: &Path, n: usize) -> PathBuf {
+/// The most the earlier sessions of one log take together. The last session
+/// is kept whatever its size.
+const MAX_KEPT_BYTES: u64 = 40 * 1024 * 1024;
+
+/// `name.log` for this session (0), `name.previous.log` for the last (1),
+/// `name.previous-N.log` for older ones.
+pub fn session_file(path: &Path, n: usize) -> PathBuf {
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    if n <= 1 {
-        path.with_file_name(format!("{stem}.previous.log"))
-    } else {
-        path.with_file_name(format!("{stem}.previous-{n}.log"))
+    match n {
+        0 => path.to_path_buf(),
+        1 => path.with_file_name(format!("{stem}.previous.log")),
+        _ => path.with_file_name(format!("{stem}.previous-{n}.log")),
     }
 }
 
-/// Move `path` to its `.previous` name, shifting older sessions back one and
-/// dropping the oldest.
-fn rotate(path: &Path) {
-    if !path.exists() {
+/// Move `current` in `dir` to `.previous`, and every earlier session back one.
+/// Both logs move back together even where only one of them has a session to
+/// add: Skrin can start and close without mpv, and the numbers then went apart.
+fn rotate(dir: &Path, current: &[&str]) {
+    if !current.iter().any(|name| dir.join(name).exists()) {
         return;
     }
-    let _ = std::fs::remove_file(previous_of(path, KEEP_PREVIOUS));
-    for n in (1..KEEP_PREVIOUS).rev() {
-        let from = previous_of(path, n);
-        if from.exists() {
-            let _ = std::fs::rename(&from, previous_of(path, n + 1));
+    for log in [APP_LOG, MPV_LOG].map(|name| dir.join(name)) {
+        let _ = std::fs::remove_file(session_file(&log, KEEP_PREVIOUS));
+        for n in (1..KEEP_PREVIOUS).rev() {
+            let _ = std::fs::rename(session_file(&log, n), session_file(&log, n + 1));
         }
     }
-    let _ = std::fs::rename(path, previous_of(path, 1));
+    for log in current.iter().map(|name| dir.join(name)) {
+        let _ = std::fs::rename(&log, session_file(&log, 1));
+    }
+    for log in [APP_LOG, MPV_LOG].map(|name| dir.join(name)) {
+        let mut kept = 0;
+        for n in 1..=KEEP_PREVIOUS {
+            let file = session_file(&log, n);
+            let Ok(size) = std::fs::metadata(&file).map(|m| m.len()) else { continue };
+            kept += size;
+            if n > 1 && kept > MAX_KEPT_BYTES {
+                let _ = std::fs::remove_file(&file);
+            }
+        }
+    }
 }
 
 /// Start a fresh session of both logs in `dir`. Called once, at startup,
@@ -73,10 +90,8 @@ fn rotate(path: &Path) {
 /// for mpv to append to or overwrite as its build happens to do.
 pub fn init(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    let app = dir.join(APP_LOG);
-    rotate(&app);
-    rotate(&dir.join(MPV_LOG));
-    *state().lock().unwrap_or_else(|e| e.into_inner()) = Some(app);
+    rotate(dir, &[APP_LOG, MPV_LOG]);
+    *state().lock().unwrap_or_else(|e| e.into_inner()) = Some(dir.join(APP_LOG));
     Ok(())
 }
 
@@ -101,7 +116,9 @@ pub fn write(level: &str, message: &str) {
     let Some(path) = guard.as_ref() else { return };
 
     if std::fs::metadata(path).is_ok_and(|m| m.len() > MAX_BYTES) {
-        rotate(path);
+        if let Some(dir) = path.parent() {
+            rotate(dir, &[APP_LOG]);
+        }
     }
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = file.write_all(line.as_bytes());
@@ -208,6 +225,21 @@ pub fn forward_library_logs() {
     }
 }
 
+/// `Say.kt`'s way into `app.log`: what Android's side of Skrin, the player
+/// above all, used to tell only Android's own log.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_com_kinema_app_Say_write(
+    mut env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    level: jni::objects::JString,
+    what: jni::objects::JString,
+) {
+    if let (Ok(level), Ok(what)) = (env.get_string(&level).map(String::from), env.get_string(&what).map(String::from)) {
+        write(&level, &what);
+    }
+}
+
 /// `log!("skiptro: …")` — the Rust side's way into `app.log`.
 #[macro_export]
 macro_rules! log {
@@ -238,8 +270,7 @@ mod tests {
         std::fs::write(dir.join("app.previous.log"), "session 1").unwrap();
         std::fs::write(dir.join(MPV_LOG), "mpv 2").unwrap();
 
-        rotate(&dir.join(APP_LOG));
-        rotate(&dir.join(MPV_LOG));
+        rotate(&dir, &[APP_LOG, MPV_LOG]);
 
         assert!(!dir.join(APP_LOG).exists());
         assert_eq!(std::fs::read_to_string(dir.join("app.previous.log")).unwrap(), "session 2");
@@ -275,34 +306,63 @@ mod tests {
     #[test]
     fn rotating_a_log_that_is_not_there_is_harmless() {
         let dir = fresh("absent");
-        rotate(&dir.join(APP_LOG));
+        rotate(&dir, &[APP_LOG]);
         assert!(!dir.join("app.previous.log").exists());
     }
 
     #[test]
     fn the_previous_name_is_derived_from_the_log() {
-        assert_eq!(previous_of(Path::new(r"C:\x\mpv.log"), 1), PathBuf::from(r"C:\x\mpv.previous.log"));
+        assert_eq!(session_file(Path::new(r"C:\x\mpv.log"), 1), PathBuf::from(r"C:\x\mpv.previous.log"));
         assert_eq!(
-            previous_of(Path::new(r"C:\x\mpv.log"), 3),
+            session_file(Path::new(r"C:\x\mpv.log"), 3),
             PathBuf::from(r"C:\x\mpv.previous-3.log")
         );
     }
 
     #[test]
-    fn five_sessions_are_kept_and_older_ones_dropped() {
-        let dir = fresh("five");
+    fn sessions_past_the_limit_are_dropped() {
+        let dir = fresh("many");
         let log = dir.join(APP_LOG);
-        for session in 1..=6 {
+        for session in 1..=KEEP_PREVIOUS + 2 {
             std::fs::write(&log, format!("session {session}")).unwrap();
-            rotate(&log);
+            rotate(&dir, &[APP_LOG, MPV_LOG]);
         }
-        let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
-        assert_eq!(read("app.previous.log").as_deref(), Some("session 6"));
-        assert_eq!(read("app.previous-2.log").as_deref(), Some("session 5"));
-        assert_eq!(read("app.previous-4.log").as_deref(), Some("session 3"));
-        assert_eq!(read("app.previous-5.log"), None);
-        // With the current log that the next launch writes, that is five.
+        let read = |n: usize| std::fs::read_to_string(session_file(&log, n)).ok();
+        assert_eq!(read(1), Some(format!("session {}", KEEP_PREVIOUS + 2)));
+        assert_eq!(read(KEEP_PREVIOUS).as_deref(), Some("session 3"));
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), KEEP_PREVIOUS);
+    }
+
+    /// A start with no player in it used to shift only one of the two, and a
+    /// report then paired a film's log with another evening's.
+    #[test]
+    fn a_number_is_the_same_start_in_both_logs() {
+        let dir = fresh("pairs");
+        for (app, mpv) in [("one", Some("film one")), ("two", None), ("three", Some("film three"))] {
+            std::fs::write(dir.join(APP_LOG), app).unwrap();
+            if let Some(mpv) = mpv {
+                std::fs::write(dir.join(MPV_LOG), mpv).unwrap();
+            }
+            rotate(&dir, &[APP_LOG, MPV_LOG]);
+        }
+        let read = |name: &str, n| std::fs::read_to_string(session_file(&dir.join(name), n)).ok();
+        assert_eq!((read(APP_LOG, 1).as_deref(), read(MPV_LOG, 1).as_deref()), (Some("three"), Some("film three")));
+        assert_eq!((read(APP_LOG, 2).as_deref(), read(MPV_LOG, 2)), (Some("two"), None));
+        assert_eq!((read(APP_LOG, 3).as_deref(), read(MPV_LOG, 3).as_deref()), (Some("one"), Some("film one")));
+    }
+
+    #[test]
+    fn large_sessions_make_the_oldest_go_first() {
+        let dir = fresh("large");
+        let log = dir.join(APP_LOG);
+        for n in 1..=3 {
+            // Sparse: a length, not that many bytes on the disk.
+            std::fs::File::create(session_file(&log, n)).unwrap().set_len(MAX_KEPT_BYTES / 2 - 10).unwrap();
+        }
+        std::fs::write(&log, "now").unwrap();
+        rotate(&dir, &[APP_LOG]);
+        assert!(session_file(&log, 3).exists());
+        assert!(!session_file(&log, 4).exists());
     }
 
     #[test]
