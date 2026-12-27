@@ -262,7 +262,11 @@ impl Transformer {
 
     /// Transforms an incoming message buffer to an [`IncomingMessage`].
     pub async fn transform_incoming(&self, data: Vec<u8>) -> crate::Result<IncomingMessage> {
-        let message = Response::try_from(data.as_ref())?;
+        // The signature is checked over `data`, as it came.
+        let message = match with_input_offset(&data) {
+            Some(readable) => Response::try_from(readable.as_ref())?,
+            None => Response::try_from(data.as_ref())?,
+        };
 
         let mut form = MessageForm::default();
 
@@ -469,4 +473,77 @@ pub enum TransformPhase {
     CompressDecompress,
     /// Encryption and decryption.
     EncryptDecrypt,
+}
+
+/// An IOCTL reply that carries no input may leave the input's offset 0 (the
+/// Android server SambaGo does). smb-msg reads the output only where the input
+/// would end, so such a reply was dropped and its request waited until the
+/// timeout. Returns a copy with the offset it expects; `None` for all others.
+fn with_input_offset(data: &[u8]) -> Option<Vec<u8>> {
+    const IOCTL: [u8; 2] = [11, 0];
+    const FROM_SERVER: u8 = 1;
+    const INPUT_OFFSET: std::ops::Range<usize> = 88..92;
+    const INPUT_COUNT: std::ops::Range<usize> = 92..96;
+    const OUTPUT_OFFSET: std::ops::Range<usize> = 96..100;
+    // The header (64 bytes) and the reply's fixed part, 49 by its own count.
+    if data.len() < 112
+        || !data.starts_with(b"\xfeSMB")
+        || data[12..14] != IOCTL
+        || data[16] & FROM_SERVER == 0
+        || data[64..66] != [49, 0]
+        || data[INPUT_OFFSET] != [0; 4]
+        || data[INPUT_COUNT] != [0; 4]
+        || data[OUTPUT_OFFSET] == [0; 4]
+    {
+        return None;
+    }
+    let mut readable = data.to_vec();
+    readable.copy_within(OUTPUT_OFFSET, INPUT_OFFSET.start);
+    Some(readable)
+}
+
+#[cfg(test)]
+mod tests {
+    // By name: maybe_async has a `test` of its own.
+    use super::{Response, with_input_offset};
+
+    /// A pipe's reply of four bytes, with this input offset and count.
+    fn ioctl_reply(input_offset: u32, input_count: u32) -> Vec<u8> {
+        let mut m = vec![0u8; 112];
+        m[..4].copy_from_slice(b"\xfeSMB");
+        m[4] = 64;
+        m[12] = 11; // IOCTL
+        m[16] = 1; // from the server
+        m[64] = 49;
+        m[68..72].copy_from_slice(&0x0011_c017u32.to_le_bytes()); // FSCTL_PIPE_TRANSCEIVE
+        m[88..92].copy_from_slice(&input_offset.to_le_bytes());
+        m[92..96].copy_from_slice(&input_count.to_le_bytes());
+        m[96..100].copy_from_slice(&112u32.to_le_bytes());
+        m[100..104].copy_from_slice(&4u32.to_le_bytes());
+        m.extend([5, 0, 12, 3]);
+        m
+    }
+
+    #[test]
+    fn an_ioctl_reply_without_an_input_offset_is_read() {
+        let reply = ioctl_reply(0, 0);
+        assert!(Response::try_from(reply.as_ref()).is_err(), "smb-msg reads it now: drop this");
+        let readable = with_input_offset(&reply).unwrap();
+        let Response::Plain(message) = Response::try_from(readable.as_ref()).unwrap() else {
+            panic!("a plain message");
+        };
+        assert_eq!(message.content.to_ioctl().unwrap().out_buffer, [5, 0, 12, 3]);
+    }
+
+    #[test]
+    fn every_other_reply_is_left_as_it_came() {
+        assert!(with_input_offset(&ioctl_reply(112, 0)).is_none());
+        assert!(with_input_offset(&ioctl_reply(0, 4)).is_none());
+        let mut other = ioctl_reply(0, 0);
+        other[12] = 8; // READ
+        assert!(with_input_offset(&other).is_none());
+        for cut in [0, 3, 64, 111] {
+            assert!(with_input_offset(&ioctl_reply(0, 0)[..cut]).is_none());
+        }
+    }
 }

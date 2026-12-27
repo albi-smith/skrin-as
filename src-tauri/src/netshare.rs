@@ -700,11 +700,28 @@ mod tests {
         let target = format!("{}:{}", addr.server, addr.port.unwrap_or(445));
         let relay = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let host = relay.local_addr().unwrap().to_string();
+        // What Skrin says of signing in each SESSION_SETUP: 3, enabled and required.
+        let (says, said) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             for client in relay.incoming().flatten() {
                 let server = std::net::TcpStream::connect(&target).unwrap();
                 let (mut from, mut to) = (client.try_clone().unwrap(), server.try_clone().unwrap());
-                std::thread::spawn(move || std::io::copy(&mut from, &mut to));
+                let says = says.clone();
+                std::thread::spawn(move || {
+                    let mut size = [0u8; 4];
+                    while from.read_exact(&mut size).is_ok() {
+                        let mut request = vec![0u8; u32::from_be_bytes(size) as usize];
+                        if from.read_exact(&mut request).is_err() {
+                            break;
+                        }
+                        if request.len() > 67 && request.starts_with(b"\xFESMB") && request[12] == 1 {
+                            let _ = says.send(request[67]);
+                        }
+                        if to.write_all(&size).and_then(|_| to.write_all(&request)).is_err() {
+                            break;
+                        }
+                    }
+                });
                 let (mut from, mut to) = (server, client);
                 std::thread::spawn(move || {
                     let mut size = [0u8; 4];
@@ -727,6 +744,8 @@ mod tests {
         set_login(&host, &user, &password);
         let right = try_sign_in(&host).unwrap_err();
         assert_eq!((refused_at(&right), right.to_string().as_str()), (Some(Stage::Unsigned), NOT_SIGNED));
+        let said: Vec<u8> = said.try_iter().collect();
+        assert!(!said.is_empty() && said.iter().all(|mode| *mode == 3), "{said:?}");
         // A wrong one is still the server's own refusal, signed or not.
         set_login(&host, &user, "wrong");
         let wrong = try_sign_in(&host).unwrap_err();
@@ -860,6 +879,9 @@ mod tests {
             let (dialects, _) = request[100..100 + 2 * count].as_chunks::<2>();
             assert!(dialects.contains(&0x0202u16.to_le_bytes()));
             assert!(dialects.contains(&0x0311u16.to_le_bytes()));
+            // Signing enabled and required: SambaGo leaves the sign-in unsigned
+            // for a client that only says "enabled" (INBOX 89).
+            assert_eq!(request[68] & 3, 3);
 
             let mut reply = [0u8; 128];
             reply[..4].copy_from_slice(b"\xfeSMB");

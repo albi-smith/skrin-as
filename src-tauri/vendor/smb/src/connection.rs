@@ -448,7 +448,11 @@ impl Connection {
             capabilities
         };
 
-        let security_mode = NegotiateSecurityMode::new().with_signing_enabled(has_signing);
+        // A session here refuses an unsigned reply unless guests are allowed, so
+        // say "required": a server may leave replies unsigned for less.
+        let security_mode = NegotiateSecurityMode::new()
+            .with_signing_enabled(has_signing)
+            .with_signing_required(has_signing && !self.config.allow_unsigned_guest_access);
 
         NegotiateRequest {
             security_mode,

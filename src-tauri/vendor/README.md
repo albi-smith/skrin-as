@@ -91,6 +91,23 @@ and for a server that signs for nobody. It is `Error::NotSigned { guest }` now
 the server's own SESSION_SETUP reply. It is refused as before.
 Drop it when upstream tells the two apart.
 
+### It says that it requires signing (INBOX 89)
+
+A session refuses every unsigned reply, but the negotiation and SESSION_SETUP
+only said "signing enabled". SambaGo, an Android server, then leaves the last
+reply of the sign-in unsigned, and a right password failed. Both say "required"
+now, unless `allow_unsigned_guest_access` is on (`connection.rs`,
+`session/setup.rs`). Drop it when upstream asks for what it insists on.
+
+### An IOCTL reply may leave the offset of an empty input 0 (INBOX 89)
+
+`smb-msg` reads the output only where the input would end. SambaGo sends 0 as
+the offset of an input that is not there; the reply was dropped, and the list
+of shares waited 20 s and failed. `with_input_offset` (`connection/transformer.rs`)
+fills the offset in for reading; the signature is checked over the bytes as they
+came. Not for encrypted replies. Drop it when its test says that `smb-msg` reads
+such a reply.
+
 ### A resource says what its connection negotiated (R26-05)
 
 `ResourceHandle::conn_info()` (`src/resource.rs`) returns the negotiation of

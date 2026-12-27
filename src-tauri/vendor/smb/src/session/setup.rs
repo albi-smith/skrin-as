@@ -400,13 +400,16 @@ pub(crate) trait SessionSetupProperties {
     where
         T: SessionSetupProperties;
 
-    fn _make_default_request(buffer: Vec<u8>, dfs: bool) -> OutgoingMessage {
+    fn _make_default_request(buffer: Vec<u8>, conn_info: &ConnectionInfo) -> OutgoingMessage {
         OutgoingMessage::new(
             SessionSetupRequest::new(
                 buffer,
-                SessionSecurityMode::new().with_signing_enabled(true),
+                // As in the negotiation: what the session will insist on.
+                SessionSecurityMode::new()
+                    .with_signing_enabled(true)
+                    .with_signing_required(!conn_info.config.allow_unsigned_guest_access),
                 SetupRequestFlags::new(),
-                NegotiateCapabilities::new().with_dfs(dfs),
+                NegotiateCapabilities::new().with_dfs(conn_info.negotiation.caps.dfs()),
             )
             .into(),
         )
@@ -420,8 +423,7 @@ pub(crate) trait SessionSetupProperties {
     where
         T: SessionSetupProperties,
     {
-        let has_dfs = _setup.conn_info().negotiation.caps.dfs();
-        Ok(Self::_make_default_request(buffer, has_dfs))
+        Ok(Self::_make_default_request(buffer, _setup.conn_info()))
     }
 
     async fn init_session<T>(
@@ -456,8 +458,7 @@ impl SessionSetupProperties for SmbSessionBind {
         T: SessionSetupProperties,
     {
         // TODO: what about DFS in previous session?
-        let has_dfs = _setup.conn_info().negotiation.caps.dfs();
-        let mut request = Self::_make_default_request(buffer, has_dfs);
+        let mut request = Self::_make_default_request(buffer, _setup.conn_info());
         request
             .message
             .content

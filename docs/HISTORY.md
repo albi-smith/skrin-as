@@ -6195,6 +6195,9 @@ an account out of that one and still let it read its films. Decided:
 - **A server that does not sign its replies is named as that** (2026-12-27). Skrin
   still does not connect to it, since nobody can tell who is answering, but it no
   longer calls the password wrong. Only a server that says "guest" does that.
+- **Skrin tells the server that it requires signing** (2026-12-27). It always did
+  require it, but only said that it could. Nothing got looser: a server that signs
+  on demand now does, and one that never signs is still refused.
 
 ### Play waits for one film, on the page it was pressed on (2026-12-26)
 

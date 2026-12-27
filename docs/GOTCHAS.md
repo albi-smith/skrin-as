@@ -4391,6 +4391,10 @@ for a switched-off account never showed. Its test had made the brackets up.
 A reply without a signature is no wrong password either: a server that signs
 for nobody sends one to a right password too. Only the guest flag in its reply
 means "not you" (`smb::Error::NotSigned`).
+And a server may sign only for a client that says it *requires* signing: say in
+the negotiation and the sign-in what Skrin insists on. An Android server left
+one reply unsigned for "enabled" and signed them all for "required". To see it,
+put a small relay between the two and compare with `smbclient --client-protection=sign`.
 
 ### Android network drives can fail at three different stages
 
