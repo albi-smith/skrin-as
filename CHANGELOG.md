@@ -7,6 +7,8 @@ makes no stability promises.
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-27
+
 ### New
 
 - **Up next can be turned off** (GitHub #84): Settings → Playback → Up next. Off, the end credits play with nothing over them and are never skipped, and when the episode ends the player closes. The next episode button and key still work, and a playlist still goes on to its next item.
