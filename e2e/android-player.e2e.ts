@@ -8,7 +8,7 @@
  * Keyboard only, as player.e2e.ts.
  */
 import { expect, test, type Page } from './test';
-import { openTrackTab, pause } from './kb';
+import { drawn, openTrackTab, pause } from './kb';
 
 /**
  * Presses as a person taps: further apart than a held key's steps
@@ -167,6 +167,44 @@ test('Android: a film plays through Media3 — the screen matched, seeking, paus
 
   // Nothing on the way asked mpv, which Android does not have.
   expect(complaints).toEqual([]);
+});
+
+test('Android: Back while a sleeping share answers — the film never opens, and the next Play does', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-10-02T12:00:00'));
+  await page.addInitScript(() => {
+    localStorage.setItem('kinemaMockSystem', 'android');
+    localStorage.setItem('kinemaMockHold', 'beside');
+  });
+  await page.goto('/');
+  await expect.poll(() => focused(page)).toContain('Play');
+  type Held = { count(kind: string): number; answer(kind: string): void };
+  const waiting = () =>
+    page.evaluate(() => (window as unknown as { __held?: Held }).__held?.count('beside') ?? 0);
+  const answer = async () => {
+    await page.evaluate(() => (window as unknown as { __held: Held }).__held.answer('beside'));
+    await drawn(page);
+  };
+
+  await press(page, 'Enter');
+  await expect.poll(waiting).toBe(1);
+  // The first Back may only take the controls down.
+  await expect(async () => {
+    if (await page.locator('.player').count()) await press(page, 'Escape');
+    await expect(page.locator('.player')).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+  await expect.poll(() => sent(page)).toContain('stop');
+  await answer();
+  expect(await sent(page)).not.toContain('open');
+  expect((await media3(page)).path).toBeNull();
+
+  await expect.poll(() => focused(page)).toMatch(/Play|Resume/);
+  await press(page, 'Enter');
+  await expect.poll(waiting).toBe(1);
+  await answer();
+  await expect.poll(async () => (await media3(page)).path).not.toBeNull();
+  expect((await sent(page)).filter((name) => name === 'open')).toHaveLength(1);
 });
 
 test('Android: a film whose only sound cannot play here says so, and the screen matching does not take the word away', async ({

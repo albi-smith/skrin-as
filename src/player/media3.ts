@@ -67,13 +67,27 @@ const readable = (path: string) =>
  * Open a film, with the subtitle files beside it: Media3 takes them only as
  * a film opens, and does not look for them itself as mpv does. A folder that
  * cannot be read means none, never a film that will not open.
+ *
+ * Reading that folder on a sleeping share takes seconds. `wanted`
+ * (openedFile.ts, `newWish`) turns false when the player closes or another
+ * film is chosen meanwhile, and the film is then not opened: it would play
+ * behind Home, or over the newer one. An `open` already sent needs no such
+ * care: Tauri hands the plugin its calls one after another, so a `stop` sent
+ * later closes it.
  */
-export async function open(path: string, start: number | null, share: number | null = null) {
+export async function open(
+  path: string,
+  start: number | null,
+  share: number | null,
+  wanted: () => boolean
+): Promise<void> {
   const url = isShare(path) ? await readable(path) : null;
+  if (!wanted()) return;
   const found = await invoke<SubtitleFile[]>('subtitle_files', { path }).catch((e) => {
     console.warn('media3: subtitle files beside the film not looked for', e);
     return [];
   });
+  if (!wanted()) return;
   const subtitles = await Promise.all(
     found.map(async (f) => ({
       uri: await readable(f.path),
@@ -83,6 +97,7 @@ export async function open(path: string, start: number | null, share: number | n
       hearingImpaired: f.hearing_impaired,
     }))
   );
+  if (!wanted()) return;
   return call('open', { path, start, startShare: share, url, subtitles });
 }
 

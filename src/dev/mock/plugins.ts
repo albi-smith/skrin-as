@@ -7,6 +7,7 @@ import {
   unlisten,
   emitEvent,
   flag,
+  held,
   mockTmdb,
   ON_ANDROID,
   STORAGE_REFUSED,
@@ -108,8 +109,10 @@ export const pluginsHandlers: Record<string, Handler> = {
   'plugin:media3|facts': () => fakeMedia3.facts(),
   'plugin:media3|decoder_limits': () => fakeMedia3.decoderLimits(),
   // A Dutch subtitle file beside every film (subtitle_files.rs), named as
-  // the film is: both players are handed it.
-  subtitle_files: (a) => {
+  // the film is: both players are handed it. `kinemaMockHold` naming
+  // `beside` holds the answer back, as a sleeping share does.
+  subtitle_files: async (a) => {
+    await held('beside');
     const path = String(a.path);
     return [
       {

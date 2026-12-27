@@ -6205,3 +6205,6 @@ the film whenever it came. Decided (`src/ui/waitingStart.ts`):
 - **Leaving drops it:** another page, Back (on Home too, where nothing is left),
   "Who's watching?", another profile. The question about a missing file goes too.
 - **A player never lies on a player** (`openOne`, history.ts), as the net under it.
+- **The same wish in the player, on Android too** (`newWish`, openedFile.ts): Media3
+  is given a film only if it is still wanted once the files beside it are found.
+  Only mpv asked before, so Back opened the film behind Home, with sound.

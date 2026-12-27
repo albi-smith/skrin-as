@@ -515,8 +515,8 @@ export async function openFile(
   share: number | null = null,
   kept: KeptPlace | null = null
 ): Promise<void> {
-  if (isMedia3()) return media3.open(path, start, share);
   const wanted = newWish();
+  if (isMedia3()) return media3.open(path, start, share, wanted);
   soundTurn += 1;
   // The one error Skrin answers with is a drive that does not answer
   // (disc.rs): said as it is, rather than opening a file mpv cannot read.
@@ -618,9 +618,9 @@ async function giveBackEngine(): Promise<void> {
 
 /** Close the file. Nothing plays afterwards; the engine stays up for a while. */
 export async function stopPlayback(): Promise<void> {
-  if (isMedia3()) return media3.stop();
   // A film still waiting for its drive is not wanted any more either.
   newWish();
+  if (isMedia3()) return media3.stop();
   soundTurn += 1;
   await command('stop');
 }
