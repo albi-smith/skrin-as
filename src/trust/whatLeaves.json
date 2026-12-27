@@ -132,7 +132,7 @@
       "name": "Your phone on your home network (Send a report, on a TV)",
       "hosts": [],
       "sends": "To the device that opens the address the TV shows: the report, one zip with Skrin's logs and the equipment check, the names of films, folders, servers and accounts replaced in it, and a small page to save it from. It goes straight there over your home network, unencrypted, and nowhere else. The address ends in a code of six digits; three wrong ones and Skrin stops.",
-      "when": "Only after you press Send a report on a TV, and only while its code is on the screen, ten minutes at most.",
+      "when": "From version 0.28.0, only after you press Send a report on a TV, and only while its code is on the screen, ten minutes at most.",
       "stop": "Do not press Send a report, in Settings, Advanced, or close the code.",
       "section": "advanced",
       "offline": "stays"
