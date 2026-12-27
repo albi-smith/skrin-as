@@ -30,7 +30,7 @@ function frame(shell) {
 }
 
 /** A row three or more releases old may no longer be true; the page says so. */
-const RELEASES = ['0.27.0', '0.26.0', '0.25.0', '0.24.0', '0.23.0', '0.22.0'];
+const RELEASES = ['0.28.0', '0.27.0', '0.26.0', '0.25.0', '0.24.0', '0.23.0', '0.22.0'];
 function maybeStale(version, current) {
   if (!version) return false;
   const now = RELEASES.indexOf(current);

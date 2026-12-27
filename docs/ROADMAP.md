@@ -15,18 +15,11 @@ The order, roughly. Films and TV shows come first, because they are what
 Skrin is used for every evening; playing every file as accurately as the
 equipment allows is what Skrin is, so that work follows close behind.
 
-**Right every evening.** First, what is wrong today: a film that plays without
-its times and its seek bar, a skip that lands in the wrong place, a half-copied
-film that counts as watched, a line in the playback details that says more than
-Skrin knows. What is already repaired is in the [changelog](../CHANGELOG.md)
-under *Unreleased*. After that, a film will pause by itself when the computer is
+**Right every evening.** First, what is wrong today. Version 0.28.0
+repaired skips that landed in the wrong place, half-copied films that counted as
+watched, and a line in the playback details that said more than Skrin knew; the
+rest is in the [changelog](../CHANGELOG.md). After that, a film will pause by itself when the computer is
 locked or goes to sleep, instead of playing on with nobody watching.
-
-**Your own subtitle files.** Subtitles in a `Subs` folder beside the film will be
-found, as Kodi and VLC find them, and a film will no longer be able to take the
-subtitles of another film in the same folder with a similar name. And for the
-file no rule can place: open a subtitle file yourself, or drop it on the player,
-on Windows and Linux.
 
 **Subtitles when you need them.** Today it takes several presses to turn subtitles
 on or off. It should be one key, on the keyboard and the remote, and the ones you

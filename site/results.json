@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-22",
-  "skrin": "0.27.0",
+  "updated": "2026-12-27",
+  "skrin": "0.28.0",
   "legend": [
     { "status": "verified", "mark": "✔", "name": "Verified on hardware", "text": "A person saw it on the TV's or receiver's own display." },
     { "status": "reported", "mark": "◐", "name": "Reported", "text": "A person says it worked, from what Skrin itself shows." },
@@ -17,7 +17,7 @@
         { "setup": "Fire TV 4K Max, a share on a PC (user name and password)", "status": "reported", "result": "Connected and plays. The reporter typed the details with the Fire TV phone app, because the keyboard would not open from the remote.", "how": "Reporter's words", "version": "0.25.0", "date": "2026-12-19", "issue": 45 },
         { "setup": "Fire TV, typing the share's details with the remote alone", "status": "problem", "result": "Fixed in 0.26.0 with a Keyboard button beside every network field. Not confirmed on a real Fire TV yet.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": 45 },
         { "setup": "Mi Box 3, a USB drive on a MikroTik router", "status": "reported", "result": "Could not connect before 0.26.0. With 0.26.0 the reporter says it works, from a short test; long playback not reported yet.", "how": "Reporter's words", "version": "0.26.0", "date": "2026-12-19", "issue": 44 },
-        { "setup": "Android TV 9 and Android TV 16 emulators", "status": "automated", "result": "Automated tests pass.", "how": "Automated tests", "version": "0.26.0", "date": "2026-12-19", "issue": null },
+        { "setup": "Android TV 16 emulator", "status": "automated", "result": "Automated tests pass.", "how": "Automated tests", "version": "0.28.0", "date": "2026-12-27", "issue": null },
         { "setup": "Foldable phone, touch and full-screen playback", "status": "problem", "result": "Touch and full-screen problems reported. 0.26.0 keeps menu taps clear of system bars and cutouts. The inner screen is not confirmed.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": 41 },
         { "setup": "Shield, Chromecast with Google TV, other boxes", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null }
       ]
@@ -30,7 +30,7 @@
         { "setup": "A router that only speaks SMB 2.0.2", "status": "reported", "result": "Before 0.26.0: \"Nothing answers as a network drive\". With 0.26.0 the reporter says it works on the real router, from a first test; long use not reported yet. A wrong user name gave a confusing message; 0.27.0 says the router did not accept the user name and password.", "how": "Reporter's words", "version": "0.26.0", "date": "2026-12-20", "issue": 46 },
         { "setup": "MikroTik RouterOS 7.25.3, signed in with a named account", "status": "automated", "result": "Connects, lists and reads in 0.26.0 against a virtual router.", "how": "Virtual router", "version": "0.26.0", "date": "2026-12-19", "issue": 44 },
         { "setup": "NAS brands (Synology, QNAP, TrueNAS and others)", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
-        { "setup": "A NAS that sleeps or drops its connection mid-film", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null }
+        { "setup": "A NAS that sleeps or drops its connection mid-film", "status": "automated", "result": "On Android the film plays on after the drive was gone for 15 seconds, against a test server. Not tried with a real NAS.", "how": "Test server", "version": "0.28.0", "date": "2026-12-27", "issue": null }
       ]
     },
     {

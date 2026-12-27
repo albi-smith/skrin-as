@@ -55,7 +55,7 @@
 <section>
   <div class="wrap">
     <h1>Tested setups</h1>
-    <p class="intro">Skrin has no tracking, so the only way anyone learns whether it works on a setup is a person saying so. This page lists what has been tried, <b>how</b> each result was checked, and what nobody has tried yet. Updated 2026-12-22, for Skrin 0.27.0.</p>
+    <p class="intro">Skrin has no tracking, so the only way anyone learns whether it works on a setup is a person saying so. This page lists what has been tried, <b>how</b> each result was checked, and what nobody has tried yet. Updated 2026-12-27, for Skrin 0.28.0.</p>
     <p class="intro">Only a result a person saw on the TV's or receiver's own display counts as verified. A row three or more releases old is marked as possibly changed. Want to add yours? <a href="test.html">One evening with Skrin</a> is a 20 minute test, and the <a href="https://github.com/basswaves/skrin/issues/new?template=device_report.yml">device report</a> is where the result goes. "It all worked" is as useful as a problem.</p>
 
     <h2>What the marks mean</h2>
@@ -75,7 +75,7 @@
         <tbody>
         <tr>
           <td>Fire TV 4K Max, a share on a PC (user name and password)</td>
-          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> Connected and plays. The reporter typed the details with the Fire TV phone app, because the keyboard would not open from the remote.</td>
+          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> Connected and plays. The reporter typed the details with the Fire TV phone app, because the keyboard would not open from the remote. <i>(may have changed)</i></td>
           <td>Reporter's words</td>
           <td>0.25.0</td>
           <td>2026-12-19</td>
@@ -98,11 +98,11 @@
           <td><a href="https://github.com/basswaves/skrin/issues/44">#44</a></td>
         </tr>
         <tr>
-          <td>Android TV 9 and Android TV 16 emulators</td>
+          <td>Android TV 16 emulator</td>
           <td><span class="st st-automated" title="Emulator or automated only" aria-label="Emulator or automated only">◇</span> Automated tests pass.</td>
           <td>Automated tests</td>
-          <td>0.26.0</td>
-          <td>2026-12-19</td>
+          <td>0.28.0</td>
+          <td>2026-12-27</td>
           <td></td>
         </tr>
         <tr>
@@ -157,10 +157,10 @@
         </tr>
         <tr>
           <td>A NAS that sleeps or drops its connection mid-film</td>
-          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
-          <td></td>
-          <td></td>
-          <td></td>
+          <td><span class="st st-automated" title="Emulator or automated only" aria-label="Emulator or automated only">◇</span> On Android the film plays on after the drive was gone for 15 seconds, against a test server. Not tried with a real NAS.</td>
+          <td>Test server</td>
+          <td>0.28.0</td>
+          <td>2026-12-27</td>
           <td></td>
         </tr>
         </tbody>
