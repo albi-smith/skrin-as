@@ -1033,6 +1033,27 @@ mod tests {
         }
     }
 
+    /// The same for a watch with a date older than that place.
+    #[test]
+    fn an_older_watch_ticks_a_film_whose_place_only_the_file_knows() {
+        let conn = library();
+        conn.execute(
+            "INSERT INTO playback_state (file_id, position_secs, completed, updated_at, fraction)
+             VALUES (1, 0, 0, 7000, 0.4)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(apply(&conn, &[film(None, Some("100"), true, 0.0)]).unwrap().watched, 1);
+        assert_eq!(film_state(&conn), (0.0, 1, 7_000));
+        let fraction: Option<f64> =
+            conn.query_row("SELECT fraction FROM playback_state WHERE file_id = 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(fraction, Some(0.4), "Trakt's place stays");
+        // Played a little further: the tick is the film's own by now.
+        conn.execute("UPDATE playback_state SET position_secs = 60, updated_at = 8000 WHERE file_id = 1", []).unwrap();
+        crate::history::remember(&conn, 1).unwrap();
+        assert_eq!(film_state(&conn).1, 1);
+    }
+
     #[test]
     fn an_undated_watch_is_ticked_and_changes_no_date_here() {
         let conn = library();

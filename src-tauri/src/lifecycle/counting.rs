@@ -27,7 +27,7 @@
 //! never touched here, and a counted one is not a person's.
 
 use super::{failed, matched, refused, unlinked, update, NAME_NUMBERS_BACK};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::BTreeMap;
 
 /// How every reason given here starts. `FixMatch.tsx` matches on it.
@@ -504,7 +504,14 @@ struct File {
     /// Refused before because the show's list did not have it. It holds no
     /// link, and gets one back only when the list now does.
     refused: bool,
+    /// [`DECIDED`] as it was read.
+    decided: String,
 }
+
+/// What a person, or the matcher for them, can change about a file while its
+/// show is being worked out: read again before anything is written.
+const DECIDED: &str = "json_array(m.title_id, m.match_status, m.match_hold, m.waiting_for, m.match_reason,
+                                  m.placed_from, m.parsed_season, m.parsed_episode)";
 
 /// Matched to a show, without both numbers, and not placed by a person; or
 /// refused earlier for want of a longer list (`waiting_for`, the show); or with
@@ -544,6 +551,12 @@ struct Holder {
 /// Give every file without both numbers its place, or send it to Needs attention.
 /// `ids` limits it to those files; without it, the whole library.
 pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlite::Result<Settled> {
+    let by_title = waiting_files(conn, ids)?;
+    settle_files(conn, by_title, when)
+}
+
+/// The files to settle, by show.
+fn waiting_files(conn: &Connection, ids: Option<&[i64]>) -> rusqlite::Result<BTreeMap<i64, Vec<File>>> {
     let mut by_title: BTreeMap<i64, Vec<File>> = BTreeMap::new();
     {
         let mut stmt = conn.prepare(&format!(
@@ -552,7 +565,7 @@ pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlit
                     COALESCE(m.match_reason, '') LIKE 'manual:%', m.match_confidence,
                     m.parsed_season, m.match_status <> 'matched',
                     json_extract(m.counted_from, '$.season'), json_extract(m.counted_from, '$.episode'),
-                    t.title, COALESCE(t.english_title, '')
+                    t.title, COALESCE(t.english_title, ''), {DECIDED}
              {UNPLACED} {} ORDER BY m.id",
             if ids.is_some() { "AND m.id IN (SELECT value FROM json_each(?1))" } else { "AND ?1 IS NULL" }
         ))?;
@@ -573,6 +586,7 @@ pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlit
                 refused: r.get(11)?,
                 // Waiting since an earlier scan: what its number was split into.
                 split: r.get::<_, Option<i64>>(12)?.zip(r.get(13)?),
+                decided: r.get(16)?,
             };
             if let Some((season, episode)) = file.season.zip(file.episode) {
                 let (title, english): (String, String) = (r.get(14)?, r.get(15)?);
@@ -591,17 +605,53 @@ pub fn settle(conn: &mut Connection, ids: Option<&[i64]>, when: When) -> rusqlit
             by_title.entry(file.title_id).or_default().push(file);
         }
     }
+    Ok(by_title)
+}
 
+fn settle_files(conn: &mut Connection, by_title: BTreeMap<i64, Vec<File>>, when: When) -> rusqlite::Result<Settled> {
     let mut done = Settled::default();
     for (title_id, files) in by_title {
-        settle_show(conn, title_id, &files, when, &mut done)?;
+        // One show, one transaction that nobody else can write into: a scan
+        // reads the whole library first, and a person may place, unlink or
+        // ignore one of these files meanwhile. Theirs is then left alone.
+        conn.execute_batch("BEGIN IMMEDIATE")?;
+        let mut of_show = Settled::default();
+        let written = still_undecided(conn, files)
+            .and_then(|files| settle_show(conn, title_id, &files, when, &mut of_show))
+            // With the place, or never: the next scan does not look at a file
+            // that has one.
+            .and_then(|()| match when {
+                When::Scan => crate::history::restore(conn, &of_show.placed)
+                    .and_then(|_| crate::history::keep_ticks(conn, &of_show.placed)),
+                _ => Ok(()),
+            })
+            .and_then(|()| conn.execute_batch("COMMIT"));
+        if let Err(e) = written {
+            let _ = conn.execute_batch("ROLLBACK");
+            return Err(e);
+        }
+        done.placed.append(&mut of_show.placed);
+        done.waiting.append(&mut of_show.waiting);
     }
     Ok(done)
+}
+
+/// Those of `files` nobody has decided about since they were read.
+fn still_undecided(conn: &Connection, files: Vec<File>) -> rusqlite::Result<Vec<File>> {
+    let mut stmt = conn.prepare_cached(&format!("SELECT {DECIDED} = ?2 FROM media_files m WHERE m.id = ?1"))?;
+    let mut left = Vec::with_capacity(files.len());
+    for file in files {
+        if stmt.query_row(params![file.id, file.decided], |r| r.get(0)).optional()? == Some(true) {
+            left.push(file);
+        }
+    }
+    Ok(left)
 }
 
 /// Season, first and last episode; or why not, and whether a newer list could say.
 type Counted = Result<(i64, i64, i64), (String, bool)>;
 
+/// Within a transaction of [`settle_files`]'s.
 fn settle_show(
     conn: &mut Connection,
     title_id: i64,
@@ -744,10 +794,9 @@ fn settle_show(
     for (file, _) in found.iter().filter(|(file, to)| file.refused && to.is_ok()) {
         matched(conn, &[file.id], title_id, file.confidence, Some("placed when the show's list grew"))?;
     }
-    let tx = conn.transaction()?;
     for (file, to) in &found {
         if let Ok((season, first, last)) = *to {
-            tx.prepare_cached(
+            conn.prepare_cached(
                 "UPDATE media_files
                     SET counted_from = COALESCE(counted_from,
                             json_object('season', parsed_season, 'episode', parsed_episode,
@@ -759,7 +808,6 @@ fn settle_show(
             done.placed.push(file.id);
         }
     }
-    tx.commit()?;
     for (file, to) in &found {
         let Err((why, newer_list)) = to else { continue };
         // Still refused, for the same reason: nothing to write.
@@ -839,11 +887,10 @@ fn folders_below<'a>(dir: &'a str, root: &str) -> Vec<&'a str> {
 
 /// [`settle`] at the end of a scan: libraries from before this rule, and files
 /// whose show got its episode list since. What was watched comes back with the
-/// place (`history::restore`).
+/// place ([`settle_files`]).
 pub fn settle_after_scan(conn: &mut Connection) -> rusqlite::Result<Settled> {
     let done = settle(conn, None, When::Scan)?;
     if done != Settled::default() {
-        crate::history::restore(conn, &done.placed)?;
         crate::log!(
             "scan: files with no season or no episode in their name: {} placed, {} not",
             done.placed.len(),

@@ -1286,7 +1286,9 @@ ANALYZE titles;
 /// Whose text it is, TMDB's own fields say: only a show has a status, only a
 /// film has writers or a collection. A title left without a text of its own is
 /// called what its files are called until the next scan fetches it
-/// (`fetched_at` 0), which is true with no network or key as well.
+/// (`fetched_at` 0), which is true with no network or key as well. The age
+/// rating stays on both until then: a title with none is shown to a child
+/// whose folder it is in, and nothing hidden before may come out by an update.
 const SCHEMA_V47: &str = r#"
 -- A show was saved on this film's row: TMDB always sends a show's status, and
 -- nothing else writes one. `worn`: the text is the show's too. Only a film has
@@ -1322,7 +1324,7 @@ SELECT 'series', t.provider, t.provider_id, t.tmdb_id, 0,
        CASE WHEN s.worn THEN t.genres END, CASE WHEN s.worn THEN t.runtime_mins END,
        CASE WHEN s.worn THEN t.rating END, CASE WHEN s.worn THEN t.poster_url END,
        CASE WHEN s.worn THEN t.backdrop_url END, CASE WHEN s.worn THEN t.logo_url END,
-       CASE WHEN s.worn THEN t.certification END, CASE WHEN s.worn THEN t.certifications END,
+       t.certification, t.certifications,
        CASE WHEN s.worn THEN t.directors END, CASE WHEN s.worn THEN t.english_title END,
        CASE WHEN s.worn THEN t.details_language END, CASE WHEN s.worn THEN t.original_language END,
        t.show_status, t.next_air_date, t.next_air_season, t.next_air_episode
@@ -1375,7 +1377,7 @@ UPDATE titles
    SET title = (SELECT name FROM renamed WHERE renamed.id = titles.id),
        imdb_id = NULL, year = NULL, overview = NULL, genres = NULL, runtime_mins = NULL,
        rating = NULL, poster_url = NULL, backdrop_url = NULL, trailer_key = NULL,
-       trailer_site = NULL, logo_url = NULL, certification = NULL, certifications = NULL,
+       trailer_site = NULL, logo_url = NULL,
        directors = NULL, writers = NULL, collection_id = NULL, collection_name = NULL,
        english_title = NULL, details_language = NULL, similar_ids = NULL,
        original_language = NULL, fetched_at = 0
@@ -2164,6 +2166,7 @@ mod tests {
             )
             .unwrap();
         };
+        conn.execute("UPDATE titles SET certification = 'R', certifications = 'US=R'", []).unwrap();
         file(1, 1, "Harbour Lights", None, "name: tmdb:77");
         file(2, 1, "Night Ferry", Some(1), "name: tmdb:77");
         file(3, 1, "Night Ferry", Some(2), "manual: picked");
@@ -2210,6 +2213,10 @@ mod tests {
                 "series 82 Sixth Show | - | 0 | 12",
             ]
         );
+        let unrated: i64 = conn
+            .query_row("SELECT COUNT(*) FROM titles WHERE certifications IS NOT 'US=R' OR certification IS NOT 'R'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(unrated, 0, "a child would see it now");
         let list = |sql: &str| -> String { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
         let of = |table: &str| {
             list(&format!(

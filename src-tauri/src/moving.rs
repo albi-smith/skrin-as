@@ -608,12 +608,17 @@ fn profile_for(
 }
 
 /// Off Windows, `//mnt/films` in a file is `/mnt/films` as an older first start
-/// stored it, unless the file is from Windows, where it is a share: `folders`
-/// tell, if another one can only be Windows'. A child is not given a folder on a
-/// guess.
+/// stored it, unless the file is from Windows, where it is a share, and nothing
+/// in the file says which. So only where the folder itself is one of Linux's own
+/// places, or another of `folders` can only be Linux' and none only Windows'. A
+/// child is not given a folder on a guess.
 fn doubtful(folder: &str, folders: &[String]) -> bool {
     let windows = |f: &String| f.starts_with('\\') || f.as_bytes().get(1) == Some(&b':');
-    !cfg!(windows) && folder.starts_with("//") && folders.iter().any(windows)
+    let linux = |f: &String| f.starts_with('/') && !f.starts_with("//");
+    let own = ["//mnt/", "//run/media/"].iter().any(|p| folder.starts_with(p));
+    !cfg!(windows)
+        && folder.starts_with("//")
+        && (folders.iter().any(windows) || !(own || folders.iter().any(linux)))
 }
 
 /// A new profile for one in the file, with its child rules (and a child's
@@ -1337,6 +1342,10 @@ mod tests {
         let (conn, report, kid) = child_import(&["//nas/kids", r"D:\Kids"], &[(9, "/nas/kids")]);
         assert!(crate::profiles::roots(&conn, kid).unwrap().is_empty());
         assert_eq!(report.folders_missing.len(), 2);
+        // The same with nothing beside it that says so.
+        let (conn, report, kid) = child_import(&["//nas/kids"], &[(9, "/nas/kids")]);
+        assert!(crate::profiles::roots(&conn, kid).unwrap().is_empty());
+        assert_eq!(report.folders_missing, vec!["//nas/kids".to_string()]);
     }
 
     /// The same for the separator too many of an older Windows install.

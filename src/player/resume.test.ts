@@ -38,7 +38,9 @@ describe('resumeShare', () => {
   });
 
   it('offers nothing for a finished, barely started or nearly done file', () => {
-    expect(resumeShare({ ...trakt(0.4), completed: true })).toBeNull();
+    // Watched too, by an import that did not say when: a place is still one.
+    expect(resumeShare({ ...trakt(0.4), completed: true })).toBe(0.4);
+    expect(resumeShare({ ...trakt(0.85), completed: true })).toBeNull();
     expect(resumeShare(trakt(0.001))).toBeNull();
     expect(resumeShare(trakt(0.97))).toBeNull();
     expect(resumeShare(trakt(null))).toBeNull();

@@ -78,6 +78,15 @@ pub const NEEDS_ATTENTION: &str = "m.missing = 0
 
 /// One statement over many files, in one transaction.
 fn update(conn: &mut Connection, sql: &str, ids: &[i64], bind: impl Fn(i64) -> Vec<Box<dyn rusqlite::ToSql>>) -> rusqlite::Result<usize> {
+    // Inside a transaction of the caller's (`counting::settle_show`): part of it.
+    if !conn.is_autocommit() {
+        let mut stmt = conn.prepare(sql)?;
+        let mut n = 0;
+        for &id in ids {
+            n += stmt.execute(rusqlite::params_from_iter(bind(id).iter()))?;
+        }
+        return Ok(n);
+    }
     let tx = conn.transaction()?;
     let mut n = 0;
     {

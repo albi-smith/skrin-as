@@ -69,8 +69,9 @@ const RESUME_EARLY_SECS: f64 = 5.0;
 const SAME_POINT_SECS: f64 = 10.0;
 const SAME_POINT_SHARE: f64 = 0.006;
 
-/// The account's resume list as last read, and when.
-static LIST: Mutex<Option<(Instant, Vec<Value>)>> = Mutex::new(None);
+/// An account's resume list as last read, when, and by which sign-in: each
+/// profile has its own.
+static LIST: Mutex<Option<(Instant, String, Vec<Value>)>> = Mutex::new(None);
 
 fn switched_on(conn: &Connection) -> bool {
     setting(conn, SWITCH_KEY).as_deref() != Some("0")
@@ -84,18 +85,22 @@ fn forget_list() {
 
 /// The resume list, from the copy kept for [`KEEP_FOR`] or from Trakt.
 async fn playback_list(client_id: &str, access: &str) -> Result<Vec<Value>, String> {
-    if let Some((at, items)) = LIST.lock().map_err(to_string_err)?.as_ref() {
-        if at.elapsed() < KEEP_FOR {
-            return Ok(items.clone());
-        }
+    if let Some(items) = kept_list(access) {
+        return Ok(items);
     }
     let (status, body) = crate::trakt::get(client_id, "/sync/playback", access).await?;
     if status != 200 {
         return Err(format!("/sync/playback answered {status}"));
     }
     let items = body.as_array().cloned().unwrap_or_default();
-    *LIST.lock().map_err(to_string_err)? = Some((Instant::now(), items.clone()));
+    *LIST.lock().map_err(to_string_err)? = Some((Instant::now(), access.to_string(), items.clone()));
     Ok(items)
+}
+
+fn kept_list(access: &str) -> Option<Vec<Value>> {
+    let list = LIST.lock().ok()?;
+    let (at, whose, items) = list.as_ref()?;
+    (whose == access && at.elapsed() < KEEP_FOR).then(|| items.clone())
 }
 
 // ---- reading: Trakt's resume points onto this library's files ---------------
@@ -237,13 +242,14 @@ fn apply(conn: &Connection, items: &[Value]) -> rusqlite::Result<usize> {
 /// connected, switched off, out of reach, or this is a self-test.
 #[tauri::command]
 pub async fn trakt_resume_sync(app: tauri::AppHandle) -> Result<usize, String> {
-    {
+    let profile = {
         let db = app.state::<Db>();
         let conn = db.0.lock().map_err(to_string_err)?;
         if !switched_on(&conn) {
             return Ok(0);
         }
-    }
+        crate::profiles::current()
+    };
     let Some((client_id, access)) = crate::trakt::signed_in(&app).await? else { return Ok(0) };
     let items = match playback_list(&client_id, &access).await {
         Ok(items) => items,
@@ -254,6 +260,10 @@ pub async fn trakt_resume_sync(app: tauri::AppHandle) -> Result<usize, String> {
     };
     let db = app.state::<Db>();
     let conn = db.0.lock().map_err(to_string_err)?;
+    // Somebody else's Skrin by now: these are not their places.
+    if crate::profiles::current() != profile {
+        return Ok(0);
+    }
     let changed = apply(&conn, &items).map_err(to_string_err)?;
     if changed > 0 {
         crate::log!("trakt: {changed} resume point(s) taken from Trakt");
@@ -634,5 +644,12 @@ mod tests {
         let episode = read_paused(&episode_paused(1, 3, 25.0)).unwrap();
         assert!(names(&film, &finished));
         assert!(!names(&episode, &finished));
+    }
+
+    #[test]
+    fn a_resume_list_is_its_own_sign_ins_only() {
+        *LIST.lock().unwrap() = Some((Instant::now(), "one".into(), vec![Value::Null]));
+        assert_eq!(kept_list("two"), None);
+        assert_eq!(kept_list("one"), Some(vec![Value::Null]));
     }
 }

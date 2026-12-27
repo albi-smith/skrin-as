@@ -624,6 +624,62 @@ fn a_file_past_the_end_is_placed_when_the_list_grows() {
     assert_eq!(needs_attention(&conn), [2, 3]);
 }
 
+/// A scan reads the files of every show first; what a person does to one of
+/// them before that show is written stands.
+#[test]
+fn what_a_person_decides_while_a_scan_settles_is_kept() {
+    let mut conn = library(&seasons(&[24, 24]));
+    for id in 1..=5 {
+        file(&conn, id, &format!("Lantern Harbor/Lantern Harbor - {}.mkv", 29 + id), None, 29 + id, "title 100%");
+    }
+    let read = waiting_files(&conn, None).unwrap();
+    placed(&mut conn, &[Placement { file_id: 1, season: Some(1), episode: Some(4), episode_last: None }], None).unwrap();
+    unlinked(&mut conn, &[2], "unlinked by hand").unwrap();
+    super::super::ignored(&mut conn, &[3]).unwrap();
+    conn.execute("DELETE FROM media_files WHERE id = 4", []).unwrap();
+    // Watched in an older copy of it: that comes back with the place, not after.
+    conn.execute(
+        "INSERT INTO watch_history (kind, provider, provider_id, season, episode, label, position_secs, completed, updated_at, profile_id)
+         SELECT kind, provider, provider_id, 2, 10, 'x', 0, 1, 5000, 1 FROM titles WHERE kind = 'series'",
+        [],
+    )
+    .unwrap();
+    let done = settle_files(&mut conn, read, When::Scan).unwrap();
+    assert_eq!(done, Settled { placed: vec![5], waiting: vec![] });
+    let watched: i64 = conn
+        .query_row("SELECT completed FROM playback_state WHERE file_id = 5 AND profile_id = 1", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(watched, 1);
+    assert_eq!(at(&conn, 1), (Some(1), Some(4)));
+    assert_eq!(state(&conn, 2).3, "unlinked by hand");
+    assert_eq!(state(&conn, 3).0, "ignored");
+    assert_eq!(at(&conn, 5), (Some(2), Some(10)));
+    assert!(conn.is_autocommit());
+}
+
+/// An episode watched while it stood nowhere: ticked, it is the episode's tick,
+/// and playing it on tells SIMKL and Trakt nothing.
+#[test]
+fn a_tick_goes_along_to_the_place_that_was_counted() {
+    let mut conn = library(&seasons(&[24, 24]));
+    for (key, value) in [("simkl_access_token", "a"), ("simkl_refresh_token", "r")] {
+        crate::settings::store(&conn, key, value).unwrap();
+    }
+    file(&conn, 1, "Lantern Harbor/Lantern Harbor - 30.mkv", None, 30, "title 100%");
+    conn.execute("INSERT INTO playback_state (file_id, position_secs, completed, updated_at, profile_id) VALUES (1, 0, 1, 5000, 1)", [])
+        .unwrap();
+    settle_after_scan(&mut conn).unwrap();
+    let kept: (i64, i64, i64, i64) = conn
+        .query_row("SELECT season, episode, completed, updated_at FROM watch_history WHERE profile_id = 1", [], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })
+        .unwrap();
+    assert_eq!(kept, (2, 6, 1, 5000));
+    conn.execute("UPDATE playback_state SET position_secs = 60, updated_at = 9000 WHERE profile_id = 1", []).unwrap();
+    assert_eq!(crate::history::remember(&conn, 1).unwrap(), 0);
+    assert_eq!(crate::tracking::waiting_count(&conn, crate::tracking::SIMKL), 0);
+}
+
 #[test]
 fn a_file_that_waits_for_a_list_is_left_alone_once_a_person_has_decided() {
     let mut conn = library(&seasons(&[12]));

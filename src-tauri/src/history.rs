@@ -288,22 +288,7 @@ pub fn remember(conn: &Connection, file_id: i64) -> rusqlite::Result<usize> {
                     ],
                 )?;
             }
-            (Some(s), None) => {
-                conn.execute(
-                    "INSERT INTO watch_history
-                        (kind, provider, provider_id, imdb_id, tmdb_id, season, episode, label,
-                         position_secs, duration_secs, completed, updated_at, profile_id)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
-                             (SELECT duration_secs FROM playback_state
-                               WHERE file_id = ?12 AND profile_id = ?13),
-                             ?10, ?11, ?13)",
-                    params![
-                        item.kind, item.provider, item.provider_id, item.imdb_id, item.tmdb_id,
-                        item.season, item.episode, item.label, s.position_secs,
-                        s.completed as i64, s.updated_at, file_id, crate::profiles::current()
-                    ],
-                )?;
-            }
+            (Some(s), None) => insert_own(conn, item, file_id, s)?,
             (None, Some((id, _))) => {
                 conn.execute(
                     "DELETE FROM watch_history WHERE id = ?1 AND profile_id = ?2",
@@ -378,6 +363,47 @@ pub fn restore(conn: &Connection, file_ids: &[i64]) -> rusqlite::Result<usize> {
         restored += crate::profiles::with(profile, || restore_here(conn, file_ids))?;
     }
     Ok(restored)
+}
+
+/// Files whose season and number were just worked out anew: a tick already on
+/// one is written down as the episode it now is, for every profile. Without
+/// that it stands on the file alone, does not go along to another device, and the
+/// next minute played would be told to SIMKL and Trakt as watched today.
+/// Nothing is queued: it is no news.
+pub fn keep_ticks(conn: &Connection, file_ids: &[i64]) -> rusqlite::Result<()> {
+    for profile in crate::profiles::ids(conn)? {
+        crate::profiles::with(profile, || -> rusqlite::Result<()> {
+            for &file_id in file_ids {
+                let Some(s) = own_state(conn, file_id)?.filter(|s| s.completed) else { continue };
+                for item in items_of(conn, file_id)? {
+                    if find(conn, &item)?.is_none() {
+                        insert_own(conn, &item, file_id, s)?;
+                    }
+                }
+            }
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+/// A new history row for an item, from the state of a file that shows it.
+fn insert_own(conn: &Connection, item: &Item, file_id: i64, s: State) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO watch_history
+            (kind, provider, provider_id, imdb_id, tmdb_id, season, episode, label,
+             position_secs, duration_secs, completed, updated_at, profile_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
+                 (SELECT duration_secs FROM playback_state
+                   WHERE file_id = ?12 AND profile_id = ?13),
+                 ?10, ?11, ?13)",
+        params![
+            item.kind, item.provider, item.provider_id, item.imdb_id, item.tmdb_id,
+            item.season, item.episode, item.label, s.position_secs,
+            s.completed as i64, s.updated_at, file_id, crate::profiles::current()
+        ],
+    )?;
+    Ok(())
 }
 
 /// [`restore`] for the current profile only.
@@ -561,6 +587,41 @@ fn merge_history(conn: &Connection, c: &Carried, skrin: bool) -> rusqlite::Resul
         Some((_, s)) => c.updated_at.max(s.updated_at + 1),
         None => c.updated_at,
     };
+    // A place can be newer on the file alone: Trakt's are, until it is played
+    // here. It stays, and the tick goes with it, as in `merge_undated`.
+    if c.completed && !existing.is_some_and(|(_, s)| s.completed) {
+        let copies = copies_of(conn, 0, std::slice::from_ref(&item))?;
+        let mut newest: Option<State> = None;
+        for &copy in &copies {
+            if let Some(s) = own_state(conn, copy)?.filter(|s| newest.is_none_or(|n| s.updated_at > n.updated_at)) {
+                newest = Some(s);
+            }
+        }
+        if let Some(own) = newest.filter(|s| {
+            !s.completed && s.updated_at >= at
+        }) {
+            match existing {
+                Some((id, _)) => {
+                    conn.execute(
+                        "UPDATE watch_history
+                            SET position_secs = ?2, completed = 1, updated_at = ?3, undated = ?4,
+                                imdb_id = COALESCE(imdb_id, ?5), tmdb_id = COALESCE(tmdb_id, ?6)
+                          WHERE id = ?1 AND profile_id = ?7",
+                        params![id, own.position_secs, own.updated_at, c.undated as i64, item.imdb_id, item.tmdb_id, crate::profiles::current()],
+                    )?;
+                }
+                None => insert(conn, &item, c, own.position_secs, own.updated_at)?,
+            }
+            for &copy in &copies {
+                conn.execute(
+                    "UPDATE playback_state SET completed = 1 WHERE file_id = ?1 AND profile_id = ?2",
+                    [copy, crate::profiles::current()],
+                )?;
+            }
+            restore_here(conn, &copies)?;
+            return Ok(outcome);
+        }
+    }
     // A rewatch begun on another Skrin does not make a date known here unknown.
     let undated = c.completed && c.undated && existing.is_none_or(|(_, s)| !s.completed || s.undated);
     match existing {

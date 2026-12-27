@@ -187,6 +187,13 @@ pub fn put_back(data_dir: &Path, name: &str) -> Result<Restored, String> {
         return Err(not_changed(format!("The safety copy {name} is no longer there.")));
     }
     check_copy(&source).map_err(not_changed)?;
+    // One made before 0.28.0 can hold the sign-ins of its day, and `tidy_copies`
+    // may not have come to it: the person is told that they are not put back.
+    if !matches!(db::may_hold_secrets(&source), Ok(false)) {
+        if let Err(e) = db::clean_copy(&source) {
+            crate::log!("backup: could not take the sign-ins out of {name}: {}", db_reason(&e));
+        }
+    }
 
     let library = data_dir.join("library.db");
     let aside = match library.exists() {
@@ -195,7 +202,8 @@ pub fn put_back(data_dir: &Path, name: &str) -> Result<Restored, String> {
     };
     match swap_in(data_dir, &source) {
         Ok(()) => {
-            prune_set_aside(data_dir, Some(name));
+            let made = aside.as_deref().and_then(Path::file_name).and_then(|n| n.to_str());
+            prune_set_aside(data_dir, Some(name), made);
             Ok(Restored { made_at })
         }
         Err(SwapFailed::Undone(reason)) => {
@@ -635,16 +643,20 @@ fn remove_copy(copy: &Path) {
 
 /// Keep the newest [`SET_ASIDE_KEPT`] libraries a restore replaced, and as many
 /// damaged ones. `spare` is the copy just put back, which stays whatever its age.
+/// `made` is the library it replaced: the newest, whatever its name says, as the
+/// clock can have been put right since the others.
 /// One that cannot be read now, or is from a newer Skrin, is neither counted nor
 /// removed.
-fn prune_set_aside(data_dir: &Path, spare: Option<&str>) {
+fn prune_set_aside(data_dir: &Path, spare: Option<&str>, made: Option<&str>) {
     let backups = data_dir.join(BACKUP_DIR);
     let of = |kind: &str| -> Vec<PathBuf> {
-        list(data_dir)
+        let mut names: Vec<String> = list(data_dir)
             .into_iter()
             .filter(|c| c.kind == kind && Some(c.name.as_str()) != spare)
-            .map(|c| backups.join(c.name))
-            .collect()
+            .map(|c| c.name)
+            .collect();
+        names.sort_by_key(|name| Some(name.as_str()) != made);
+        names.into_iter().map(|name| backups.join(name)).collect()
     };
     let whole = of("before_restore");
     if whole.len() > SET_ASIDE_KEPT {
@@ -667,7 +679,7 @@ fn prune_set_aside(data_dir: &Path, spare: Option<&str>) {
 /// that is damaged cannot be cleaned: kept before a restore, it is called what it
 /// is, else the next weekly copy removes it. One from a newer Skrin is left alone.
 pub fn tidy_copies(data_dir: &Path, wait: impl Fn()) {
-    prune_set_aside(data_dir, None);
+    prune_set_aside(data_dir, None, None);
     let backups = data_dir.join(BACKUP_DIR);
     for copy in list(data_dir).into_iter().filter(|c| c.kind != "damaged") {
         let path = backups.join(&copy.name);
@@ -1371,6 +1383,32 @@ mod tests {
         assert_eq!((count("library-damaged-"), count("library-auto-")), (3, 1), "{names:?}");
         assert!(!backups.join("library-damaged-2.db-wal").exists());
         assert!(backups.join("library-damaged-3.db-wal").exists());
+    }
+
+    /// Three copies dated by a clock that was years ahead, since put right.
+    #[test]
+    fn the_library_just_replaced_is_kept_whatever_the_clock_says() {
+        let dir = folder("aside-clock");
+        let backups = dir.join(BACKUP_DIR);
+        library_at(&dir.join("library.db"), 900.0);
+        for n in 1..=3 {
+            library_at(&backups.join(format!("library-before-restore-900000000{n}.db")), n as f64);
+        }
+        library_at(&backups.join("library-auto-v18-1.db"), 1.0);
+        put_back(&dir, "library-auto-v18-1.db").unwrap();
+        assert!(of_kind(&dir, "before_restore").iter().any(|p| position_in(p) == 900.0));
+    }
+
+    /// Put back before `tidy_copies` has come to it.
+    #[test]
+    fn a_copy_from_before_0_28_is_put_back_without_its_sign_ins() {
+        let dir = folder("old-signed-in");
+        library_at(&dir.join("library.db"), 900.0);
+        signed_in_at(&dir.join(BACKUP_DIR).join("library-before-restore-300.db"), 3.0);
+        put_back(&dir, "library-before-restore-300.db").unwrap();
+        let library = dir.join("library.db");
+        assert_eq!(position_in(&library), 3.0);
+        assert!(holds(&library, "this stays") && !holds(&library, TOKEN));
     }
 
     /// Every row of every table, to show that a copy written anew is the same.

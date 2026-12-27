@@ -43,9 +43,10 @@ export function resumePoint(progress: Progress | null): number | null {
  * `resumePoint` has seconds to offer instead.
  */
 export function resumeShare(progress: Progress | null): number | null {
-  if (!progress || progress.completed || resumePoint(progress) !== null) return null;
+  if (!progress || resumePoint(progress) !== null) return null;
   const share = progress.fraction;
-  if (share === null || share === undefined || !(share > 0.005) || share >= RESUME_MAX_FRACTION) {
+  const below = progress.completed ? REWATCH_MAX_FRACTION : RESUME_MAX_FRACTION;
+  if (share === null || share === undefined || !(share > 0.005) || share >= below) {
     return null;
   }
   return share;

@@ -472,11 +472,14 @@ pub fn waiting_count(conn: &Connection, service: &str) -> i64 {
     .unwrap_or(0)
 }
 
+/// What was sent is waiting no longer. A row sent with no date that has got one
+/// meanwhile (the film was finished here during the request) stays, and is sent
+/// again with it.
 pub fn forget_sent(conn: &Connection, sent: &[Waiting]) -> rusqlite::Result<()> {
     for row in sent {
         conn.execute(
-            "DELETE FROM watch_outbox WHERE id = ?1 AND profile_id = ?2",
-            params![row.id, crate::profiles::current()],
+            "DELETE FROM watch_outbox WHERE id = ?1 AND profile_id = ?2 AND undated = ?3",
+            params![row.id, crate::profiles::current(), row.watched_at.is_none()],
         )?;
     }
     Ok(())
@@ -659,6 +662,20 @@ mod tests {
         let prefix = if service == SIMKL { "simkl" } else { "trakt" };
         crate::settings::store(conn, &format!("{prefix}_access_token"), "a").unwrap();
         crate::settings::store(conn, &format!("{prefix}_refresh_token"), "r").unwrap();
+    }
+
+    #[test]
+    fn a_date_that_comes_while_the_undated_watch_is_sent_is_sent_too() {
+        let conn = db();
+        let film = |at| queue(&conn, SIMKL, "movie", Some("tt1"), None, None, None, at).unwrap();
+        assert!(film(None));
+        let sent = waiting(&conn, SIMKL, 10).unwrap();
+        assert!(film(Some(5_000)));
+        forget_sent(&conn, &sent).unwrap();
+        let left = waiting(&conn, SIMKL, 10).unwrap();
+        assert_eq!(left.iter().map(|w| w.watched_at).collect::<Vec<_>>(), [Some(5_000)]);
+        forget_sent(&conn, &left).unwrap();
+        assert_eq!(waiting_count(&conn, SIMKL), 0);
     }
 
     #[test]

@@ -930,7 +930,8 @@ pub struct TrailerTarget {
 pub const TMDB_MAX_AGE_SECS: i64 = 170 * 24 * 60 * 60;
 
 /// Titles whose TMDB data is older than `TMDB_MAX_AGE_SECS`, oldest first,
-/// and running shows whose next episode has aired since.
+/// running shows whose next episode has aired since, and shows some file waits
+/// for a longer episode list of (`waiting_for`, lifecycle/counting.rs), once a week.
 /// Only TMDB's: TVmaze and OMDb set no such limit.
 pub(crate) fn stale_titles(
     conn: &rusqlite::Connection,
@@ -946,7 +947,12 @@ pub(crate) fn stale_titles(
                  -- soonest, so a date TMDB has not moved on is not asked
                  -- about at every scan.
                  OR (kind = 'series' AND next_air_date IS NOT NULL AND next_air_date <> ''
-                     AND next_air_date < date(?3, 'unixepoch') AND fetched_at < ?3 - 86400))
+                     AND next_air_date < date(?3, 'unixepoch') AND fetched_at < ?3 - 86400)
+                 -- Nothing else makes that list grow for a show with no next
+                 -- date: between seasons, or ended as far as TMDB knows.
+                 OR (kind = 'series' AND fetched_at < ?3 - 7 * 86400
+                     AND id IN (SELECT waiting_for FROM media_files
+                                 WHERE waiting_for IS NOT NULL AND missing = 0)))
           ORDER BY fetched_at, id LIMIT ?2",
     )?;
     let rows = stmt.query_map(params![now - TMDB_MAX_AGE_SECS, limit, now], |r| {
@@ -1555,6 +1561,35 @@ mod tests {
             .collect();
         assert_eq!(stale, vec!["33", "22"]);
         assert_eq!(stale_titles(&conn, now, 1).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_show_a_file_waits_for_is_asked_about_again_after_a_week() {
+        let conn = library("waits");
+        let now = TMDB_MAX_AGE_SECS * 3;
+        let day = 86_400;
+        conn.execute_batch(&format!(
+            "UPDATE titles SET fetched_at = {now};
+             INSERT INTO titles (id, kind, provider, provider_id, title, fetched_at) VALUES
+                 (2, 'series', 'tmdb', '22', 'Waited for',  {old}),
+                 (3, 'series', 'tmdb', '33', 'Asked lately', {lately}),
+                 (4, 'series', 'tmdb', '44', 'Nobody waits', {old});",
+            old = now - 8 * day,
+            lately = now - 2 * day,
+        ))
+        .unwrap();
+        for (id, title) in [(901, 2), (902, 3)] {
+            conn.execute(
+                "INSERT INTO media_files (id, root_id, path, parent_dir, file_name, extension, size_bytes,
+                        modified_at, first_seen_at, last_seen_at, missing, match_status, waiting_for)
+                 VALUES (?1, (SELECT MIN(id) FROM library_roots), 'D:/TV/' || ?1, 'D:/TV', ?1, 'mkv', 1, 0, 0, 0, 0,
+                         'unmatched', ?2)",
+                [id, title],
+            )
+            .unwrap();
+        }
+        let asked: Vec<i64> = stale_titles(&conn, now, 10).unwrap().iter().map(|t| t.id).collect();
+        assert_eq!(asked, [2]);
     }
 
     /// A change of details language lists every TMDB title fetched in
