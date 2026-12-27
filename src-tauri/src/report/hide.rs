@@ -23,7 +23,7 @@ use std::path::Path;
 const MEDIA: &[&str] = &[
     "mkv", "mp4", "m4v", "avi", "mov", "wmv", "ts", "m2ts", "mts", "webm", "mpg", "mpeg", "flv", "ogm", "vob", "iso",
     "bdmv", "mpls", "3gp", "divx", "ogv", "strm", "srt", "ass", "ssa", "sub", "idx", "sup", "vtt", "nfo", "jpg", "jpeg",
-    "png", "webp", "tbn", "mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "mka", "mks", "edl", "part",
+    "rmvb", "png", "webp", "tbn", "mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "mka", "mks", "edl", "part",
 ];
 
 /// Codes for how a film is stored, which are no title: kept wherever they stand.
@@ -120,7 +120,45 @@ const NAMED: &[(Named, &str, &[&str])] = &[
     (Named::People, "The server has several users (", &["): type whose history"]),
     (Named::Folder, " has no shared folder called “", &["”"]),
     (Named::Path, "ResourceHandle for '", &["' ("]),
+    // The other device's own name, from copying.rs.
+    (Named::Server, "copy: received a library from ", &[" ("]),
+    (Named::Server, "copy: a wrong code from ", &[", "]),
+    (Named::Server, "copy: took in the library of ", &[": "]),
 ];
+
+/// The problems of the scan at start, as Browse.tsx writes them: a list of
+/// texts, most of them a film's or a show's title and then what went wrong.
+/// The film may have left the library since.
+const SCAN_PROBLEMS: &str = "startup scan problems: [";
+/// Those that begin with something else.
+const NO_TITLE_FIRST: &[&str] = &[
+    "files unread: ", "could not read: ", "videos gone: ", "folder now empty: ", "reading files: ", "measuring pictures: ",
+    "intro detection: ", "Worth a look: ", "Error: ", "TypeError: ",
+];
+/// How what went wrong begins. A title can hold ": " itself.
+const REASONS: &[&str] =
+    &["TMDB", "TVmaze", "OMDb", "IMDb", "Skrin", "HTTP", "Could ", "could ", "Error", "error ", "Failed", "failed", "TypeError"];
+
+/// How much of a scan's problem is the title before it.
+fn title_of_problem(problem: &str) -> Option<usize> {
+    if NO_TITLE_FIRST.iter().any(|p| problem.starts_with(p)) {
+        return None;
+    }
+    let ends = || problem.match_indices(": ").map(|(i, _)| i);
+    ends().find(|i| REASONS.iter().any(|r| problem[i + 2..].starts_with(r))).or_else(|| ends().last())
+}
+
+/// `\\n` as JSON writes a new line, where a path begins right after it: it ends
+/// the path before it, and the `n` is no part of the next one.
+fn escaped_line_end(text: &str) -> bool {
+    let Some(next) = text.strip_prefix("\\n") else { return false };
+    let mut chars = next.chars();
+    let (first, second, third) = (chars.next(), chars.next(), chars.next());
+    next.starts_with('/')
+        || next.starts_with("\\\\")
+        || (first.is_some_and(|c| c.is_ascii_alphabetic()) && second == Some(':') && third.is_some_and(|c| "/\\".contains(c)))
+        || ["smb://", "nfs://", "file://", "ftp://", "sftp://"].iter().any(|s| next.starts_with(s))
+}
 
 /// Sentences that begin with a server's name, by what follows it.
 const SERVER_FIRST: &[&str] = &[
@@ -356,6 +394,12 @@ impl Hider {
                 at = to;
                 continue;
             }
+            if before != Some('\\') && escaped_line_end(rest) {
+                out.push_str("\\n");
+                before = Some('\n');
+                at += 2;
+                continue;
+            }
             let c = rest.chars().next().unwrap_or(' ');
             let starts = !before.is_some_and(|b| b.is_alphanumeric() || b == '_');
             if let Some((used, said)) = self.known_thing(line, at, before, c, starts) {
@@ -554,6 +598,10 @@ impl Hider {
     }
 
     fn host(&mut self, host: &str) -> String {
+        // `user:password@server`: neither may be read.
+        if let Some((_, server)) = host.rsplit_once('@') {
+            return format!("login@{}", self.host(server));
+        }
         // `[fe80::1]:445`: the colons inside are not a port's.
         if let Some((inner, port)) = host.strip_prefix('[').and_then(|h| h.split_once(']')) {
             let said = self.address(inner).unwrap_or_else(|| self.stand_in("home-address", inner));
@@ -657,6 +705,9 @@ impl Hider {
             if let Some(i) = rest.get(3..).and_then(|r| r.find(mark)).map(|i| i + 3) {
                 stop = stop.min(i);
             }
+        }
+        if let Some((i, _)) = rest[..stop].match_indices("\\n").find(|(i, _)| !rest[..*i].ends_with('\\') && escaped_line_end(&rest[*i..])) {
+            stop = i;
         }
         let mut open = 0i32;
         for (i, c) in rest[..stop].char_indices() {
@@ -780,12 +831,18 @@ impl Hider {
         let mut out = String::with_capacity(line.len());
         let mut left = line;
         while let Some(end) = media_end_where(left, |stem| stem.ends_with(|c: char| !c.is_whitespace() && c != '>' && c != '*') && !said_already(stem)) {
-            let mut from = 0;
-            for mark in ["opening ", "could not add ", ": ", "] ", "\"", "'", "“", "‘", "(", "=", "/", "\\"] {
-                if let Some(i) = left[..end].rfind(mark) {
-                    from = from.max(i + mark.len());
+            let after = |mark: &str| left[..end].rfind(mark).map(|i| i + mark.len());
+            // After these comes the whole name, whatever is in it.
+            let from = ["opening ", "could not add "].iter().filter_map(|m| after(m)).max().unwrap_or_else(|| {
+                let mut from = 0;
+                for mark in [": ", "] ", "\"", "'", "“", "‘", "(", "=", "/", "\\"] {
+                    // `Name (1995).mkv`: closed again, it is in the name.
+                    if let Some(i) = after(mark).filter(|i| mark != "(" || !left[*i..end].contains(')')) {
+                        from = from.max(i);
+                    }
                 }
-            }
+                from
+            });
             out.push_str(&left[..from]);
             out.push_str(&self.name(&left[from..end]));
             left = &left[end..];
@@ -941,6 +998,23 @@ fn names_in_sentences(line: &str) -> Vec<(usize, usize, Named)> {
             found.push((from, to, what));
         }
     };
+    if let Some(at) = line.find(SCAN_PROBLEMS) {
+        let mut at = at + SCAN_PROBLEMS.len();
+        while let Some(from) = line[at..].find('"').map(|i| at + i + 1) {
+            let mut escaped = false;
+            let to = line[from..]
+                .find(|c| {
+                    let ends = c == '"' && !escaped;
+                    escaped = c == '\\' && !escaped;
+                    ends
+                })
+                .map_or(line.len(), |i| from + i);
+            if let Some(title) = title_of_problem(&line[from..to]) {
+                add(from, from + title, Named::Folder);
+            }
+            at = (to + 1).min(line.len());
+        }
+    }
     for (what, mark, ends) in NAMED {
         for (at, _) in line.match_indices(mark) {
             let from = at + mark.len();
@@ -1023,9 +1097,14 @@ fn media_end_where(text: &str, wanted: impl Fn(&str) -> bool) -> Option<usize> {
 
 /// `stem` ends in a stand-in, or in a file of Skrin's own named by a number.
 fn said_already(stem: &str) -> bool {
-    let word = stem.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
-    let letters = word.trim_end_matches(|c: char| c.is_ascii_digit());
-    ["name", "title", "id", ""].contains(&letters)
+    // `(name3)` is one, `Heat (1995)` is not: a number alone only as a whole name.
+    let stem = stem.trim_end_matches([')', ']', '}', '\'', '"']);
+    let from = stem.rfind(|c: char| !c.is_alphanumeric()).map_or(0, |i| i + stem[i..].chars().next().map_or(1, char::len_utf8));
+    let letters = stem[from..].trim_end_matches(|c: char| c.is_ascii_digit());
+    match letters {
+        "" => stem[..from].is_empty() || stem[..from].ends_with(['/', '\\']),
+        _ => ["name", "title", "id"].contains(&letters),
+    }
 }
 
 /// `folder` in `text` replaced by `with` where a whole folder of that name stands.
@@ -1095,6 +1174,79 @@ mod tests {
             r"file-loaded for D:\Movies\name1<x x (####)>\name2<x.x.####.2160p.HDR-x>.mkv, not D:\/Movies\name1<x x (####)>\name3.mkv: left alone"
         );
         assert_eq!(hide(r"open D:\TV\Great Show\Season 2\Great Show S02E05.mkv"), r"open D:\TV\name1<x x>\Season 2\name2<x x S02E05>.mkv");
+    }
+
+    /// The list of a scan's problems is JSON: its line ends are a backslash and an n.
+    #[test]
+    fn every_unread_file_of_a_scan_is_hidden() {
+        for (a, b) in [
+            ("/mnt/m/Anna/a.mp4", "/mnt/m/Berit Wedding/b.mp4"),
+            ("smb://nas/m/Anna/a.mp4", "smb://nas/m/Berit Wedding/b.mp4"),
+            ("D:\\\\m\\\\Anna\\\\a.mp4", "D:\\\\m\\\\Berit Wedding\\\\b.mp4"),
+            ("/mnt/m/Anna/a.mp4", "/mnt/m/Heat (1995)/Heat (1995)"),
+        ] {
+            let line = format!("WARN] startup scan problems: [\"files unread: 3 :: {a}\\n{b}\\n{a}\"]");
+            let out = Hider::default().line(&line);
+            for name in ["Anna", "Berit", "Wedding", "Heat"] {
+                assert!(!out.contains(name), "{out}");
+            }
+            assert!(out.starts_with("WARN] startup scan problems: [\"files unread: 3 :: "), "{out}");
+        }
+    }
+
+    /// Titles there are hidden by where they stand: the library may not have them any more.
+    #[test]
+    fn a_title_a_scan_had_trouble_with_is_hidden_without_the_library() {
+        let line = r#"WARN] startup scan problems: ["Secret Film: TMDB could not be reached: timeout","Secret: The Return: TMDB said 500","Secret \"Two\": odd","12: error sending request","videos gone: 3 :: D:\\Films","reading files: nothing"]"#;
+        let out = Hider::default().line(line);
+        assert!(!out.contains("Secret") && !out.contains("Return") && !out.contains("Two"), "{out}");
+        for kept in ["TMDB could not be reached: timeout", "TMDB said 500", "error sending request", "videos gone: 3 :: ", "reading files: nothing"] {
+            assert!(out.contains(kept), "{kept} is gone from {out}");
+        }
+    }
+
+    #[test]
+    fn the_other_device_of_a_copy_is_hidden() {
+        for line in [
+            "RUST] copy: received a library from ANNA-LAPTOP (5 bytes)",
+            "RUST] copy: a wrong code from ANNA-LAPTOP, 2 tries left",
+            "RUST] copy: took in the library of ANNA-LAPTOP: Report { titles: 3 }",
+        ] {
+            let out = Hider::default().line(line);
+            assert!(!out.contains("ANNA") && out.contains("server1"), "{out}");
+        }
+    }
+
+    #[test]
+    fn a_loose_name_that_ends_in_a_year_is_hidden() {
+        for name in ["Heat (1995).mkv", "Heat's Night: Part 'Two'.mkv", "Heat 1995.mkv", "Heat.1995.mkv", "Heat [1995].mkv", "Heat - 12.mkv"] {
+            let out = Hider::default().line(&format!("INFO] player: first picture 420 ms after opening {name}"));
+            assert!(!out.contains("Heat") && !out.contains("1995"), "{out}");
+            assert!(!out.contains("Part") && !out.contains("Two"), "{out}");
+            assert!(out.contains("first picture 420 ms after opening "), "{out}");
+        }
+    }
+
+    #[test]
+    fn a_password_in_a_servers_address_is_hidden() {
+        for line in [
+            "RUST] network: checking alice:ExamplePass@cellar-nas: not a share address: x",
+            "RUST] network: checking alice:Example@Pass@cellar-nas:4450: not a share address: x",
+            "opening smb://alice:ExamplePass@cellar-nas/Films/a.mkv",
+        ] {
+            let out = Hider::default().line(line);
+            for word in ["alice", "Example", "Pass", "cellar"] {
+                assert!(!out.contains(word), "{out}");
+            }
+        }
+    }
+
+    /// A type the scanner takes and this does not know leaves a film's name readable.
+    #[test]
+    fn every_video_type_ends_a_name() {
+        for kind in crate::scanner::VIDEO_EXTENSIONS {
+            assert!(MEDIA.contains(kind), "{kind}");
+        }
     }
 
     /// Every one of these is a film, and every word of it an ordinary one.

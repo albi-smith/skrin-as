@@ -53,7 +53,9 @@ impl Address {
         let rest = &path[SCHEME.len()..];
         // `\` too: a path joined on Windows (`Path::join`) gains one.
         let mut parts = rest.split(['/', '\\']).filter(|p| !p.is_empty());
+        // A sign-in written into the address is no part of the server's name.
         let host = parts.next()?;
+        let host = host.rsplit_once('@').map_or(host, |(_, server)| server);
         let share = parts.next()?.to_string();
         let inner = parts.collect::<Vec<_>>().join("/");
         let (server, port) = match host.rsplit_once(':') {

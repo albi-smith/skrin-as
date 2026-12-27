@@ -897,7 +897,7 @@ fn apply_received(db: &Db, r: &Receiver, choices: Vec<Chosen>) -> Result<MoveRep
         return Err("Nothing was received.".into());
     };
     let report = take_in(&mut conn, copy, &choices)?;
-    crate::log!("copy: took in {report:?} from {}", copy.from);
+    crate::log!("copy: took in the library of {}: {report:?}", copy.from);
     shared.phase = Phase::Taken;
     shared.copy = None;
     Ok(report)

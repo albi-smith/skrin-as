@@ -149,6 +149,8 @@ test('Android TV: Send a report shows the code a phone fetches it by, and no fol
   await expect(card).toContainText('The page is open on the other device');
   await event('fetch');
   await expect(card).toContainText('You can close this');
+  // Handed out for as long as this is open, so the code is there for as long.
+  await expect(card).toContainText('http://192.168.1.30:50200/482913');
 
   // The share sheet is still there for a TV that has an app for it.
   if ((await focused(page)) === 'Close') await press(page, 'ArrowRight');

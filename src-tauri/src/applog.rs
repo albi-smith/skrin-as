@@ -102,6 +102,10 @@ fn stamp() -> u64 {
         .unwrap_or(0)
 }
 
+/// The last line of a log that got too long in the middle of a session. The
+/// session did not end there (report.rs).
+pub(crate) const GOES_ON: &str = "--- this session goes on in the next newer log ---";
+
 /// Append one line. Never fails the caller: a log that cannot be written must
 /// not take down whatever was trying to report something.
 pub fn write(level: &str, message: &str) {
@@ -117,7 +121,14 @@ pub fn write(level: &str, message: &str) {
 
     if std::fs::metadata(path).is_ok_and(|m| m.len() > MAX_BYTES) {
         if let Some(dir) = path.parent() {
+            let say = |words: &str| {
+                if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+                    let _ = writeln!(file, "[{}][RUST] {words}", stamp());
+                }
+            };
+            say(GOES_ON);
             rotate(dir, &[APP_LOG]);
+            say(&format!("--- Skrin {} started earlier; its log goes on here ---", env!("CARGO_PKG_VERSION")));
         }
     }
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {

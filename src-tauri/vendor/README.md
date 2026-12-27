@@ -60,6 +60,8 @@ its 128 credits for good. The ninth waited for the whole timeout and failed.
   when it comes, so it also helps the requests waiting beside it. The charge is
   the one Skrin sent and is taken off once, with the final answer. A connection
   never holds more than 8192 credits, whatever the server says.
+- A read of a file says which command it waits for (`resource/file.rs`), so an
+  interim answer to another one gives it no credits.
 - An encrypted request takes no grant from an unencrypted interim answer.
   What is checked on any message is as before.
 - Without large MTU (SMB 2.0.2) there is one credit, and the final answer

@@ -32,6 +32,12 @@ const LISTEN_ON: Ipv4Addr = Ipv4Addr::UNSPECIFIED;
 const LISTEN_ON: Ipv4Addr = Ipv4Addr::LOCALHOST;
 /// How long a card left open goes on handing the report out.
 const OPEN_FOR: Duration = Duration::from_secs(10 * 60);
+/// The card asks how it goes once a second. When nobody has for this long, there
+/// is no card: its page was loaded anew, or Android put Skrin to sleep behind
+/// another app.
+const UNWATCHED: Duration = Duration::from_secs(20);
+/// A zip on its way when the time is up may arrive, but not for ever.
+const LAST_ONE: Duration = Duration::from_secs(2 * 60);
 /// Different wrong codes before it stops.
 const TRIES: usize = 3;
 /// Connections at once; more are closed unanswered.
@@ -64,6 +70,10 @@ struct Shared {
     fetched: bool,
     /// Zips on their way out now: the time running out waits for them.
     sending: usize,
+    /// Nothing new is handed out after this.
+    until: Instant,
+    /// When the card last asked.
+    watched: Instant,
 }
 
 struct Server {
@@ -85,11 +95,13 @@ impl Server {
             visited: false,
             fetched: false,
             sending: 0,
+            until: Instant::now() + open_for,
+            watched: Instant::now(),
         }));
         let stop = Arc::new(AtomicBool::new(false));
         {
             let (shared, stop) = (shared.clone(), stop.clone());
-            std::thread::spawn(move || accept(&listener, &shared, &stop, open_for));
+            std::thread::spawn(move || accept(&listener, &shared, &stop));
         }
         Ok(Server { shared, stop, port })
     }
@@ -115,12 +127,18 @@ fn end(shared: &Mutex<Shared>, why: Phase) {
     }
 }
 
-fn accept(listener: &TcpListener, shared: &Arc<Mutex<Shared>>, stop: &Arc<AtomicBool>, open_for: Duration) {
-    let until = Instant::now() + open_for;
+fn accept(listener: &TcpListener, shared: &Arc<Mutex<Shared>>, stop: &Arc<AtomicBool>) {
     let busy = Arc::new(AtomicUsize::new(0));
     while !stop.load(Ordering::SeqCst) {
-        if Instant::now() >= until && shared.lock().map_or(true, |s| s.sending == 0) {
-            end(shared, Phase::Expired);
+        let now = Instant::now();
+        let over = match shared.lock() {
+            Ok(s) if now >= s.watched + UNWATCHED => Some(Phase::Stopped),
+            Ok(s) => (now >= s.until && (s.sending == 0 || now >= s.until + LAST_ONE)).then_some(Phase::Expired),
+            Err(_) => Some(Phase::Stopped),
+        };
+        if let Some(why) = over {
+            crate::log!("report: no longer handed out ({why:?})");
+            end(shared, why);
             stop.store(true, Ordering::SeqCst);
             return;
         }
@@ -182,7 +200,7 @@ fn what(path: &str, name: &str, shared: &Mutex<Shared>, stop: &AtomicBool) -> Gi
         return Give::Nothing;
     }
     let Ok(mut s) = shared.lock() else { return Give::Nothing };
-    if s.phase != Phase::Open {
+    if s.phase != Phase::Open || Instant::now() >= s.until {
         return Give::Nothing;
     }
     if code != s.code {
@@ -397,7 +415,10 @@ pub fn report_serve_status() -> Result<Option<Handing>, String> {
     let slot = SERVING.lock().map_err(to_string_err)?;
     let ip = *ADDRESS.lock().map_err(to_string_err)?;
     match (slot.as_ref(), ip) {
-        (Some(server), Some(ip)) => handing(server, ip).map(Some),
+        (Some(server), Some(ip)) => {
+            server.shared.lock().map_err(to_string_err)?.watched = Instant::now();
+            handing(server, ip).map(Some)
+        }
         _ => Ok(None),
     }
 }
@@ -451,6 +472,39 @@ mod tests {
         s.read_to_end(&mut all).unwrap();
         let at = all.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
         (String::from_utf8(all[..at].to_vec()).unwrap(), all[at..].to_vec())
+    }
+
+    /// Fetched or not, nothing new starts after the time, also while a zip is
+    /// still on its way out.
+    #[test]
+    fn a_fetch_on_its_way_does_not_keep_the_door_open() {
+        let m = made("after-the-time", 1000, Duration::from_secs(60));
+        m.server.shared.lock().unwrap().sending = 1;
+        assert!(ask(&m, &format!("GET /{CODE}")).0.starts_with("HTTP/1.1 200"));
+        m.server.shared.lock().unwrap().until = Instant::now();
+        assert!(ask(&m, &format!("GET /{CODE}/skrin-report-1.zip")).0.starts_with("HTTP/1.1 404"));
+        assert_eq!(phase(&m), Phase::Open);
+        m.server.shared.lock().unwrap().sending = 0;
+        ends(&m, Phase::Expired);
+    }
+
+    #[test]
+    fn with_no_card_that_asks_it_stops() {
+        let m = made("unwatched", 1000, Duration::from_secs(60));
+        let mut s = m.server.shared.lock().unwrap();
+        s.watched = s.watched.checked_sub(UNWATCHED).unwrap();
+        drop(s);
+        ends(&m, Phase::Stopped);
+    }
+
+    fn ends(m: &Made, how: Phase) {
+        for _ in 0..100 {
+            if phase(m) != Phase::Open {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(phase(m), how);
     }
 
     fn phase(m: &Made) -> Phase {

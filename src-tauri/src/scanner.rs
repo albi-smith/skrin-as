@@ -21,7 +21,7 @@ use walkdir::WalkDir;
 
 /// Container formats worth indexing. Deliberately excludes subtitle and image
 /// sidecars — those are discovered relative to a media file, not scanned for.
-const VIDEO_EXTENSIONS: &[&str] = &[
+pub(crate) const VIDEO_EXTENSIONS: &[&str] = &[
     "mkv", "mp4", "m4v", "avi", "mov", "wmv", "flv", "webm", "mpg", "mpeg", "m2ts", "ts", "vob",
     "iso", "divx", "ogm", "rmvb", "3gp", "mts",
 ];

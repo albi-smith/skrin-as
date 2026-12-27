@@ -26,7 +26,7 @@ export interface Fetching {
 }
 
 function words(state: Fetching['state'], now: Handing | null, slow: boolean, error: string): string[] {
-  if (now?.fetched) return ['The report was fetched. You can close this.'];
+  if (now?.fetched) return ['You can close this. Until you do, the code still works, if the file has to be fetched again.'];
   switch (state) {
     case null:
       return ['One moment…'];
@@ -126,9 +126,9 @@ export function useReportFetch(path: string): Fetching {
   const ended = state === 'locked' || state === 'expired' || state === 'stopped';
   return {
     state,
-    title: now?.fetched ? 'The report is on the other device' : ended ? 'The code has ended' : 'Get the report on your phone',
+    title: now?.fetched ? 'The report was fetched' : ended ? 'The code has ended' : 'Get the report on your phone',
     lines: words(state, now, slow, error),
-    url: state === 'open' && !now?.fetched ? (now?.url ?? null) : null,
+    url: state === 'open' ? (now?.url ?? null) : null,
     qr,
     again: ended || state === 'none' || state === 'failed' ? again : null,
   };

@@ -307,6 +307,7 @@ fn open_from_a_safety_copy(
     );
     if !put_back {
         log!("library: the safety copy was declined; closing");
+        log!("{CLOSED}");
         std::process::exit(0);
     }
     backup::put_back(dir, &copy.name)?;

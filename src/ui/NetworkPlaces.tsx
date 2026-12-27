@@ -151,12 +151,14 @@ function Address({ onStep }: { onStep: (next: NetStep) => void }) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => void navFocus('net-address'), []);
-  // Forgiving of the forms people copy: smb://nas/films, \\nas\films.
+  // Forgiving of the forms people copy: smb://nas/films, \\nas\films, and
+  // smb://user:password@nas, whose sign-in is asked for on the next page.
   const host = address
     .trim()
     .replace(/^smb:/i, '')
     .replace(/^[/\\]+/, '')
-    .split(/[/\\]/)[0];
+    .split(/[/\\]/)[0]
+    .replace(/^.*@/, '');
   // Whether anything answers there, before a user name and password are
   // typed for it on a remote (owner, 2026-10-04).
   const next = async () => {

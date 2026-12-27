@@ -41,6 +41,9 @@ pub struct Report {
 /// issue takes.
 const MAX_ALL: usize = 96 * 1024 * 1024;
 
+/// Said first where the library could not be asked for its names.
+const UNKNOWN_NAMES: &str = "The library could not be read, so a film's title in the middle of a sentence may still be readable here.\n";
+
 /// Pack the report and save it. Showing it is `show_report`'s, on a press.
 #[tauri::command]
 pub async fn make_report(app: tauri::AppHandle) -> Result<Report, String> {
@@ -53,17 +56,21 @@ pub async fn make_report(app: tauri::AppHandle) -> Result<Report, String> {
         // On a connection of its own: the page goes on meanwhile. Without the
         // library's names the report is still made; paths and addresses are
         // hidden by how they look.
-        match crate::db::open_secondary(&data.join("library.db")) {
+        let known = match crate::db::open_secondary(&data.join("library.db")) {
             Ok(conn) => know_the_library(&mut hider, &conn),
-            Err(e) => crate::log!("report: the library's names could not be read: {e}"),
-        }
+            Err(e) => {
+                crate::log!("report: the library's names could not be read: {e}");
+                false
+            }
+        };
         let now = now_secs();
         let about = format!(
-            "Skrin {} on {} {}, packed {} UTC\n",
+            "Skrin {} on {} {}, packed {} UTC\n{}",
             app.package_info().version,
             std::env::consts::OS,
             std::env::consts::ARCH,
-            readable(now)
+            readable(now),
+            if known { "" } else { UNKNOWN_NAMES }
         );
         let (zip, files) = pack(&data.join(crate::applog::DIR), &mut hider, &about, &equipment, now).map_err(to_string_err)?;
 
@@ -98,7 +105,9 @@ fn report_folder(app: &tauri::AppHandle, data: &Path) -> Result<std::path::PathB
 
 /// What the library can say about names: folders, files, films, shows,
 /// episodes, playlists, people's profiles and the servers signed in to.
-fn know_the_library(hider: &mut Hider, conn: &rusqlite::Connection) {
+/// False when some of it could not be read.
+fn know_the_library(hider: &mut Hider, conn: &rusqlite::Connection) -> bool {
+    let whole = std::cell::Cell::new(true);
     let all = |sql: &str, each: &mut dyn FnMut(String)| {
         let mut read = || -> rusqlite::Result<()> {
             let mut stmt = conn.prepare(sql)?;
@@ -111,6 +120,7 @@ fn know_the_library(hider: &mut Hider, conn: &rusqlite::Connection) {
             Ok(())
         };
         if let Err(e) = read() {
+            whole.set(false);
             crate::log!("report: names not read ({sql}): {e}");
         }
     };
@@ -130,6 +140,7 @@ fn know_the_library(hider: &mut Hider, conn: &rusqlite::Connection) {
         hider.know_word(&server, "server");
         hider.know_word(&user, "person");
     }
+    whole.get()
 }
 
 /// The zip and what is in it: the summary, then each session, newest first.
@@ -218,6 +229,8 @@ fn session_summary(name: &str, text: &str, running: bool) -> String {
         "still running"
     } else if text.contains(crate::CLOSED) {
         "closed as it should"
+    } else if text.contains(crate::applog::GOES_ON) {
+        "goes on in the next newer log"
     } else if !says_when_closed(version) {
         "end not known (this version did not write it down)"
     } else if cfg!(target_os = "android") {
@@ -513,6 +526,24 @@ mod tests {
         assert!(summary.contains("  Shown to the person:\n    [2026-12-26 21:20:10][WARN] shown to the user: Could not play this file.\n"), "{summary}");
         assert!(summary.contains("the player's errors:\n    [   2.2][e][file] Cannot open file\n"), "{summary}");
         assert_eq!(summary.matches("no picture").count(), 1, "{summary}");
+    }
+
+    /// A log that got too long in mid-session is no session that crashed.
+    #[test]
+    fn a_long_session_is_not_called_a_crash() {
+        let on = crate::applog::GOES_ON;
+        let dir = logs(
+            "long",
+            &[
+                ("app.log", "[1798325317][RUST] --- Skrin 0.28.0 started earlier; its log goes on here ---\n"),
+                ("app.previous.log", &format!("[1798325217][RUST] --- Skrin 0.28.0 started ---\n[1798325218][RUST] {on}\n")),
+            ],
+        );
+        let (zip, _) = pack(&dir, &mut Hider::new(None, None), "about\n", "screen\n", 0).unwrap();
+        let summary = unpacked(&zip).into_iter().find(|(n, _)| n == "summary.txt").unwrap().1;
+        assert!(summary.contains("Skrin 0.28.0, goes on in the next newer log"), "{summary}");
+        assert!(summary.contains("Skrin 0.28.0, still running"), "{summary}");
+        assert!(!summary.contains("ENDED") && !summary.contains("ended by Android"), "{summary}");
     }
 
     /// INBOX 102: named in an old session only, and by itself in the newest.
