@@ -10,9 +10,10 @@
 //! separator that broke GitHub #88.
 //!
 //! Names are found two ways, as neither is enough alone: by where they stand
-//! (a path, an address, mpv's track and tag lines), which also catches films
-//! that have left the library; and by the library's own list, for a title in
-//! the middle of a sentence. When it is not clear where a name ends, more is
+//! (a path, an address, mpv's track and tag lines, Skrin's own sentences about
+//! a network drive), which also catches films that have left the library and
+//! drives that never let Skrin in; and by the library's own list, for a title
+//! in the middle of a sentence. When it is not clear where a name ends, more is
 //! hidden rather than less.
 
 use std::collections::{HashMap, HashSet};
@@ -76,6 +77,68 @@ const KEPT_QUERIES: &[&str] = &[
 
 /// Account names that are nobody's in particular; hiding them would only maim the text.
 const COMMON_ACCOUNTS: &[&str] = &["admin", "administrator", "user", "guest", "root", "public", "owner", "anonymous", "test"];
+
+/// Words the log is built of, and the summary read by (report.rs). A drive of
+/// such a name is hidden where a sentence or a path names it, not elsewhere.
+const LOG_WORDS: &[&str] =
+    &["skrin", "kinema", "rust", "error", "warn", "started", "closed", "shown", "the", "network", "netshare", "server"];
+
+/// What a sentence of Skrin's names.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Named {
+    Server,
+    Person,
+    /// Several, with ", " between them.
+    People,
+    Folder,
+    Path,
+}
+
+/// Sentences that name something after the first text and before one of the
+/// others; with none, up to where that part of the line ends.
+/// From netshare.rs, share_logins.rs, import_watched.rs, errors.ts and the SMB
+/// library. A drive that refused the sign-in is known from these alone (INBOX
+/// 102). Tests below read those files: a new sentence has to be told here.
+const NAMED: &[(Named, &str, &[&str])] = &[
+    (Named::Server, "network: checking ", &[": "]),
+    (Named::Server, "network: signing in to ", &[": "]),
+    (Named::Server, "network: the sign-in for ", &[" could not be unlocked", " is kept until Skrin closes"]),
+    (Named::Server, "network: ", &[" took the sign-in, and not IPC$", " gave no list of its shares"]),
+    (Named::Server, "netshare: ", &[": "]),
+    (Named::Server, "Nothing answers as a network drive at ", &[". Check the address"]),
+    (Named::Server, "Skrin could not ask ", &[" for its shares"]),
+    (Named::Server, "Could not reach ", &[": "]),
+    (Named::Server, "Couldn’t reach ", &[". Check the connection"]),
+    (Named::Server, "Connecting to ", &[" failed because of a fault in Skrin"]),
+    (Named::Server, "Invalid address: ", &[]),
+    (Named::Server, "That user is switched off on ", &[". Use another user"]),
+    (Named::Server, "That user is locked on ", &[" after too many"]),
+    (Named::Server, "That user’s password on ", &[" has to be changed"]),
+    (Named::Server, "That folder or file is not on ", &[" any more"]),
+    (Named::Server, "Another program on ", &[" has that file open"]),
+    (Named::Person, "The server has no user called ", &[".\n"]),
+    (Named::People, "The server has several users (", &["): type whose history"]),
+    (Named::Folder, " has no shared folder called “", &["”"]),
+    (Named::Path, "ResourceHandle for '", &["' ("]),
+];
+
+/// Sentences that begin with a server's name, by what follows it.
+const SERVER_FIRST: &[&str] = &[
+    " refused the sign-in: ",
+    " needs a sign-in first: ",
+    " will not list its shares",
+    " answered, but Skrin could not agree on an SMB version",
+    " answered, but it does not sign its replies",
+    " let Skrin in, but ",
+    " has no shared folder ",
+    " did not accept that user name and password",
+    " does not let that user sign in",
+    " closed the connection. Try again",
+    " refused with an error Skrin has no words for",
+];
+
+/// What those sentences say where they know no name.
+const NO_NAME: &[&str] = &["the network drive", "the server", "the service"];
 
 /// Folders of the system or of programs: what is in them is wanted.
 const SYSTEM_WINDOWS: &[&str] = &["windows", "program files", "program files (x86)", "programdata"];
@@ -149,11 +212,55 @@ impl Hider {
     /// One word naming a computer (`server`) or somebody (`person`).
     pub fn know_word(&mut self, word: &str, kind: &'static str) {
         let word = word.trim().to_lowercase();
-        let word = word.split(':').next().unwrap_or("");
+        let word = word.split(':').next().unwrap_or("").trim_end_matches('.');
         let short = word.chars().count() < 3;
-        if !short && !common_word(word) && !COMMON_ACCOUNTS.contains(&word) && word.parse::<std::net::IpAddr>().is_err() && !is_service(word) {
+        if !short && !common_word(word) && !LOG_WORDS.contains(&word) && !COMMON_ACCOUNTS.contains(&word) && word.parse::<std::net::IpAddr>().is_err() && !is_service(word) {
             self.words.entry(word.to_string()).or_insert(kind);
         }
+    }
+
+    /// The servers and people a log names, before any log is hidden: one named
+    /// in an old session only can stand by itself in a newer one.
+    pub fn learn(&mut self, log: &str) {
+        for mark in ["smb://", "\\\\"] {
+            for (at, _) in log.match_indices(mark) {
+                let rest = log[at + mark.len()..].trim_start_matches('\\');
+                let end = rest.find(|c: char| !(c.is_alphanumeric() || "-_.:@".contains(c))).unwrap_or(rest.len());
+                // As in `known_thing`: `\\n` in quoted code is no server.
+                if end > 0 && rest[end..].starts_with(['/', '\\']) {
+                    self.know_word(rest[..end].rsplit('@').next().unwrap_or(""), "server");
+                }
+            }
+        }
+        for line in log.lines() {
+            // As `line` is given it, without the time.
+            let line = line.split_once("][").map_or(line, |(_, rest)| rest);
+            for (from, to, what) in names_in_sentences(line) {
+                match what {
+                    Named::Server => self.know_word(&line[from..to], "server"),
+                    Named::Person => self.know_word(&line[from..to], "person"),
+                    Named::People => line[from..to].split(", ").for_each(|n| self.know_word(n, "person")),
+                    Named::Folder | Named::Path => {}
+                }
+            }
+        }
+    }
+
+    /// What is said for a name that stands at `from..to` of a sentence.
+    fn named(&mut self, what: Named, name: &str) -> String {
+        match what {
+            Named::Server => self.host(name),
+            Named::Person => self.word("person", name),
+            Named::People => name.split(", ").map(|n| self.word("person", n)).collect::<Vec<_>>().join(", "),
+            Named::Folder => self.name(name),
+            Named::Path => self.hidden_path(name),
+        }
+    }
+
+    /// A name's stand-in, of the kind it is known as elsewhere.
+    fn word(&mut self, kind: &'static str, name: &str) -> String {
+        let kind = self.words.get(&name.to_lowercase()).copied().unwrap_or(kind);
+        self.stand_in(kind, name)
     }
 
     /// The same stand-in for the same thing, whatever its case.
@@ -238,8 +345,17 @@ impl Hider {
         let mut out = String::with_capacity(line.len());
         let mut at = 0;
         let mut before: Option<char> = None;
+        let mut named = names_in_sentences(line).into_iter().peekable();
         while at < line.len() {
             let rest = &line[at..];
+            // One inside a path went with the path.
+            while named.next_if(|(from, ..)| *from < at).is_some() {}
+            if let Some((_, to, what)) = named.next_if(|(from, ..)| *from == at) {
+                out.push_str(&self.named(what, &line[at..to]));
+                before = line[at..to].chars().next_back();
+                at = to;
+                continue;
+            }
             let c = rest.chars().next().unwrap_or(' ');
             let starts = !before.is_some_and(|b| b.is_alphanumeric() || b == '_');
             if let Some((used, said)) = self.known_thing(line, at, before, c, starts) {
@@ -327,11 +443,16 @@ impl Hider {
         if let Some(found) = self.title(rest, word, before) {
             return Some(found);
         }
-        // A computer's name can hold `-` and `.`: the longest that is known.
-        let wide = rest.find(|c: char| !(c.is_alphanumeric() || "-_.".contains(c))).unwrap_or(rest.len());
-        for candidate in [rest[..wide].trim_end_matches(['.', '-']), word] {
-            if let Some(kind) = self.words.get(&candidate.to_lowercase()).copied() {
-                return Some((candidate.len(), self.stand_in(kind, candidate)));
+        // A computer's name can hold `-` and `.`: the longest that is known,
+        // so `attic-nas` is found in `attic-nas.local` too.
+        if !self.words.is_empty() {
+            let mut end = rest.find(|c: char| !(c.is_alphanumeric() || "-_.".contains(c))).unwrap_or(rest.len());
+            while end >= word.len() {
+                let candidate = &rest[..end];
+                if let Some(kind) = self.words.get(&candidate.to_lowercase()).copied() {
+                    return Some((end, self.stand_in(kind, candidate)));
+                }
+                end = candidate.rfind(['-', '_', '.']).unwrap_or(0);
             }
         }
         let digits = word.bytes().all(|b| b.is_ascii_digit());
@@ -433,6 +554,14 @@ impl Hider {
     }
 
     fn host(&mut self, host: &str) -> String {
+        // `[fe80::1]:445`: the colons inside are not a port's.
+        if let Some((inner, port)) = host.strip_prefix('[').and_then(|h| h.split_once(']')) {
+            let said = self.address(inner).unwrap_or_else(|| self.stand_in("home-address", inner));
+            return format!("[{said}]{port}");
+        }
+        if host.matches(':').count() > 1 {
+            return self.address(host).unwrap_or_else(|| self.stand_in("home-address", host));
+        }
         let name = host.split(':').next().unwrap_or("");
         if is_service(name) || name == "127.0.0.1" {
             return host.to_string();
@@ -440,7 +569,8 @@ impl Hider {
         if let Some(said) = self.address(host) {
             return said;
         }
-        format!("{}{}", self.stand_in("server", name), &host[name.len()..])
+        let port = &host[name.len()..];
+        format!("{}{port}", self.word("server", name.trim_end_matches('.')))
     }
 
     /// `/3/movie/550?query=…`: what was asked is kept, about which film is not.
@@ -795,6 +925,58 @@ fn names_an_id(before: &str) -> bool {
     }) || near.ends_with("fetched subtitle ")
 }
 
+/// Where a sentence of Skrin's names a server, a person or a folder: from, to
+/// and which, in order. A server named once is found again further on in the
+/// line, however short or ordinary its name.
+fn names_in_sentences(line: &str) -> Vec<(usize, usize, Named)> {
+    let mut found: Vec<(usize, usize, Named)> = Vec::new();
+    // mpv's own log says none of them, and is by far the longest.
+    if line.starts_with('[') {
+        return found;
+    }
+    let mut add = |from: usize, to: usize, what: Named| {
+        let name = &line[from..to];
+        let placeholder = NO_NAME.contains(&name.to_lowercase().as_str());
+        if !name.trim().is_empty() && !placeholder && !found.iter().any(|(f, t, _)| from < *t && *f < to) {
+            found.push((from, to, what));
+        }
+    };
+    for (what, mark, ends) in NAMED {
+        for (at, _) in line.match_indices(mark) {
+            let from = at + mark.len();
+            let rest = &line[from..];
+            let to = match *ends {
+                [] => Some(rest.find([';', ',', ')', '"']).unwrap_or(rest.trim_end().len())),
+                // The end of the line, and its full stop.
+                [".\n"] => Some(rest.trim_end().trim_end_matches('.').len()),
+                _ => ends.iter().filter_map(|e| rest.find(e)).min(),
+            };
+            if let Some(to) = to {
+                add(from, from + to, *what);
+            }
+        }
+    }
+    for mark in SERVER_FIRST {
+        for (to, _) in line.match_indices(mark) {
+            let from = [": ", "] ", ". ", "; ", "(", "“", "\""].iter().filter_map(|b| line[..to].rfind(b).map(|i| i + b.len())).max();
+            add(from.unwrap_or(0), to, Named::Server);
+        }
+    }
+    let servers: Vec<(usize, &str)> = found.iter().filter(|f| f.2 == Named::Server).map(|f| (f.1, &line[f.0..f.1])).collect();
+    for (end, name) in servers {
+        let name = name.split(':').next().unwrap_or(name);
+        for (i, _) in line[end..].match_indices(name).filter(|_| !name.is_empty()) {
+            let (from, to) = (end + i, end + i + name.len());
+            let whole = !line[..from].ends_with(char::is_alphanumeric) && !line[to..].starts_with(char::is_alphanumeric);
+            if whole && !found.iter().any(|(f, t, _)| from < *t && *f < to) {
+                found.push((from, to, Named::Server));
+            }
+        }
+    }
+    found.sort_by_key(|f| f.0);
+    found
+}
+
 fn server_of(path: &str) -> Option<&str> {
     let rest = path.strip_prefix("smb://").or_else(|| path.strip_prefix("\\\\"))?;
     rest.split(['/', '\\']).next().filter(|s| !s.is_empty() && !s.starts_with(['?', '.']))
@@ -954,6 +1136,93 @@ mod tests {
         assert_eq!(hide(r"\\attic\stuff\a.mkv and attic: refused"), r"\\server1\name1\name2.mkv and server1: refused");
         assert_eq!(hide("from 81.2.3.4:445 and fe80::1c2:3 and aa:bb:cc:00:11:22"), "from internet-address1:445 and home-address1 and hardware-address1");
         assert_eq!(hide("to me.too@example.com"), "to email1");
+    }
+
+    /// Hub of round 23, INBOX 102: a drive that refused the sign-in is in no list.
+    #[test]
+    fn a_drive_that_never_let_skrin_in_is_hidden() {
+        // One can be short, or an ordinary word, or hold a port, `-` and `.`.
+        for name in ["cellar-nas", "cellar.home.lan", "pi", "media", "server", "Cellar_2", "cellar-nas:4450", "my cellar", "[fe80::1c2:3]:445", "10.0.0.7"] {
+            let alone = hide(&format!("network: checking {name}: refused"));
+            let stand_in = alone.strip_prefix("network: checking ").unwrap().strip_suffix(": refused").unwrap();
+            assert_ne!(stand_in, name);
+            for line in [
+                "RUST] network: signing in to <>: the account was refused, status 0xc000006d",
+                "network: checking <>: Transport error: Invalid address: <>",
+                "network: <> gave no list of its shares: x",
+                "shown to the user: <> did not accept that user name and password.",
+            ] {
+                assert_eq!(hide(&line.replace("<>", name)), line.replace("<>", stand_in));
+            }
+        }
+        for line in [
+            "shown to the user: The network drive did not accept that user name and password.",
+            "shown to the user: Couldn’t reach the service. Check the connection and try again.",
+            "network: keep everything on this computer on (IMDb ratings on, list of titles off)",
+            "network: could not read the kept sign-ins: no such table",
+        ] {
+            assert_eq!(hide(line), line);
+        }
+    }
+
+    #[test]
+    fn a_drive_named_in_one_session_is_hidden_in_every_other() {
+        let mut h = Hider::default();
+        h.learn("[1798320000][RUST] network: signing in to cellar-nas: the account was refused, status 0x1\n[1798320000][RUST] opened smb://me@loft-nas:445/films/a.mkv and \\\\shed-nas\\films\n");
+        assert_eq!(h.line("RUST] cellar-nas is back, Cellar-NAS.local too"), "RUST] server1 is back, server1.local too");
+        assert_eq!(h.line("loft-nas and shed-nas"), "server2 and server3");
+        assert_eq!(h.line("RUST] network: checking CELLAR-NAS: refused"), "RUST] network: checking server1: refused");
+        assert_eq!(h.line(r"\\cellar-nas\films\x.mkv"), r"\\server1\films\name1.mkv");
+        // A drive called as the log's own words breaks no line of it.
+        h.learn("network: checking skrin: refused\nnetwork: checking error: refused\n");
+        assert_eq!(h.line("ERROR] --- Skrin 0.28.0 started ---"), "ERROR] --- Skrin 0.28.0 started ---");
+    }
+
+    #[test]
+    fn accounts_and_folders_in_a_servers_answer() {
+        assert_eq!(hide("shown to the user: The server has no user called Ola N. Mann."), "shown to the user: The server has no user called person1.");
+        assert_eq!(
+            hide("The server has several users (kari, ola): type whose history to bring in."),
+            "The server has several users (person1, person2): type whose history to bring in."
+        );
+        assert_eq!(
+            hide("cellar has no shared folder called “Holidays”. Pick one of the folders it shares, or share the folder on cellar first."),
+            "server1 has no shared folder called “name1”. Pick one of the folders it shares, or share the folder on server1 first."
+        );
+        assert_eq!(hide(r"smb::resource: ResourceHandle for 'Holidays\Ola' (1|2) is being dropped"), r"smb::resource: ResourceHandle for 'name1\name2' (1|2) is being dropped");
+    }
+
+    /// Every sentence in the sources that names a server, tried with a name.
+    #[test]
+    fn every_sentence_about_a_server_is_known() {
+        let files = [
+            (include_str!("../../../src/ui/errors.ts"), '`', "${", &["${server}", "${host}", "${signingIn(raw)}"][..]),
+            (include_str!("../netshare.rs"), '"', "{", &["{server}"][..]),
+            (include_str!("../share_logins.rs"), '"', "{", &["{server}", "{named}"][..]),
+        ];
+        let mut tried = 0;
+        for (source, quote, open, names) in files {
+            let source = source.split("#[cfg(test)]\nmod tests").next().unwrap().replace("\r\n", "\n");
+            for text in source.lines().filter(|l| !l.trim_start().starts_with("//")).filter_map(|l| {
+                let from = l.find(quote)?;
+                let to = l.rfind(quote)?;
+                (from < to).then(|| &l[from + 1..to])
+            }) {
+                if !names.iter().any(|n| text.contains(n)) || !text.contains(' ') || text.contains("FROM settings") {
+                    continue;
+                }
+                let mut said = names.iter().fold(text.to_string(), |t, n| t.replace(n, "cellar-nas"));
+                while let Some(from) = said.find(open) {
+                    let to = said[from..].find('}').map_or(said.len(), |i| from + i + 1);
+                    said.replace_range(from..to, "0x1");
+                }
+                let out = hide(&format!("shown to the user: {said}"));
+                let alone = hide(&said);
+                assert!(!out.contains("cellar") && !alone.contains("cellar"), "not hidden: {out}");
+                tried += 1;
+            }
+        }
+        assert!(tried >= 25, "only {tried} sentences were found");
     }
 
     #[test]

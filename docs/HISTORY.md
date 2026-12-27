@@ -6231,6 +6231,12 @@ five sessions kept, and each start pushed one out. Decided:
 - **Found by place and by the library's list, both.** The list alone misses films
   that have left the library and files opened from elsewhere; places alone miss a
   title inside a sentence. Where a name's end is not clear, more is hidden.
+- **The logs are read for names before any is hidden.** A network drive that
+  refused the sign-in is in no list: only Skrin's own sentences name it, perhaps in
+  an old session alone. `hide.rs` knows those sentences, and a test reads the
+  sources and fails for a new one about a server that it does not know. A drive
+  called by an ordinary word ("media") is hidden where a sentence or a path names
+  it, not in every other sentence with that word.
 - **Ordinary words are kept only where a whole name is made of them** ("Movies",
   "Season 2"). A list that always kept "signs" or "run" left films readable.
 - **Skrin says when it closed** (`--- Skrin closed ---`). A session without that

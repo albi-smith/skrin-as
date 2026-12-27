@@ -138,6 +138,19 @@ fn pack(logs: &Path, hider: &mut Hider, about: &str, equipment: &str, now: i64) 
         "{about}Names of films, folders, servers and people are replaced by stand-ins, the same one for the same thing in every file here.\n\
          Times are UTC. A session's app log and mpv log have the same number.\n"
     );
+    // All of them read for names first: a drive that refused the sign-in is
+    // named in the logs alone, perhaps in the oldest.
+    let mut to_read = MAX_ALL;
+    for n in 0..=crate::applog::KEEP_PREVIOUS {
+        for name in [crate::applog::APP_LOG, crate::applog::MPV_LOG] {
+            let Ok(bytes) = std::fs::read(crate::applog::session_file(&logs.join(name), n)) else { continue };
+            let size = bytes.len().min(MAX_LOG);
+            if size <= to_read {
+                to_read -= size;
+                hider.learn(&String::from_utf8_lossy(&both_ends(&bytes)));
+            }
+        }
+    }
     let mut left = MAX_ALL;
     for n in 0..=crate::applog::KEEP_PREVIOUS {
         for name in [crate::applog::APP_LOG, crate::applog::MPV_LOG] {
@@ -492,6 +505,24 @@ mod tests {
         assert!(summary.contains("  Shown to the person:\n    [2026-12-26 21:20:10][WARN] shown to the user: Could not play this file.\n"), "{summary}");
         assert!(summary.contains("the player's errors:\n    [   2.2][e][file] Cannot open file\n"), "{summary}");
         assert_eq!(summary.matches("no picture").count(), 1, "{summary}");
+    }
+
+    /// INBOX 102: named in an old session only, and by itself in the newest.
+    #[test]
+    fn a_drive_that_refused_the_sign_in_is_hidden_in_every_file() {
+        let dir = logs(
+            "refused-drive",
+            &[
+                ("app.log", "[1798325317][RUST] waiting for cellar-nas\n"),
+                ("app.previous.log", "[1798325217][WARN] shown to the user: cellar-nas did not accept that user name and password.\n"),
+                ("app.previous-2.log", "[1798320000][RUST] network: signing in to cellar-nas: the account was refused, status 0xc000006d\n"),
+            ],
+        );
+        let (zip, _) = pack(&dir, &mut Hider::new(None, None), "about\n", "cellar-nas\n", 0).unwrap();
+        for (name, text) in unpacked(&zip) {
+            assert!(!text.contains("cellar") && text.contains("server1"), "{name}: {text}");
+            assert!(!text.contains("server2"), "{name}: {text}");
+        }
     }
 
     /// `KINEMA_REPORT_LOGS=<folder of logs>` and `KINEMA_REPORT_ZIP_OUT=<file>`: a
