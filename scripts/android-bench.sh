@@ -23,6 +23,8 @@
 #   android-bench.sh start|stop [tv|tv2|tv12|tv9]  an emulator; tv2 is a second TV 16 for when
 #                                             another session has tv. Never touches a device.
 #                                             BENCH_RAM=2048 before it: a TV with 2 GB.
+#                                             BENCH_GPU=swangle: another way of drawing (the
+#                                             emulator's -gpu), for when it dies in a film.
 #                                             One already running that has grown 4 GB past its
 #                                             TV's own memory is restarted first, by `start` and
 #                                             by every `check`, unless something is using it
@@ -135,7 +137,7 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
   wsl_script="/mnt/$(printf %s "$drive" | tr 'A-Z' 'a-z')${here#*:}/android-bench.sh"
   export MSYS_NO_PATHCONV=1
   # wsl.exe hands over only the variables named here.
-  export WSLENV="${WSLENV:+$WSLENV:}BENCH_RAM:BENCH_MEMORY_MAX"
+  export WSLENV="${WSLENV:+$WSLENV:}BENCH_RAM:BENCH_MEMORY_MAX:BENCH_GPU"
   to_wsl() { wsl.exe -d Ubuntu-24.04 -e bash "$wsl_script" "$@"; }
   # Through wsl.ps1, into a copy of its own: ~/kinema is what `wsl.ps1 'npm run verify'`
   # runs from, and overwriting it mid-run took a file out from under another session.
@@ -232,7 +234,16 @@ serial() {
   done
   die "no TV is running (scripts/android-bench.sh start) and KINEMA_ANDROID_SERIAL is not set"
 }
-adb_dev() { "$adb_bin" -s "$(serial)" "$@"; }
+# In a check every call has a time limit: a TV or a page that stops answering held one for
+# an hour, without a word. What ran into it is said and kept in limits.log, because many
+# callers throw the error text away.
+adb_dev() {
+  local code=0
+  ${adb_limit:+timeout --foreground "$adb_limit"} "$adb_bin" -s "$(serial)" "$@" || code=$?
+  [ -z "${adb_limit:-}" ] || [ "$code" != 124 ] || limit_told "adb $*"
+  return "$code"
+}
+limit_told() { echo "$(date +%T) no answer in time: $(printf %s "$*" | tr '\n' ' ' | head -c 200)" | tee -a "$state/limits.log" >&2; }
 
 make_avd() {
   local t="$1" name image
@@ -264,7 +275,7 @@ launch_tv() { # TV [MB of memory for the TV]
   # the next. A session of its own (setsid), or it is stopped with the
   # shell that started it — under `wsl.exe`, as soon as the command ends.
   setsid nohup "$emulator_bin" -avd "$(avd_of "$t")" -port "$(port_of "$t")" \
-    -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+    -no-window -no-audio -no-boot-anim -no-snapshot -gpu "${BENCH_GPU:-swiftshader_indirect}" \
     ${ram:+-memory "$ram"} \
     < /dev/null > "$state/$t.log" 2>&1 &
   echo $! > "$state/$t.pid"
@@ -436,7 +447,7 @@ need_tv_free() {
   echo "On the TV now: $1."
 }
 
-dev_q() { "$adb_bin" -s "$(serial)" "$@" 2>/dev/null | tr -d '\r'; }
+dev_q() { adb_dev "$@" 2>/dev/null | tr -d '\r'; }
 is_debug() { dev_q shell run-as "$PKG" id | grep -q '^uid='; }
 installed_version() { dev_q shell dumpsys package "$PKG" | sed -n 's/^ *versionName=//p' | head -1; }
 in_front() { dev_q shell dumpsys window | grep -m1 mCurrentFocus | grep -q "$PKG"; }
@@ -449,8 +460,8 @@ win_path() { wslpath -w "$1" 2>/dev/null || echo "$1"; }
 lib_query() { # SQL [db path on the device]
   local d db="${2:-library.db}"
   d="$(mktemp -d)"
-  "$adb_bin" -s "$(serial)" exec-out run-as "$PKG" cat "$db" > "$d/l.db" 2>/dev/null || true
-  "$adb_bin" -s "$(serial)" exec-out run-as "$PKG" cat "$db-wal" > "$d/l.db-wal" 2>/dev/null || true
+  adb_dev exec-out run-as "$PKG" cat "$db" > "$d/l.db" 2>/dev/null || true
+  adb_dev exec-out run-as "$PKG" cat "$db-wal" > "$d/l.db-wal" 2>/dev/null || true
   python3 -I -c 'import sqlite3,sys
 c=sqlite3.connect(sys.argv[1])
 for r in c.execute(sys.argv[2]): print("|".join(str(x) for x in r))' "$d/l.db" "$1" 2>/dev/null || true
@@ -458,7 +469,12 @@ for r in c.execute(sys.argv[2]): print("|".join(str(x) for x in r))' "$d/l.db" "
 }
 
 page_port() { local s; s="$(serial)"; case "$s" in emulator-*) echo $(( 9400 + ${s#emulator-} % 100 )) ;; *) echo 9499 ;; esac; }
-page() { node --experimental-websocket "$scripts_dir/android-page.mjs" "$(page_port)" "$@"; }
+page() {
+  local code=0
+  node --experimental-websocket "$scripts_dir/android-page.mjs" "$(page_port)" "$@" || code=$?
+  [ "$code" != 3 ] || limit_told "page $*"
+  return "$code"
+}
 
 # The WebView's debugging socket, forwarded. A debug build only.
 forward_page() {
@@ -1072,17 +1088,23 @@ check_seeks() {
 }
 
 check_walk() {
-  local row out code=0
+  local row out kept="" code=0
   copy_ready
   row="$(kit_file "Kit Clip")"; [ -n "$row" ] || { fail "walk: no clip in the library"; return; }
   # Without a key the clips wait in Needs attention. On the run's copy they are kept as
   # they are, so Movies has cards and a film page.
-  page eval "window.__TAURI_INTERNALS__.invoke('list_needs_review',{limit:50}).then(async (l) => { for (const f of l) await window.__TAURI_INTERNALS__.invoke('add_without_match',{fileIds:[f.id],isSeries:false,name:f.path.includes('Styled')?'Kit Styled':'Kit Clip',year:null}); return l.length; })" >/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8; do
+    kept="$(page eval "window.__TAURI_INTERNALS__.invoke('list_needs_review',{limit:50}).then(async (l) => { for (const f of l) await window.__TAURI_INTERNALS__.invoke('add_without_match',{fileIds:[f.id],isSeries:false,name:f.path.includes('Styled')?'Kit Styled':'Kit Clip',year:null}); return l.length; })" || true)"
+    [ "${kept:-0}" = 0 ] || break
+    sleep 2
+  done
   page eval "location.reload()" >/dev/null 2>&1 || true
   sleep 3
   wait_page "window.__kinemaSelfTest && window.__kinemaSelfTest.screen" || die "the hooks did not come back after the reload"
   sleep 3
   out="$(page walk "${row#*|}" 2>&1)" || code=$?
+  # Over empty screens the walk is clean too, and has tried nothing.
+  case "$out" in *"Movies = Movies 0"*) fail "walk: no film on Movies (${kept:-no answer} clips were to be kept as they are); $out"; return ;; esac
   if [ "$code" = 0 ]; then pass "$out"; else fail "$out"; fi
 }
 
@@ -1427,6 +1449,7 @@ check_webview() {
 kit_check() {
   local name="${1:-}" started; started="$(date +%s)"
   [ -n "$name" ] || die "check play|subtitles|sublift|keepon|resume|seeks|walk|scan|webview|start|slowstart|blankstart|loststart|hungstart|deaddrive|reconfig|netdrop|broken|all|nightly"
+  export adb_limit=300 # seconds
   need_tv_free "a check runs: films, keys, and the screen going dark"
   is_real_device || keep_memory_down "$(tv_of_serial "$(serial)")"
   is_debug || die "the check needs a debug build (ready; status says what is installed)"
@@ -1435,6 +1458,7 @@ kit_check() {
   kit_vol="$(dev_q shell media volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1)"
   adb_dev shell media volume --stream 3 --set 0 >/dev/null 2>&1 || true
   echo "sound: music stream $(dev_q shell media volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p' | head -1) for the check (was ${kit_vol:-unknown})"
+  : > "$state/limits.log"
   trap 'screen_restore >/dev/null 2>&1 || true; reconfig_undo >/dev/null 2>&1 || true; [ -n "$kit_vol" ] && adb_dev shell media volume --stream 3 --set "$kit_vol" >/dev/null 2>&1; end_of_app_test' EXIT
   case "$name" in
     all) check_play; check_subtitles; check_resume; check_seeks; check_walk; check_scan; check_slowstart; check_reconfig; check_broken ;;

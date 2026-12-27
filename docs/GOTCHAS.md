@@ -4296,6 +4296,16 @@ of WSL with it. `android-bench.sh` restarts one that has grown too large at the 
 `start` or `check`, but not while something uses it, and not in the middle of a check:
 heed its "holds … MB" line before believing a timing.
 
+### The emulator can die in a film without a word
+
+On GitHub's computers the Android emulator was gone seconds into a film, five runs out
+of five: nothing in its log, no crash report, 12 GB free. The kernel's trace of signals
+showed a segmentation fault in its `RenderThread`, under SwiftShader's OpenGL ES. Another
+version of the emulator and decoding inside the TV died the same. **Do:** `BENCH_GPU=swangle`
+(OpenGL ES through ANGLE), as nightly.yml has. And give every call to a TV a time limit:
+one that never answers held the first run for an hour, and a job that GitHub cancels
+skips the steps that keep the logs.
+
 ### Work in `setup` is black screen
 
 Nothing is drawn until `setup` has returned, on any system. The weekly safety
