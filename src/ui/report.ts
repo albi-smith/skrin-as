@@ -6,11 +6,13 @@
  * bug-report form. The press only saves it and says where it is — the form and
  * the file manager open on their own presses, because the browser opening at
  * once covered the note saying which file to attach (owner, 2026-10-24). On
- * Android there is no folder to show: the zip goes to the system's share sheet.
+ * Android there is no folder to show. A TV seldom has an app that takes a file,
+ * so a phone fetches it from Skrin over the home network (ReportFetch.tsx); on
+ * a phone or a tablet it goes to the system's share sheet.
  */
 import { invoke } from '@tauri-apps/api/core';
 import { capabilitiesNow } from '../capabilities';
-import { openLink } from './links';
+import { onTelevision, openLink } from './links';
 
 export const BUG_REPORT_FORM = 'https://github.com/basswaves/skrin/issues/new?template=bug_report.yml';
 
@@ -23,7 +25,7 @@ const WHAT_GOES_IN =
 /** Said before the press: what goes in, and what does not happen. */
 export const reportWords = (shares: boolean): string =>
   shares
-    ? `Send a report packs one file for a bug report. ${WHAT_GOES_IN}you choose the app that takes the file, such as mail or a cloud drive.`
+    ? `Send a report packs one file for a bug report. ${WHAT_GOES_IN}on a TV you fetch the file with your phone, elsewhere you choose the app that takes it.`
     : `Send a report saves one zip in your Downloads folder. ${WHAT_GOES_IN}it says where the file is, then you open the bug-report form and attach the file there.`;
 
 export interface Report {
@@ -36,12 +38,47 @@ export function makeReport(): Promise<Report> {
   return invoke<Report>('make_report');
 }
 
-/** Pack the report and, on Android, hand it to an app of the user's choice. */
-export async function sendReport(): Promise<{ made: Report; text: string }> {
+/** The system's share sheet, for an app of the user's choice to take the zip. */
+export function shareReport(path: string): Promise<void> {
+  return invoke<void>('plugin:storage|share', { path, title: 'Skrin report' });
+}
+
+/**
+ * Pack the report and hand it on as this device can. `fetch`: a TV, where the
+ * caller shows the card a phone fetches it by.
+ */
+export async function sendReport(): Promise<{ made: Report; text: string; fetch: boolean }> {
   const made = await makeReport();
-  if (!capabilitiesNow()?.shares_files) return { made, text: reportSaved(made) };
-  await invoke<void>('plugin:storage|share', { path: made.path, title: 'Skrin report' });
-  return { made, text: 'The report is packed. Choose the app that should take it.' };
+  if (!capabilitiesNow()?.shares_files) return { made, text: reportSaved(made), fetch: false };
+  if (await onTelevision()) return { made, text: 'The report is packed.', fetch: true };
+  await shareReport(made.path);
+  return { made, text: 'The report is packed. Choose the app that should take it.', fetch: false };
+}
+
+/** The report as it is handed out on the home network (report/serve.rs). */
+export interface Handing {
+  state: 'open' | 'locked' | 'expired' | 'stopped';
+  url: string;
+  visited: boolean;
+  fetched: boolean;
+}
+
+/** This device's addresses at home, a VPN's left out (StoragePlugin.kt). */
+export async function homeAddresses(): Promise<string[]> {
+  return (await invoke<{ addresses: string[] }>('plugin:storage|home_addresses')).addresses;
+}
+
+/** Hand the zip out, with a new code. `null`: this device is on no network. */
+export function serveReport(path: string, addresses: string[]): Promise<Handing | null> {
+  return invoke<Handing | null>('report_serve_start', { path, addresses });
+}
+
+export function servingReport(): Promise<Handing | null> {
+  return invoke<Handing | null>('report_serve_status');
+}
+
+export function stopServing(): Promise<void> {
+  return invoke<void>('report_serve_stop');
 }
 
 /** Select the saved zip in the file manager. */

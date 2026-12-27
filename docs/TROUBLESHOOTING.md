@@ -5,9 +5,17 @@ Back to the [README](../README.md). Where the logs are, how to report a problem,
 **Settings → Advanced → Developer tools → Send a report** makes one file for a
 [bug report](https://github.com/basswaves/skrin/issues/new?template=bug_report.yml).
 On a computer it is a zip in your Downloads folder, and you attach it to the form.
-On Android, Skrin hands the file to an app of your choice, such as mail or a cloud
-drive (up to version 0.27 the button there is called Share the log, and sends only
-the log of the current start). Skrin sends nothing itself.
+On an Android TV, Skrin shows a QR code: scan it with a phone on the same network, or
+type the address under it on a computer, and save the report from the page that
+opens. The browser may call the download not secure, because it comes from your TV
+and not from a website; choose Keep. **Other ways** on the TV hands the file to an app
+there instead, as on an Android phone or tablet. (Up to version 0.27 the button is
+called Share the log, and sends only the log of the current start.) Skrin sends
+nothing itself.
+
+- **The page does not open on the phone?** It must be on the same network as the TV:
+  not on mobile data, and not on a guest network. Some routers keep devices on Wi-Fi
+  apart. The code ends when you close it, and after ten minutes.
 
 - **You can send it afterwards** (from version 0.28.0). The report holds this session
   and up to 20 before it, so it does not matter if Skrin has been restarted since the

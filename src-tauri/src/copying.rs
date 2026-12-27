@@ -385,7 +385,7 @@ pub struct Found {
 
 /// This device's address on the home network: the one its default route
 /// leaves from (a UDP "connect" sends nothing).
-fn local_ipv4() -> Option<Ipv4Addr> {
+pub fn local_ipv4() -> Option<Ipv4Addr> {
     let s = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     s.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
     match s.local_addr().ok()?.ip() {
@@ -522,7 +522,7 @@ pub fn send(address: &str, code: &str, copy: &CopyFile) -> Result<Outcome, Strin
 
 // ---- the receiver's side ------------------------------------------------------------
 
-fn random() -> u64 {
+pub fn random() -> u64 {
     // Seeded from the system's randomness, as every `RandomState` is (stream.rs).
     std::collections::hash_map::RandomState::new().build_hasher().finish()
 }

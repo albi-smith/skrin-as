@@ -6212,6 +6212,26 @@ the film whenever it came. Decided (`src/ui/waitingStart.ts`):
   is given a film only if it is still wanted once the files beside it are found.
   Only mpv asked before, so Back opened the film behind Home, with sound.
 
+### A TV's report is fetched by a phone (2026-12-27)
+
+A TV has no folder to open, and often no app that takes a file: the share sheet of a
+plain Android TV offered Bluetooth and nothing else. Chosen by the owner: a QR code to
+a page Skrin serves on the home network (`report/serve.rs`).
+
+- **Not a USB drive**: writing one needs "All files access", which some TVs have no
+  screen to grant, and a drive at hand. **Not a shared folder**: many are read-only,
+  Skrin writes to none, and "it cannot open my share" is a common reason to report.
+  **Not a server of ours**: there is none.
+- **One address for the camera and the keyboard**, so the code is six digits in it and
+  not a long secret. Three different wrong ones end it, as in Copy a library. Only a
+  path of six digits counts, and the same one once: browsers ask twice, and for icons.
+- **Plain HTTP.** No authority signs a certificate for a home address. The price: Chrome
+  calls any zip over HTTP not secure, also from a home address, and asks to keep it. The
+  page says so first.
+- **Only while it is on the screen**, ten minutes at most, and it ends when Skrin is left.
+- **"Fetched" is said only when the other end closed after the last byte**; written to
+  the network is not arrived.
+
 ### A report needs no explaining (2026-12-27)
 
 A tester was told each time that file names and addresses were in the log, and

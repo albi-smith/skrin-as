@@ -126,7 +126,7 @@ src-tauri/src/
   power.rs       Leave: close, sleep, shut down
   jobs.rs        Keeps slow commands off the window's thread
   applog.rs      app.log and where mpv.log goes; report.rs packs every session's
-                 for a bug report, names replaced (report/hide.rs); util.rs, small shared
+                 for a bug report, names replaced (report/hide.rs), fetched from a TV (report/serve.rs); util.rs, small shared
                  helpers; selftest.rs, the scripted run on a library copy
 
 src/

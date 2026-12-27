@@ -173,7 +173,12 @@ export const pluginsHandlers: Record<string, Handler> = {
     (w.__revealed ??= []).push(a.paths ?? a.path);
     return null;
   },
-  'plugin:storage|share': () => null,
+  'plugin:storage|share': () => {
+    const w = window as unknown as { __shared?: number };
+    w.__shared = (w.__shared ?? 0) + 1;
+    return null;
+  },
+  'plugin:storage|home_addresses': () => ({ addresses: flag('kinemaMockNoNetwork') ? [] : ['192.168.1.30'] }),
   // The folder picker answers at once, with the fixture's folder, or the one
   // a test names (`kinemaMockPick`; empty is the window closed).
   'plugin:dialog|open': () => {

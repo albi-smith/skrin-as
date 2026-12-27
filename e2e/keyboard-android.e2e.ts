@@ -109,7 +109,7 @@ test('Android: a web page nothing can open is shown as its address and a QR code
   await expect(page.locator('.settings-section h2').first()).toBeVisible();
 });
 
-test('Android: Send a report goes to the share sheet, and no folder is offered to open', async ({ page }) => {
+test('Android TV: Send a report shows the code a phone fetches it by, and no folder is offered to open', async ({ page }) => {
   await androidSettings(page, 'Advanced');
   const advanced = page.locator('.settings-content, .settings-layout').last();
   await expect(advanced).toContainText('Send a report');
@@ -128,8 +128,81 @@ test('Android: Send a report goes to the share sheet, and no folder is offered t
   await press(page, 'ArrowRight');
   await expect.poll(() => focused(page)).toBe('Send a report');
   await press(page, 'Enter');
-  await expect(advanced).toContainText('Choose the app that should take it');
+  const card = page.locator('.report-card');
+  await expect(card.locator('h2')).toHaveText('Get the report on your phone');
+  await expect(card).toContainText('http://192.168.1.30:50200/482913');
+  await expect(card.locator('img.simkl-qr')).toBeVisible();
+  await expect.poll(() => focused(page)).toBe('Close');
+
+  const event = (e: string) =>
+    page.evaluate((e) => void ((window as unknown as { __reportEvent?: string }).__reportEvent = e), e);
+  await event('locked');
+  await expect(card.locator('h2')).toHaveText('The code has ended');
+  await expect(card.locator('img.simkl-qr')).toHaveCount(0);
+  await press(page, 'ArrowRight');
+  await expect.poll(() => focused(page)).toBe('New code');
+  await press(page, 'Enter');
+  await expect(card.locator('img.simkl-qr')).toBeVisible();
+  // The button pressed is gone; the ring must not be.
+  await expect.poll(() => focused(page)).toMatch(/^(Close|Other ways)$/);
+  await event('visit');
+  await expect(card).toContainText('The page is open on the other device');
+  await event('fetch');
+  await expect(card).toContainText('You can close this');
+
+  // The share sheet is still there for a TV that has an app for it.
+  if ((await focused(page)) === 'Close') await press(page, 'ArrowRight');
+  await expect.poll(() => focused(page)).toBe('Other ways');
+  await press(page, 'Enter');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __shared?: number }).__shared))
+    .toBe(1);
+  await press(page, 'Escape');
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => focused(page)).toBe('Send a report');
   await expect(page.locator('.settings-error, .settings-warn')).toHaveCount(0);
+});
+
+test('Android TV: a report on a TV with no network says so', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinemaMockNoNetwork', '1'));
+  await androidSettings(page, 'Advanced');
+  await page.locator('button', { hasText: 'Send a report' }).click();
+  const card = page.locator('.report-card');
+  await expect(card).toContainText('not on a home network');
+  await expect(card.locator('img.simkl-qr')).toHaveCount(0);
+  await expect(card.locator('button', { hasText: 'Other ways' })).toBeVisible();
+});
+
+test('Android TV: the crash screen shows the code too, by remote', async ({ page }) => {
+  await androidSettings(page, 'Advanced');
+  // Settings cannot be drawn from here on.
+  await page.evaluate(() => {
+    const map = Array.prototype.map;
+    (window as unknown as { __mend: () => void }).__mend = () => void (Array.prototype.map = map);
+    Array.prototype.map = function (this: unknown[], ...a: Parameters<typeof map>) {
+      if (/Settings/.test(new Error().stack ?? '')) throw new Error('a screen that cannot be drawn');
+      return map.apply(this, a);
+    } as typeof map;
+  });
+  await press(page, 'ArrowDown');
+  await page
+    .locator('.settings-section button', { hasText: 'Show developer tools' })
+    .click({ timeout: 2000 })
+    .catch(() => undefined);
+  const crash = page.locator('.crash-screen');
+  await expect(crash.locator('h1')).toHaveText('Something went wrong');
+  await page.evaluate(() => (window as unknown as { __mend: () => void }).__mend());
+
+  await press(page, 'ArrowRight');
+  await expect(crash.locator('button', { hasText: 'Send a report' })).toBeFocused();
+  await press(page, 'Enter');
+  await expect(crash).toContainText('http://192.168.1.30:50200/482913');
+  await expect(crash.locator('img.simkl-qr')).toBeVisible();
+  await expect(crash.locator('button', { hasText: 'Back' })).toBeFocused();
+  await press(page, 'ArrowRight');
+  await expect(crash.locator('button', { hasText: 'Other ways' })).toBeFocused();
+  await press(page, 'Escape');
+  await expect(crash.locator('h1')).toHaveText('Something went wrong');
 });
 
 test('Android: a kept network sign-in is listed, and forgotten by remote', async ({ page }) => {

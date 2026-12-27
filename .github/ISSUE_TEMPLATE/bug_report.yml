@@ -10,8 +10,9 @@ body:
 
         **Settings → Advanced → Developer tools → Send a report** makes it. On a
         computer it is a zip in your Downloads folder: drag it into **What
-        happened** below. On Android, Skrin hands it to an app you choose, such as
-        mail or a cloud drive, so you can attach it from a phone or a computer.
+        happened** below. On an Android TV, scan the QR code it shows with a phone
+        on the same network, save the report there and attach it. On an Android
+        phone or tablet, Skrin hands it to an app you choose.
 
         From version 0.28.0 it holds up to 20 earlier sessions, so you can send
         it after a restart, and the names of films, folders, servers and

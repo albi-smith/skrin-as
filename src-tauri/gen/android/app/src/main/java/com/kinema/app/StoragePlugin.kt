@@ -177,6 +177,28 @@ class StoragePlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   /**
+   * This device's addresses on the home network, for the report a phone fetches
+   * (report/serve.rs). Asked of the interfaces and not of the default route,
+   * which is the VPN's where one is on: a VPN is a point-to-point link, and
+   * nobody at home reaches this device through it.
+   */
+  @Command
+  fun homeAddresses(invoke: Invoke) {
+    val list = JSArray()
+    try {
+      for (link in java.net.NetworkInterface.getNetworkInterfaces()) {
+        if (!link.isUp || link.isLoopback || link.isPointToPoint) continue
+        for (address in link.inetAddresses) {
+          if (address is java.net.Inet4Address && !address.isLinkLocalAddress) list.put(address.hostAddress)
+        }
+      }
+    } catch (e: Exception) {
+      Say.w("Kinema", "home address: $e")
+    }
+    invoke.resolve(JSObject().apply { put("addresses", list) })
+  }
+
+  /**
    * A file handed to another app through Android's share sheet — a report,
    * where a TV box has no folder to open. A copy in a cache folder of its own
    * goes: the cache is what the FileProvider may hand out (file_paths.xml),

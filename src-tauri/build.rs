@@ -45,7 +45,7 @@ fn main() {
     // Android's drives and the permission to read them (places.rs,
     // StoragePlugin.kt), on the same footing; capabilities/storage-android.json.
     let storage = tauri_build::InlinedPlugin::new()
-        .commands(&["places", "access", "request_access", "allow_all_files", "share"])
+        .commands(&["places", "access", "request_access", "allow_all_files", "share", "home_addresses"])
         .default_permission(tauri_build::DefaultPermissionRule::AllowAllCommands);
     // Network shares' Android half (share_logins.rs, NetworkPlugin.kt): the
     // page may only look for servers. Locking and unlocking passwords is

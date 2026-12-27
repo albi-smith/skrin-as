@@ -43,6 +43,8 @@ export const live = {
   mockMiniBefore: null as boolean | null,
   copyTries: 3,
   copyRecv: null as { state: string; wrong: number } | null,
+  /** The report handed out to a phone (report/serve.rs). */
+  handing: null as { state: string; url: string; visited: boolean; fetched: boolean } | null,
 };
 
 // The setup this is ultimately for: a 4K HDR TV behind a receiver that takes

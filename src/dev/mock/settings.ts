@@ -74,6 +74,30 @@ export const settingsHandlers: Record<string, Handler> = {
     path: 'C:\\Users\\you\\Downloads\\skrin-report-2026-10-23-1405.zip',
     files: ['app.log', 'mpv.log', 'app.previous.log', 'app.previous-2.log', 'equipment.txt', 'summary.txt'],
   }),
+  // The report a phone fetches from a TV: `window.__reportEvent` ('visit', 'fetch',
+  // 'locked', 'expired') happens at the next poll.
+  report_serve_start: (a) => {
+    if ((a as { addresses: string[] }).addresses.length === 0) return null;
+    live.handing = { state: 'open', url: 'http://192.168.1.30:50200/482913', visited: false, fetched: false };
+    return live.handing;
+  },
+  report_serve_status: () => {
+    const w = window as unknown as { __reportEvent?: string };
+    const event = w.__reportEvent;
+    w.__reportEvent = undefined;
+    if (live.handing && event) {
+      const h = { ...live.handing };
+      if (event === 'visit') h.visited = true;
+      else if (event === 'fetch') h.visited = h.fetched = true;
+      else h.state = event;
+      live.handing = h;
+    }
+    return live.handing;
+  },
+  report_serve_stop: () => {
+    live.handing = null;
+    return null;
+  },
   open_backup_folder: () => null,
   list_backups: () => [
     { name: 'library-auto-v18-1790600000.db', kind: 'weekly', made_at: 1790600000, bytes: 4200000 },

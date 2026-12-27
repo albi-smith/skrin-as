@@ -21,11 +21,14 @@ import {
   useState,
   type ErrorInfo,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { openLogFolder } from '../metadata/api';
 import { powerAction } from './api';
 import { capabilitiesNow } from '../capabilities';
-import { openReportForm, sendReport, showReport, type Report } from './report';
+import { openReportForm, sendReport, shareReport, showReport, type Report } from './report';
+import { ReportFetchBody } from './ReportFetch';
+import { useReportFetch } from './useReportFetch';
 import { rawError } from './errors';
 import { startDrawn } from '../starting';
 
@@ -63,26 +66,8 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-function CrashScreen({ onRetry }: { onRetry: () => void }) {
-  const row = useRef<HTMLDivElement>(null);
-  // Android has no folder to show, nor a place for the form: its share sheet does it all.
-  const folders = capabilitiesNow()?.opens_folders;
-  /** Send a report's outcome, said on this screen: it used to fail without a word. */
-  const [report, setReport] = useState<{ made?: Report; text: string } | null>(null);
-  const pack = () => {
-    setReport({ text: 'Packing the report…' });
-    sendReport().then(setReport,
-      (e: unknown) => {
-        console.error('Send a report from the crash screen failed:', e);
-        setReport({ text: `The report could not be made: ${rawError(e)}.${folders ? ' Open log folder has the logs; the report form can still be sent without them.' : ''}` });
-      }
-    );
-  };
-
-  // A start that failed is over too: "starting" must not lie over this.
-  useEffect(() => startDrawn(), []);
-
-  // Arrow keys step between the buttons, so a remote can use them.
+/** Arrow keys step between a row's buttons, so a remote can use them. */
+function useArrowKeys(row: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const buttons = Array.from(row.current?.querySelectorAll('button') ?? []);
@@ -99,8 +84,77 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [row]);
+}
 
+/** The report a phone fetches from a TV (ReportFetch.tsx), with buttons that need nothing. */
+function CrashFetch({ path, onClose }: { path: string; onClose: () => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const at = useReportFetch(path);
+  const [note, setNote] = useState<string | null>(null);
+  useArrowKeys(row);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.key !== 'Backspace' && e.key !== 'BrowserBack') return;
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+  return (
+    <div className="crash-screen" role="alert">
+      <h1>{at.title}</h1>
+      <ReportFetchBody at={at} />
+      <div className="crash-actions" ref={row}>
+        <button type="button" className="btn-primary" autoFocus onClick={onClose}>
+          Back
+        </button>
+        {at.again && (
+          <button type="button" className="btn-secondary" onClick={at.again}>
+            {at.state === 'none' || at.state === 'failed' ? 'Try again' : 'New code'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() =>
+            void shareReport(path).catch((e: unknown) => setNote(`No app could be asked: ${rawError(e)}`))
+          }
+        >
+          Other ways
+        </button>
+      </div>
+      {note && <p className="crash-report">{note}</p>}
+    </div>
+  );
+}
+
+function CrashScreen({ onRetry }: { onRetry: () => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  // Android has no folder to show, nor a place for the form: a phone fetches the
+  // report from a TV, and elsewhere its share sheet does it all.
+  const folders = capabilitiesNow()?.opens_folders;
+  /** Send a report's outcome, said on this screen: it used to fail without a word. */
+  const [report, setReport] = useState<{ made?: Report; text: string; fetch?: boolean } | null>(null);
+  const pack = () => {
+    setReport({ text: 'Packing the report…' });
+    sendReport().then(setReport,
+      (e: unknown) => {
+        console.error('Send a report from the crash screen failed:', e);
+        setReport({ text: `The report could not be made: ${rawError(e)}.${folders ? ' Open log folder has the logs; the report form can still be sent without them.' : ''}` });
+      }
+    );
+  };
+
+  // A start that failed is over too: "starting" must not lie over this.
+  useEffect(() => startDrawn(), []);
+
+  useArrowKeys(row);
+
+  if (report?.fetch && report.made) {
+    return <CrashFetch path={report.made.path} onClose={() => setReport(null)} />;
+  }
   return (
     <div className="crash-screen" role="alert">
       <h1>Something went wrong</h1>

@@ -4312,6 +4312,16 @@ kbd {
   margin: 1.25rem 0 1.5rem;
 }
 
+/* The report a phone fetches from a TV (ReportFetch.tsx). */
+.report-fetch p {
+  margin: 0 0 0.75rem;
+  line-height: 1.45;
+}
+
+.crash-screen .report-fetch .link-card-body {
+  justify-content: center;
+}
+
 .link-card-url {
   margin: 0;
   font-weight: 700;

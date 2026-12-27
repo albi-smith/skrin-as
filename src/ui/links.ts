@@ -35,7 +35,7 @@ let television: Promise<boolean> | null = null;
  * read a web page across the room (owner, 2026-12-04) — so there the address
  * and its QR code are shown at once. No answer is not a TV.
  */
-function onTelevision(): Promise<boolean> {
+export function onTelevision(): Promise<boolean> {
   if (capabilitiesNow()?.system !== 'Android') return Promise.resolve(false);
   television ??= invoke<{ television?: boolean }>('plugin:media3|television')
     .then((r) => r.television === true)

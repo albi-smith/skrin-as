@@ -70,6 +70,7 @@ const LEFT: Record<string, [string, string][]> = {
   'src/ui/FoldersPage.tsx': [['shared by a computer', 'another one']],
   'src/ui/errors.ts': [['from another computer', 'another one']],
   'src/ui/LinkCard.tsx': [['computer.', 'to read the address on']],
+  'src/ui/useReportFetch.ts': [['type the address on a computer', 'another one']],
   'src-tauri/src/netshare.rs': [['NAS or computer is on', 'another one']],
   'src/ui/SubtitlesSettings.tsx': [['on computers only', 'true: not on this one']],
   'src/ui/SystemOutputSection.tsx': [['on computers only', 'true: not on this one']],

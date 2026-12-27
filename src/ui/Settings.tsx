@@ -69,6 +69,7 @@ import WhatLeavesSection from './WhatLeavesSection';
 import KeepOnDeviceSection from './KeepOnDeviceSection';
 import { useOffline } from '../net/offline';
 import { openReportForm, reportWords, sendReport, showReport } from './report';
+import ReportCard from './ReportFetch';
 import SoundSection from './SoundSection';
 import ScreenSection from './ScreenSection';
 import { capabilitiesNow, onThisSystem, useCapabilities, type Capabilities } from '../capabilities';
@@ -415,6 +416,8 @@ export default function Settings({
   const [report, setReport] = useState<{ text: string; failed: boolean; path?: string } | null>(
     null
   );
+  /** The packed report a TV's card is handing out. */
+  const [fetching, setFetching] = useState<string | null>(null);
   const packing = useRef(false);
   const makeReport = useCallback(async () => {
     if (packing.current) return;
@@ -422,7 +425,8 @@ export default function Settings({
     setReport({ text: 'Packing the report…', failed: false });
     const folder = capabilitiesNow()?.opens_folders;
     try {
-      const { made, text } = await sendReport();
+      const { made, text, fetch } = await sendReport();
+      if (fetch) setFetching(made.path);
       setReport({ text, failed: false, path: folder ? made.path : undefined });
     } catch (e) {
       setReport({
@@ -2046,6 +2050,7 @@ export default function Settings({
                     </p>
                   )}
                   <AccountAppFields />
+                  {fetching && <ReportCard path={fetching} onClose={() => setFetching(null)} />}
                 </section>
 
                 {panel === 'developer' && (

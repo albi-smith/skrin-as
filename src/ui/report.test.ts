@@ -13,7 +13,11 @@ vi.mock('@tauri-apps/api/core', () => ({
       : null;
   }),
 }));
-vi.mock('./links', () => ({ openLink: vi.fn(async (url: string) => void opened.push(url)) }));
+let tv = false;
+vi.mock('./links', () => ({
+  openLink: vi.fn(async (url: string) => void opened.push(url)),
+  onTelevision: vi.fn(async () => tv),
+}));
 
 const { reportSaved, reportWords, sendReport, sessions, splitReportPath } = await import('./report');
 
@@ -34,6 +38,15 @@ describe('Send a report', () => {
     expect(asked.map((a) => a.command)).toEqual(['make_report', 'plugin:storage|share']);
     expect(asked[1].args).toMatchObject({ path: made.path });
     expect(text).not.toMatch(/Downloads|attach/);
+  });
+
+  it('waits for a phone to fetch it on a TV, and asks no app', async () => {
+    shares = tv = true;
+    asked.length = 0;
+    const { fetch } = await sendReport();
+    shares = tv = false;
+    expect(fetch).toBe(true);
+    expect(asked.map((a) => a.command)).toEqual(['make_report']);
   });
 
   it('says before the press that earlier sessions are in it and names are not', () => {

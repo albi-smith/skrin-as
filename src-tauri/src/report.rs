@@ -5,7 +5,8 @@
 //! folder and Skrin says where; the file manager and the bug-report form open
 //! only when the user presses for them, so neither covers the note saying which
 //! file to attach (owner, 2026-10-24: the form opening at once hid it). On
-//! Android it goes to the system's share sheet.
+//! a TV a phone fetches it (`serve.rs`); on other Android devices it goes to
+//! the system's share sheet.
 //!
 //! It is made so that nothing has to be explained to whoever sends it (owner,
 //! 2026-12-27): all sessions kept are in it, so it does not matter that Skrin
@@ -19,6 +20,7 @@
 //! dependency is one less thing to break by itself.
 
 mod hide;
+pub mod serve;
 
 use crate::util::{now_secs, to_string_err};
 use serde::Serialize;
@@ -257,10 +259,9 @@ fn push_last<'a>(out: &mut String, heading: &str, lines: impl DoubleEndedIterato
     }
 }
 
-/// Show a saved report in the file manager — only a file `make_report` named.
-#[tauri::command]
-pub fn show_report(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    let path = Path::new(&path);
+/// `path`, if `make_report` named it and it is there.
+fn saved_report(path: &str) -> Result<&Path, String> {
+    let path = Path::new(path);
     let named = path
         .file_name()
         .and_then(|n| n.to_str())
@@ -268,6 +269,13 @@ pub fn show_report(app: tauri::AppHandle, path: String) -> Result<(), String> {
     if !named || !path.is_file() {
         return Err(format!("not a saved report: {}", path.display()));
     }
+    Ok(path)
+}
+
+/// Show a saved report in the file manager — only a file `make_report` named.
+#[tauri::command]
+pub fn show_report(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let path = saved_report(&path)?;
     // A self-test runs beside someone using the PC: no file manager over
     // their work. The log line is the proof it would have shown.
     if crate::selftest::plan_path().is_some() {
