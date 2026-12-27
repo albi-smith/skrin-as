@@ -9,8 +9,10 @@ On Android, Skrin hands the file to an app of your choice, such as mail or a clo
 drive (up to version 0.27 the button there is called Share the log, and sends only
 the log of the current start). Skrin sends nothing itself.
 
-- **You can send it afterwards.** The report holds this session and up to 20 before
-  it, so it does not matter if Skrin has been restarted since the fault.
+- **You can send it afterwards** (from version 0.28.0). The report holds this session
+  and up to 20 before it, so it does not matter if Skrin has been restarted since the
+  fault. In 0.27 and earlier, send it before you start Skrin again if you can: it
+  holds two sessions on a computer, and only the current one on Android.
 - **Your names stay with you** (from version 0.28.0). Films, folders, servers,
   accounts and network addresses are replaced by stand-ins such as `name3`, the
   same one all through the report. What is kept is how a name is built, the file

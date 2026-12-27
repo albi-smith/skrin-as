@@ -13,11 +13,11 @@ body:
         happened** below. On Android, Skrin hands it to an app you choose, such as
         mail or a cloud drive, so you can attach it from a phone or a computer.
 
-        It holds earlier sessions too, so you can send it after a restart. From
-        version 0.28.0 the names of films, folders, servers and accounts, and
-        network addresses, are replaced before you get the file. In 0.27 and
-        earlier, film and folder names are in it, and on Android the button is
-        **Share the log**.
+        From version 0.28.0 it holds up to 20 earlier sessions, so you can send
+        it after a restart, and the names of films, folders, servers and
+        accounts, and network addresses, are replaced before you get the file.
+        In 0.27 and earlier, film and folder names are in it, and on Android the
+        button is **Share the log**, which sends the current session only.
 
         If Skrin took a file for the wrong film, please write the file's name
         here: it is not in the report.
