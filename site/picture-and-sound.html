@@ -154,7 +154,7 @@ tv:{pc:['Shown as it is','25 or 50 Hz, what the screen has','Dolby Digital, unto
 const C=['var(--pic)','var(--mot)','var(--snd)','var(--sub)'],N=['Picture','Motion','Sound','Subtitles'],m=document.getElementById('m');
 function draw(){const f=document.querySelector('[name=f]:checked').value,d=document.querySelector('[name=d]:checked').value,r=F[f][d],ph=innerWidth<820;let s='';
  const path=(p,i)=>`<path class="ln" d="${p}" style="stroke:${C[i]}"/><path class="run" d="${p}" style="animation-delay:${-i*.9}s"/>`;
- if(!ph){m.setAttribute('viewBox','0 0 1200 400');const mid=[176,194,212,230],end=[70,154,254,338];
+ if(!ph){m.setAttribute('viewBox','0 0 1240 400');const mid=[176,194,212,230],end=[70,154,254,338];
   s+=[0,1,2,3].map(i=>path(`M60 ${mid[i]}H${640+(i%3?0:0)}C720 ${mid[i]} 720 ${end[i]} 800 ${end[i]}H870`,i)).join('');
   [[60,'Your file',F[f].n],[330,'Looks inside','reads it, never changes it'],[575,'Your equipment','screen, receiver, speakers']].forEach(([x,t,u],k)=>{s+=`<rect x="${(k===2?600:x)-15}" y="158" width="30" height="90" rx="15" fill="var(--deep)" stroke="#f2f7f4" stroke-width="8"/><text x="${k?x:x-15}" y="${k%2?296:132}" ${k?'text-anchor="middle"':''} font-size="22" font-weight="750">${t}</text><text class="d" x="${k?x:x-15}" y="${k%2?320:k?108:108}" ${k?'text-anchor="middle"':''} font-size="16">${u}</text>`});
   s+=r.map((t,i)=>`<circle cx="870" cy="${end[i]}" r="15" fill="var(--deep)" stroke="#f2f7f4" stroke-width="8"/><text class="d" x="902" y="${end[i]-8}" font-size="16">${N[i]}</text><text x="902" y="${end[i]+16}" font-size="21" font-weight="700">${t}</text>`).join('')}
