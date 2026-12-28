@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "skrin": "0.28.0",
   "legend": [
     { "status": "verified", "mark": "✔", "name": "Verified on hardware", "text": "A person saw it on the TV's or receiver's own display." },
@@ -17,6 +17,7 @@
         { "setup": "Fire TV 4K Max, a share on a PC (user name and password)", "status": "reported", "result": "Connected and plays. The reporter typed the details with the Fire TV phone app, because the keyboard would not open from the remote.", "how": "Reporter's words", "version": "0.25.0", "date": "2026-12-19", "issue": 45 },
         { "setup": "Fire TV, typing the share's details with the remote alone", "status": "problem", "result": "Fixed in 0.26.0 with a Keyboard button beside every network field. Not confirmed on a real Fire TV yet.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": 45 },
         { "setup": "Mi Box 3, a USB drive on a MikroTik router", "status": "reported", "result": "Could not connect before 0.26.0. With 0.26.0 the reporter says it works, from a short test; long playback not reported yet.", "how": "Reporter's words", "version": "0.26.0", "date": "2026-12-19", "issue": 44 },
+        { "setup": "A small Android TV device (Android 9), on a TV", "status": "reported", "result": "14 of our 15 automatic checks passed (the fifteenth needs Android 10). A film played on after its drive was gone for 15 seconds, skips landed, a held remote key jumped once, and a library of 8,075 files came through the update whole. HDR and sound passthrough were not looked at.", "how": "Our own test", "version": "0.28.0", "date": "2026-12-27", "issue": null },
         { "setup": "Android TV 16 emulator", "status": "automated", "result": "Automated tests pass.", "how": "Automated tests", "version": "0.28.0", "date": "2026-12-27", "issue": null },
         { "setup": "Foldable phone, touch and full-screen playback", "status": "problem", "result": "Touch and full-screen problems reported. 0.26.0 keeps menu taps clear of system bars and cutouts. The inner screen is not confirmed.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": 41 },
         { "setup": "Shield, Chromecast with Google TV, other boxes", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null }
@@ -40,7 +41,8 @@
       "rows": [
         { "setup": "AMD graphics, switching refresh rate and HDR on a TV", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
         { "setup": "Intel graphics, switching refresh rate and HDR on a TV", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
-        { "setup": "NVIDIA graphics, switching refresh rate and HDR on a TV", "status": "unknown", "result": "Not tried yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "NVIDIA graphics, switching refresh rate and HDR, a 4K HDR TV and a receiver", "status": "reported", "result": "The screen switched to 4K at 23.976 and 59.94 Hz, with and without HDR, and back afterwards.", "how": "Our own test, read from Windows and the player, not from the TV's display", "version": "0.16.0", "date": "2026-11-14", "issue": null },
+        { "setup": "NVIDIA graphics, sound to the same TV and receiver", "status": "reported", "result": "Dolby Digital, Dolby Digital Plus (also with Atmos), DTS and TrueHD went out untouched. Atmos inside TrueHD, DTS-HD and DTS:X were not tried.", "how": "Our own test, read from Windows and the player, not from the receiver's display", "version": "0.15.3", "date": "2026-11-12", "issue": null },
         { "setup": "Two monitors, switching one and restoring the other", "status": "unknown", "result": "Changed in 0.26.0. Not tried on a real second monitor.", "how": "", "version": "0.26.0", "date": "2026-12-19", "issue": null }
       ]
     },
@@ -62,13 +64,13 @@
       "title": "Formats",
       "intro": "What reaches the screen and speakers. A format is not marked verified until a person has seen it on a real TV or receiver.",
       "rows": [
-        { "setup": "23.976 and 24 Hz refresh switching", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
-        { "setup": "HDR10", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "23.976 and 24 Hz refresh switching", "status": "reported", "result": "Our own tests: the screen switched and came back, on Windows and on Linux. Not confirmed by a tester yet.", "how": "Our own test, not read from the TV's display", "version": "0.15.3", "date": "2026-11-12", "issue": null },
+        { "setup": "HDR10", "status": "reported", "result": "Our own tests: HDR came on for an HDR10 film and went off afterwards, on Windows and on Linux. Not confirmed by a tester yet.", "how": "Our own test, not read from the TV's display", "version": "0.15.3", "date": "2026-11-12", "issue": null },
         { "setup": "Dolby Vision profile 5", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
         { "setup": "Dolby Vision profile 7, minimal enhancement layer", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
         { "setup": "Dolby Vision profile 7, full enhancement layer (merged, or base layer only)", "status": "unknown", "result": "Not confirmed by a tester yet. Skrin's panel says which of the two it did.", "how": "", "version": "", "date": "", "issue": null },
         { "setup": "Dolby Vision profile 8", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
-        { "setup": "TrueHD with Atmos, DTS-HD, DTS:X passthrough", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null },
+        { "setup": "TrueHD with Atmos, DTS-HD, DTS:X passthrough", "status": "unknown", "result": "Not confirmed by a tester yet. Our own tests sent plain TrueHD untouched; these three are not tried.", "how": "", "version": "", "date": "", "issue": null },
         { "setup": "3D, side by side and frame packing", "status": "unknown", "result": "Not confirmed by a tester yet.", "how": "", "version": "", "date": "", "issue": null }
       ]
     }

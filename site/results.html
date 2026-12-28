@@ -55,7 +55,7 @@
 <section>
   <div class="wrap">
     <h1>Tested setups</h1>
-    <p class="intro">Skrin has no tracking, so the only way anyone learns whether it works on a setup is a person saying so. This page lists what has been tried, <b>how</b> each result was checked, and what nobody has tried yet. Updated 2026-12-27, for Skrin 0.28.0.</p>
+    <p class="intro">Skrin has no tracking, so the only way anyone learns whether it works on a setup is a person saying so. This page lists what has been tried, <b>how</b> each result was checked, and what nobody has tried yet. Updated 2026-12-28, for Skrin 0.28.0.</p>
     <p class="intro">Only a result a person saw on the TV's or receiver's own display counts as verified. A row three or more releases old is marked as possibly changed. Want to add yours? <a href="test.html">One evening with Skrin</a> is a 20 minute test, and the <a href="https://github.com/basswaves/skrin/issues/new?template=device_report.yml">device report</a> is where the result goes. "It all worked" is as useful as a problem.</p>
 
     <h2>What the marks mean</h2>
@@ -96,6 +96,14 @@
           <td>0.26.0</td>
           <td>2026-12-19</td>
           <td><a href="https://github.com/basswaves/skrin/issues/44">#44</a></td>
+        </tr>
+        <tr>
+          <td>A small Android TV device (Android 9), on a TV</td>
+          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> 14 of our 15 automatic checks passed (the fifteenth needs Android 10). A film played on after its drive was gone for 15 seconds, skips landed, a held remote key jumped once, and a library of 8,075 files came through the update whole. HDR and sound passthrough were not looked at.</td>
+          <td>Our own test</td>
+          <td>0.28.0</td>
+          <td>2026-12-27</td>
+          <td></td>
         </tr>
         <tr>
           <td>Android TV 16 emulator</td>
@@ -190,11 +198,19 @@
           <td></td>
         </tr>
         <tr>
-          <td>NVIDIA graphics, switching refresh rate and HDR on a TV</td>
-          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not tried yet.</td>
+          <td>NVIDIA graphics, switching refresh rate and HDR, a 4K HDR TV and a receiver</td>
+          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> The screen switched to 4K at 23.976 and 59.94 Hz, with and without HDR, and back afterwards. <i>(may have changed)</i></td>
+          <td>Our own test, read from Windows and the player, not from the TV's display</td>
+          <td>0.16.0</td>
+          <td>2026-11-14</td>
           <td></td>
-          <td></td>
-          <td></td>
+        </tr>
+        <tr>
+          <td>NVIDIA graphics, sound to the same TV and receiver</td>
+          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> Dolby Digital, Dolby Digital Plus (also with Atmos), DTS and TrueHD went out untouched. Atmos inside TrueHD, DTS-HD and DTS:X were not tried. <i>(may have changed)</i></td>
+          <td>Our own test, read from Windows and the player, not from the receiver's display</td>
+          <td>0.15.3</td>
+          <td>2026-11-12</td>
           <td></td>
         </tr>
         <tr>
@@ -275,18 +291,18 @@
         <tbody>
         <tr>
           <td>23.976 and 24 Hz refresh switching</td>
-          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
-          <td></td>
-          <td></td>
-          <td></td>
+          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> Our own tests: the screen switched and came back, on Windows and on Linux. Not confirmed by a tester yet. <i>(may have changed)</i></td>
+          <td>Our own test, not read from the TV's display</td>
+          <td>0.15.3</td>
+          <td>2026-11-12</td>
           <td></td>
         </tr>
         <tr>
           <td>HDR10</td>
-          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
-          <td></td>
-          <td></td>
-          <td></td>
+          <td><span class="st st-reported" title="Reported" aria-label="Reported">◐</span> Our own tests: HDR came on for an HDR10 film and went off afterwards, on Windows and on Linux. Not confirmed by a tester yet. <i>(may have changed)</i></td>
+          <td>Our own test, not read from the TV's display</td>
+          <td>0.15.3</td>
+          <td>2026-11-12</td>
           <td></td>
         </tr>
         <tr>
@@ -323,7 +339,7 @@
         </tr>
         <tr>
           <td>TrueHD with Atmos, DTS-HD, DTS:X passthrough</td>
-          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet.</td>
+          <td><span class="st st-unknown" title="Unknown" aria-label="Unknown">?</span> Not confirmed by a tester yet. Our own tests sent plain TrueHD untouched; these three are not tried.</td>
           <td></td>
           <td></td>
           <td></td>
